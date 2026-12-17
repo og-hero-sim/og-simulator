@@ -1,0 +1,570 @@
+/**
+ * Discord glue: buttons, the chapter popups, one private channel per submission and the question-and-answer flow. The decisions live in
+ * session.ts (what comes next), pipeline.ts (the reading) and ui.ts (what is shown); this file only moves events
+ * between Discord and those.
+ */
+import {
+  type Attachment,
+  type ButtonInteraction,
+  ChannelType,
+  type Client,
+  type Message,
+  MessageFlags,
+  type ModalSubmitInteraction,
+  PermissionFlagsBits,
+  OverwriteType,
+  type TextChannel,
+} from 'discord.js';
+import { keyOf, parseChapterWave, wavesIn } from './chapters';
+import { exportApproved, exportDue } from './exporter';
+import type { GitHub } from './github';
+import { explainLine, explainModal, loadTexts, type ModAction, parseExplainModal, parseModButton, reviewButtons, reviewLine, runCommand, withoutReviewLines } from './mod';
+import type { Deps } from './pipeline';
+import { finishTicket, keepPictures, readTicket } from './pipeline';
+import { type Input, type Picture, type Ticket, advance, afterReading, handle, newRun, newTicket, runPlan } from './session';
+import { type ModChannel, type SuggestionForum, onReviewButton, startReview } from './suggestions-discord';
+import { parseSuggestionButton } from './suggestions';
+import { type CheckMode, ID, checkChapter, closeRow, redoRow, checkChapterWave, checkModal, listingView, modNote, parseTicketButton, ticketView } from './ui';
+
+export interface BotContext extends Deps {
+  client: Client;
+  listingChannelId: string;
+  modChannelId: string | null;
+  log: (msg: string) => void;
+  /** null when GITHUB_TOKEN isn't set: approved monsters wait on the server. */
+  github?: GitHub | null;
+  /** null when SUGGESTIONS_FORUM_ID isn't set: `!suggestions` says so. */
+  suggestionsForum?: SuggestionForum | null;
+}
+
+const BUTTON_INPUT: Record<string, Extract<Input, { kind: 'button' }>['id']> = {
+  yes: 'yes',
+  no: 'no',
+  done: 'done',
+  skip: 'skip',
+  confirm: 'confirm',
+  wrong: 'wrong',
+  cancel: 'cancel',
+  close: 'close',
+  keep: 'keep',
+  quick: 'quick',
+  more: 'more',
+  redo: 'redo',
+};
+
+/** Pictures from Discord attachments (images only, at most 25 MB each). */
+export function picturesFrom(atts: Iterable<Attachment>, from: string): Picture[] {
+  const out: Picture[] = [];
+  for (const a of atts) {
+    const isImage = (a.contentType ?? '').startsWith('image/') || /\.(png|jpe?g)$/i.test(a.name);
+    if (isImage && a.size <= 25 * 1024 * 1024) out.push({ url: a.url, name: a.name, from });
+  }
+  return out;
+}
+
+/** The junk box: a whole number 0-30, or null. */
+export function parseJunk(text: string): number | null {
+  const n = Number(text.trim().replace(/\s*junk$/i, '') || '0');
+  return Number.isInteger(n) && n >= 0 && n <= 30 ? n : null;
+}
+
+export class Bot {
+  /** One event at a time per ticket. */
+  private queues = new Map<number, Promise<void>>();
+
+  constructor(private ctx: BotContext) {
+    loadTexts(ctx.store);
+  }
+
+  /**
+   * [documented, in review]: a chapter-wave only counts as documented once its data PR is merged (it is then in the
+   * simulator's data, which the bot reloads when it updates). Sent ones that aren't merged yet are "in review".
+   */
+  private progress(): [Set<string>, Set<string>] {
+    const merged = new Set((this.ctx.data.chapter_monsters ?? []).map((m) => keyOf(m)));
+    const sent = this.ctx.store.documented();
+    return [merged, new Set([...sent].filter((k) => !merged.has(k)))];
+  }
+
+  // ------------------------------------------------------------------ tickets on disk
+
+  private load(id: number): Ticket | null {
+    const row = this.ctx.store.getSubmission(id);
+    if (!row) return null;
+    return JSON.parse(row.state_json) as Ticket;
+  }
+
+  private save(t: Ticket, threadId?: string) {
+    const status = t.step.kind === 'done' ? 'done' : t.step.kind === 'cancelled' ? 'cancelled' : t.step.kind === 'confirm' ? 'confirm' : t.step.kind === 'reading' ? 'reading' : 'open';
+    this.ctx.store.update(t.id, {
+      state_json: JSON.stringify(t),
+      ...(status === 'done' ? {} : { status }),
+      gauntlet: t.gauntlet ? 1 : 0,
+      junk: t.junk,
+      chapter: t.cw?.chapter ?? null,
+      wave: t.cw?.wave ?? null,
+      ...(threadId ? { thread_id: threadId } : {}),
+    });
+  }
+
+  private serial(id: number, work: () => Promise<void>): Promise<void> {
+    const prev = this.queues.get(id) ?? Promise.resolve();
+    const next = prev.then(work, work).catch((e) => this.error(`submission #${id}`, e));
+    this.queues.set(id, next);
+    return next;
+  }
+
+  // ------------------------------------------------------------------ listing
+
+  async refreshListing(): Promise<void> {
+    const ch = (await this.ctx.client.channels.fetch(this.ctx.listingChannelId)) as TextChannel | null;
+    if (!ch) throw new Error('LISTING_CHANNEL_ID is not a channel the bot can see.');
+    const view = listingView(this.ctx.cfg, ...this.progress());
+    const key = `listing:${ch.id}`;
+    const id = this.ctx.store.get(key);
+    if (id) {
+      try {
+        const msg = await ch.messages.fetch(id);
+        await msg.edit({ ...view, allowedMentions: { parse: [] } } as never);
+        return;
+      } catch {
+        /* deleted: post a new one */
+      }
+    }
+    const msg = await ch.send({ ...view, allowedMentions: { parse: [] } } as never);
+    this.ctx.store.set(key, msg.id);
+  }
+
+  // ------------------------------------------------------------------ entry points
+
+  async onButton(i: ButtonInteraction): Promise<void> {
+    // Both submit buttons ask for the chapter (and wave) first; pictures only once it's known to be wanted.
+    if (i.customId === ID.steps || i.customId === ID.chapter) {
+      if (this.tooMany(i.user.id)) return void (await i.reply({ content: this.tooManyText(), flags: MessageFlags.Ephemeral }));
+      return void (await i.showModal(checkModal(i.customId === ID.steps ? 'steps' : 'chapter') as never));
+    }
+    if (i.customId === ID.check) return void (await i.showModal(checkModal('check') as never));
+    if (parseSuggestionButton(i.customId)) return this.onSuggestionButton(i);
+    const mb = parseModButton(i.customId);
+    if (mb) return this.onModButton(i, mb);
+    const b = parseTicketButton(i.customId);
+    if (!b) return;
+    const t = this.load(b.id);
+    if (!t) return void (await i.reply({ content: 'This submission is gone.', flags: MessageFlags.Ephemeral }));
+    const isMod = i.memberPermissions?.has(PermissionFlagsBits.ManageChannels) ?? false;
+    if (i.user.id !== t.userId && !isMod) return void (await i.reply({ content: 'Only the player who opened this can answer.', flags: MessageFlags.Ephemeral }));
+    const id = BUTTON_INPUT[b.action];
+    if (!id) return;
+    await i.deferUpdate();
+    await this.serial(t.id, () => this.apply(b.id, { kind: 'button', id }, i.channel as TextChannel));
+  }
+
+  async onModal(i: ModalSubmitInteraction): Promise<void> {
+    const explained = parseExplainModal(i.customId);
+    if (explained) return this.onExplain(i, explained);
+    const mode = /^ogb:cw:(check|steps|chapter)$/.exec(i.customId)?.[1] as CheckMode | undefined;
+    if (!mode) return;
+    const [merged, inReview] = this.progress();
+    if (mode === 'chapter') {
+      const taken = new Set([...merged, ...inReview]);
+      const c = checkChapter(this.ctx.cfg, i.fields.getTextInputValue('cw'), taken);
+      if (!c.ok || !c.chapter) return void (await i.reply({ content: c.text, flags: MessageFlags.Ephemeral }));
+      await i.deferReply({ flags: MessageFlags.Ephemeral });
+      const isTaken = (w: number) => taken.has(keyOf({ chapter: c.chapter!, wave: w }));
+      const burst = this.ctx.cfg.chapters.gauntlet.burst;
+      const plans = { normal: runPlan(c.chapter, c.waves, false, burst, isTaken), gauntlet: runPlan(c.chapter, c.waves, true, burst, isTaken) };
+      const { t, room } = await this.openTicket(i.user.id, i.user.username, 'chapter', false, null, `ch${c.chapter}`);
+      await i.editReply(`${c.text} Your submission: ${room.toString()}`);
+      await this.serial(t.id, () => this.run(newRun(t, c.chapter!, plans), room));
+      return;
+    }
+    const c = checkChapterWave(this.ctx.cfg, i.fields.getTextInputValue('cw'), merged, inReview);
+    if (!c.ok || mode === 'check' || !c.cw) return void (await i.reply({ content: c.text, flags: MessageFlags.Ephemeral }));
+    await i.deferReply({ flags: MessageFlags.Ephemeral });
+    const { t, room } = await this.openTicket(i.user.id, i.user.username, 'questions', false, null, keyOf(c.cw));
+    const next = advance({ ...t, cw: c.cw, answered: ['chapter_wave'] });
+    await i.editReply(`Your submission: ${room.toString()}`);
+    await this.serial(t.id, () => this.run(next, room));
+  }
+
+  async onMessage(m: Message): Promise<void> {
+    if (m.author.bot) return;
+    if (this.ctx.modChannelId && m.channelId === this.ctx.modChannelId) {
+      if (/^!suggestions\s*$/i.test(m.content.trim())) {
+        const say = await startReview(this.suggestionDeps(m.channel as TextChannel), m.author.id, m.author.username);
+        if (say) await m.reply({ content: say, allowedMentions: { parse: [] } });
+        return;
+      }
+      const answer = await runCommand(m.content, { store: this.ctx.store, cfg: this.ctx.cfg, exportNow: this.exportNow(), who: m.author.username, retry: (n, who) => this.retry(n, who) });
+      if (!answer) return;
+      const parts = Array.isArray(answer) ? answer : [answer];
+      for (const [k, part] of parts.entries()) {
+        const msg = typeof part === 'string' ? { content: part } : { content: part.content, files: part.files ?? [] };
+        const send = { ...msg, content: msg.content.slice(0, 2000), allowedMentions: { parse: [] } };
+        if (k === 0) await m.reply(send);
+        else await (m.channel as TextChannel).send(send);
+      }
+      if (/^!(approve|reject)\b/i.test(m.content.trim())) await this.refreshListing().catch((e) => this.error('updating the listing', e));
+      return;
+    }
+    const top = this.ctx.store.byThread(m.channel.id);
+    if (!top || top.user_id !== m.author.id || top.status === 'done' || top.status === 'cancelled') return;
+    // A full chapter run reads its waves one by one: answers go to the wave on screen.
+    const active = Number(this.ctx.store.get(`active:${top.id}`)) || 0;
+    const row = active ? (this.ctx.store.getSubmission(active) ?? top) : top;
+    if (row.status === 'done' || row.status === 'cancelled') return;
+    const thread = m.channel as TextChannel;
+    const text = m.content.trim();
+    const names = [...m.attachments.values()].map((a) => a.name);
+    this.ctx.store.logTicket(row.id, 'player', [text, names.length ? `[${names.length} picture${names.length > 1 ? 's' : ''}: ${names.join(', ')}]` : ''].filter(Boolean).join(' '));
+    await this.serial(row.id, async () => {
+      const pictures = await keepPictures(this.ctx, row.id, picturesFrom(m.attachments.values(), ''));
+      if (pictures.length) await this.apply(row.id, { kind: 'pictures', pictures }, thread);
+      if (text) await this.apply(row.id, { kind: 'text', text }, thread);
+    });
+  }
+
+  /** Closes tickets nobody has answered for a day. */
+  async sweepIdle(now = Date.now()): Promise<void> {
+    const before = now - this.ctx.cfg.discord.idle_close_hours * 3600_000;
+    for (const row of this.ctx.store.idle(before)) {
+      const t = JSON.parse(row.state_json) as Ticket;
+      const closed: Ticket = { ...t, step: { kind: 'cancelled', reason: 'no answer for a while. Press a button in the listing channel to start again.' } };
+      this.save(closed);
+      if (row.thread_id) {
+        const th = (await this.ctx.client.channels.fetch(row.thread_id).catch(() => null)) as TextChannel | null;
+        if (th) await this.show(closed, th).catch(() => {});
+      }
+    }
+  }
+
+  /** Deletes (or locks) the channels of saved and cancelled submissions once their time is up. */
+  async closeDue(now = Date.now()): Promise<void> {
+    const d = this.ctx.cfg.discord;
+    for (const row of this.ctx.store.closable(now - d.close_after_min * 60_000, now - d.cancel_close_sec * 1000)) {
+      const th = (await this.ctx.client.channels.fetch(row.thread_id!).catch(() => null)) as TextChannel | null;
+      if (th) await this.close(th);
+      this.ctx.store.update(row.id, { thread_id: null });
+    }
+  }
+
+  // ------------------------------------------------------------------ flow
+
+  private tooMany(userId: string) {
+    return this.ctx.store.openFor(userId).length >= this.ctx.cfg.discord.max_open_per_player;
+  }
+
+  private tooManyText() {
+    return `You already have ${this.ctx.cfg.discord.max_open_per_player} open submissions. Finish or cancel one first.`;
+  }
+
+  /**
+   * A private channel for one submission (Yara: channels, not threads): the player, the bot, and whoever can see
+   * #mod-channel. It goes in the listing channel's category.
+   */
+  private async openTicket(userId: string, username: string, mode: Ticket['mode'], gauntlet: boolean, junk: number | null, what: string) {
+    const id = this.ctx.store.createSubmission(userId, gauntlet, junk);
+    const t = newTicket(id, userId, mode);
+    const listing = (await this.ctx.client.channels.fetch(this.ctx.listingChannelId)) as TextChannel;
+    const guild = listing.guild;
+    const mod = this.ctx.modChannelId ? ((await this.ctx.client.channels.fetch(this.ctx.modChannelId).catch(() => null)) as TextChannel | null) : null;
+    const modRoles = mod
+      ? [...mod.permissionOverwrites.cache.values()].filter((o) => o.type === OverwriteType.Role && o.id !== guild.id && o.allow.has(PermissionFlagsBits.ViewChannel)).map((o) => o.id)
+      : [];
+    const talk = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.AttachFiles, PermissionFlagsBits.ReadMessageHistory];
+    const room = (await guild.channels.create({
+      name: channelName(id, what, username),
+      type: ChannelType.GuildText,
+      parent: listing.parentId ?? undefined,
+      topic: `Monster submission #${id} by ${username}. Deleted when it's done.`,
+      permissionOverwrites: [
+        { id: guild.id, deny: [PermissionFlagsBits.ViewChannel] },
+        { id: userId, allow: talk },
+        ...(this.ctx.client.user ? [{ id: this.ctx.client.user.id, allow: [...talk, PermissionFlagsBits.ManageChannels, PermissionFlagsBits.EmbedLinks] }] : []),
+        ...modRoles.map((r) => ({ id: r, allow: talk })),
+      ],
+    })) as TextChannel;
+    this.save(t, room.id);
+    return { t, room };
+  }
+
+  private async apply(id: number, input: Input, thread: TextChannel) {
+    const t = this.load(id);
+    if (!t) return;
+    const out = handle(t, input, parseChapterWave, (cw) => {
+      const c = checkChapterWave(this.ctx.cfg, keyOf(cw), ...this.progress());
+      return c.ok ? null : c.text;
+    });
+    if (out.reply !== null) {
+      this.save(out.ticket);
+      this.ctx.store.logTicket(id, 'bot', out.reply);
+      const components = out.ask === 'close' ? [closeRow(id)] : out.ticket.pending.length && out.ticket.pending.length !== t.pending.length ? [redoRow(id)] : [];
+      await thread.send({ content: out.reply, components, allowedMentions: { parse: [] } });
+      return;
+    }
+    await this.run(out.ticket, thread);
+  }
+
+  /** Saves the ticket, shows its step, and does the work a step needs (reading, saving, closing). */
+  private async run(t: Ticket, thread: TextChannel): Promise<void> {
+    this.save(t);
+    await this.show(t, thread);
+    if (t.step.kind === 'reading' && t.mode === 'chapter') return this.startWaves(t, thread);
+    if (t.step.kind === 'reading') {
+      let res;
+      try {
+        res = await readTicket(this.ctx, t);
+      } catch (e) {
+        await this.error(`reading submission #${t.id} (its screenshots are saved: \`!retry ${t.id}\` once it's fixed)`, e);
+        return this.run({ ...t, step: { kind: 'cancelled', reason: 'something went wrong while reading. Your screenshots are saved and a moderator has been told, so you don\'t need to send them again.' } }, thread);
+      }
+      if (res.flags.length) await this.mod(`#${t.id} ${res.flags.map((f) => `🔎 ${f}`).join('\n')}`);
+      if (res.stop) {
+        return this.run({ ...t, ...(res.cw ? { cw: res.cw } : {}), step: { kind: 'cancelled', reason: res.stop } }, thread);
+      }
+      return this.run(afterReading(t, { cw: res.cw, missing: res.missing, reading: res.reading, built: res.built, problems: res.problems }), thread);
+    }
+    if (t.step.kind === 'done') {
+      finishTicket(this.ctx.store, t);
+      const notes = this.ctx.store.itemNotes(t.id);
+      const note = [modNote(t, `<@${t.userId}>`, []), explainLine(notes)].filter(Boolean).join('\n');
+      await this.mod(note, reviewButtons(t.id, 'pending', notes.length));
+      await this.refreshListing().catch((e) => this.error('updating the listing', e));
+    }
+    // A wave of a full chapter run: on to the next one.
+    if (t.parent && (t.step.kind === 'done' || t.step.kind === 'cancelled')) await this.nextWave(t.parent, thread);
+    // Finished channels are deleted by closeDue (it runs every few seconds and survives restarts).
+  }
+
+  /** "Send all": one submission per batch (no channel of their own), read one after the other. */
+  private async startWaves(parent: Ticket, room: TextChannel) {
+    const run = parent.run!;
+    const children: number[] = [];
+    for (const b of run.batches) {
+      if (!b.pictures.length) continue;
+      const id = this.ctx.store.createSubmission(parent.userId, parent.gauntlet === true, b.junk);
+      const child: Ticket = {
+        ...newTicket(id, parent.userId, 'quick'),
+        gauntlet: parent.gauntlet,
+        junk: b.junk,
+        cw: b.wave === null ? null : { chapter: run.chapter, wave: b.wave },
+        pictures: b.pictures,
+        answered: ['chapter_wave', 'gauntlet', 'all', 'enemy', 'cards', 'power', 'junk'],
+        step: { kind: 'reading' },
+        parent: parent.id,
+        waveFromScreenshot: true,
+      };
+      this.save(child);
+      this.ctx.store.logTicket(id, 'bot', `[wave ${b.wave ?? 'extra'} of chapter ${run.chapter}, run #${parent.id}]`);
+      children.push(id);
+    }
+    this.save({ ...parent, run: { ...run, children } });
+    await this.nextWave(parent.id, room);
+  }
+
+  /** Reads the next unread wave of a run; when none is left, the run is done. */
+  private async nextWave(parentId: number, room: TextChannel) {
+    const parent = this.load(parentId);
+    if (!parent?.run) return;
+    for (const id of parent.run.children) {
+      const c = this.load(id);
+      if (!c || c.step.kind === 'done' || c.step.kind === 'cancelled') continue;
+      this.ctx.store.set(`active:${parentId}`, String(id));
+      if (c.step.kind === 'reading') await this.run(c, room);
+      return; // waiting for the player on this wave
+    }
+    const done: Ticket = { ...parent, step: { kind: 'done' } };
+    this.save(done);
+    this.ctx.store.update(parentId, { status: 'done' });
+    await this.show(done, room);
+  }
+
+  /**
+   * `!retry N`: reads a submission again from its saved screenshots, without the player (the thread may be gone).
+   * Its earlier monsters (not yet in a data PR) are replaced, and the result is posted here with Approve / Reject.
+   */
+  async retry(n: number, who: string): Promise<string> {
+    const t = this.load(n);
+    if (!t) return `#${n}: no such submission.`;
+    if (!t.pictures.length) return `#${n}: no screenshots were sent.`;
+    if (this.ctx.store.monstersOf(n).some((m) => m.review === 'exported')) return `#${n}: already in a data PR, so it can't be read again.`;
+    let answer = '';
+    await this.serial(n, async () => {
+      const pictures = await keepPictures(this.ctx, n, t.pictures);
+      const res = await readTicket(this.ctx, { ...t, pictures, step: { kind: 'reading' } }, n);
+      if (res.stop) return void (answer = `#${n}: ${res.stop}`);
+      if (!res.built.length || !(res.cw ?? t.cw)) return void (answer = `#${n}: no monster could be built. ${[...res.missing, ...res.problems].join(' ')}`.trim());
+      const done: Ticket = { ...t, pictures, cw: res.cw ?? t.cw, reading: res.reading, built: res.built, problems: res.problems, step: { kind: 'done' } };
+      this.ctx.store.clearMonsters(n);
+      this.save(done);
+      finishTicket(this.ctx.store, done);
+      this.ctx.store.logTicket(n, 'bot', `[read again by ${who}]`);
+      const notes = this.ctx.store.itemNotes(n);
+      const extra = [`read again by ${who} (the player hasn't seen this reading)`, ...res.missing.map((x) => `missing: ${x}`), ...res.problems, ...res.flags];
+      await this.mod([modNote(done, `<@${t.userId}>`, extra), explainLine(notes)].filter(Boolean).join('\n'), reviewButtons(n, 'pending', notes.length));
+      await this.refreshListing().catch((e) => this.error('updating the listing', e));
+      answer = `#${n}: read again, posted below.`;
+    });
+    return answer || `#${n}: something went wrong (see the error above).`;
+  }
+
+  private async show(t: Ticket, thread: TextChannel) {
+    const key = `msg:${t.id}`;
+    const last = this.ctx.store.get(key);
+    if (last) {
+      // Old buttons go away so only the current question can be answered.
+      await thread.messages
+        .fetch(last)
+        .then((m) => m.edit({ components: [] }))
+        .catch(() => {});
+    }
+    const view = ticketView(t, this.ctx.cfg);
+    this.ctx.store.logTicket(t.id, 'bot', typeof (view as { content?: unknown }).content === 'string' ? (view as { content: string }).content : `[${t.step.kind}]`);
+    const msg = await thread.send({ ...view, allowedMentions: { parse: [] } } as never);
+    this.ctx.store.set(key, (msg as Message).id);
+  }
+
+  private async close(thread: TextChannel) {
+    try {
+      if (this.ctx.cfg.discord.after_done === 'delete') await thread.delete();
+      // Kept: the player can still read it but not write.
+      else await thread.permissionOverwrites.edit(this.load(Number(this.ctx.store.byThread(thread.id)?.id))?.userId ?? thread.guild.id, { SendMessages: false });
+    } catch (e) {
+      await this.error(`closing thread ${thread.name}`, e);
+    }
+  }
+
+  /** Posts in #mod-channel. Never throws; a failure goes to the server log with the reason (it used to vanish). */
+  private async mod(text: string, components: unknown[] = []): Promise<boolean> {
+    if (!this.ctx.modChannelId) {
+      this.ctx.log(`(no MOD_CHANNEL_ID) ${text}`);
+      return false;
+    }
+    try {
+      const ch = (await this.ctx.client.channels.fetch(this.ctx.modChannelId)) as TextChannel | null;
+      if (!ch || typeof ch.send !== 'function') throw new Error('not a text channel the bot can see');
+      await ch.send({ content: text.slice(0, 2000), components, allowedMentions: { parse: [] } } as never);
+      return true;
+    } catch (e) {
+      this.ctx.log(`Can't post in MOD_CHANNEL_ID ${this.ctx.modChannelId}: ${(e as Error).message ?? e}. Check the id and that the bot can View Channel + Send Messages there.`);
+      return false;
+    }
+  }
+
+  private recentErrors = new Map<string, number>();
+
+  /** An error: to the server log in full, and to #mod-channel in short (the same one at most every 10 minutes). */
+  async error(where: string, e: unknown, now = Date.now()): Promise<void> {
+    const msg = String((e as Error)?.message ?? e).split('\n')[0]!.slice(0, 400);
+    this.ctx.log(`${where}: ${(e as Error)?.stack ?? e}`);
+    const key = `${where}|${msg}`;
+    const last = this.recentErrors.get(key);
+    if (last !== undefined && now - last < 10 * 60_000) return;
+    this.recentErrors.set(key, now);
+    await this.mod(`⚠️ Error while ${where}: ${msg}`);
+  }
+
+  /** Says hello in #mod-channel after a start or an update, so it's easy to see that the channel works. */
+  async announceStart(): Promise<void> {
+    await this.mod(`🟢 Bot started on \`${this.ctx.cfg.claude.model}\`${this.ctx.github ? '' : ' (no GitHub token: data PRs are off)'}. Type \`!help\` for commands, \`!usage\` for cost.`);
+  }
+
+  // ------------------------------------------------------------------ moderators
+
+  private async onModButton(i: ButtonInteraction, b: { submission: number; action: ModAction }) {
+    // Only in the private mod channel: whoever can see it is a moderator.
+    if (!this.ctx.modChannelId || i.channelId !== this.ctx.modChannelId) return;
+    const who = i.user.username;
+    if (b.action === 'explain') {
+      const notes = this.ctx.store.itemNotes(b.submission);
+      if (!notes.length) return void (await i.reply({ content: 'No unclear text on this submission.', flags: MessageFlags.Ephemeral }));
+      return void (await i.showModal(explainModal(b.submission, notes) as never));
+    }
+    const changed = this.ctx.store.review(b.submission, b.action === 'approve' ? 'approved' : b.action === 'reject' ? 'rejected' : 'pending', who);
+    if (!changed) return void (await i.reply({ content: 'Nothing to change: these monsters are already in a data PR.', flags: MessageFlags.Ephemeral }));
+    const state = b.action === 'approve' ? 'approved' : b.action === 'reject' ? 'rejected' : 'pending';
+    const base = withoutReviewLines(i.message.content).trimEnd();
+    const notes = this.ctx.store.itemNotes(b.submission);
+    const lines = [base, explainLine(notes), reviewLine(b.action, who)].filter(Boolean).join('\n');
+    await i.update({ content: lines.slice(0, 2000), components: reviewButtons(b.submission, state, notes.length), allowedMentions: { parse: [] } } as never);
+    // A rejection (or undoing one) changes which chapter-waves count as documented.
+    await this.refreshListing().catch((e) => this.error('updating the listing', e));
+  }
+
+  /** A moderator's explanations of unclear item text: saved, and written into the data PR next to the item. */
+  private async onExplain(i: ModalSubmitInteraction, submission: number) {
+    if (!this.ctx.modChannelId || i.channelId !== this.ctx.modChannelId) return;
+    const notes = this.ctx.store.itemNotes(submission).slice(0, 5);
+    notes.forEach((n, k) => {
+      let v = '';
+      try {
+        v = i.fields.getTextInputValue(`x${k}`);
+      } catch {
+        /* box left out */
+      }
+      this.ctx.store.explain(submission, n.item, v, i.user.username);
+    });
+    const after = this.ctx.store.itemNotes(submission);
+    const state = this.ctx.store.reviewOf(submission) ?? 'pending';
+    if (i.isFromMessage()) {
+      const msg = i.message;
+      const kept = withoutReviewLines(msg.content).trimEnd();
+      const last = msg.content.split('\n').filter((l) => /^(✅|❌|↩️) /.test(l)).at(-1);
+      await i.update({ content: [kept, explainLine(after), last].filter(Boolean).join('\n').slice(0, 2000), components: reviewButtons(submission, state, after.length), allowedMentions: { parse: [] } } as never);
+    } else {
+      await i.reply({ content: `Saved: ${explainLine(after)}`, flags: MessageFlags.Ephemeral });
+    }
+  }
+
+  // ------------------------------------------------------------------ suggestions review (!suggestions)
+
+  private suggestionDeps(ch: TextChannel) {
+    const mod: ModChannel = {
+      send: async (msg) =>
+        ch.send({ content: msg.content, components: msg.components ?? [], files: (msg.files ?? []).map((f) => ({ attachment: f.data, name: f.name })), allowedMentions: { parse: [] } } as never),
+      edit: async (id, msg) => {
+        await (await ch.messages.fetch(id)).edit({ content: msg.content, components: msg.components ?? [], allowedMentions: { parse: [] } } as never);
+      },
+    };
+    return {
+      cfg: this.ctx.cfg.suggestions,
+      store: this.ctx.store,
+      forum: this.ctx.suggestionsForum ?? null,
+      mod,
+      botId: this.ctx.client.user?.id ?? '',
+      claude: this.ctx.claude as never,
+      fetchBytes: this.ctx.fetchBytes,
+    };
+  }
+
+  private async onSuggestionButton(i: ButtonInteraction) {
+    // Only in the private mod channel, like the other moderator buttons.
+    if (!this.ctx.modChannelId || i.channelId !== this.ctx.modChannelId) return;
+    // Make handoff can take a minute (Claude reads the posts), so answer Discord first.
+    await i.deferUpdate();
+    const r = await onReviewButton(this.suggestionDeps(i.channel as TextChannel), i.customId);
+    if (r.view) await i.editReply({ ...r.view, allowedMentions: { parse: [] } } as never);
+    if (r.note) await i.followUp({ content: r.note, flags: MessageFlags.Ephemeral });
+  }
+
+  /** Puts approved monsters into a GitHub PR now; null when GitHub isn't set up. */
+  exportNow(): (() => ReturnType<typeof exportApproved>) | null {
+    const gh = this.ctx.github;
+    if (!gh) return null;
+    return () => exportApproved(this.ctx.store, gh, this.ctx.cfg);
+  }
+
+  /** The daily PR (called every hour; does something once a day, and only when monsters are approved). */
+  async exportIfDue(now = Date.now()): Promise<void> {
+    const run = this.exportNow();
+    if (!run || !exportDue(this.ctx.store, this.ctx.cfg, now)) return;
+    const r = await run();
+    if (r.count) await this.mod(`📦 ${r.addedTo ? 'Added' : 'Opened'} ${r.count} approved monster${r.count === 1 ? '' : 's'} in a data PR: <${r.url}>`);
+  }
+}
+
+/** "monster-12-66-1-player": short, lowercase, what Discord allows in a channel name. */
+export function channelName(id: number, what: string, username: string): string {
+  const clean = (x: string) => x.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+  return clean(`monster-${id}-${what}-${username}`).slice(0, 90) || `monster-${id}`;
+}

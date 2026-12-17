@@ -1,0 +1,24 @@
+# A version-9 build with Staff of the Sage when it was 3 cells long (before 2026-12-12), turned every way.
+version: 9
+name: Sage staff
+hero: mage
+placements:
+  - id: up
+    item: staff_of_the_sage
+    x: 1
+    y: 1
+  - id: right
+    item: staff_of_the_sage
+    x: 3
+    y: 0
+    rotation: 90
+  - id: down
+    item: staff_of_the_sage
+    x: 7
+    y: 2
+    rotation: 180
+  - id: left
+    item: staff_of_the_sage
+    x: 3
+    y: 5
+    rotation: 270

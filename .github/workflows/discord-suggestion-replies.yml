@@ -1,0 +1,56 @@
+# Replies in the Discord suggestions forum when a merged PR ships a player's suggestion.
+# The PR description lists the forum posts under "## Suggestions", one link per line, each optionally followed by
+# its own short reply text (otherwise the PR's patch notes are used). No section = no replies.
+# See tools/discord-suggestion-replies.ts.
+#
+# One-time setup: on the suggestions forum channel, Edit Channel → Integrations → Webhooks → New Webhook
+# (name it e.g. "Overgeared Hero Simulator"), Copy Webhook URL, and save it as the repository secret
+# DISCORD_SUGGESTIONS_WEBHOOK (GitHub: Settings → Secrets and variables → Actions → New repository secret).
+# A webhook on the forum can only post in that forum's posts.
+#
+# To reply for an older PR by hand: Actions → "Reply to Discord suggestions" → Run workflow, give the PR number.
+# Tick "dry run" to only print the replies in the log.
+name: Reply to Discord suggestions
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Number of the merged PR whose suggestion replies to post
+        required: true
+      dry_run:
+        description: Only print the replies in the log, don't post them
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  reply:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch the PR (manual run)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+        run: gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" > "$RUNNER_TEMP/pr.json"
+      - name: Reply in the forum posts
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_SUGGESTIONS_WEBHOOK }}
+          SITE_URL: https://og-sim-tools.github.io/og-sim/
+          PR_JSON: ${{ github.event_name == 'workflow_dispatch' && format('{0}/pr.json', runner.temp) || '' }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+        run: node --experimental-strip-types tools/discord-suggestion-replies.ts

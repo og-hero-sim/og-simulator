@@ -1,0 +1,25 @@
+# The monster-data Discord bot. Installed by install.sh to /etc/systemd/system/.
+[Unit]
+Description=OG-Sim monster-data Discord bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ogbot
+Group=ogbot
+WorkingDirectory=/opt/og-bot/repo/bot
+# Secrets (DISCORD_TOKEN, ANTHROPIC_API_KEY, channel ids): root-owned, readable by ogbot only.
+EnvironmentFile=/etc/og-bot/env
+Environment=NODE_ENV=production BOT_DATA_DIR=/var/lib/og-bot
+ExecStart=/opt/og-bot/repo/node_modules/.bin/tsx src/main.ts
+Restart=on-failure
+RestartSec=10
+MemoryMax=1500M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/og-bot
+
+[Install]
+WantedBy=multi-user.target

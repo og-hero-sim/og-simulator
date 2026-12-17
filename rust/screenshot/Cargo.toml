@@ -1,0 +1,11 @@
+[package]
+name = "og-screenshot"
+version = "0.1.0"
+edition = "2021"
+description = "Screenshot import kernel for the Overgeared Hero simulator (compiled to WebAssembly)"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]

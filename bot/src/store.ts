@@ -1,0 +1,354 @@
+/** The bot's own records on the server (SQLite): submissions, documented chapter-waves, weapon samples, spend. */
+import Database from 'better-sqlite3';
+import { keyOf } from './chapters';
+import type { WeaponSample } from './catalogue';
+
+export type SubmissionStatus = 'open' | 'reading' | 'confirm' | 'done' | 'cancelled';
+
+export interface SubmissionRow {
+  id: number;
+  user_id: string;
+  thread_id: string | null;
+  status: SubmissionStatus;
+  gauntlet: number;
+  junk: number | null;
+  chapter: number | null;
+  wave: number | null;
+  state_json: string;
+  created_at: number;
+  updated_at: number;
+}
+
+/** A moderator's call on a saved monster: pending → approved → exported (in a bot PR), or rejected. */
+export type Review = 'pending' | 'approved' | 'rejected' | 'exported';
+
+export interface MonsterRow {
+  submission_id: number;
+  chapter: number;
+  wave: number;
+  name: string;
+  hp: number | null;
+  power: number | null;
+  power_estimated: number;
+  code: string;
+}
+
+export interface ItemNote {
+  submission_id: number;
+  item: string;
+  /** The item's text as read from the screenshot. */
+  text: string;
+  /** Why Claude found it unclear. */
+  unclear: string;
+  explanation: string | null;
+  explained_by: string | null;
+}
+
+export interface StoredMonster extends MonsterRow {
+  id: number;
+  created_at: number;
+  review: Review;
+  reviewer: string | null;
+  pr: number | null;
+}
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS submissions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id TEXT NOT NULL,
+  thread_id TEXT,
+  status TEXT NOT NULL,
+  gauntlet INTEGER NOT NULL DEFAULT 0,
+  junk INTEGER,
+  chapter INTEGER,
+  wave INTEGER,
+  state_json TEXT NOT NULL DEFAULT '{}',
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS submissions_thread ON submissions(thread_id);
+CREATE TABLE IF NOT EXISTS monsters (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  submission_id INTEGER NOT NULL REFERENCES submissions(id),
+  chapter INTEGER NOT NULL,
+  wave INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  hp REAL,
+  power REAL,
+  power_estimated INTEGER NOT NULL DEFAULT 0,
+  code TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS monsters_cw ON monsters(chapter, wave);
+CREATE TABLE IF NOT EXISTS weapon_samples (name TEXT NOT NULL, damage REAL NOT NULL, power REAL NOT NULL, monster_id INTEGER);
+CREATE TABLE IF NOT EXISTS gauntlets (chapter INTEGER PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS traits (name TEXT PRIMARY KEY, icon_path TEXT, tooltip TEXT, seen INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS spend (month TEXT PRIMARY KEY, usd REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS usage (
+  month TEXT NOT NULL, model TEXT NOT NULL, calls INTEGER NOT NULL, input INTEGER NOT NULL,
+  cache_read INTEGER NOT NULL, cache_write INTEGER NOT NULL, output INTEGER NOT NULL, usd REAL NOT NULL,
+  PRIMARY KEY (month, model)
+);
+CREATE TABLE IF NOT EXISTS usage_day (
+  day TEXT NOT NULL, model TEXT NOT NULL, calls INTEGER NOT NULL, input INTEGER NOT NULL,
+  cache_read INTEGER NOT NULL, cache_write INTEGER NOT NULL, output INTEGER NOT NULL, usd REAL NOT NULL,
+  PRIMARY KEY (day, model)
+);
+CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS ticket_log (submission_id INTEGER NOT NULL, at INTEGER NOT NULL, who TEXT NOT NULL, text TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS ticket_log_by_sub ON ticket_log (submission_id, at);
+CREATE TABLE IF NOT EXISTS item_notes (
+  submission_id INTEGER NOT NULL,
+  item TEXT NOT NULL,
+  text TEXT NOT NULL DEFAULT '',
+  unclear TEXT NOT NULL,
+  explanation TEXT,
+  explained_by TEXT,
+  PRIMARY KEY (submission_id, item)
+);
+`;
+
+export class Store {
+  readonly db: Database.Database;
+  constructor(path = ':memory:', private now: () => number = Date.now) {
+    this.db = new Database(path);
+    this.db.pragma('journal_mode = WAL');
+    this.db.exec(SCHEMA);
+    this.migrate();
+  }
+
+  /** Columns added after the first release (old databases get them with their defaults). */
+  private migrate() {
+    const cols = new Set((this.db.prepare('PRAGMA table_info(monsters)').all() as { name: string }[]).map((c) => c.name));
+    if (!cols.has('review')) this.db.exec("ALTER TABLE monsters ADD COLUMN review TEXT NOT NULL DEFAULT 'pending'");
+    if (!cols.has('reviewer')) this.db.exec('ALTER TABLE monsters ADD COLUMN reviewer TEXT');
+    if (!cols.has('pr')) this.db.exec('ALTER TABLE monsters ADD COLUMN pr INTEGER');
+  }
+
+  close() {
+    this.db.close();
+  }
+
+  // ---------------------------------------------------------------- submissions
+
+  createSubmission(userId: string, gauntlet: boolean, junk: number | null): number {
+    const t = this.now();
+    const r = this.db
+      .prepare('INSERT INTO submissions (user_id, status, gauntlet, junk, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(userId, 'open', gauntlet ? 1 : 0, junk, t, t);
+    return Number(r.lastInsertRowid);
+  }
+
+  getSubmission(id: number): SubmissionRow | undefined {
+    return this.db.prepare('SELECT * FROM submissions WHERE id = ?').get(id) as SubmissionRow | undefined;
+  }
+
+  byThread(threadId: string): SubmissionRow | undefined {
+    return this.db.prepare('SELECT * FROM submissions WHERE thread_id = ? ORDER BY id DESC LIMIT 1').get(threadId) as SubmissionRow | undefined;
+  }
+
+  openFor(userId: string): SubmissionRow[] {
+    // One per channel: the waves of a full chapter run don't count on their own.
+    return this.db.prepare("SELECT * FROM submissions WHERE user_id = ? AND thread_id IS NOT NULL AND status NOT IN ('done', 'cancelled')").all(userId) as SubmissionRow[];
+  }
+
+  update(id: number, fields: Partial<Omit<SubmissionRow, 'id' | 'created_at' | 'updated_at'>>) {
+    const keys = Object.keys(fields);
+    if (!keys.length) return;
+    const set = keys.map((k) => `${k} = @${k}`).join(', ');
+    this.db.prepare(`UPDATE submissions SET ${set}, updated_at = @updated_at WHERE id = @id`).run({ ...fields, id, updated_at: this.now() });
+  }
+
+  /** Open submissions not touched since `before` (ms). */
+  idle(before: number): SubmissionRow[] {
+    return this.db.prepare("SELECT * FROM submissions WHERE status NOT IN ('done', 'cancelled') AND updated_at < ?").all(before) as SubmissionRow[];
+  }
+
+  /**
+   * Finished threads still open on Discord: saved ones last touched before `doneBefore`, cancelled ones before
+   * `cancelledBefore` (ms). Once a thread is closed its thread_id is cleared, so restarts never lose one.
+   */
+  closable(doneBefore: number, cancelledBefore: number): SubmissionRow[] {
+    return this.db
+      .prepare(
+        "SELECT * FROM submissions WHERE thread_id IS NOT NULL AND ((status = 'done' AND updated_at < ?) OR (status = 'cancelled' AND updated_at < ?))",
+      )
+      .all(doneBefore, cancelledBefore) as SubmissionRow[];
+  }
+
+  // ---------------------------------------------------------------- monsters
+
+  /** Saves the confirmed monsters of a submission and marks it done, in one go. */
+  finish(id: number, monsters: Omit<MonsterRow, 'submission_id'>[], samples: WeaponSample[]) {
+    const t = this.now();
+    const insM = this.db.prepare(
+      'INSERT INTO monsters (submission_id, chapter, wave, name, hp, power, power_estimated, code, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    );
+    const insS = this.db.prepare('INSERT INTO weapon_samples (name, damage, power) VALUES (?, ?, ?)');
+    this.db.transaction(() => {
+      for (const m of monsters) insM.run(id, m.chapter, m.wave, m.name, m.hp, m.power, m.power_estimated, m.code, t);
+      for (const s of samples) insS.run(s.name, s.damage, s.power);
+      this.update(id, { status: 'done' });
+    })();
+  }
+
+  /** Chapter-waves with a monster. `except`: leave out one submission's own monsters (when it is read again). */
+  documented(except?: number): Set<string> {
+    // A rejected submission frees its chapter-wave again, so someone can send it properly.
+    const rows = this.db.prepare("SELECT DISTINCT chapter, wave FROM monsters WHERE review != 'rejected' AND submission_id != ?").all(except ?? -1) as { chapter: number; wave: number }[];
+    return new Set(rows.map(keyOf));
+  }
+
+  monstersAt(chapter: number, wave: number): MonsterRow[] {
+    return this.db.prepare('SELECT * FROM monsters WHERE chapter = ? AND wave = ?').all(chapter, wave) as MonsterRow[];
+  }
+
+  /** A submission's monsters (any review state). */
+  monstersOf(submissionId: number): StoredMonster[] {
+    return this.db.prepare('SELECT * FROM monsters WHERE submission_id = ? ORDER BY wave').all(submissionId) as StoredMonster[];
+  }
+
+  /** Drops a submission's monsters before it is read again (never ones already in a data PR). Returns how many went. */
+  clearMonsters(submissionId: number): number {
+    return this.db.prepare("DELETE FROM monsters WHERE submission_id = ? AND review != 'exported'").run(submissionId).changes;
+  }
+
+  // ---------------------------------------------------------------- ticket transcript (kept after the thread is deleted)
+
+  logTicket(submissionId: number, who: string, text: string) {
+    if (!text.trim()) return;
+    this.db.prepare('INSERT INTO ticket_log (submission_id, at, who, text) VALUES (?, ?, ?, ?)').run(submissionId, this.now(), who, text);
+  }
+
+  ticketLog(submissionId: number): { at: number; who: string; text: string }[] {
+    return this.db.prepare('SELECT at, who, text FROM ticket_log WHERE submission_id = ? ORDER BY at, rowid').all(submissionId) as { at: number; who: string; text: string }[];
+  }
+
+  /** Sets the moderators' call on every monster of a submission (only ones not yet exported). Returns how many changed. */
+  review(submissionId: number, review: 'approved' | 'rejected' | 'pending', reviewer: string): number {
+    return this.db
+      .prepare("UPDATE monsters SET review = ?, reviewer = ? WHERE submission_id = ? AND review != 'exported'")
+      .run(review, reviewer, submissionId).changes;
+  }
+
+  /** Monsters by review state, oldest first. */
+  byReview(review: Review): StoredMonster[] {
+    return this.db.prepare('SELECT * FROM monsters WHERE review = ? ORDER BY id').all(review) as StoredMonster[];
+  }
+
+  // ---------------------------------------------------------------- unclear item text and the moderators' explanations
+
+  /** Remembers item text Claude found unclear, so a moderator can explain it (keeps an explanation already given). */
+  addUnclear(submissionId: number, item: string, text: string, unclear: string) {
+    this.db
+      .prepare('INSERT INTO item_notes (submission_id, item, text, unclear) VALUES (?, ?, ?, ?) ON CONFLICT(submission_id, item) DO UPDATE SET text = excluded.text, unclear = excluded.unclear')
+      .run(submissionId, item, text, unclear);
+  }
+
+  itemNotes(submissionId: number): ItemNote[] {
+    return this.db.prepare('SELECT * FROM item_notes WHERE submission_id = ? ORDER BY rowid').all(submissionId) as ItemNote[];
+  }
+
+  explain(submissionId: number, item: string, explanation: string, by: string) {
+    this.db.prepare('UPDATE item_notes SET explanation = ?, explained_by = ? WHERE submission_id = ? AND item = ?').run(explanation.trim() || null, by, submissionId, item);
+  }
+
+  /** The moderators' call on a submission (its monsters share it). */
+  reviewOf(submissionId: number): Review | null {
+    return (this.db.prepare('SELECT review FROM monsters WHERE submission_id = ? LIMIT 1').get(submissionId) as { review: Review } | undefined)?.review ?? null;
+  }
+
+  byPr(pr: number): StoredMonster[] {
+    return this.db.prepare('SELECT * FROM monsters WHERE pr = ? ORDER BY id').all(pr) as StoredMonster[];
+  }
+
+  markExported(ids: number[], pr: number) {
+    const st = this.db.prepare("UPDATE monsters SET review = 'exported', pr = ? WHERE id = ?");
+    this.db.transaction(() => ids.forEach((id) => st.run(pr, id)))();
+  }
+
+  weaponSamples(): WeaponSample[] {
+    return this.db.prepare('SELECT name, damage, power FROM weapon_samples').all() as WeaponSample[];
+  }
+
+  // ---------------------------------------------------------------- gauntlets, traits
+
+  addGauntlet(chapter: number) {
+    this.db.prepare('INSERT OR IGNORE INTO gauntlets (chapter) VALUES (?)').run(chapter);
+  }
+
+  gauntlets(): number[] {
+    return (this.db.prepare('SELECT chapter FROM gauntlets').all() as { chapter: number }[]).map((r) => r.chapter);
+  }
+
+  /** Remembers a trait; keeps the first icon saved for it. Returns true when the icon is new. */
+  saveTrait(name: string, iconPath: string | null, tooltip: string | null): boolean {
+    const had = this.db.prepare('SELECT icon_path FROM traits WHERE name = ?').get(name) as { icon_path: string | null } | undefined;
+    if (!had) {
+      this.db.prepare('INSERT INTO traits (name, icon_path, tooltip) VALUES (?, ?, ?)').run(name, iconPath, tooltip);
+      return iconPath !== null;
+    }
+    this.db.prepare('UPDATE traits SET seen = seen + 1, icon_path = COALESCE(icon_path, ?), tooltip = COALESCE(tooltip, ?) WHERE name = ?').run(iconPath, tooltip, name);
+    return had.icon_path === null && iconPath !== null;
+  }
+
+  traitIcon(name: string): string | null {
+    return (this.db.prepare('SELECT icon_path FROM traits WHERE name = ?').get(name) as { icon_path: string | null } | undefined)?.icon_path ?? null;
+  }
+
+  // ---------------------------------------------------------------- spend, settings
+
+  spent(month: string): number {
+    return (this.db.prepare('SELECT usd FROM spend WHERE month = ?').get(month) as { usd: number } | undefined)?.usd ?? 0;
+  }
+
+  addSpend(month: string, usd: number) {
+    this.db.prepare('INSERT INTO spend (month, usd) VALUES (?, ?) ON CONFLICT(month) DO UPDATE SET usd = usd + excluded.usd').run(month, usd);
+  }
+
+  /** Records one Claude call: its tokens per model, and its cost in the monthly spend. */
+  addUsage(month: string, u: UsageRow, usd: number) {
+    this.db.prepare(`INSERT INTO usage (month, model, calls, input, cache_read, cache_write, output, usd) VALUES (?, ?, 1, ?, ?, ?, ?, ?)
+      ON CONFLICT(month, model) DO UPDATE SET calls = calls + 1, input = input + excluded.input, cache_read = cache_read + excluded.cache_read,
+      cache_write = cache_write + excluded.cache_write, output = output + excluded.output, usd = usd + excluded.usd`)
+      .run(month, u.model, u.input, u.cacheRead, u.cacheWrite, u.output, usd);
+    this.db.prepare(`INSERT INTO usage_day (day, model, calls, input, cache_read, cache_write, output, usd) VALUES (?, ?, 1, ?, ?, ?, ?, ?)
+      ON CONFLICT(day, model) DO UPDATE SET calls = calls + 1, input = input + excluded.input, cache_read = cache_read + excluded.cache_read,
+      cache_write = cache_write + excluded.cache_write, output = output + excluded.output, usd = usd + excluded.usd`)
+      .run(dayOf(this.now()), u.model, u.input, u.cacheRead, u.cacheWrite, u.output, usd);
+    this.addSpend(month, usd);
+    this.set('claude:last_model', u.model);
+  }
+
+  /** Usage per UTC day ("2026-12-13") from `from` to `to`, both included, all models added up. */
+  usageByDay(from: string, to: string): Map<string, UsageTotals> {
+    const rows = this.db
+      .prepare('SELECT day, SUM(calls) AS calls, SUM(input) AS input, SUM(cache_read) AS cacheRead, SUM(cache_write) AS cacheWrite, SUM(output) AS output, SUM(usd) AS usd FROM usage_day WHERE day BETWEEN ? AND ? GROUP BY day')
+      .all(from, to) as (UsageTotals & { day: string })[];
+    return new Map(rows.map(({ day, ...r }) => [day, r]));
+  }
+
+  /** Months with any Claude spend, newest first. */
+  months(): string[] {
+    return (this.db.prepare('SELECT month FROM spend UNION SELECT month FROM usage ORDER BY month DESC').all() as { month: string }[]).map((r) => r.month);
+  }
+
+  usage(month: string): (UsageRow & { calls: number; usd: number })[] {
+    return (this.db.prepare('SELECT model, calls, input, cache_read AS cacheRead, cache_write AS cacheWrite, output, usd FROM usage WHERE month = ? ORDER BY calls DESC').all(month) as (UsageRow & { calls: number; usd: number })[]);
+  }
+
+  get(key: string): string | null {
+    return (this.db.prepare('SELECT value FROM kv WHERE key = ?').get(key) as { value: string } | undefined)?.value ?? null;
+  }
+
+  set(key: string, value: string) {
+    this.db.prepare('INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value);
+  }
+}
+
+export interface UsageRow { model: string; input: number; cacheRead: number; cacheWrite: number; output: number }
+
+export interface UsageTotals { calls: number; input: number; cacheRead: number; cacheWrite: number; output: number; usd: number }
+
+export const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
+export const monthOf = (t: number) => new Date(t).toISOString().slice(0, 7);

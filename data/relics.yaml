@@ -1,0 +1,65 @@
+# Relics: the simulator's database, one complete entry each. The game gives them no name ("relics" is ours,
+# user 2026-12-12). From the user's in-game screenshots (2026-12-12), see docs/wiki-data/artifacts.md.
+# An owned relic adds its stat to every build: config relics (1% at 0★, +1% per star, up to 10★).
+# The "[All] Increase Total HP by x%" line is ignored (typed-in HP already has it).
+
+- id: tainted_goblet
+  name: Tainted Goblet
+  icon: images/relics/tainted_goblet.png  # source: observed, cut from Yara's in-game ARTIFACT screens (2026-12-12), background removed
+  lore: A goblet that forever quenched the thirst of countless kings and nobles. Now, no drink can conceal the lingering taste of Poison.
+  stat: poison_dmg_increase
+  stat_text: "[All] Deal x% more Poison DMG."
+  hp_text: "[All] Increase Total HP by x%."
+  source: observed
+  verified: true
+
+- id: spiny_chestplate
+  name: Spiny Chestplate
+  icon: images/relics/spiny_chestplate.png  # source: observed, cut from Yara's in-game ARTIFACT screens (2026-12-12), background removed
+  lore: Armor that has grown sharper through battle, serving as both weapon and protection. It has pierced and defeated all who challenged its wearer.
+  stat: spike_dmg_increase
+  stat_text: "[All] Spike DMG increases by x%."
+  hp_text: "[All] Increase Total HP by x%."
+  source: observed
+  verified: true
+
+- id: thunderfist
+  name: Thunderfist
+  icon: images/relics/thunderfist.png  # source: observed, cut from Yara's in-game ARTIFACT screens (2026-12-12), background removed
+  lore: A gauntlet forged from lightning-struck metal. Lightning bursting from its swinging fists mercilessly pummels weakened enemies.
+  stat: dmg_vs_stunned
+  stat_text: "[All] DMG dealt to Stunned enemies increases by x%."
+  hp_text: "[All] Increase Total HP by x%."
+  source: observed
+  verified: true
+
+- id: ember_crown
+  name: Ember Crown
+  icon: images/relics/ember_crown.png  # source: observed, cut from Yara's in-game ARTIFACT screens (2026-12-12), background removed
+  lore: A small headpiece made from fading flames. The ember within the sacred relic bolsters the wearer's resolve.
+  stat: burn_dmg_increase
+  stat_text: "[All] Burn DMG increases by x%."
+  hp_text: "[All] Increase Total HP by x%."
+  source: observed
+  verified: true
+
+- id: silverplume
+  name: Silverplume
+  icon: images/relics/silverplume.png  # source: observed, cut from Yara's in-game ARTIFACT screens (2026-12-12), background removed
+  lore: A feather ornament imbued with moonlight. It guides its wearer to land a single critical strike at a decisive moment.
+  stat: weapon_crit_dmg
+  stat_text: "[All] Weapon Crit DMG increases by x%."
+  hp_text: "[All] Increase Total HP by x%."
+  source: observed
+  verified: true
+
+- id: sword_of_decision
+  name: Sword of Decision
+  icon: images/relics/sword_of_decision.png  # source: observed, cut from Yara's in-game ARTIFACT screens (2026-12-12), background removed
+  lore: An ancient sword that lends its power only to warriors who cast aside hesitation. Once drawn, it cannot be sheathed until it has seen blood.
+  stat: attack_dmg_increase
+  stat_text: "[All] Weapon DMG increases by x%."
+  hp_text: "[All] Increase Total HP by x%."
+  source: observed
+  verified: true
+  notes: '"Weapon DMG" is the Attack DMG Increase stat (weapon damage).'

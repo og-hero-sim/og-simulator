@@ -1,0 +1,83 @@
+/** Starts the monster-data bot. Run on the server by systemd (deploy/og-bot.service). */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import Anthropic from '@anthropic-ai/sdk';
+import { Client, Events, GatewayIntentBits, Partials } from 'discord.js';
+import { loadGameDataFromDir } from '../../src/engine/loader-node';
+import { loadConfig } from './config';
+import { Bot } from './discord';
+import { readEnv } from './env';
+import { GitHub } from './github';
+import { Store } from './store';
+import { discordForum } from './suggestions-discord';
+
+const log = (msg: string) => console.log(`${new Date().toISOString()} ${msg}`);
+
+async function main() {
+  const cfg = loadConfig();
+  const env = readEnv();
+  const loaded = loadGameDataFromDir(env.gameDataDir);
+  if (!loaded.ok) throw new Error(`Game data has errors: ${loaded.errors.map((e) => e.message).join('; ')}`);
+  mkdirSync(env.dataDir, { recursive: true });
+  const store = new Store(join(env.dataDir, 'bot.sqlite'));
+  const client = new Client({
+    intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
+    partials: [Partials.Channel],
+  });
+  const claude = new Anthropic({ apiKey: env.anthropicKey });
+  const bot = new Bot({
+    cfg,
+    data: loaded.data,
+    store,
+    claude,
+    client,
+    dataDir: env.dataDir,
+    listingChannelId: env.listingChannelId,
+    modChannelId: env.modChannelId,
+    log,
+    suggestionsForum: env.suggestionsForumId ? discordForum(client, env.suggestionsForumId) : null,
+    github: env.githubToken ? new GitHub({ token: env.githubToken, repo: cfg.export.repo, base: cfg.export.base }) : null,
+    fetchBytes: async (url) => {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Download failed (${res.status}).`);
+      return new Uint8Array(await res.arrayBuffer());
+    },
+  });
+
+  client.once(Events.ClientReady, async (c) => {
+    log(`Logged in as ${c.user.tag}`);
+    await bot.announceStart();
+    await bot.refreshListing().catch((e) => bot.error('posting the listing', e));
+    // update.sh checks this file to decide whether a new version started cleanly.
+    const beat = () => writeFileSync(join(env.dataDir, 'heartbeat'), String(Date.now()));
+    beat();
+    setInterval(beat, 30_000);
+    setInterval(() => void bot.sweepIdle().catch((e) => bot.error('closing idle submissions', e)), 30 * 60_000);
+    const closing = () => void bot.closeDue().catch((e) => bot.error('deleting finished threads', e));
+    closing();
+    setInterval(closing, 5_000);
+    // Approved monsters → a data PR, once a day (config export.every_hours).
+    setInterval(() => void bot.exportIfDue().catch((e) => bot.error('making the data PR', e)), 60 * 60_000);
+  });
+  client.on(Events.InteractionCreate, (i) => {
+    const work = i.isButton() ? bot.onButton(i) : i.isModalSubmit() ? bot.onModal(i) : null;
+    work?.catch((e) => bot.error('handling a button or popup', e));
+  });
+  client.on(Events.MessageCreate, (m) => void bot.onMessage(m).catch((e) => bot.error('handling a message', e)));
+
+  const stop = () => {
+    log('Stopping');
+    void client.destroy().finally(() => {
+      store.close();
+      process.exit(0);
+    });
+  };
+  process.on('SIGTERM', stop);
+  process.on('SIGINT', stop);
+  await client.login(env.discordToken);
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

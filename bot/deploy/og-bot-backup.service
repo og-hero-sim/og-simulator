@@ -1,0 +1,10 @@
+[Unit]
+Description=Back up the OG-Sim monster bot's database and pictures
+
+[Service]
+Type=oneshot
+User=ogbot
+Group=ogbot
+WorkingDirectory=/opt/og-bot/repo/bot
+Environment=BOT_DATA_DIR=/var/lib/og-bot
+ExecStart=/opt/og-bot/repo/node_modules/.bin/tsx deploy/backup.ts

@@ -1,0 +1,901 @@
+# Chapter monsters collected by the Discord bot from player screenshots (#monster-data-collection).
+# The bot adds entries here in a pull request once a moderator presses Approve in #mod-channel.
+# One entry per chapter-wave monster. `code` opens it in Developer → Monster builder; the rest is a readable copy.
+# Not used in battles yet. verified: false until someone checks it in game.
+#
+# How chapters repeat (Yara, 2026-12-13; also in SPEC.md "Chapters" and data/config.yaml `chapters`):
+# - 225 chapters. Waves 1-12 sit in 3 "lines" of 4 on the in-game wave map; the boss ends each line (4, 8, 12).
+# - Chapters 10-150: a stage has the same monster and items as the stage 25 chapters earlier (112-4 = 12-4).
+#   Chapter 151 starts a new 25-chapter pattern (new monsters) up to 225.
+# - Between cycles only raw power and some item values change: Suspicious Claw gives Spike 6 on 12-4, 13 on 112-4.
+#   So an entry here is only exact for its own chapter. No scaling is derived yet (Yara is checking for a cap).
+
+- id: ch066_w01
+  chapter: 66
+  wave: 1
+  name: Young Frostfang
+  hp: 45.84M
+  power: 5.14M
+  bag:
+    - item: Suspicious Claw
+      cells:
+        - B2
+    - item: Resonance Ring
+      cells:
+        - C2
+    - item: Snowball
+      cells:
+        - D2
+    - item: Snowball
+      cells:
+        - B3
+    - item: Suspicious Claw
+      cells:
+        - D3
+  custom_items:
+    - name: Suspicious Claw
+      rarity: rare
+      tags:
+        - tool
+      effect_text: "Start of Battle: Increase Freeze Resist by 30%."
+    - name: Resonance Ring
+      rarity: rare
+      tags:
+        - tool
+      effect_text: "Start of Battle: Refunds 25% of Weapon cooldown."
+    - name: Snowball
+      rarity: rare
+      based_on: snowball
+      damage: 85.4K
+      cooldown: 1.7
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: |-
+        On Hit: Inflict 7 Freeze (Activates 2 time(s) per battle)
+
+        Freeze: Item activates 1% slower.
+  code: M0RazLZ(=]GAVzX,b9825Zf61k00RX8z?]{S1O'&q)S<A!F(Y?WF&AUXAXIW,X/<ZsAVzX!WqM=GL3DIsV]3CPAVzX!WqM=GQe^="b97,DV[T?Y0S]Akb8u,6X/WCNAVX^ncLD&d0^Nm7015/ObZ/8L3olc2VRCdJZ'PAuVRUqCWjY]9Zewy}VRL05Msj6kdSxI^WpinBbRc4RATux{E&lQp4pL.vZ(F03V[U%xX/Ml$0RjU90RR9B1qpO+Z'='NQ(/c)bRchLAVOhubZlihAW}%!b"7"HATl(2Aa7-MS7l(vZ(CxCZ(Od5Z)C7k2$rH02vcrvcVb}^YytrS0^Nm700jg9u&k/Y0s#fi0^2T42m#}A3IfIo3tUfbAV?I)Iv[1IW=8F.bRah$Msj6kdSxIeL1T1jc42g7b09JxbZKp6D03)waAk5JVqtW2Y+K453Py5eWqM=gAW3v&Z6IM^bZK=BbY(iOF&n]"Y,SjEaxM'5#?Ne-A9ZtOb6,/{a#jO#baZTG0]]dG4FUlG0^5dA0RjdBfB=]%0s"R70R"jA0tNzr0tpQQ0RjU71?S]D1?FQt2<L[P0s]d81OWsF0'RjX4gvuH0^5pE0R"pEfPezIdKnJ
+  source: discord_submission
+  submission: 16
+  verified: false
+  notes: Approved by notyara on Discord.
+
+- id: ch001_w01
+  chapter: 1
+  wave: 1
+  name: Bewildered Ghost
+  grade: normal
+  hp: 125
+  power: 112
+  bag:
+    - item: Broken Sword
+      cells:
+        - B2
+        - B3
+    - item: Haunted Felling Axe
+      cells:
+        - C2
+        - E2
+    - item: junk
+      cells:
+        - C4
+  custom_items:
+    - name: Broken Sword
+      rarity: common
+      damage: 3
+      cooldown: 1.2
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: Something about it feels familiar.
+    - name: Haunted Felling Axe
+      rarity: common
+      damage: 5
+      cooldown: 1.5
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: It's no longer used for its original purpose.
+  code: M0Ra"}Wp[-8WMy&;WFSXqZ(z140RRI70N;.x0^5E}2OTjjF&AUXAXIW,X/<ZsAX9W-Ze&F]WFSRuWo/x}Q2[7/a%K"8ZXi/4Z(pV,0RRI90ssI20tEs91?lBF7zYCYssRWB000UC"tI7{Q(Ui#bZBXAXCPr/Z(?DaX/.fFWo2x0AZB50X/4g/axMsC0TW1Jb"8QJWFSUmY,0)6XCOg$WdZ/J0^f"A00aO90ssmI0s#Te0^2T42m#}A3IfIo3oS[/CvzZfZy,.MZf9k3Aa!#PWFTg5av(7Rb0BYWX.iC{VQe69b"icTb7d^G4FUlG0^5dA0RjdBfI#fj0s"R70R"jA0tNzr3JDJZ0(VU(0R"jA1?lFwfIuC'4=j
+  source: discord_submission
+  submission: 17
+  verified: false
+  notes: Approved by notyara on Discord.
+- id: ch039_w01
+  chapter: 39
+  wave: 1
+  name: Patrolman of the Dark Forest
+  hp: 1.48M
+  power: 257.4K
+  bag:
+    - item: Rough Bow
+      cells:
+        - B2
+        - C2
+    - item: Beast Trap
+      cells:
+        - B3
+        - C3
+    - item: Rough Bow
+      cells:
+        - D3
+        - D4
+    - item: Resonance Ring
+      cells:
+        - C4
+  custom_items:
+    - name: Rough Bow
+      rarity: common
+      damage: 6.632K
+      cooldown: 1.7
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: The bowstring is surprisingly tight.
+    - name: Beast Trap
+      rarity: common
+      tags:
+        - tool
+      effect_text: "When Hit: 25% chance to Seal Weapon for 1s."
+    - name: Resonance Ring
+      rarity: rare
+      tags:
+        - tool
+      effect_text: "Start of Battle: Refunds 25% of Weapon cooldown."
+  code: M0RbFPVRUkDY,9p}Aa7-MbZBKDL{7AkAVzO,Wpi[[1OV]09^Q"efYr1C2NW^oEioX$w,'t-VQF+8Iv[VJVQdId0SQuXb!TWGLT[5h0RRI90ssI400jd8%{Rk#0U[#j0IC590ssIC0/$mpBvfc)AYyNKb98cPZf78Ab0Bkda%U5Kb7=j8Y-VDbX.iA3E&l5i3PNRJb95k7a#"<)0RRI90ssI4015/ObZ/8L3oBP/Wo]ryX//XuGBqV2V[yP)V[U&8Zy+{,VQe5(Wnpk]ZXjlFav&8tE&lQp4pL.vZ(F03V[U%xX/Ml$0RjU90RR9B1qpO+Z'='NQ(/c)bRchLAVOhubZlihAW}%!b"7"HATl(2Aa7-MS7l(vZ(CxCZ(Od5Z)C7k2<L[P00RL61OWmD0'PVv4gvuI0^5dA0R"pEfWQF/5%]7L0^5pE0R"mB0R]wsfPw'D4gvuJ0^5jC0R]"GfPg=v's}F
+  source: discord_submission
+  submission: 18
+  verified: false
+  notes: Approved by mortusnyte on Discord.
+
+- id: ch002_w01
+  chapter: 2
+  wave: 1
+  name: Small Skeleton Fighter
+  hp: 224
+  power: 150
+  bag:
+    - item: Broken Sword
+      cells:
+        - B3
+        - B4
+    - item: Shoddy Dagger
+      cells:
+        - C3
+        - D3
+    - item: Worn Round Shield
+      cells:
+        - C4
+  custom_items:
+    - name: Broken Sword
+      rarity: common
+      damage: 7
+      cooldown: 1.7
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: Something about it feels familiar.
+    - name: Shoddy Dagger
+      rarity: common
+      damage: 6
+      cooldown: 1.2
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: Its size makes it easy to hide.
+    - name: Worn Round Shield
+      rarity: common
+      tags:
+        - armor
+      effect_text: "Start of Battle: Gain 68 Block."
+  code: M0Ra^MZDDL^AX95'Y+MzBZXiZ!XJ}X}asvYZtO5iB0KfwW88R%}Ai{pGRB}ZybaOf%LTqniYamBqX/JHn0SrQNZ',?4AX9g5a$2Jl00RXA000021p'vL1?A(h2Lk{A0SE"B015'e3JW4rZ(66CXlZU^AYo!{b"x#UbRcGBWo%aGW;=k-Y+wR}E&lKn4O3[uWMp^DL{6!VWpV+m00RXA000621p'vJ1?A(X2Lk{A0SE"B015'e3JV[ebaNncX;kTKZDDI.b0BGSAZ1}5c?4IeAZTf1WiALz0TEYka%90{Z(=]DAX8](Wo$/u0RRI70RR9B1[A-wZEtc5A5&N,a%"bXW(^agbaZTGIv?[3X/K4kI3Pl7Z'0mN4hD-;0^1Bt2<V1Q00RL61OWsF1AxFF2<V1Q0RsU91OWsF1Au<72<V1Q0s]dA1OWyH1Au<''"uwU
+  source: discord_submission
+  submission: 37
+  verified: false
+  notes: Approved by notyara on Discord.
+- id: ch002_w02
+  chapter: 2
+  wave: 2
+  name: Bewildered Ghost
+  hp: 303
+  power: 174
+  bag:
+    - item: Haunted Felling Axe
+      cells:
+        - C1
+        - D1
+    - item: Broken Sword
+      cells:
+        - B2
+        - B3
+    - item: Resonance Ring
+      cells:
+        - C2
+    - item: Broken Sword
+      cells:
+        - D2
+        - D3
+  custom_items:
+    - name: Haunted Felling Axe
+      rarity: common
+      damage: 12
+      cooldown: 2.7
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: It’s no longer used for its original purpose.
+    - name: Broken Sword
+      rarity: common
+      damage: 7
+      cooldown: 2
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: Something about it feels familiar.
+    - name: Resonance Ring
+      rarity: rare
+      tags:
+        - tool
+      effect_text: "Start of Battle: Refunds 50% of Weapon cooldown."
+  code: M0Ra"}Wp[-8WMy&;WFSXqZ(z150^49t1Ooux1P2]5Eixd%w,'t-VQF+8Iv[VYVQyq#a$3PyZe;wG2xS2iNMUtubY'}9MrCYlX/MmAL3m]X0RRI90ssI400ja77zP3XHU^R#ssRWB000UC"tI8BNp"^XnR6g)Zy,.MZf9k3Aa!#PWFTg5av(7Rb0BYWX.iC{VQe69b"icTb7d^FQ2[7/a%K"8ZXi/4Z(pV,0RRI90ssI20tEs94h8{M1P22EssRWB000UC"tI7{Q(Ui#bZBXAXCPr/Z(?DaX/.fFWo2x0AZB50X/4g/axMr?0S,1Sb8l]8ZewL2QfY2y0s"U80^5X43Iz"tZ(Oc1FjI74a%"bXW(^agbaZTGIv[SIW?504b09S=B?MBRAXjB!aBprPV]dP4WN%wFE&r?(0RRI51Ox"91?2BS4FUlH0^5dA0RjdBfI#fj0s"U80R"jA0tNzr0tpTR0RaO61?S]D1?OYE0)ndGwE
+  source: discord_submission
+  submission: 38
+  verified: false
+  notes: Approved by notyara on Discord.
+- id: ch002_w03
+  chapter: 2
+  wave: 3
+  name: Fighter Skeleton
+  hp: 404
+  power: 201
+  bag:
+    - item: Worn Blade
+      cells:
+        - B2
+        - B3
+        - B4
+  custom_items:
+    - name: Worn Blade
+      rarity: common
+      damage: 10
+      cooldown: 0.8
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: Surprisingly, it doesn't break easily.
+  code: M0Ra#3X.iA3WpW</Yh[R<bZ/400^1f&1Oou51?vE7Ei'j&w,'t-VQF+8Iv[VYVQyq#a$3PyZe;wG2vq;JS8sA^AVO;mWMu(Y00RdD0000200adB02BrS0T2fR0IC590ssIC0/$mpCR25CaB=vLX/Mn1c[P7lbRcAJWpi"PbRc4KWnpU^Wnpt=Y-VsT4gvuH0^5dA0RjdCfWaW#dTZz
+  source: discord_submission
+  submission: 39
+  verified: false
+  notes: Approved by notyara on Discord.
+- id: ch002_w04
+  chapter: 2
+  wave: 4
+  name: Little Skeleton Knight
+  grade: boss
+  hp: 658
+  power: 257
+  bag:
+    - item: Broken Sword
+      cells:
+        - A1
+        - B1
+    - item: Worn Round Shield
+      cells:
+        - C1
+        - D1
+        - C2
+        - D2
+    - item: Sturdy Round Greatshield
+      cells:
+        - E1
+    - item: Sturdy Round Greatshield
+      cells:
+        - B2
+    - item: Worn Blade
+      cells:
+        - A2
+        - A3
+        - A4
+    - item: Soul Longsword
+      cells:
+        - B3
+        - C3
+        - D3
+  custom_items:
+    - name: Broken Sword
+      rarity: common
+      damage: 6
+      cooldown: 1
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: Something about it feels familiar.
+    - name: Worn Round Shield
+      rarity: common
+      tags:
+        - armor
+      effect_text: "Start of Battle: Gain 99 Block"
+    - name: Sturdy Round Greatshield
+      rarity: common
+      tags:
+        - armor
+      effect_text: "Every 5s: Gain 33 Block"
+    - name: Worn Blade
+      rarity: common
+      damage: 7
+      cooldown: 1.7
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: Surprisingly, it doesn't break easily.
+    - name: Soul Longsword
+      rarity: common
+      damage: 10
+      cooldown: 2.3
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: A longer sword? Talk about one challenge after another.
+  code: M0Ra^FX/<dKWgt='Wo$[1Z(Cw-ZfR"^bOHea0^Nkp1Ox(BqzVTaGA$S9!nYt'a#"w7b2.bGY,R)0AV(-oZU^8U3?<}mYh[XAQ)IE2WC8%I0^f"A00IC70sssK0ssOB0^2T42m#}A3IfIo3nEi(ZDn)5X/MmAVPbD{bRcPTAZBG]Y,z!HVQpz?X-/3M2vGqMS8sA^AX0C2Ze#.)XlZ3=WC8%I0^=8G00IC20s,aG1[A-wZEtc59"eE+a%"bXW(^agbaZTGIv?[3X/K4nIUqu8Z'0l;28,m$0LB3bN%y%CbairMc?316b"7!JM],FhbaQBFWo$/u0RRI70RR9B1[A-wZEtc57e"hua&N%$b2.bLVQFq4GczDUY,R)04h4&/0]{t<RRIcDZ(p!RLTq7VWdZ/J0^x=D000621O',B4h8{NA?oHissRWB000UC"tI82Q)0B1a$ppEZf9&HEFfugAY=Z4b8aVeAYyW5VQU}^VRLD0c[gWQ0S,4db!,F=Z(FIEcW+iJ0s"O62Lk]A0ssU61p'vR1?A(t2Lk{A0SE"B015'e3JW&uAZ${LXJv9Ab9ZlYWIrHOVQgz4VPbD{bRchTWguf]VQg#.Zf9j6VP-q;av''DZ((v7axMuB0s"O60RRL600sdA2<L[P0RsU91OWgB0(nR,3-3cH0^5vG0RRR85D5&e0RjU70t5j91?FQq2<V1Q0^Nm71OWmD1HhmV2<V1Q1OovA1OWsF1AxE+-/}.J
+  source: discord_submission
+  submission: 40
+  verified: false
+  notes: Approved by notyara on Discord.
+- id: ch002_w05
+  chapter: 2
+  wave: 5
+  name: Small Skeleton Fighter
+  hp: 588
+  power: 257
+  bag:
+    - item: Worn Blade
+      cells:
+        - A1
+        - A2
+        - A3
+    - item: Soul Longsword
+      cells:
+        - B1
+        - B2
+        - B3
+    - item: Rough Wooden Shield
+      cells:
+        - C2
+        - C3
+    - item: Soul Sword
+      cells:
+        - D2
+        - D3
+  custom_items:
+    - name: Worn Blade
+      rarity: common
+      damage: 11
+      cooldown: 2.1
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: Surprisingly, it doesn't break easily.
+    - name: Soul Longsword
+      rarity: common
+      damage: 9
+      cooldown: 1.5
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: A longer sword? Talk about one challenge after another.
+    - name: Rough Wooden Shield
+      rarity: common
+      tags:
+        - armor
+      effect_text: "Start of Battle: Gain 177 Block"
+    - name: Soul Sword
+      rarity: common
+      damage: 5
+      cooldown: 0.9
+      accuracy: 100
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: The greatest foe of novice adventurers.
+  code: M0Ra^MZDDL^AX95'Y+MzBZXiZ!XJ}X}asvYZf%/Hu0GJ5{88R&3Ai{pGRB}ZybaOf%LTqniYamBqX/JHr0SZ<da%90&Y))-%0s"O62Lk]A00IC61p'vT1?A(p2Lk{A0SE"B015'e3JWGvb"icWX/'0AXKZ,aAZc?UWN%42ZYOjgVsd3)YanG^b7=dOE&mG;4pVP)Y"/Z,ZfA3MZ(pV,0RRIB0]]R30ssUB0ss,Q0s#Te0^2T42m#}A3IfIo3pYU=Y,SI7WpW=McW+iJKOj?LY+.E4VsCYHAa8DEAY(7<Y,0w2XJsH=W=[q8AYpEAbZBLAE&lNo6H,#.XJ]Z+Z(OE{ZXi..X.Q9.0s"O61p'v700IgI3t<6;Z(mJCQ(/c)bRchLAVOhubZlihAV(-oZXhu;Hy{c6Z'0l;28,m$0OA4%Q};T8Z(=.SQ)IE2WC8%I0^f"A000670ssmI0s"=S0^3YY2m#}A3IfIo3nx<'WgusAWnpw/b95kPZ'G5FW({}Fc4.c{AYo(7Wo}qJa$FOJE&r^)0RRI500aR51?Hq"2<L[P0RsU71OWgB0'jya4gvuJ0^5jC0RjdCfPw'D4gvuK0^5pE0RjdCfP;{mGz).
+  source: discord_submission
+  submission: 41
+  verified: false
+  notes: Approved by notyara on Discord.
+- id: ch002_w06
+  chapter: 2
+  wave: 6
+  name: Bewildered Ghost
+  hp: 796
+  power: 299
+  bag:
+    - item: Haunted Felling Axe
+      cells:
+        - A1
+        - A2
+    - item: Resonance Ring
+      cells:
+        - B1
+    - item: Haunted Felling Axe
+      cells:
+        - C1
+        - C2
+    - item: Haunted Hand Axe
+      cells:
+        - D1
+        - E1
+        - E2
+        - F2
+        - E3
+  custom_items:
+    - name: Haunted Felling Axe
+      rarity: common
+      damage: 11
+      cooldown: 1.8
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: It's no longer used for its original purpose.
+    - name: Resonance Ring
+      rarity: rare
+      tags:
+        - tool
+      effect_text: "Start of Battle: Refunds 50% of Weapon cooldown."
+    - name: Haunted Hand Axe
+      rarity: common
+      damage: 15
+      cooldown: 2.4
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: It all depends on how you use it.
+  code: M0Ra"}Wp[-8WMy&;WFSXqZ(z150^3;p1OouL3-n'DEjA")w,'t-VQF+8Iv[VYVQyq#a$3PyZe;wG2x9/gNMUtubY'}9MrCYlX/MmAL3m]X0RRI90ssI20tEs976t)VBnJZkssRWB000UC"tI89NpvT3AZ}9UY,SI7WpW=Ob7f/8W=ZyJX/<ZSZ(pm8X/MU[AaHeZaBp(EE&lQp4pL.vZ(F03V[U%xX/Ml$0RjU90RR9B1qpO+Z'='NQ(/c)bRchLAVOhubZlihAW}%!b"7"HAT.,0Aa7-MS7l(vZ(CxCZ(Od5Z)C7k2wDLUNMUtubY'}9NMUYdAVGL"0s"O63k3iG0ssO61OfsC1p'vb1?A(v2Lk{A0SE"B015'e3JW1gbRc1DY";N1aAj={b0BYSAZTxQAbD;fAa!#PAZc?i2<C.O00RL41OWgB0YM220s"R70RjX800sd92<L[P00RL81OWgB0'zqy4gvuJ0^5pE0RRRAn3x1)AF2r
+  source: discord_submission
+  submission: 42
+  verified: false
+  notes: Approved by notyara on Discord.
+- id: ch002_w07
+  chapter: 2
+  wave: 7
+  name: Fighter Skeleton
+  hp: 1.109K
+  power: 353
+  bag:
+    - item: Broken Sword
+      cells:
+        - A1
+        - B1
+    - item: Worn Blade
+      cells:
+        - C1
+        - D1
+        - E1
+    - item: Resonance Ring
+      cells:
+        - A2
+    - item: Broken Sword
+      cells:
+        - B2
+        - C2
+  custom_items:
+    - name: Broken Sword
+      rarity: common
+      damage: 13
+      cooldown: 2.4
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: Something about it feels familiar.
+    - name: Worn Blade
+      rarity: common
+      damage: 19
+      cooldown: 1.8
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: Surprisingly, it doesn't break easily.
+    - name: Resonance Ring
+      rarity: rare
+      tags:
+        - tool
+      effect_text: "Start of Battle: Refunds 50% of Weapon cooldown."
+  code: M0Ra#3X.iA3WpW</Yh[R<bZ/400^3GW1Oou75eFSIEjJ(+w,'t-VQF+8Iv[VYVQyq#a$3PyZe;wG2vGqHLUM0wWo]r+cW+iJ0s"O61p'v70ssX902%4Y0Wb"x0IC590ssIC0/$mpB2"Z^Wprq1Zf782VsCYHAZc?UW<Tk,b0B76ZE0)2VR9{ARRIcDZ(p!RLTq7VWdZ/J0^x=D00IC600ja7CI#ilBnJZkssRWB000UC"tI82Q)0B1a$ppEZf9&HEFfugAY=Z4b8aVeAYyW5VQU}^VRLD0c[gW10S,1Sb8l]8ZewL2QfY2y0s"U80^5X43Iz"tZ(Oc1FjI74a%"bXW(^agbaZTGIv[SIW?504b09S=B?MBRAXjB!aBprPV]dP4WN%wFE&r?(0RRI500aR51?1(J3-3cG0^5jC0RRR890;2p0RjU700aR71?3^[4FUlG0^5dA0RjdBfCJS=2+W
+  source: discord_submission
+  submission: 43
+  verified: false
+  notes: Approved by notyara on Discord.
+- id: ch002_w08
+  chapter: 2
+  wave: 8
+  name: Little Skeleton Knight
+  grade: boss
+  hp: 1.911K
+  power: 360
+  power_estimated: true
+  bag:
+    - item: Worn Round Shield
+      cells:
+        - A1
+    - item: Worn Round Shield
+      cells:
+        - D1
+    - item: Sturdy Round Greatshield
+      cells:
+        - B1
+        - C1
+        - B2
+        - C2
+    - item: Shoddy Dagger
+      cells:
+        - A2
+        - A3
+    - item: Resonance Ring
+      cells:
+        - D2
+    - item: Soul Longsword
+      cells:
+        - B3
+        - C3
+        - D3
+    - item: Soul Longsword
+      cells:
+        - E1
+        - E2
+        - E3
+    - item: Soul Sword
+      cells:
+        - A4
+        - A5
+  custom_items:
+    - name: Worn Round Shield
+      rarity: common
+      tags:
+        - armor
+      effect_text: "Start of Battle: Gain 287 Block"
+    - name: Sturdy Round Greatshield
+      rarity: common
+      tags:
+        - armor
+      effect_text: "Every 4.3s: Gain 96 Block"
+    - name: Shoddy Dagger
+      rarity: common
+      damage: 7
+      cooldown: 1.7
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+    - name: Resonance Ring
+      rarity: rare
+      tags:
+        - tool
+      effect_text: "Start of Battle: Refunds 50% of Weapon cooldown."
+    - name: Soul Longsword
+      rarity: common
+      damage: 14
+      cooldown: 1.5
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+    - name: Soul Sword
+      rarity: common
+      damage: 9
+      cooldown: 2.3
+      accuracy: 100
+      crit_chance: 0
+      tags:
+        - weapon
+  code: M0Ra^FX/<dKWgt='Wo$[1Z(Cw-ZfR"^bOHea1Oou/9S0dQEjS/,w,'t-VQF+8Iv?$9Z'0m9M[3Ah2uuMHS8sA^AX0C2Ze#.)XlZ3=WC8%I0^Nm7015=RVRCJ6atj^(bYXIIAa7-MLSb{tY+KtiM[3AhATl=NAVO;!V[}lui}#1xz61zU0T<#sb"i2RAX0C2Ze#.wa$Ew3b7(O0Y+9of00RjG0006200II63I)/da%2"N3mHXrWpa5SG$ho9Iv?[3X/K4nHXuT5Z'0l;28,m$0KfqVE%%ZwXm4a/c?2h"XJ.&]0s"O61p'v700IR901gHM0U[#j0IC590ssIC0/$mmQ2[E8Wpi&CVQyn&AW}=.X958N0^Nm7015/ObZ/8L3oui3VRCdJZ'PAuVRUqCWjY]IWoC75WOE.jFeM,wW({E&VQ?D5AY(TDY+DeDZY}Hh0S,4db!,F=Z(FIEcW+iJ0s"O62Lk]A0ssU61p'vZ1?A(d2Lk{A0SE"B015'e3J5C!3R7.%Y"/v2Z(pV,0RRI90ssI20tEs95&WYRE&Zeu#N/lf000UC"tI1x0s"O60RRL600sd82<C.O00RLA1OWgB0SE}V0s"R70RjX800shv0^=ZR0RjU700aR71?Hn!2<L[P0^NmD1OWmD0'PYw4gvuL0^5dA0R"pEfWQL<5dr{O0^5vG0RRO70R]t(hy'1?0s"dB0RRL61?lIxfRG5/p&Oz
+  source: discord_submission
+  submission: 44
+  verified: false
+  notes: Approved by notyara on Discord.
+- id: ch002_w09
+  chapter: 2
+  wave: 9
+  name: Small Skeleton Fighter
+  hp: 1.781K
+  power: 460
+  bag:
+    - item: Faded Rune Sword
+      cells:
+        - A1
+        - A2
+        - A3
+    - item: Soul Longsword
+      cells:
+        - B1
+        - C1
+        - D1
+    - item: Soul Longsword
+      cells:
+        - E1
+        - E2
+        - E3
+    - item: Rough Wooden Shield
+      cells:
+        - B2
+        - B3
+    - item: Soul Sword
+      cells:
+        - C2
+        - C3
+    - item: Worn Round Shield
+      cells:
+        - D2
+    - item: Resonance Ring
+      cells:
+        - D3
+  custom_items:
+    - name: Faded Rune Sword
+      rarity: common
+      damage: 13
+      cooldown: 2.3
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: It doesn't seem to have any magical properties.
+    - name: Soul Longsword
+      rarity: common
+      damage: 12
+      cooldown: 1.5
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: A longer sword? Talk about one challenge after another.
+    - name: Rough Wooden Shield
+      rarity: common
+      tags:
+        - armor
+      effect_text: "Start of Battle: Gain 357 Block"
+    - name: Soul Sword
+      rarity: common
+      damage: 10
+      cooldown: 1.7
+      accuracy: 100
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: The greatest foe of novice adventurers.
+    - name: Worn Round Shield
+      rarity: common
+      tags:
+        - armor
+      effect_text: "Start of Battle: Gain 179 Block"
+    - name: Resonance Ring
+      rarity: rare
+      tags:
+        - tool
+      effect_text: "Start of Battle: Refunds 50% of Weapon cooldown."
+  code: M0Ra^MZDDL^AX95'Y+MzBZXiZ!XJ}X}asvYZm-I"]0O{hD88R&7Ai{pGRB}ZybaOf%LTqniYamBqX/JH'0T4!EWMyO=Qgv.)AX9g5a$2Jl00RdD0000200adB02%4Y0WJpv0IC590ssIC0/$mpFG)MDWN%42ZYOjgb7f?1AarjaXkm6[AYpEKAZ.l1X.7n(AaHVTaAk6IX.QUR2x-WiQ(U'?AWUy.XLEONa$2Jl00RdD000621ONpB02l<W0Uief0IC590ssIC0/$mpH#fn5Z(FI0av(beZ(pWmAXH%%Yan4?Z(?DaZ(FBEV[yP'Y+Mg^WguZ<bY(fNVQz19Xk}IP2v7kNQg3x-XdqW?Z'9a^AX8](Wo$/u0RRI90ssI20tyBTVRCJ6atj^(bYXIIAa7-MLSb{tY+KtiM[3AhATu/LAVO;!V[}lui}#1x#=]5i0SZ$Zb!,G0cW+iJ0s"O61p'v700IR902BrS0U[#j0LTFd0ssIC0/$mpCsb$-AZK!AVRU74bRcGLWgu=6AZ}AVX.7y^VPtk;Zgh2WWpZ,a2uuMHS8sA^AX0C2Ze#.)XlZ3=WC8%I0^Nm7015=RVRCJ6atj^(bYXIIAa7-MLSb{tY+KtiM[3AhATc(NAVO;!V[}lui}#1x-=l(%0S,1Sb8l]8ZewL2QfY2y0s"U80^5X43Iz"tZ(Oc1FjI74a%"bXW(^agbaZTGIv[SIW?504b09S=B?MBRAXjB!aBprPV]dP4WN%wFE&r^)0RRI500aR51?Hq"2<C.O0RsU71OWgB0S(Zf0s"R70SE(E00jX71?O^Y1PKiS0RjU70t5j91?FRV2<V1Q0^NmB1OWmD1Au{72<L[P1OovE1OWmD0'PYw4gvuM0^5pE0R"pEfPeyc1Gb#
+  source: discord_submission
+  submission: 45
+  verified: false
+  notes: Approved by notyara on Discord.
+- id: ch002_w10
+  chapter: 2
+  wave: 10
+  name: Wandering Werewolf
+  hp: 2.285K
+  power: 521
+  bag:
+    - item: Wolf's Claw
+      cells:
+        - A2
+        - B2
+        - A3
+        - B3
+        - C3
+    - item: Resonance Ring
+      cells:
+        - C2
+    - item: Wolf's Claw
+      cells:
+        - D2
+        - E2
+        - D3
+        - E3
+        - F3
+  custom_items:
+    - name: Wolf's Claw
+      rarity: common
+      damage: 11
+      cooldown: 0.7
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: It's as sharp as any sword.
+    - name: Resonance Ring
+      rarity: rare
+      tags:
+        - tool
+      effect_text: "Start of Battle: Refunds 25% of Weapon cooldown."
+  code: M0Ra)MVQyq'a$pa7AXjB?Wp]6EW%,BNk?ZF;0NNu5B]D5BFd'LWAXIW,X/<ZsAVy&xbY(fNQ(/c%WMOh+AVqFvZFvY!0Si{eY+T5OAVX^ncLD&b0{BNJ00IC20s,aA0tEs976t)V4hI7OssRWB000UC"tI7;NpvT3AYpSLb7(05a3EoGAYpEKAai#ba$3&DQ2[E8Wpi&CVQyn&AW}=.X958N0^Nm7015/ObZ/8L3oui3VRCdJZ'PAuVRUqCWjY]IWoC75WOE.gH6-W"W({E&VQ?D5AY(TDY+DeDZY}K90s"O60RRL60tN$X,Q-K=0s"R70R"jA0tNzr0tpTR0RRI51?S]D1?OYM4(YG]Tm
+  source: discord_submission
+  submission: 46
+  verified: false
+  notes: Approved by notyara on Discord.
+- id: ch002_w11
+  chapter: 2
+  wave: 11
+  name: Small Skeleton Fighter
+  hp: 3.086K
+  power: 621
+  bag:
+    - item: Faded Rune Sword
+      cells:
+        - A1
+        - A2
+        - A3
+    - item: Soul Longsword
+      cells:
+        - B1
+        - C1
+        - D1
+    - item: Rough Wooden Shield
+      cells:
+        - B2
+        - B3
+    - item: Soul Sword
+      cells:
+        - C2
+        - C3
+    - item: Worn Round Shield
+      cells:
+        - D2
+    - item: Resonance Ring
+      cells:
+        - D3
+    - item: Soul Longsword
+      cells:
+        - E1
+        - E2
+        - E3
+  custom_items:
+    - name: Faded Rune Sword
+      rarity: common
+      damage: 14
+      cooldown: 2.2
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: It doesn't seem to have any magical properties.
+    - name: Soul Longsword
+      rarity: common
+      damage: 14
+      cooldown: 1.4
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: A longer sword? Talk about one challenge after another.
+    - name: Rough Wooden Shield
+      rarity: common
+      tags:
+        - armor
+      effect_text: "Start of Battle: Gain 618 Block"
+    - name: Soul Sword
+      rarity: common
+      damage: 11
+      cooldown: 1.7
+      accuracy: 100
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: The greatest foe of novice adventurers.
+    - name: Worn Round Shield
+      rarity: common
+      tags:
+        - armor
+      effect_text: "Start of Battle: Gain 309 Block"
+    - name: Resonance Ring
+      rarity: rare
+      tags:
+        - tool
+      effect_text: "Start of Battle: Refunds 50% of Weapon cooldown."
+  code: M0Ra^MZDDL^AX95'Y+MzBZXiZ!XJ}X}asvYZ)6e/#0Gu!f8Zs;0F&AUXAXIW,X/<ZsAVO;!V]0HsVQFp$WC0LHVPs[wAX0U1Wgt=[Z(pV,0RRIB0]]R30ssUB0stHa0s#+s0^2T42m#}A3IfIo3ol7<AY=Z4b8aVeAaiA9Z6I[SAZTHBWgua0c?3^JXK7-#Y";xQZ(XODbZKRCE&mG;4pVP)Y"/Z,ZfA3MZ(pV,0RRIB0]]R500aO90stHa0s#Nc0^2T42m#}A3IfIo3pYU=Y,SI7WpW=McW+iJKOj?LY+.E4VsCYHAa8DEAY(7<Y,0w2XJsH=W=[q8AYpEAbZBLAE&lNo6H,#.XJ]Z+Z(OE{ZXi..X.Q9.0s"O61p'v700IgI3t<6;Z(mJCQ(/c)bRchLAVOhubZlihAV(-oZXh+/I3Pl7Z'0l;28,m$0MrQxQ};T8Z(=.SQ)IE2WC8%I0^f"A000670ss}U0s#fi0^3YY2m#}A3IfIo3nx<'WgusAWnpw/b95kPZ'G5FW({}Fc4.c{AYo(7Wo}qJa$FOJE&lBk5m";.ZXi+[b"7!JQ'p/rY+9of00RR7000UG3t<6;Z(mJCQ(/c)bRchLAVOhubZlihAV(-oZXh!+IUqu8Z'0l;28,m$0O^w;Q2[E8Wpi&CVQyn&AW}=.X958N0^Nm7015/ObZ/8L3oui3VRCdJZ'PAuVRUqCWjY]IWoC75WOE.jFeM,wW({E&VQ?D5AY(TDY+DeDZY}K80s"O60RRL600siVAPEct0RaO60t5j71?2HU4FUlI0^5dA0RjdBfI#fk0s"X90R"jA0tN#sf%mE'0s"aA0R]vC0tNzr1PKlT0R,mA1?S]F1?OYA0tpcU0RaO62m{ED1pxsD1CWRW7itCX
+  source: discord_submission
+  submission: 47
+  verified: false
+  notes: Approved by notyara on Discord.
+- id: ch002_w12
+  chapter: 2
+  wave: 12
+  name: Little Skeleton Ice Caller
+  grade: boss
+  hp: 4.951K
+  power: 833
+  bag:
+    - item: Shiny Crystal Shard
+      cells:
+        - B1
+    - item: Radiant Crystal Shard
+      cells:
+        - C1
+    - item: Shiny Crystal Shard
+      cells:
+        - D1
+    - item: Radiant Crystal Shard
+      cells:
+        - B2
+    - item: Radiant Crystal Shard
+      cells:
+        - D2
+    - item: Shiny Crystal Shard
+      cells:
+        - B3
+    - item: Shiny Crystal Shard
+      cells:
+        - D3
+    - item: Storm Caller
+      cells:
+        - C3
+        - C4
+        - C5
+    - item: Cloak of Protection
+      cells:
+        - D4
+        - E4
+        - D5
+        - E5
+  custom_items:
+    - name: Shiny Crystal Shard
+      rarity: epic
+      damage: 16
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: "On 2 Weapon Hit(s): Attack."
+    - name: Radiant Crystal Shard
+      rarity: epic
+      damage: 22
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: "Start of Battle: Seal. On 2 Weapon Hit(s): Attack."
+    - name: Storm Caller
+      rarity: epic
+      damage: 24
+      cooldown: 1.7
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: "On 2 Hit(s): Unseal 1 random sealed item."
+    - name: Cloak of Protection
+      rarity: epic
+      tags:
+        - armor
+      effect_text: "Start of Battle and every 8.3s: Gain 991 Block"
+  code: M0Rb9JX/<dKWgt='Wo$[1Z(Cw+V[U%iVQg#.asmMY0^Nkp4Fm$Ku1yCTGA$JOAi{pGRB}ZybaOf%LTqniYamBqX/JHh0TWYbX/NHSLvnd<bYW}DQ'ppwWC8%L0^Nm700ja7AO[}gssRWB000UC"tI7;Pi[PGAXjB!aBprPNNIE=b16C;L3DIsV]0x5WC0aYVPt7xZge0)a&Q!fVQe5$Xkl?/0s"X90^5X41p'vp2Lk{A0SE"B015'e3JWq(bYXIIAa7-MLSb{tY+KtiQ'OXnE)9]CATl6VWnpk]ZXif#bSQHvIv?!GbYWv?E&lry3]!M&a$}?&VQg#.asmMZ0^x=D000621O',BFa[nvA?oHissRWB000UC"tI85Pi[PGAV?I)D03)}AXRR2WnpX{F&7hbZe&w5AaiA5Y+MC1X/;?6E&l[(6GLooVQV07W(^=-Z((m2bZKvH0s"X92;PKD0ssI40s,yK3t<6;Z(mJRQ(/c)bRchLAVOhubZliHVQyp}Wp+t9c?270Gjlp1M[3AhAUQcPAVO;!V[}lui}#1xz7Giu0s"O60RjX800sd92<C.O0RsU91OWgB0R"yQ0s"O60R]vC00sdF2<L[P0RsU71OWmD0'PPt4FUlH0^5pE0RjdBfCLE(0s"O60RjX81O<?tKnV=40RRI51?S]F1?OYA0tpWS0RjU71Ox"D1?XeB!5^3[0s"X90R]vC1?lLyfPljRE]1VV
+  source: discord_submission
+  submission: 48
+  verified: false
+  notes: Approved by notyara on Discord.

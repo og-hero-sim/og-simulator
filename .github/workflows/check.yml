@@ -1,0 +1,100 @@
+# Checks every pull request the way the deploy does (Rust tests, a fresh .wasm, npm test, the site build),
+# so a broken change is caught before it reaches main.
+# Faster (Yara, 2026-12-13): the tests are split across 3 machines that run at the same time, and a pull request
+# that only changes the Discord bot (bot/) runs just the bot's checks.
+name: Check
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Which checks this pull request needs: bot-only changes skip the site's tests and build.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      bot_only: ${{ steps.diff.outputs.bot_only }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then echo "bot_only=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          files=$(git diff --name-only "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}")
+          echo "$files"
+          if [ -n "$files" ] && ! echo "$files" | grep -qv '^bot/'; then echo "bot_only=true"; else echo "bot_only=false"; fi >> "$GITHUB_OUTPUT"
+
+  # Bot-only pull requests: type check and the bot's own tests (about a minute).
+  bot:
+    needs: changes
+    if: needs.changes.outputs.bot_only == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm ci --prefix bot
+      - run: npx tsc --noEmit -p bot
+      - run: npx vitest run bot
+
+  # Everything else: the full suite in 3 parts at once. Part 1 also runs the Rust tests, type checks and the build.
+  test:
+    needs: changes
+    if: needs.changes.outputs.bot_only != 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The Discord bot (bot/) has its own packages; its tests run with npm test.
+      - run: npm ci --prefix bot
+      - if: matrix.shard == 1
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.97.0
+          targets: wasm32-unknown-unknown
+      - if: matrix.shard == 1
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - if: matrix.shard == 1
+        run: cargo test --release --manifest-path rust/Cargo.toml
+      - if: matrix.shard == 1
+        run: npm run build:wasm
+      - if: matrix.shard == 1
+        name: Warn if the committed .wasm is out of date
+        run: git diff --quiet -- src/engine/screenshot/og_screenshot.wasm || echo "::warning::src/engine/screenshot/og_screenshot.wasm differs from a fresh build of rust/ (run npm run build:wasm and commit it)."
+      - if: matrix.shard == 1
+        run: npx tsc --noEmit
+      - if: matrix.shard == 1
+        run: npx tsc --noEmit -p bot
+      - run: npx vitest run --shard=${{ matrix.shard }}/3
+      - if: matrix.shard == 1
+        run: npm run build
+
+  # One result to look at: green when the checks this pull request needed passed.
+  check:
+    needs: [changes, bot, test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "bot: ${{ needs.bot.result }}, test: ${{ needs.test.result }}"
+          [ "${{ needs.changes.result }}" = "success" ] || exit 1
+          for r in "${{ needs.bot.result }}" "${{ needs.test.result }}"; do
+            case "$r" in success|skipped) ;; *) exit 1 ;; esac
+          done

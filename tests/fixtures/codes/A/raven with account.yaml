@@ -1,0 +1,97 @@
+version: 8
+name: raven
+hero: raven
+placements:
+  - item: primal_flame
+    x: 4
+    y: 3
+    rotation: 0
+  - item: celestial_shield
+    x: 6
+    y: 0
+    rotation: 90
+  - item: archwizards_ring
+    x: 6
+    y: 5
+    rotation: 90
+  - item: archwizards_ring
+    x: 4
+    y: 2
+    rotation: 0
+  - item: gloves_of_plague
+    x: 3
+    y: 3
+    rotation: 0
+  - item: gloves_of_plague
+    x: 3
+    y: 4
+    rotation: 0
+  - item: leather_boots
+    x: 0
+    y: 0
+    rotation: 0
+  - item: leather_boots
+    x: 1
+    y: 0
+    rotation: 0
+  - item: air_walker
+    x: 2
+    y: 0
+    rotation: 0
+  - item: black_feather
+    x: 4
+    y: 0
+    rotation: 0
+  - item: dragon_slayer
+    x: 5
+    y: 3
+    rotation: 270
+  - item: shadow_hunter
+    x: 0
+    y: 3
+    rotation: 0
+  - item: black_bow
+    x: 2
+    y: 3
+    rotation: 0
+  - item: crow_amulet
+    x: 6
+    y: 3
+    rotation: 0
+gear:
+  weapon:
+    id: primal_flame
+    rarity: mythic
+    tier: 0
+    level: 40
+  shield:
+    id: celestial_shield
+    rarity: legendary
+    tier: 0
+    level: 40
+  rings:
+    - id: archwizards_ring
+      rarity: legendary
+      tier: 0
+      level: 1
+    - id: archwizards_ring
+      rarity: legendary
+      tier: 0
+      level: 1
+  gloves:
+    - id: gloves_of_plague
+      rarity: legendary
+      tier: 0
+      level: 1
+    - id: gloves_of_plague
+      rarity: legendary
+      tier: 0
+      level: 1
+pets:
+  - id: white_wolf_captain
+    active: true
+  - id: ice_reaper
+    active: true
+skins:
+  - id: trixie_dream_eater
+    quest_done: true
