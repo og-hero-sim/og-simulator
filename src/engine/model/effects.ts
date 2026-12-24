@@ -229,7 +229,8 @@ export const ItemEffectSchema = z
     /** … and at most this rarity (a higher rarity replaces it with a stronger version). */
     gear_max_rarity: Rarity.optional(),
     /** on_status_applied: fire once per this many stacks applied ("On Inflicting 100 Freeze");
-     * on_block_gained: once per this much Block gained ("Every 1.0x Block gained"). */
+     * on_block_gained: once per this much Block gained ("Every 1.0x Block gained");
+     * on_attack: once per this many attacks ("When [dot] Weapon attacks 3 times"). */
     every: z.union([z.number().positive(), ScaledValue]).optional(),
     /** `every`: thresholds reached in one event fire once, with `amount` × that many ("triggers Poison only once
      * instead, combining the total DMG": Belladonna's Tear). */
@@ -349,8 +350,8 @@ export const ItemEffectSchema = z
     if (['scale_skill_damage', 'add_cooldown_s'].includes(e.action) && e.trigger !== 'passive') {
       ctx.addIssue({ code: 'custom', path: ['trigger'], message: `${e.action} only works with the passive trigger` });
     }
-    if (e.every !== undefined && !['on_status_applied', 'on_block_gained', 'on_status_removed', 'on_hp_lost'].includes(e.trigger)) {
-      ctx.addIssue({ code: 'custom', path: ['every'], message: '`every` only works with on_status_applied or on_block_gained' });
+    if (e.every !== undefined && !['on_status_applied', 'on_block_gained', 'on_status_removed', 'on_hp_lost', 'on_attack'].includes(e.trigger)) {
+      ctx.addIssue({ code: 'custom', path: ['every'], message: '`every` only works with on_status_applied, on_block_gained, on_status_removed, on_hp_lost or on_attack' });
     }
     if (e.value === undefined && e.event_pct === undefined) need('stacks', ['apply_status']);
     need('pct', ['refund_cooldown', 'reduce_hit_damage', 'charge_skill']);

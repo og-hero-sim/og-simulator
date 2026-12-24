@@ -439,9 +439,13 @@ describe('the Build tab', () => {
     oppDetails.open = false;
     fireEvent(oppDetails, new Event('toggle'));
     await waitFor(() => expect(both()).toEqual([false, false]));
-    // Raid: the placeholder boss.
+    // Raid: the boss.
     goTo('Battle', 'Raid');
-    expect(screen.getByRole('region', { name: 'Raid boss' }).textContent).toMatch(/placeholder/i);
+    expect(screen.getByRole('region', { name: 'Raid boss' }).textContent).toMatch(/Sealed Manticore/);
+    // Its bag: every weapon and tool once with its picture, a tool it has twice with a count.
+    const bossChips = [...screen.getByRole('region', { name: 'Raid boss' }).querySelectorAll('.chip')];
+    expect(bossChips.map((c) => c.textContent)).toEqual(['Rampaging Claw1s, Powerful ×4', 'Chilling Claw1s, Powerful ×2', "Fiend's HeartPowerful ×7", "Fiend's Left Wing", "Fiend's Right Wing", 'Blue Torch×2', 'Fiend Shackles×2']);
+    expect(bossChips.every((c) => c.querySelector('img'))).toBe(true);
     expect(screen.getByRole('region', { name: 'Fight' })).toBeTruthy();
     // The Build tab has no battle box any more.
     goTo('Build');

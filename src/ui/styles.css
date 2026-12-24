@@ -451,8 +451,6 @@ details.hero-card[open] { padding-bottom: 8px; }
 /* Battle tab. */
 .try-out { margin-top: 6px; }
 .try-out.changed { background: var(--warn-bg); border-radius: 6px; padding: 4px 6px; }
-.raid-boss { display: flex; gap: 12px; align-items: center; }
-.raid-boss img { width: 72px; height: 72px; object-fit: contain; image-rendering: pixelated; flex: none; }
 .chapter-box { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
 .chapter-format { display: flex; flex-direction: column; gap: 4px; }
 /* One line of the in-game wave map: 4 waves, the boss last. */

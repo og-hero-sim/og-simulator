@@ -4,7 +4,7 @@
  * it and its detailed stats folded away; the fight below both.
  *
  * - Arena: PvP against a build only (one of mine, a copy of mine, or a build file); both bags can be rearranged.
- * - Raid: a fixed boss (a placeholder for now); 15 s, then I'm defeated; what counts is the damage dealt.
+ * - Raid: a fixed boss ; 15 s, then I'm defeated; what counts is the damage dealt.
  * - Chapter: pick the chapter; its enemies aren't entered yet, so a stand-in is fought (sandbox). The full
  *   playthrough is [later].
  *
@@ -551,25 +551,19 @@ function ArenaOpponent({ b, inline, builds, layoutAsBuild, myBuild, onChange, on
   );
 }
 
-/** Raid: the fixed boss (a placeholder until the real one is entered). */
+/** Raid: the fixed boss. */
 function RaidBoss({ data, id }: { data: GameData; id: string }) {
   const boss = data.enemies.get(id);
   if (!boss) return <Panel id="battle.opponent" title="Raid boss"><div className="issue error small">The raid boss ({id}) isn't in the data.</div></Panel>;
-  const img = boss.image_item ? data.items.get(boss.image_item)?.image : undefined;
   return (
     <Panel id="battle.opponent" title="Raid boss">
-      <div className="raid-boss">
-        {img && <img src={imageUrl(img)} alt="" />}
-        <div>
-          <b>{boss.name}</b>
-          {!boss.verified && (
-            <div className="issue warning small" style={{ marginTop: 4 }}>
-              A placeholder: the real raid boss isn't entered yet. It can't be beaten and only hits weakly (about 4.5% of your HP over the 15 s).
-            </div>
-          )}
+      <MonsterSummary enemy={boss} data={data} picture={boss.image} />
+      {!boss.verified && (
+        <div className="issue warning small" style={{ marginTop: 8 }}>
+          How hard it hits is a guess: {boss.attacks[0]?.pct_max_hp}% of your max HP per hit. Powerful Attacks:{' '}
+          {boss.attacks.flatMap((a) => (a.powerful_attack ? `${a.name} ${a.powerful_attack.pct_max_hp}%` : [])).join(', ')}.
         </div>
-      </div>
-      <MonsterSummary enemy={boss} data={data} />
+      )}
       <div className="small muted" style={{ marginTop: 6 }}>
         A raid lasts 15 s. When time is up you're defeated, whatever protects you (Invincible too). The result is the damage you dealt.
       </div>
@@ -774,15 +768,42 @@ type MonsterLike = {
   hp: string | number;
   atk: string | number;
   block: string | number;
-  attacks: { damage: string | number; pct_max_hp?: number; cooldown: number; hits: number; on_hit?: { status: string; stacks: number; self?: boolean }[] }[];
+  attacks: {
+    name?: string;
+    damage: string | number;
+    pct_max_hp?: number;
+    /** Missing: only something else sets it off. */
+    cooldown?: number;
+    hits: number;
+    on_hit?: { status: string; stacks: number; self?: boolean }[];
+    powerful_attack?: { hits: number; damage: string | number; pct_max_hp?: number };
+    image?: string;
+  }[];
+  /** The other items in its bag. */
+  tools?: { name: string; effects: { text?: string }[]; image?: string }[];
   traits: string[];
   boss: boolean;
 };
 
-/** `picture`: the monster's own picture (an item image), when nothing beside it shows it already. */
+/** `picture`: the monster's own picture, when nothing beside it shows it already. */
 export function MonsterSummary({ enemy, data, picture }: { enemy: MonsterLike; data?: GameData; picture?: string }) {
-  const dmg = (a: MonsterLike['attacks'][number]) =>
+  const dmg = (a: { damage: string | number; pct_max_hp?: number }) =>
     [a.pct_max_hp ? `${a.pct_max_hp}% of your max HP` : '', a.damage && String(a.damage) !== '0' ? String(a.damage) : ''].filter(Boolean).join(' + ') || '0';
+  const attackTitle = (a: MonsterLike['attacks'][number]) =>
+    [
+      a.cooldown !== undefined && `${dmg(a)} per hit, every ${a.cooldown}s`,
+      a.powerful_attack && `Powerful Attack: ${a.powerful_attack.hits} hits of ${dmg(a.powerful_attack)}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+  // The same tool twice is one chip with a count.
+  const tools = new Map<string, { image?: string; texts: string[]; count: number }>();
+  for (const t of enemy.tools ?? []) {
+    const known = tools.get(t.name) ?? { image: t.image, texts: [], count: 0 };
+    known.count++;
+    known.texts.push(...t.effects.flatMap((e) => e.text ?? []));
+    tools.set(t.name, known);
+  }
   return (
     <div className="side-summary-cards" style={{ marginTop: 8 }}>
       <div className="side-heroes">
@@ -803,11 +824,11 @@ export function MonsterSummary({ enemy, data, picture }: { enemy: MonsterLike; d
       </div>
       <ChipGroup label="Attacks">
         {enemy.attacks.map((a, i) => (
-          <span key={i} className="chip attack-chip">
-            <Thumb src={statusIcon('Attack')} size={16} />
-            <b>{dmg(a)}</b>
+          <span key={i} className="chip attack-chip" title={a.image && attackTitle(a)}>
+            <Thumb src={a.image ? imageUrl(a.image) : statusIcon('Attack')} size={a.image ? 22 : 16} />
+            <b>{a.image ? a.name : dmg(a)}</b>
             <span className="chip-extra">
-              every {a.cooldown}s{a.hits > 1 ? ` ×${a.hits}` : ''}
+              {[a.cooldown !== undefined && `${a.image ? '' : 'every '}${a.cooldown}s${a.hits > 1 ? ` ×${a.hits}` : ''}`, a.powerful_attack && `Powerful ×${a.powerful_attack.hits}`].filter(Boolean).join(', ')}
             </span>
             {data &&
               (a.on_hit ?? []).map((h, k) => (
@@ -819,6 +840,13 @@ export function MonsterSummary({ enemy, data, picture }: { enemy: MonsterLike; d
           </span>
         ))}
       </ChipGroup>
+      {tools.size > 0 && (
+        <ChipGroup label="Tools">
+          {[...tools].map(([name, t]) => (
+            <Chip key={name} src={t.image ? imageUrl(t.image) : undefined} name={name} extra={t.count > 1 ? `×${t.count}` : undefined} title={t.texts.join('\n')} />
+          ))}
+        </ChipGroup>
+      )}
       {enemy.traits.length > 0 && (
         <ChipGroup label="Traits">
           {enemy.traits.map((t) => {

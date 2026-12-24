@@ -153,7 +153,7 @@ type BattleSettings = NonNullable<LayoutData['battle']>;
  * The enemies a layout's battle settings name, for the mode: Stage takes `enemy`; Gauntlet and
  * Boss Rush take `enemies` (one per fight). Each is an id in data/enemies or typed in.
  */
-export function resolveEnemies(data: GameData, battle: Pick<BattleSettings, 'mode' | 'enemy' | 'enemies'> | undefined, enemyOverride?: string): EnemyInput[] {
+export function resolveEnemies(data: GameData, battle: { mode?: BattleSettings['mode']; enemy?: string | EnemyInput; enemies?: (string | EnemyInput)[] } | undefined, enemyOverride?: string): EnemyInput[] {
   const mode = battle?.mode ?? 'stage';
   const fights = data.config?.modes[mode]?.fights ?? 1;
   if (enemyOverride !== undefined) return new Array(fights).fill(0).map(() => resolveEnemy(data, enemyOverride));
@@ -164,7 +164,7 @@ export function resolveEnemies(data: GameData, battle: Pick<BattleSettings, 'mod
 }
 
 /** The enemy a layout's battle settings name: an id in data/enemies, or an enemy typed in. */
-export function resolveEnemy(data: GameData, enemy: NonNullable<LayoutData['battle']>['enemy'] | string | undefined): EnemyInput {
+export function resolveEnemy(data: GameData, enemy: string | EnemyInput | undefined): EnemyInput {
   if (enemy === undefined) throw new BattleSetupError('No enemy chosen: set battle.enemy in the layout (an id from data/enemies, or the enemy itself).');
   if (typeof enemy === 'string') {
     const e = data.enemies.get(enemy);

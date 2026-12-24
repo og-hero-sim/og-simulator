@@ -358,7 +358,7 @@ Other modes:
 
 - **Boss Rush**: one fight like a stage, because there are shop breaks between its bosses. Which chapters: config `chapters.boss_rush`. [you]
 - **Arena**: always PvP (§12.3), even against an enemy set to "a monster" (with a warning). Berserk starts at 15s for both sides. Death wins; at the time limit, the PvP checks decide. [you]
-- **Raid**: when time runs out you're defeated, even while Invincible. What counts is the damage dealt. [you] The boss in `data/enemies.yaml` is a stand-in.
+- **Raid**: when time runs out you're defeated, even while Invincible. What counts is the damage dealt. [you] The boss, Sealed Manticore, attacks as often as in game (51 hits in 15s if nothing slows it). At 12s its heart hits 7 times for about 6% of your max HP each. How hard the claws hit isn't known, so that's a small guess.
 - **Target dummy**: never attacks and can't be beaten; the result is damage and damage per second.
 - **Endless Tower** and **Double Up** can't be fought yet: their monsters aren't entered.
 - **Chapters**: a chapter's real monsters aren't used yet either, so a stand-in is fought.

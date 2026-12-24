@@ -28,17 +28,52 @@
   notes: "Testing → Target dummy (user, 2026-12-12): an HP sponge that never attacks, for measuring damage per second over the time limit. Not from the game. Immune to execute and %HP damage, which would be meaningless against its HP."
 
 - id: raid_boss
-  name: Raid Boss (placeholder)
+  name: Sealed Manticore
   hp: 999999999999B
   atk: 0
   block: 0
+  # Damage per hit (every pct_max_hp here) is made up: the game only says "based on the target's Max HP".
   attacks:
-    - {name: Dragon's Swipe, pct_max_hp: 0.3, cooldown: 1, accuracy: 100}
+    - {name: Rampaging Claw, pct_max_hp: 0.05, cooldown: 1, accuracy: 85, powerful_attack: {hits: 4, pct_max_hp: 0.1}, image: enemies/rampaging_claw.png}
+    - {name: Chilling Claw, pct_max_hp: 0.05, cooldown: 1, accuracy: 85, powerful_attack: {hits: 2, pct_max_hp: 0.1}, image: enemies/chilling_claw.png}
+    - {name: "Fiend's Heart", pct_max_hp: 0.05, accuracy: 100, powerful_attack: {hits: 7, pct_max_hp: 6}, image: enemies/fiends_heart.png}
+  tools:
+    - name: Fiend's Left Wing
+      dots: [Rampaging Claw]
+      image: enemies/fiends_left_wing.png
+      effects:
+        - {text: "When [dot] Weapon attacks 3 times: Trigger [dot] Weapon's Powerful Attack.", trigger: on_attack, uses_dots: true, watch: dots, every: 3, action: charge_skill, pct: 100, target: items_under_dots}
+    - name: Fiend's Right Wing
+      dots: [Chilling Claw]
+      image: enemies/fiends_right_wing.png
+      effects:
+        - {text: "When [dot] Weapon attacks 5 times: Trigger [dot] Weapon's Powerful Attack.", trigger: on_attack, uses_dots: true, watch: dots, every: 5, action: charge_skill, pct: 100, target: items_under_dots}
+    - name: Blue Torch
+      dots: [Rampaging Claw]
+      image: enemies/blue_torch.png
+      effects:
+        - {text: "Start of Battle: Refunds 25% of [dot] Item's cooldown.", trigger: battle_start, uses_dots: true, action: refund_cooldown, pct: 25, target: items_under_dots}
+    - name: Blue Torch
+      dots: [Chilling Claw]
+      image: enemies/blue_torch.png
+      effects:
+        - {text: "Start of Battle: Refunds 50% of [dot] Item's cooldown.", trigger: battle_start, uses_dots: true, action: refund_cooldown, pct: 50, target: items_under_dots}
+    - name: Fiend Shackles
+      dots: ["Fiend's Heart"]
+      image: enemies/fiend_shackles.png
+      effects:
+        - {text: "12s After Start of Battle: [dot] Item Attacks!", trigger: timer, at_s: 12, uses_dots: true, action: charge_skill, pct: 100, target: items_under_dots}
+    - name: Fiend Shackles
+      dots: [Rampaging Claw, Chilling Claw]
+      image: enemies/fiend_shackles.png
+      effects:
+        # The text gives no end, so it lasts past the end of the raid.
+        - {text: "12s After Start of Battle: Seal [dot] Item.", trigger: timer, at_s: 12, uses_dots: true, action: seal_item, duration_s: 999, target: items_under_dots}
   berserk: false
   boss: true
   immunities: [execute, hp_based]
   raid: true
-  image_item: dragon
-  source: manual
+  image: enemies/sealed_manticore.png
+  source: observed
   verified: false
-  notes: "Placeholder raid boss (user, 2026-10-20: a fixed enemy, weak hits based on % of my HP, no more than 5% of my HP over a battle, and at 15 s I am killed whatever protects me). The real boss, its picture and its attacks are not entered yet. Berserk is off: not known for raids."
+  notes: "Clan Raid boss, entered from a player's 9 in-game screenshots (Discord suggestions, 2026-12-20). Read from them: the items, their targets, hit counts, cooldowns, accuracy and times. Made up (user, 2026-12-24: 'just choose a small amount'): the damage per hit, 0.05% of my max HP and 0.1% for the claws' stronger hits. The heart's 7 hits take about 6% each (user, 2026-12-24: 'like 6% each'), so about 44% over the fight. Reading of the text: a Powerful Attack comes on top of the attack that sets it off, and the shackled heart's attack at 12 s is its Powerful Attack (7 hits); that adds up to the 51 hits a fight the player reported (12 + 4x4, 12 + 2x2, 7). Not entered: the two trait icons (a skull and a clock), whose text isn't in the screenshots. Unknown: whether raids have Berserk (off). It can't be beaten, ignores Execute and takes nothing from damage based on its HP (user, 2026-10-20)."
