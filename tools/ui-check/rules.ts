@@ -11,6 +11,7 @@ export type RuleId =
   | 'off-screen'
   | 'cut-off'
   | 'covered'
+  | 'squeezed-name'
   | 'uneven'
   | 'broken-picture'
   | 'low-contrast'
@@ -28,6 +29,7 @@ export const FIX: Record<RuleId, string> = {
   'off-screen': 'Part of this can not be reached. Fit its box into the space it has; do not hide the overflow. A popout goes through SlotHost, which keeps it on screen (fitPopout).',
   'cut-off': 'A parent with overflow hidden slices through this. Make room for it. Only a long name may be shortened, with text-overflow: ellipsis and the full name in its title.',
   covered: 'Something lies on top of this control, so a click misses it. Move one of the two.',
+  'squeezed-name': 'Only a letter or two of this name can be read. Give it its own line on narrow screens, or make the boxes beside it smaller.',
   uneven: 'These should line up and miss by a few pixels. Give them the same grid column or the same size variable, not a margin that happens to fit.',
   'broken-picture': 'The picture is missing or stretched. Fix its path, or use object-fit: contain.',
   'low-contrast': 'Text under 3:1 against its background can not be read. Use var(--text) or var(--muted) on panels, var(--on-accent) on gold.',
@@ -108,7 +110,8 @@ export function measure({ locked }: MeasureOptions): Problem[] {
       const [lo, hi, end] = axis === 'x' ? [r.left, r.right, W] : [r.top, r.bottom, H];
       const clip = clipper(el, axis);
       if (!clip) {
-        if ((axis === 'x' || locked) && (lo < -1 || hi > end + 1)) {
+        // Something fixed to the window can't be scrolled to.
+        if ((axis === 'x' || locked || getComputedStyle(el).position === 'fixed') && (lo < -1 || hi > end + 1)) {
           add('off-screen', name(el), `${px(Math.max(-lo, hi - end))} past the ${axis === 'x' ? (lo < -1 ? 'left' : 'right') : lo < -1 ? 'top' : 'bottom'} of the window`);
           told.add(el);
         }
@@ -156,6 +159,38 @@ export function measure({ locked }: MeasureOptions): Problem[] {
     while (bar && !['fixed', 'sticky'].includes(getComputedStyle(bar).position)) bar = bar.parentElement;
     if (bar && !bar.contains(el)) continue;
     add('covered', name(el), `under ${name(top)}`);
+  }
+
+  // --- a shortened name with too little left to read, because its box is narrow or something lies over the rest
+  for (const el of document.querySelectorAll('span, b, button, div')) {
+    const s = getComputedStyle(el);
+    if (s.textOverflow !== 'ellipsis' || !visible(el) || !el.textContent!.trim()) continue;
+    const r = el.getBoundingClientRect();
+    const y = r.top + r.height / 2;
+    if (y < 0 || y >= H || r.left < 0 || r.right > W) continue;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const text = Math.min(el.scrollWidth, range.getBoundingClientRect().width);
+    // Scrolled or folded out of sight isn't squeezed.
+    if ((['x', 'y'] as const).some((axis) => {
+      const c = clipper(el, axis)?.el.getBoundingClientRect();
+      return c && (axis === 'x' ? r.left < c.left - 1 || r.right > c.right + 1 : y < c.top || y > c.bottom);
+    })) continue;
+    const LAYER = '[role=dialog], .menu, .item-float, .checks-pop, .tooltip, .guide, .ps-pop, .dialog-backdrop';
+    let seen = 0;
+    let over: Element | null = null;
+    while (seen < Math.min(r.width, text)) {
+      over = document.elementFromPoint(r.left + seen + 0.5, y);
+      if (!over || !el.contains(over)) break;
+      seen++;
+    }
+    // Under a popout or a bar that stays put: meant to be.
+    if (over && !el.contains(over) && over.closest(LAYER) !== el.closest(LAYER)) continue;
+    let bar: Element | null = locked ? null : over;
+    while (bar && !['fixed', 'sticky'].includes(getComputedStyle(bar).position)) bar = bar.parentElement;
+    if (bar && !bar.contains(el)) continue;
+    const enough = 4 * parseFloat(s.fontSize); // about 7 letters
+    if (seen < text - 2 && seen < enough) add('squeezed-name', name(el), `${px(seen)} of ${px(text)} can be read`);
   }
 
   // --- nearly lined up: boxes in one column, buttons in one row

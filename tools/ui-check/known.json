@@ -7,17 +7,7 @@
   "phone": [
     "off-screen: button.small \"Turn off\" in Build",
     "off-screen: input \"Enemy name\" in Opponent",
-    "off-screen: select \"Arua Raven stars\" in Skins",
-    "off-screen: select \"Cool Splash Meow Mage stars\" in Skins",
-    "off-screen: select \"Dream Eater Trixie stars\" in Skins",
     "off-screen: select \"Enemy is\" in Opponent",
-    "off-screen: select \"Eternal Red Moon Rose stars\" in Skins",
-    "off-screen: select \"Little Valcan Bjorn stars\" in Skins",
-    "off-screen: select \"Missha Karlstein stars\" in Skins",
-    "off-screen: select \"Raven, Apostle of Death stars\" in Skins",
-    "off-screen: select \"Red Sun Rebecca stars\" in Skins",
-    "off-screen: select \"Romantic Date Erwen stars\" in Skins",
-    "off-screen: select \"Summer Vacation Lua stars\" in Skins",
     "page-scroll: page sideways"
   ]
 }

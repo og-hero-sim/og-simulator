@@ -201,6 +201,22 @@ async function goTo(page: Page, mode: string, label?: string) {
   await nav.getByRole('list', { name: `${mode} pages` }).getByRole('button', { name: new RegExp(`^${label}`) }).click();
 }
 
+/** A hero's popup on the Profile page, with all 5 blessings filled in, so every row can be read. */
+async function heroPopup(page: Page, take: Take) {
+  await page.locator('.hero-tile').first().click();
+  const popup = page.locator('.hero-popup');
+  await popup.waitFor();
+  await popup.getByRole('checkbox', { name: /^Own / }).check();
+  const add = popup.getByRole('button', { name: 'Add blessing' });
+  while (await add.isEnabled()) await add.click();
+  await take('profile-hero-open');
+  // The names stay readable while a list hangs from the row.
+  await popup.locator('.blessing-row .ps-button').first().click();
+  await take('profile-blessing-list');
+  await page.locator('.hero-popup-head h2').click();
+  await popup.getByRole('button', { name: 'Close' }).click();
+}
+
 /** The lists that open from a button: the Checks list and the item list's Sort menu with its submenu. */
 async function tryMenus(page: Page, take: Take) {
   const checks = page.locator('.checks-pill');
@@ -257,7 +273,17 @@ async function phoneTour(page: Page, take: Take) {
     const label = (await steps.nth(i).innerText()).replace(/^\d+\. /, '');
     await steps.nth(i).click();
     await take(`step-${label.toLowerCase().replace(/\W+/g, '-')}`);
+    const blessings = page.locator('.blessing-line');
+    if (await blessings.isVisible()) {
+      await blessings.click();
+      await page.locator('.blessing-group .chip:enabled').first().click();
+      await take('blessings-open');
+      await page.keyboard.press('Escape');
+    }
   }
+  await goTo(page, 'Profile');
+  await take('profile');
+  await heroPopup(page, take);
 }
 
 /** Everything the check does on one screen size. `take` measures and photographs what's on screen now. */
@@ -290,6 +316,7 @@ export async function tour(page: Page, screen: Screen, take: Take) {
 
   await goTo(page, 'Profile');
   await take('profile');
+  await heroPopup(page, take);
   await goTo(page, 'Chapters', 'Battle');
   await take('battle');
   await goTo(page, 'Arena', 'Battle');
