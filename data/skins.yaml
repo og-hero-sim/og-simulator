@@ -223,7 +223,7 @@
   obtainable: Tropical Island Event
   skill:
     name: Change of Sides
-    quest: By round 4, you must fill the designated slots with [Armor] of Rare Grade or higher and start the battle. Once the quest is completed, all items in the designated slots will be sacrificed!
+    quest: You must fill the designated slots with [Armor] of Rare Grade or higher and start the battle. Once the quest is completed, all items in the designated slots will be sacrificed!
     reward: "Start of Battle: All Legendary Grade [Sword] attack 1 times each. Repeats for each Legendary Grade [Sword] in your Backpack."
     by_grade: At the start of battle, each [Sword] attacks 1/1/1/1/1 more times.
   quest_check: {type: run, note: "the designated slots are picked in game (and sacrificed afterwards), so the bag can't show it"}
@@ -286,7 +286,9 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Rebecca
   verified: false
-  notes: "The quest sacrifices the armor in the designated slots: lay out the bag as it is after that. Legendary covers gear at legendary rarity too."
+  notes: "The quest sacrifices the armor in the designated slots: lay out the bag as it is after that. Legendary covers gear at legendary rarity too. No round 4 limit since the official notes 1.41.0 (https://overgearedhero.com/en/notice/update-notice-version-1-41-0/)."
+  corrections:
+    - {field: skill.quest, wiki: "By round 4, you must fill the designated slots with [Armor] of Rare Grade or higher and start the battle. Once the quest is completed, all items in the designated slots will be sacrificed!", source: wiki, verified: false}
 
 - id: erwen_romantic_date
   name: Romantic Date Erwen
@@ -483,10 +485,10 @@
   obtainable: Tropical Island Event
   skill:
     name: Focus anywhere!
-    quest: Reach 300 stacks of Focus during battle before the end of round 4.
+    quest: Reach 300 stacks of Focus during battle.
     reward: On [Bow] hit, 25% chance to fire a Beach Ball that deals extra DMG equal to 50% of Attack DMG. Enemies hit by Beach Ball take 5% increased Weapon Crit DMG.
     by_grade: Enemies hit by Beach Ball additionally take 5%/5%/5%/5%/5% increased Weapon Crit DMG.
-  quest_check: {type: run, note: 300 Focus during a battle before round 4 ends}
+  quest_check: {type: run, note: 300 Focus during a battle}
   available: {heroes: [lua]}
   status: complete
   effects:
@@ -580,7 +582,9 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Lua
   verified: false
-  notes: "Lua only (user, 2026-10-17; the wiki says \"Available: Erwen\"). The Beach Ball is 50% of the bow hit's damage after reductions, as a separate hit that reductions don't cut again. \"Take increased Weapon Crit DMG\" is Critical Hit Vulnerability, once per battle (not per ball)."
+  notes: "Lua only (user, 2026-10-17; the wiki says \"Available: Erwen\"). The Beach Ball is 50% of the bow hit's damage after reductions, as a separate hit that reductions don't cut again. \"Take increased Weapon Crit DMG\" is Critical Hit Vulnerability, once per battle (not per ball). No round 4 limit since the official notes 1.41.0 (https://overgearedhero.com/en/notice/update-notice-version-1-41-0/)."
+  corrections:
+    - {field: skill.quest, wiki: Reach 300 stacks of Focus during battle before the end of round 4., source: wiki, verified: false}
 
 - id: cecilia_arua_raven
   name: Arua Raven
@@ -591,15 +595,15 @@
   skill:
     name: Sunspot Sphere
     quest: Until Round 4, you must not take HP DMG for 10 seconds during battle.
-    reward: After 20s at battle start and upon completing the quest, cast [Sunspot Sphere] and then attack to deal damage. Damage increases based on the number of Debuff stacks removed by [Sunspot Sphere].
+    reward: After 15s at battle start and upon completing the quest, cast [Sunspot Sphere] and then attack to deal damage. Damage increases based on the number of Debuff stacks removed by [Sunspot Sphere].
     by_grade: Final DMG is additionally increased by 50%/50%/50%/100%/150%.
   quest_check: {type: run, note: no HP damage for 10 seconds in a battle before round 4}
   available: {classes: [wizard]}
   status: partial
   effects:
-    - text: After 20s at battle start … cast [Sunspot Sphere] and then attack to deal damage.
+    - text: After 15s at battle start … cast [Sunspot Sphere] and then attack to deal damage.
       trigger: timer
-      at_s: 20
+      at_s: 15
       target: enemy
       action: deal_damage
       damage_type: weapon
@@ -607,7 +611,7 @@
       max_stars: 0
     - text: Final DMG +50% (1★).
       trigger: timer
-      at_s: 20
+      at_s: 15
       target: enemy
       action: deal_damage
       damage_type: weapon
@@ -616,7 +620,7 @@
       max_stars: 1
     - text: Final DMG +100% (2★).
       trigger: timer
-      at_s: 20
+      at_s: 15
       target: enemy
       action: deal_damage
       damage_type: weapon
@@ -625,7 +629,7 @@
       max_stars: 2
     - text: Final DMG +150% (3★).
       trigger: timer
-      at_s: 20
+      at_s: 15
       target: enemy
       action: deal_damage
       damage_type: weapon
@@ -634,20 +638,22 @@
       max_stars: 3
     - text: Final DMG +250% (4★).
       trigger: timer
-      at_s: 20
+      at_s: 15
       target: enemy
       action: deal_damage
       damage_type: weapon
       value: {ratio: 105, scales_with: atk}
       min_stars: 4
       max_stars: 4
-    - {text: Final DMG +400% (5★)., trigger: timer, at_s: 20, target: enemy, action: deal_damage, damage_type: weapon, value: {ratio: 150, scales_with: atk}, min_stars: 5}
+    - {text: Final DMG +400% (5★)., trigger: timer, at_s: 15, target: enemy, action: deal_damage, damage_type: weapon, value: {ratio: 150, scales_with: atk}, min_stars: 5}
   ownership_text: "[All] Increase Total HP by 5% (11%/18%/26%/35%/45%)"
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Cecilia
   verified: false
   observed_with: {hp: 5.53M, atk: 1.65M}
-  notes: "the extra damage for each debuff stack Sunspot Sphere removes isn't known, so it's left out (base hit only: 30x ATK, 49.64M at 1.65M ATK; 74.47/99.29/124.1/173.7/248.2M at 1★–5★ from the user). The name Arua Raven is correct (a collab with the manhwa Rafdonia; user, 2026-10-17)."
+  notes: "the extra damage for each debuff stack Sunspot Sphere removes isn't known, so it's left out (base hit only: 30x ATK, 49.64M at 1.65M ATK; 74.47/99.29/124.1/173.7/248.2M at 1★–5★ from the user). The name Arua Raven is correct (a collab with the manhwa Rafdonia; user, 2026-10-17). 15s since the official notes 1.41.0 (https://overgearedhero.com/en/notice/update-notice-version-1-41-0/; 1.39.0 said 20s)."
+  corrections:
+    - {field: skill.reward, wiki: "After 20s at battle start and upon completing the quest, cast [Sunspot Sphere] and then attack to deal damage. Damage increases based on the number of Debuff stacks removed by [Sunspot Sphere].", source: wiki, verified: false}
 
 - id: meow_mage_cool_splash
   name: Cool Splash Meow Mage
@@ -665,6 +671,87 @@
   url: https://overgearedhero.fandom.com/wiki/Feline_Mage
   verified: false
   notes: "Coins only: no battle effect."
+
+- id: darkan_holy_night_wolf
+  name: Holy Night Wolf Darkan
+  hero: darkan
+  rarity: legendary
+  obtainable: Holy Night Winter Festival
+  skill:
+    name: A Night That Never Heals
+    quest: Must lose a total of 2000% HP.
+    reward: You cannot recover HP beyond 30% of Max HP, but 80% of the HP you would lose is converted into [Bleed]. When you recover HP, remove [Bleed] equal to 1.5x the amount healed.
+  quest_check: {type: run, note: lose 2000% HP in total over the run}
+  available: {classes: [warrior]}
+  status: needs_values
+  source: wiki
+  url: https://overgearedhero.com/en/notice/update-notice-version-1-46-0/
+  verified: false
+  notes: "how Bleed deals its damage and what each star adds aren't known yet."
+
+- id: talin_merry_holiday
+  name: Merry Holiday Talin
+  hero: talin
+  rarity: legendary
+  obtainable: Holy Night Winter Festival
+  skill:
+    name: "...I prepared this for you."
+    quest: Must activate 25 Item Synergies.
+    reward: Summon 1 [Gift Box] worth 5 Coins. As the star rating increases, the value of the [Gift Box] increases.
+  quest_check: {type: run, note: activate 25 Item Synergies}
+  available: {all: true}
+  status: shop
+  source: wiki
+  url: https://overgearedhero.com/en/notice/update-notice-version-1-46-0/
+  verified: false
+  notes: "Coins only: no battle effect. The Gift Box's size and its value at each star aren't known yet."
+
+- id: cecilia_cozy_reindeer
+  name: Cozy Reindeer Cecilia
+  hero: cecilia
+  rarity: legendary
+  obtainable: Holy Night Winter Festival
+  skill:
+    name: Mr. Snowman
+    quest: Must have 3 [Mr. Snowman].
+    reward: Pack together 3 [Mr. Snowman] to mold a [Mr. Chubby Snowman]. As the star rating increases, the DMG that [Mr. Chubby Snowman] gains from removing debuffs increases.
+  quest_check: {type: run, note: have 3 Mr. Snowman (they become 1 Mr. Chubby Snowman)}
+  available: {classes: [wizard]}
+  status: needs_values
+  source: wiki
+  url: https://overgearedhero.com/en/notice/update-notice-version-1-46-0/
+  verified: false
+  notes: "Mr. Chubby Snowman's numbers aren't known yet."
+
+- id: barbarian_little_santa
+  name: Little Santa Barbarian
+  hero: barbarian
+  rarity: rare
+  obtainable: Holy Night Winter Festival
+  source: wiki
+  url: https://overgearedhero.com/en/notice/update-notice-version-1-46-0/
+  verified: false
+  notes: No skin skill (only Legendary skins have one).
+
+- id: acrobat_holy_night_visitor
+  name: Holy Night Visitor Acrobat
+  hero: acrobat
+  rarity: rare
+  obtainable: Holy Night Winter Festival
+  source: wiki
+  url: https://overgearedhero.com/en/notice/update-notice-version-1-46-0/
+  verified: false
+  notes: No skin skill (only Legendary skins have one).
+
+- id: ice_mage_christmas_eve
+  name: Christmas Eve Ice Mage
+  hero: ice_mage
+  rarity: rare
+  obtainable: Holy Night Winter Festival
+  source: wiki
+  url: https://overgearedhero.com/en/notice/update-notice-version-1-46-0/
+  verified: false
+  notes: No skin skill (only Legendary skins have one).
 
 - id: rose_summer
   name: Summer Rose

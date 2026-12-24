@@ -558,7 +558,7 @@ The exact order is `battle_start_priority` in `data/config.yaml`; ties go in bag
     - `type%` adds together all type-specific increases: Attack DMG Increase for weapon hits, Burn/Poison/Spike DMG Increase for that status, [Creature] DMG Increase for creature items, and item-specific % bonuses.
     - `all%` is All DMG Increase, including Berserk's DMG bonus (§7.6). It multiplies the type bonuses rather than adding to them, e.g. 56% Burn DMG and 6% All DMG give `1.56 × 1.06` for burn. [UNVERIFIED — config switch to add it into `type%` instead.]
   - **`crit`**: 1, or `1 + crit DMG%` on a crit.
-  - **`additional_damage`**: flat extra damage from effects, added after the modifier and crit, e.g. Maestro's "+0.6x ATK DMG", Erwen's Bow's "0.2x ATK per Swift stack", Plate Helmet's "15% of current Block". [UNVERIFIED: whether it's affected by `final%` — default yes, as in the formula.]
+  - **`additional_damage`**: flat extra damage from effects, added after the modifier and crit, e.g. Maestro's "+0.6x ATK DMG", Erwen's Bow's "0.2x ATK per Swift stack", Plate Helmet's "15% of current Block". `final%` multiplies it too, as in the formula (official notes 1.34.0).
   - **`final%`**: Final DMG dealt to Bosses (vs. bosses) and Final DMG dealt in PvP (vs. players).
 - **Crits:**
   - Weapons start at 0% crit rate unless raised by items, gear, or Stat Details. **Crit Rate has no cap**, status crit rates included (user, 2026-10-22): at 100% or more every hit crits once, and effects that scale with Crit Rate keep growing (Archwizard's Ring too; user, 2026-12-14). Only effects whose text says "(Max N%)" keep a cap. Crit damage is uncapped. Default crit damage is +100% (×2).
@@ -694,7 +694,7 @@ The original build phases (bag engine, data, stats, UI, combat, combat breadth) 
 
 Answered questions have been folded into the sections above. Still open:
 
-- [ ] **Additional damage** (§7.3): is it multiplied by Final DMG increases? (Default yes.)
+- [x] **Additional damage** (§7.3): is it multiplied by Final DMG increases? Yes (official notes 1.34.0).
 - [ ] **All DMG** as a separate multiplier vs. added into type bonuses (current guess: separate).
 - [ ] **Hit spacing and cast times** (§7.1): only measured on Primal Flame.
 - [ ] **Berserk in a chapter fight against a player**: 10 s like other chapter fights, or 15 s like the Arena? (Now 10 s.)

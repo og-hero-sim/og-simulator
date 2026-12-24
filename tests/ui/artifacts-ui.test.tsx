@@ -77,16 +77,16 @@ describe('Gear box', () => {
 });
 
 describe('Profile tab', () => {
-  it('lists the 5 artifacts and 6 relics below Auras; relic stars change the account', () => {
+  it('lists the 6 artifacts and 6 relics below Auras; relic stars change the account', () => {
     const p = profileOf('relics: [{ id: tainted_goblet, stars: 2 }]\n');
     const onChange = vi.fn();
     const { container } = render(<ProfileEditor data={data} profile={p} issues={[]} loadoutIssues={[]} onChange={onChange} />);
     const panel = container.querySelector('[data-tour="profile.artifacts"]')!;
     expect(panel.previousElementSibling!.getAttribute('data-tour')).toBe('profile.auras');
-    expect(panel.querySelectorAll('select')).toHaveLength(11);
+    expect(panel.querySelectorAll('select')).toHaveLength(12);
     // New account: every artifact not owned, greyed with a lock; owned relics in colour.
     for (const id of ['Flameheart', 'Spine of Hatred']) expect((screen.getByLabelText(`${id} stars`) as HTMLSelectElement).value).toBe('');
-    expect(panel.querySelectorAll('.lock-pic')).toHaveLength(5 + 5);
+    expect(panel.querySelectorAll('.lock-pic')).toHaveLength(6 - 1 + 5); // Banshee's Hairpin has no picture yet
     expect(panel.textContent).toMatch(/Tainted Goblet · Poison DMG Increase \+3%/);
     fireEvent.change(screen.getByLabelText('Silverplume stars'), { target: { value: '0' } });
     expect((onChange.mock.calls.at(-1)![0] as Profile).relics).toContainEqual({ id: 'silverplume', stars: 0 });

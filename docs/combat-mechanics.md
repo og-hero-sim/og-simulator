@@ -295,6 +295,9 @@ These numbers are your observations; they aren't on the wiki.
   - the enemy died during those effects, or
   - `prevent_lethal` pays stacks of a status: it dodges the blow, or takes 1 damage from it instead. The cost grows each time it's used.
   - **A dodge goes first**, before other saves like Celestial Shield. "Call it Survival Instinct" pays Focus and dodges **any** killing blow, not only weapon hits. [you]
+  - Then Celestial Shield, then paying Spike to survive (Spiral Spear). Each is only used if nothing before it saved the holder. (Official notes 1.39.0; they put Raven's dodge last, but [you] saw it go first.)
+  - **Deathrattle's Echoing Pain goes last**: only if nothing else saved the holder, right before death. (Official notes 1.46.0.)
+- **When the time limit defeats you**, Echoing Pain still goes off, and you win if it kills the enemy. (Official notes 1.33.0.) Not in PvP, where HP % decides the winner.
 - **Execute** effects kill outright, ignoring Block, when their condition holds.
 
 ---

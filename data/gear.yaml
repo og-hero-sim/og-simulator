@@ -13,7 +13,7 @@
     - {rarity: rare, text: "Decrease Cooldown by 1.5s. On Hit, inflict 5 Poison."}
     - {rarity: epic, text: ATK +15%, stat_only: true}
     - {rarity: legendary, text: "When entering Berserk, Poison DMG increases by 100%."}
-    - {rarity: mythic, text: "When entering Berserk, Increase the enemy's Poison stack by 2x."}
+    - {rarity: mythic, text: "When entering Berserk, Increase the enemy's Poison stack by 2.5x."}
   effects:
     - {text: "On Hit: Inflicts 5 Poison", trigger: on_hit, target: enemy, action: apply_status, status: poison, stacks: 5}
     - {text: Decrease Cooldown by 1.5s., trigger: passive, target: self_item, action: add_cooldown_s, amount: -1.5, gear_min_rarity: rare}
@@ -24,12 +24,12 @@
       player_stat: poison_dmg_increase
       amount: 100
       gear_min_rarity: legendary
-    - text: When entering Berserk, Increase the enemy's Poison stack by 2x.
+    - text: When entering Berserk, Increase the enemy's Poison stack by 2.5x.
       trigger: on_berserk
       target: enemy
       action: multiply_status
       status: poison
-      pct: 100
+      pct: 150
       gear_min_rarity: mythic
   effects_status: complete
   icon: gear_icons/natures_ring.png
@@ -44,7 +44,9 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Gear
   verified: false
-  notes: Gear effects batch 1. "Entering Berserk" = the first time anyone in the fight gets Berserk (in Stages that's the enemy at 10 s).
+  notes: 'Gear effects batch 1. "Entering Berserk" = the first time anyone in the fight gets Berserk (in Stages that''s the enemy at 10 s). Mythic 2.5x (was 2x) and not raised by Poison Inflict: official notes 1.35.0 (https://overgearedhero.com/en/notice/update-notice-version-1-35-0/).'
+  corrections:
+    - {field: rarity_effects.mythic, wiki: "When entering Berserk, Increase the enemy's Poison stack by 2x.", source: wiki, verified: false}
 
 - id: ring_of_chaotic_spikes
   name: Ring of Chaotic Spikes
@@ -703,7 +705,7 @@
   s_rank: true
   bonus_stat: All DMG +12.5%
   skill:
-    text: Triggers a Poison Explosion, dealing DMG equal to 3 times the Poison DMG. _Activates every 8 seconds._
+    text: "Poison Explosion: deals 300% Weapon DMG and triggers Poison that deals 3 times the current Poison stacks as DMG. _Activates every 8 seconds._"
     trigger_text: Activates every 8 seconds
     interval_s: 8
     damage: {scales_with: atk, ratio: 3}
@@ -749,7 +751,7 @@
     verified: true
     notes: From the user's screenshots (2026-12-12), docs/wiki-data/artifacts.md. Every 120 Poison stacks the enemy gains from me = one extra Poison activation, besides the regular 2 s Poison tick (user).
   effects:
-    - text: Triggers a Poison Explosion, dealing DMG equal to 3 times the Poison DMG.
+    - text: "Poison Explosion: triggers Poison that deals 3 times the current Poison stacks as DMG."
       trigger: on_skill_activation
       target: enemy
       action: trigger_status
@@ -789,6 +791,7 @@
   notes: |-
     corrections.md §2 — the wiki had the skill and gear effect swapped. Tags from corrections.md §7.
     Gear effects batch 1. Explosion = one damage instance of 3× a Poison tick (can crit). Mythic: stacks go up after the explosion (effect order) — unconfirmed.
+    Skill text from the official notes 1.40.0 (https://overgearedhero.com/en/notice/update-notice-version-1-40-0/): the 3.0x hit and the Poison were already simulated.
   corrections:
     - {field: skill.text, wiki: "On Basic Attack Hit: Inflict 1 Poison DMG. _Activates every 8 seconds._", source: observed, verified: true}
     - {field: gear_effect_text, wiki: "Triggers a Poison Explosion, dealing DMG equal to 3 times the Poison DMG.", source: observed, verified: true}
@@ -953,6 +956,23 @@
     - {rarity: legendary, text: "Increase [Scream] charge by an additional 50%."}
     - {rarity: mythic, text: "The charging effect of [Scream] is expanded to affect all items in your Backpack."}
   tags: [weapon, bow]
+  artifact:
+    name: Banshee's Hairpin
+    main_stat: {stat: dmg_reduction, text: All DMG Reduction}
+    ability_text:
+      - {stars: 0, text: "Start of Battle: gain [Echo] equal to a portion of the [Scream] charged in the previous round. Echoing Pain no longer consumes [Scream]."}
+    mods:
+      - text: Echoing Pain no longer consumes Scream.
+        target: effect
+        match: {trigger: on_lethal, action: release_counter}
+        path: keep_counter
+        op: set
+        value: true
+        assumption: "Echo isn't simulated yet: how much Scream it carries over isn't known. Its main stat (All DMG Reduction) isn't confirmed in game either."
+    source: wiki
+    url: https://overgearedhero.com/en/notice/update-notice-version-1-46-0/
+    verified: false
+    notes: "Official notes 1.46.0 (2026-12-22). They don't give the main stat, the Echo share (\"a portion\") or the 4★ upgrade: main stat from the Japanese wiki, https://overgearedhero.wasuku.jp/. Echo deals additional DMG equal to its amount whenever Deathrattle activates its skill."
   effects:
     - text: "On [dot] Weapon Critical Hit: Charge [Scream] equal to 50% of DMG dealt."
       trigger: on_crit
@@ -981,7 +1001,7 @@
       status: scream
       pct: 100
       gear_min_rarity: mythic
-    - {text: "Deal DMG equal to [Scream] charge. Activates when taking lethal DMG.", trigger: on_lethal, target: enemy, action: release_counter, status: scream}
+    - {text: "Deal DMG equal to [Scream] charge. Activates when taking lethal DMG.", trigger: on_lethal, target: enemy, action: release_counter, status: scream}   # last, after every other save (official notes 1.46.0)
   effects_status: complete
   icon: gear_icons/deathrattle.png
   image: gear/deathrattle.png
@@ -995,7 +1015,7 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Gear
   verified: false
-  notes: "Gear effects batch 1. Legendary read as 50% → 100% of DMG dealt (not 50% × 1.5). Mythic: any of my items crits, including Deathrattle itself. Skill and keyword text from the user's screenshots (2026-12-13)."
+  notes: "Gear effects batch 1. Legendary read as 50% → 100% of DMG dealt (not 50% × 1.5). Mythic: any of my items crits, including Deathrattle itself. Skill and keyword text from the user's screenshots (2026-12-13). Echoing Pain triggers once, right before death, after every other on-death effect (official notes 1.46.0, https://overgearedhero.com/en/notice/update-notice-version-1-46-0/), also when the time limit defeats me (1.33.0)."
   corrections:
     - {field: skill.text, wiki: Deals DMG equal to charged Scream. _Activates on Death._, source: observed, verified: true}
     - {field: gear_effect_text, wiki: "On [dot] Weapon Critical Hit: Charge [Scream] equal to 50% of DMG dealt.", source: observed, verified: true}
@@ -1606,7 +1626,7 @@
     - {rarity: rare, text: ATK +10%, stat_only: true}
     - {rarity: epic, text: "At Start of Battle, Increase all Weapon Crit Rate by 10%."}
     - {rarity: legendary, text: ATK +15%, stat_only: true}
-    - {rarity: mythic, text: "On Hit, Increase all Weapon Crit Rate by 5% _(Stacks up to 10 time(s))_"}
+    - {rarity: mythic, text: "On Hit, Increase all Weapon Crit DMG by 5% _(Stacks up to 10 time(s))_"}
   tags: [weapon, sword]
   basic_attack: {hits: 2, damage: {scales_with: atk, ratio: 1}, cooldown: 2, accuracy: 85, crit_chance: 0}
   effects:
@@ -1619,12 +1639,12 @@
       stat: crit_chance_pct
       amount: 10
       gear_min_rarity: epic
-    - text: On Hit, Increase all Weapon Crit Rate by 5% (Stacks up to 10 time(s))
+    - text: On Hit, Increase all Weapon Crit DMG by 5% (Stacks up to 10 time(s))
       trigger: on_hit
       target: all_items
       filter: {tags_any: [weapon]}
       action: add_stat_pct
-      stat: crit_chance_pct
+      stat: crit_damage_pct
       amount: 5
       max_stacks: 10
       gear_min_rarity: mythic
@@ -1643,7 +1663,9 @@
   notes: |-
     Sword? Not confirmed.
     Gear effects batch 1.
+    Mythic is Crit DMG: the game showed Crit Rate by mistake until 1.45.0 (https://overgearedhero.com/en/notice/update-notice-version-1-45-0/).
   corrections:
+    - {field: rarity_effects.mythic, wiki: "On Hit, Increase all Weapon Crit Rate by 5% _(Stacks up to 10 time(s))_", source: wiki, verified: false}
     - {field: tags, wiki: [weapon], source: observed, verified: true}
     - {field: skill.damage.ratio, wiki: 1.5, source: observed, verified: true}
 

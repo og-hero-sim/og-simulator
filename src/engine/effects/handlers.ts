@@ -48,7 +48,7 @@ export interface EffectApi {
   pickStatus(target: Combatant, pick: NonNullable<ItemEffect['pick']>): string | null;
   effectDamage(owner: CombatItem, target: Combatant, amount: number, type?: 'effect' | 'weapon', crit?: { bonusPct: number }): void;
   chargeCounter(owner: CombatItem, status: string, pct: number): void;
-  releaseCounter(owner: CombatItem, status: string): void;
+  releaseCounter(owner: CombatItem, status: string, keep?: boolean): void;
   heal(target: Combatant, amount: number, owner: CombatItem): void;
   gainBlock(target: Combatant, amount: number, owner: CombatItem): void;
   removeBlock(target: Combatant, amount: number, owner: CombatItem): void;
@@ -259,7 +259,7 @@ export const HANDLERS: Partial<Record<ItemEffect['action'], Handler>> = {
     api.chargeCounter(owner, e.status!, e.pct!);
   },
   release_counter(api, owner, e) {
-    api.releaseCounter(owner, e.status!);
+    api.releaseCounter(owner, e.status!, e.keep_counter ?? false);
   },
   transform_item(api, owner, e, _index, _depth, ev) {
     for (const t of items(api, owner, e, ev)) api.transform(t, e.item!);
