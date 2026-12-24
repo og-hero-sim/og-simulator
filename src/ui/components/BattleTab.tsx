@@ -30,11 +30,14 @@ import { Chip, ChipGroup, StatTile, StatusChip, Stars, Thumb } from './Chips';
 import { BattlePanel, playerEnemy } from './BattlePanel';
 import { DetailedStats } from './DetailedStats';
 import { StatsEditor } from './ProfileEditor';
-import { Pic } from './Pic';
+import { LockPic, Pic } from './Pic';
 import { assetUrl, classIcon, statusIcon } from '../assets';
 import { Panel } from './Panel';
+import { blessingValue } from '../state/blessingText';
+import { artifactMainStat, artifactStarsOf } from '../../engine/artifacts';
 import { AbbrevInput, HeroSelect } from './SetupEditors';
 import { NumInput } from './NumInput';
+import { OpponentSetup } from './OpponentSetup';
 import { ImportCodeDialog } from './CodeDialogs';
 
 type Battle = NonNullable<LayoutData['battle']>;
@@ -135,8 +138,10 @@ export function BattleTab(p: Props) {
   const carryNames = useMemo(() => carryOverAtkSources(myLoadout), [myLoadout]);
   // The item browser for my bag here (user, 2026-10-22): closes when a battle runs or the tab is left.
   const [browsing, setBrowsing] = useState(false);
+  const [foeBrowsing, setFoeBrowsing] = useState(false);
   useEffect(() => {
     if (!p.visible) setBrowsing(false);
+    if (!p.visible) setFoeBrowsing(false);
   }, [p.visible]);
   /** The Fight button found no opponent: the opponent box is marked until one is picked (then it runs). */
   const [needEnemy, setNeedEnemy] = useState(false);
@@ -256,6 +261,29 @@ export function BattleTab(p: Props) {
     }
   }, [data, foe]);
 
+  // One click can make two edits (a gear piece, then its place in the bag): the second starts from the first.
+  const foeNow = useRef({ base: foeBuild, tried: null as EnemyBuild | null });
+  foeNow.current = { base: foeBuild, tried: foeChanged ? foe : null };
+  /** Changes the opponent itself; a bag arrangement being tried out stays a try-out, with the same change. */
+  const editFoe = (fn: (x: EnemyBuild) => EnemyBuild) => {
+    const { base, tried } = foeNow.current;
+    if (!inline || !base) return;
+    const next = fn(base);
+    const nextTried = tried && fn(tried);
+    foeNow.current = { base: next, tried: nextTried };
+    if (nextTried) setFoeEdit({ base: next, build: nextTried });
+    onChange({ ...b, enemy: { ...inline, build: next } });
+  };
+  const foeSupplyIds = useMemo(() => new Set(foeLoadout ? availableSupplies(foeLoadout).map((x) => x.item.id) : []), [foeLoadout]);
+  /** An item from the browser into the opponent's bag, in the first free spot (a try-out like moves). */
+  const addToFoe = (itemId: string) => {
+    const def = data.items.get(itemId) ?? data.gear.get(itemId);
+    const fp = def ? footprintOf(def) : null;
+    const at = fp && foe && foeLoadout ? findFirstFit(foeLoadout.layout, fp, 0) : null;
+    if (!at || !foe) return;
+    setFoeEdit({ base: foeBuild!, build: { ...foe, placements: addPlacement(withIds({ placements: foe.placements }), { item: itemId, x: at.x, y: at.y, rotation: 0, supply: false }).layout.placements } });
+  };
+
   const foeSide = foe && foeLoadout && (
     <div style={{ marginTop: 8 }}>
       {inline ? (
@@ -264,10 +292,27 @@ export function BattleTab(p: Props) {
           profile={foe.profile}
           layout={withIds({ placements: foe.placements, bag: foe.bag, enhanced_cells: foe.enhanced_cells })}
           scope="battle-foe"
+          acceptsNew={foeBrowsing}
           onChange={(l) => setFoeEdit({ base: foeBuild!, build: { ...foe, placements: l.placements } })}
         />
       ) : (
         <BagGrid loadout={foeLoadout} issues={[]} selected={null} hovered={null} maskEdit={false} readOnly onSelect={() => {}} onHover={() => {}} onToggleMask={() => {}} onDrop={() => {}} onKey={() => {}} />
+      )}
+      {inline && (
+        <div className="row small" style={{ marginTop: 4 }}>
+          <button className={foeBrowsing ? 'primary small' : 'small'} aria-pressed={foeBrowsing} aria-label="Edit the opponent's items" onClick={() => setFoeBrowsing((v) => !v)} title="Add items to this bag here (a try-out, like moving them)">
+            Edit
+          </button>
+          <button className="small" onClick={p.onEditEnemy} title="Its storage, bag size and enhanced slots, and saving it as a build">
+            Open in the Build page
+          </button>
+          {foeBrowsing && <span className="muted">Click an item to add it, or drag it into the bag.</span>}
+        </div>
+      )}
+      {inline && foeBrowsing && (
+        <div className="battle-browser">
+          <ItemBrowser data={data} heroClass={buildClasses(foeLoadout).join('+') || null} supplyIds={foeSupplyIds} onPick={(e) => addToFoe(e.id)} onEdit={() => {}} />
+        </div>
       )}
       {inline && (
         <TryOutBar
@@ -280,19 +325,21 @@ export function BattleTab(p: Props) {
           onUndo={() => setFoeEdit(null)}
         />
       )}
-      <SideSummary
-        data={data}
-        profile={foe.profile}
-        heroId={foe.profile.active_hero}
-        flags={flags}
-        stats={inline ? { profile: foe.profile, onChange: (fp) => onChange({ ...b, enemy: { ...inline, build: { ...foe, profile: fp } } }), scaleFrom: profile, label: 'Opponent ' } : undefined}
-      />
-      <DetailedStats loadout={foeLoadout} label={`${inline?.name ?? monster?.name ?? 'Opponent'}'s`} shown={statsShown} onShown={setStatsShown} />
-      {inline && (
-        <button className="small" onClick={p.onEditEnemy} style={{ marginTop: 6 }}>
-          Edit its hero, gear and pets in the Build tab
-        </button>
+      {inline ? (
+        <div className="side-summary-cards" style={{ marginTop: 8 }}>
+          <OpponentSetup
+            data={data}
+            build={foe}
+            loadout={foeLoadout}
+            flags={flags}
+            stats={<StatsEditor profile={foe.profile} onChange={(fp) => editFoe((x) => ({ ...x, profile: { ...x.profile, basic_stats: fp.basic_stats } }))} scaleFrom={profile} label="Opponent " />}
+            onEdit={editFoe}
+          />
+        </div>
+      ) : (
+        <SideSummary data={data} profile={foe.profile} heroId={foe.profile.active_hero} flags={flags} />
       )}
+      <DetailedStats loadout={foeLoadout} label={`${inline?.name ?? monster?.name ?? 'Opponent'}'s`} shown={statsShown} onShown={setStatsShown} />
     </div>
   );
 
@@ -370,6 +417,7 @@ export function BattleTab(p: Props) {
         onNeedEnemy={setNeedEnemy}
         onRun={() => {
           setBrowsing(false);
+          setFoeBrowsing(false);
           setNeedEnemy(false);
         }}
         blocked={
@@ -491,6 +539,12 @@ function EditableBag({ data, profile, layout, scope, onChange, acceptsNew = fals
   );
 }
 
+/** An opponent to fill in from nothing: no hero, gear, pets or items; my HP / ATK / Block to start from. */
+const emptyBuild = (mine: EnemyBuild): EnemyBuild => ({
+  profile: { ...mine.profile, active_hero: null, gear: { weapon: null, shield: null, rings: [], gloves: [] }, pets: [], equipped_skins: [], skin_quests_done: [], skin_quests_forced: [] },
+  placements: [],
+});
+
 /** Arena: the opponent is a build (one of mine, a copy of mine, or a file). */
 function ArenaOpponent({ b, inline, builds, layoutAsBuild, myBuild, onChange, onImportOpponent, children }: Props & { b: Battle; inline: Inline | null; children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
@@ -507,6 +561,7 @@ function ArenaOpponent({ b, inline, builds, layoutAsBuild, myBuild, onChange, on
             const v = e.target.value;
             setError(null);
             if (v === 'copy') return onChange({ ...b, enemy: playerEnemy('Copy of my build', myBuild()) });
+            if (v === 'new') return onChange({ ...b, enemy: playerEnemy('New opponent', emptyBuild(myBuild())) });
             if (!v.startsWith('b:')) return;
             const name = v.slice(2);
             try {
@@ -519,6 +574,7 @@ function ArenaOpponent({ b, inline, builds, layoutAsBuild, myBuild, onChange, on
           <option value="">— pick a build —</option>
           {inline?.build && !from && <option value="current">{inline.name}</option>}
           <option value="copy">A copy of my build</option>
+          <option value="new">A new, empty opponent</option>
           {builds.length > 0 && (
             <optgroup label="My saved builds">
               {builds.map((n) => (
@@ -664,8 +720,6 @@ function ChapterBox({ data, b, onChange }: { data: GameData; b: Battle; onChange
   );
 }
 
-const pct = (n: number) => `${Number(n.toFixed(2))}%`;
-
 /** A hero's portrait (or its class emblem) with name, stars and class. */
 function HeroCard({ data, heroId, stars }: { data: GameData; heroId: string; stars: number | null }) {
   const hero = data.heroes.get(heroId);
@@ -686,14 +740,16 @@ function HeroCard({ data, heroId, stars }: { data: GameData; heroId: string; sta
 }
 
 /** What a side fights with, as pictures. hideStats: HP / ATK / Block are edited right above it, so they aren't repeated. */
-/** Editable HP / ATK / Block in the summary: whose profile, where edits go, and (an opponent) "× yours". */
-type SummaryStats = { profile: Profile; onChange: (p: Profile) => void; scaleFrom?: Profile; label?: string };
+/** Editable HP / ATK / Block in the summary: whose profile and where edits go. */
+type SummaryStats = { profile: Profile; onChange: (p: Profile) => void };
 
 export function SideSummary({ data, profile, heroId, hideStats = false, partnerId = null, flags, stats }: { data: GameData; profile: Profile; heroId: string | null; hideStats?: boolean; partnerId?: string | null; flags?: FightFlags; stats?: SummaryStats }) {
   const owned = profile.heroes.find((h) => h.id === heroId);
   const partnerOwned = profile.heroes.find((h) => h.id === partnerId);
   const g = profile.gear;
   const gear = [g.weapon, g.shield, ...g.rings, ...g.gloves].filter((x): x is NonNullable<typeof g.weapon> => !!x);
+  const artifact = g.weapon ? data.gear.get(g.weapon.id)?.artifact : undefined;
+  const artifactStars = g.weapon ? artifactStarsOf(profile, g.weapon.id) : null;
   const blessings = [...(owned?.blessings?.equipped ?? []), ...(partnerOwned?.blessings?.equipped ?? [])];
   const skins = profile.equipped_skins ?? [];
   // Only the auras whose stat counts in this battle (no boss DMG in PvP, no PvP DMG against monsters).
@@ -704,7 +760,7 @@ export function SideSummary({ data, profile, heroId, hideStats = false, partnerI
         {heroId ? <HeroCard data={data} heroId={heroId} stars={owned ? owned.stars : null} /> : <span className="muted">No hero</span>}
         {partnerId && <HeroCard data={data} heroId={partnerId} stars={partnerOwned ? partnerOwned.stars : null} />}
         {stats ? (
-          <StatsEditor profile={stats.profile} onChange={stats.onChange} scaleFrom={stats.scaleFrom} label={stats.label} />
+          <StatsEditor profile={stats.profile} onChange={stats.onChange} />
         ) : !hideStats && (
           <div className="stat-tiles small-tiles">
             <StatTile icon={statusIcon('HP')} label="HP" value={String(profile.basic_stats.hp)} />
@@ -719,13 +775,24 @@ export function SideSummary({ data, profile, heroId, hideStats = false, partnerI
           return <Chip key={i} src={def?.icon ? imageUrl(def.icon) : ''} name={def?.name ?? r.id} extra={`+${r.tier ?? 0}`} color={rarityColor(r.rarity)} title={`${def?.name ?? r.id}: ${r.rarity} +${r.tier ?? 0}`} />;
         })}
       </ChipGroup>
+      {artifact && (
+        <ChipGroup label="Artifact">
+          {[
+            <span key="artifact" className={`chip${artifactStars === null ? ' not-owned' : ''}`} title={artifactStars === null ? `${artifact.name}: not owned, so it does nothing` : `${artifact.name}: ${artifact.main_stat.text} +${artifactMainStat(data.config!, artifact, artifactStars).amount}%`}>
+              <LockPic locked={artifactStars === null} icon={artifact.icon} size={22} alt={artifact.name} />
+              <span className="chip-name">{artifact.name}</span>
+              <span className="chip-extra">{artifactStars === null ? '-' : <Stars n={artifactStars} />}</span>
+            </span>,
+          ]}
+        </ChipGroup>
+      )}
       {(() => {
         // Groups with something in them as chips; the empty ones on one line (no "none" walls).
         const groups: [string, ReactNode[]][] = [
           [
             'Blessings',
             blessings.map((x, i) => (
-              <Chip key={i} name={data.blessings.get(x.id)?.name ?? x.id} extra={pct(x.value)} color={rarityColor(x.rarity)} title={`${data.blessings.get(x.id)?.name ?? x.id}: ${pct(x.value)} (${x.rarity})`} />
+              <Chip key={i} name={data.blessings.get(x.id)?.name ?? x.id} extra={blessingValue(data, x)} color={rarityColor(x.rarity)} title={`${data.blessings.get(x.id)?.name ?? x.id}: ${blessingValue(data, x)} (${x.rarity})`} />
             )),
           ],
           [

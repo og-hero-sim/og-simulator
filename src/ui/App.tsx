@@ -5,7 +5,7 @@ import { findFirstFit, findNearestFit, footprintOf, isUsable, occupantsAt, place
 import { buildSynergyReport } from '../engine/effects/synergy';
 import { type GameData, type Gear, type Item, loadGameData, loadProfile } from '../engine/loader';
 import { enginePool } from './workers/pool';
-import { applySetup, setupFromProfile, withHeroSkins } from '../engine/layoutSetup';
+import { applySetup, setupFromProfile, withHeroSkins, withPetStars } from '../engine/layoutSetup';
 import { type Loadout, type LoadoutIssue, buildLoadout, buildValue, nextGearDef } from '../engine/loadout';
 import type { EnemyBuild, LayoutData, Profile } from '../engine/model';
 import { type SaveNote, accountToProfile, adoptLegacy, profileToAccount, readAccount, readBuild, writeAccount, writeBuild } from '../engine/saves';
@@ -28,7 +28,7 @@ import { FIXED_SHORTCUTS, KEY_ACTIONS, comboOf, conflicts, keysFor, matches, reb
 import { type DragItem, DragLayer, beginDrag, dragJustEnded, dragUnder, nearestBox, useDragLook, useDropElsewhere, useDropTarget } from './drag';
 import { type Landing, dropInBag, dropInBin, gearLanding, groupLanding, keyOnGroup, keyOnSelected, landing, lookOf, missingGear, stashedIds, turnedCells } from './state/bagEdit';
 import { Storage, type StoredView } from './components/Storage';
-import { bagSizesFor, enhancerOf, sizeOf } from './state/bagSizes';
+import { bagSizesFor, enhancerOf, reclassMask, sizeOf } from './state/bagSizes';
 import { type ArtifactInfo, type ItemLook, ItemDrawer } from './components/ItemDrawer';
 import { artifactMainStat, artifactStars, artifactStarsOf } from '../engine/artifacts';
 import type { Artifact } from '../engine/model';
@@ -146,11 +146,6 @@ type Raw = Record<string, unknown>;
 
 /** The account-wide part of a profile, normalised: HP / ATK / Block, heroes with stars, links and blessings, owned pets and skins with stars, auras. */
 const accountOf = (p: Profile): Profile => accountToProfile(profileToAccount(p));
-/** A profile edited in the Build tab: the stars set on the build's pets are the account's stars for those pets. */
-const withPetStars = (p: Profile): Profile => {
-  const owned = p.owned_pets.filter((o) => !p.pets.some((x) => x.id === o.id));
-  return { ...p, owned_pets: [...owned, ...p.pets.map((x) => ({ id: x.id, stars: x.stars }))] };
-};
 
 export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   const store = useMemo(() => givenStore ?? fileStore(), [givenStore]);
@@ -968,14 +963,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   };
   /** A hero of another class: a class bag (x26, x32, x38) becomes that class's bag of the same size. */
   const reclassBag = (heroId: string | null) => {
-    if (!data || !heroId) return;
-    const from = loadout?.hero?.class;
-    const to = data.heroes.get(heroId)?.class;
-    if (!from || !to || from === to) return;
-    const name = sizeOf(bagLayout.bag?.mask, bagSizesFor(data, from));
-    if (!name || name === 'Full') return;
-    const size = bagSizesFor(data, to).find((s) => s.name === name);
-    if (size?.mask) editBag((l) => ({ ...l, bag: { mask: size.mask! } }));
+    const mask = data && reclassMask(data, bagLayout.bag?.mask, loadout?.hero?.id, heroId);
+    if (mask) editBag((l) => ({ ...l, bag: { mask } }));
   };
   /** The Fight button: to the Battle tab, running the battle as set there (or asking for an opponent first). */
   const fightNow = () => {
@@ -2531,7 +2520,9 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
           onEditEnemy={() => {
             setSide('enemy');
             setSelected(null);
-            setTab('bag');
+            // Phones show one step at a time: just switching the tab left an empty page.
+            if (mobile) goStep('items');
+            else setTab('bag');
           }}
           onOpenBuild={(name) => {
             if ((name ?? '') === layoutName) return;

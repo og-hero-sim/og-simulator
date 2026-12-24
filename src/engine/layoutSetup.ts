@@ -62,3 +62,9 @@ export function withHeroSkins(profile: Profile): Profile {
   heroes[i] = { ...heroes[i]!, equipped_skins: worn };
   return { ...profile, heroes };
 }
+
+/** A profile edited in the Build tab: the stars set on the build's pets are the account's stars for those pets. */
+export const withPetStars = (p: Profile): Profile => {
+  const owned = p.owned_pets.filter((o) => !p.pets.some((x) => x.id === o.id));
+  return { ...p, owned_pets: [...owned, ...p.pets.map((x) => ({ id: x.id, stars: x.stars }))] };
+};

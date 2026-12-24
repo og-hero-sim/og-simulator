@@ -169,6 +169,35 @@ async function tryMenus(page: Page, take: Take) {
   }
 }
 
+/** The Battle page's opponent: every slot opens on screen, and its pet's stars can be changed there. */
+async function tryOpponent(page: Page, screen: Screen, take: Take) {
+  await page.locator('select[aria-label="Opponent build"]:visible').selectOption('b:example');
+  const foe = page.locator('.foe-setup');
+  await foe.waitFor();
+  await take('battle-arena');
+  const extra: Problem[] = [];
+  const groups = await foe.locator('.slot-tiles').count();
+  for (let i = 0; i < groups; i++) {
+    const tiles = foe.locator('.slot-tiles').nth(i);
+    const what = (await tiles.getAttribute('aria-label')) ?? `Slots ${i + 1}`;
+    await tiles.locator('.slot-tile').first().click();
+    if (!(await page.locator(POPOUT).count())) continue;
+    if (what === 'Pet slots') {
+      await page.locator(`${POPOUT} .gear-pic:not([disabled])`).first().click();
+      await page.getByRole('radiogroup', { name: 'Pet stars' }).getByRole('radio', { name: '3★' }).click();
+      if ((await tiles.locator('.slot-badge').first().textContent()) !== '3★') extra.push({ rule: 'page-error', what: 'opponent pet stars', detail: 'picking 3★ changed nothing' });
+    }
+    await take(`battle-opponent-${what.toLowerCase().replace(/ slots?$/, '').replace(/\W+/g, '-')}`, { extra: extra.splice(0) });
+    await page.keyboard.press('Escape');
+  }
+  await foe.locator('.blessing-line').click();
+  await take('battle-opponent-blessings');
+  await page.keyboard.press('Escape');
+  if (screen.name !== 'phone') return;
+  await page.getByRole('button', { name: 'Open in the Build page' }).click();
+  await take('opponent-build-page', { extra: (await page.locator('.bag:visible').count()) ? [] : [{ rule: 'page-error', what: 'opponent build page', detail: 'the page is empty' }] });
+}
+
 /** Phones go through the pages step by step, with the buttons at the top. */
 async function phoneTour(page: Page, take: Take) {
   const steps = page.locator('nav.steps button');
@@ -182,7 +211,12 @@ async function phoneTour(page: Page, take: Take) {
 
 /** Everything the check does on one screen size. `take` measures and photographs what's on screen now. */
 export async function tour(page: Page, screen: Screen, take: Take) {
-  if (screen.name === 'phone') return phoneTour(page, take);
+  if (screen.name === 'phone') {
+    await phoneTour(page, take);
+    await goTo(page, 'Arena', 'Battle');
+    await page.locator('nav.steps button', { hasText: 'Opponent' }).click();
+    return tryOpponent(page, screen, take);
+  }
   const build = { locked: screen.locked };
   await page.waitForSelector('.bag .item-cell');
   await fillSlots(page);
@@ -196,7 +230,7 @@ export async function tour(page: Page, screen: Screen, take: Take) {
   await goTo(page, 'Chapters', 'Battle');
   await take('battle');
   await goTo(page, 'Arena', 'Battle');
-  await take('battle-arena');
+  await tryOpponent(page, screen, take);
   await goTo(page, 'Chapters', 'Optimize');
   await take('optimize');
   await goTo(page, 'Double Up', 'Build');

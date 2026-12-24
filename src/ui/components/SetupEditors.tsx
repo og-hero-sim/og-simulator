@@ -990,7 +990,7 @@ export function PetsEditor({ data, profile, update, account = false, dual = fals
  * slot (a slot the hero's stars haven't opened yet shows dimmed); clicking one opens the link pickers. A
  * double-up build shows both heroes' links.
  */
-export function LinksEditor({ data, profile, update, partnerId = null, compact = false }: { data: GameData; profile: Profile; update: Update; partnerId?: string | null; compact?: boolean }) {
+export function LinksEditor({ data, profile, update, partnerId = null, compact = false, anyLink = false }: { data: GameData; profile: Profile; update: Update; partnerId?: string | null; compact?: boolean; /** An opponent's: every link can be picked (its hero then counts as owned at the stars it needs). */ anyLink?: boolean }) {
   const [openSlot, setOpenSlot] = useOpenSlot();
   const cfg = data.config!;
   const hero = profile.active_hero ? data.heroes.get(profile.active_hero) : undefined;
@@ -1029,7 +1029,7 @@ export function LinksEditor({ data, profile, update, partnerId = null, compact =
                 title={`${partner ? `${h.name}: ` : ''}Link slot ${Number(openSlot?.split(':')[1] ?? 0) + 1}`}
                 onClose={() => setOpenSlot(null)}
               >
-                {owned && openSlot?.startsWith(`${h.id}:`) && <LinkPicker data={data} profile={profile} update={update} hero={h} owned={owned} slot={Number(openSlot.split(':')[1])} note={dualSlot ? `Double up: ${h.name} uses one link slot here, opening at ${cfg.dual_hero.link_slot_stars[dualSlot]}★ (their first link).` : undefined} />}
+                {owned && openSlot?.startsWith(`${h.id}:`) && <LinkPicker anyLink={anyLink} data={data} profile={profile} update={update} hero={h} owned={owned} slot={Number(openSlot.split(':')[1])} note={dualSlot ? `Double up: ${h.name} uses one link slot here, opening at ${cfg.dual_hero.link_slot_stars[dualSlot]}★ (their first link).` : undefined} />}
               </SlotHost>
             ) : (
               body
@@ -1045,7 +1045,7 @@ export function LinksEditor({ data, profile, update, partnerId = null, compact =
  * A link slot's picker: every same-class hero's link as that hero's picture; links whose hero isn't at the
  * needed stars yet are greyed out under a faded lock (user, 2026-12-13: show everything).
  */
-function LinkPicker({ data, profile, update, hero, owned, slot, note }: { data: GameData; profile: Profile; update: Update; hero: Hero; owned: OwnedHero; slot: number; note?: string }) {
+function LinkPicker({ data, profile, update, hero, owned, slot, note, anyLink = false }: { anyLink?: boolean; data: GameData; profile: Profile; update: Update; hero: Hero; owned: OwnedHero; slot: number; note?: string }) {
   const ownedStars = new Map(profile.heroes.map((h) => [h.id, h.stars]));
   const current = owned.links[slot] ?? null;
   const options = [...data.heroes.values()]
@@ -1054,7 +1054,7 @@ function LinkPicker({ data, profile, update, hero, owned, slot, note }: { data: 
       h.skill_links.map((l) => {
         const name = data.skills.get(l.skill)?.name ?? l.skill;
         const have = ownedStars.get(h.id);
-        const locked = (have ?? -1) < l.stars;
+        const locked = !anyLink && (have ?? -1) < l.stars;
         return {
           value: l.skill,
           label: `${name} (${h.name})`,
@@ -1073,6 +1073,11 @@ function LinkPicker({ data, profile, update, hero, owned, slot, note }: { data: 
       if (v) l[slot] = v;
       else l.splice(slot, 1);
       o.links = l.filter(Boolean);
+      const src = v && anyLink ? [...data.heroes.values()].find((h) => h.skill_links.some((x) => x.skill === v)) : undefined;
+      const need = src?.skill_links.find((x) => x.skill === v)?.stars ?? 0;
+      const theirs = p.heroes.find((x) => x.id === src?.id);
+      if (theirs) theirs.stars = Math.max(theirs.stars, need);
+      else if (src) p.heroes.push({ id: src.id, stars: need, links: [], skin: null });
     });
   const from = current ? [...data.heroes.values()].find((h) => h.skill_links.some((l) => l.skill === current)) : undefined;
   return (

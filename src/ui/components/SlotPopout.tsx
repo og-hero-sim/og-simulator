@@ -77,6 +77,8 @@ export function fitPopout(pop: HTMLElement, host: HTMLElement, viewportH: number
     pop.classList.toggle('to-left', fits);
     dx = fits ? left - r.left : Math.max(EDGE - r.left, viewportW - EDGE - r.right);
   }
+  // The unseen margin round the box stops at the window's edge, or the page could be scrolled sideways.
+  pop.style.setProperty('--margin-right', `${-Math.max(0, Math.min(24, viewportW - (r.right + dx)))}px`);
   if (dx || dy) pop.style.translate = `${dx ? `${dx}px` : '0'} ${dy}px`;
   pop.style.setProperty('--bridge-top', `${Math.min(0, h.top - (r.top + dy))}px`);
   pop.style.setProperty('--bridge-bottom', `${Math.min(0, r.bottom + dy - h.bottom)}px`);
@@ -140,7 +142,7 @@ export function SlotHost({ className = '', tiles, open, title, onClose, children
   const popRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!open) return;
-    const place = () => popRef.current && ref.current && fitPopout(popRef.current, ref.current, window.innerHeight, window.innerWidth);
+    const place = () => popRef.current && ref.current && fitPopout(popRef.current, ref.current, window.innerHeight, document.documentElement.clientWidth || window.innerWidth);
     place();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
     if (popRef.current) ro?.observe(popRef.current);
@@ -190,7 +192,7 @@ export function PicGroups({ label, groups, value, onPick, onNone, noneLabel = 'N
     <div className="pic-groups" aria-label={label}>
       {shown.map((g, i) => (
         <div key={g.name} className="pic-group">
-          <div className="pic-group-name" style={g.color ? ({ color: g.color } as CSSProperties) : undefined}>
+          <div className="pic-group-name" style={g.color ? ({ ['--rc' as string]: g.color } as CSSProperties) : undefined}>
             {g.name}
           </div>
           <PicGrid label={`${label}: ${g.name}`} options={g.options} value={value} onPick={onPick} onNone={i === shown.length - 1 ? onNone : undefined} noneLabel={noneLabel} />

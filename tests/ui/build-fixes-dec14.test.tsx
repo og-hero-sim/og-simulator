@@ -52,7 +52,7 @@ describe('pet picker', () => {
   });
 
   it('has a margin round the box that counts as inside, and bigger pet pictures', () => {
-    expect(css).toMatch(/\.slot-popout::after \{ content: ''; position: absolute; inset: -24px; z-index: -1; \}/);
+    expect(css).toMatch(/\.slot-popout::after \{ content: ''; position: absolute; inset: -24px var\(--margin-right, -24px\) -24px -24px; z-index: -1; \}/);
     expect(css).toMatch(/\.pet-host \.slot-popout \.gear-pic \{ width: 50px; height: 50px; \}/);
   });
 });

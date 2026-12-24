@@ -1,8 +1,6 @@
 {
   "wide": [
-    "cut-off: div.build-gear.list \"Gear\" scrolls",
-    "low-contrast: button.chip \"Epic\" in Weapon",
-    "low-contrast: div.pic-group-name \"EPIC\" in Pet"
+    "cut-off: div.build-gear.list \"Gear\" scrolls"
   ],
   "short": [
     "covered: button.slot-tile.empty \"Link slot 1: empty\" in Skill links",
@@ -11,14 +9,9 @@
     "covered: button.slot-tile.frameless \"Skin 2: Missha Karlstein\" in Skins",
     "cut-off: div.build-gear.list \"Gear\" scrolls",
     "cut-off: section.panel \"Bag\"",
-    "cut-off: section.panel \"Skins\"",
-    "low-contrast: button.chip \"Epic\" in Weapon",
-    "low-contrast: div.pic-group-name \"EPIC\" in Pet"
+    "cut-off: section.panel \"Skins\""
   ],
-  "laptop": [
-    "low-contrast: button.chip \"Epic\" in Weapon",
-    "low-contrast: div.pic-group-name \"EPIC\" in Pet"
-  ],
+  "laptop": [],
   "phone": [
     "off-screen: button.small \"Turn off\" in Build",
     "off-screen: input \"Enemy name\" in Opponent",

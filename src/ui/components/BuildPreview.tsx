@@ -6,6 +6,7 @@
 import type { ReactNode } from 'react';
 import { artifactStars, artifactStarsOf } from '../../engine/artifacts';
 import { buildBlessings, buildHeroes, type Loadout } from '../../engine/loadout';
+import { blessingValue } from '../state/blessingText';
 import { BagPreview } from './BagPreview';
 import { LockPic, Pic } from './Pic';
 
@@ -43,7 +44,6 @@ export function BuildPreview({ loadout }: { loadout: Loadout }) {
   const weapon = g.weapon ? data.gear.get(g.weapon.id) : undefined;
   const art = weapon?.artifact;
   const pets = profile.pets.filter((p) => p.active !== false);
-  const petStars = (id: string) => profile.owned_pets.find((p) => p.id === id)?.stars ?? profile.pets.find((p) => p.id === id)?.stars ?? 0;
   const skinStars = (id: string) => profile.skins.find((s) => s.id === id)?.stars ?? 0;
   const auraIds = profile.aura ? [profile.aura] : [];
   return (
@@ -63,7 +63,7 @@ export function BuildPreview({ loadout }: { loadout: Loadout }) {
           {blessings.length
             ? blessings.map((b, i) => (
                 <span key={i} className={`bp-chip r-${b.rarity}`} title={`${cap(b.rarity)}`}>
-                  {nameOf(data.blessings.get(b.id), b.id)} {b.value}
+                  {nameOf(data.blessings.get(b.id), b.id)} {blessingValue(data, b)}
                 </span>
               ))
             : none}
@@ -98,7 +98,7 @@ export function BuildPreview({ loadout }: { loadout: Loadout }) {
           {pets.length
             ? pets.map((p) => (
                 <Chip key={p.id} pic={icon(data.pets.get(p.id))}>
-                  {nameOf(data.pets.get(p.id), p.id)} <span className="bp-stars">{petStars(p.id)}★</span>
+                  {nameOf(data.pets.get(p.id), p.id)} <span className="bp-stars">{p.stars}★</span>
                 </Chip>
               ))
             : none}
