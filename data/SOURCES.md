@@ -197,3 +197,13 @@ Looked at `https://roguebag.com/en/placement/new` (a similar fan site) for how i
 - Also read, nothing taken: the notices for versions 1.42.0 to 1.45.0 (nothing on Ice Mage), https://overgearedhero.fandom.com/wiki/Ice_Mage (last edited 2026-09-18, still the old blessing) and the wiki's search for "snowman".
 - Files changed: data/blessings.yaml (ice_mage_snowball_fight, old text in `corrections`), data/stats.yaml (snowman_dmg_increase).
 - Same day, no web data: the owner had the blessings renamed to what the game writes in their screenshots (Healing Power Enhance: Healing Effect, [X] Weapon DMG: [X] DMG, [Rock] & [Trap] Weapon DMG: [Stone], [Trap] DMG). The wiki's names are in `corrections`.
+
+## 2026-12-24 — default starting equipment (the owner's in-game screenshots, not the web)
+- Source: 3 in-game screenshots from the owner, the starting equipment tab of a Ranger, a Warrior and a Wizard, with every item grouped by Supply cost (2 and 3 visible, 4 and up cut off). Icons matched against our item pictures.
+- Defaults (shown unlocked, no hero unlocks them): Buckler, HP Potion, Friendly Dog, Leather Armor (any class); Training Sword, Smithing Stone (Warrior); Training Bow, Monocle (Ranger); Training Staff, Beginner Magic: Energy Bolt (Wizard).
+- Not on the screens, so not defaults: Rock, Snow Powder, Junk, Shop VIP Card.
+- Costs: Common 2 and Uncommon 3 as shown. Rare 4 from the totals: the Ranger's Arbalest, Pile of Gold, Fairy Dust, Target and HP Potion make 15.
+- Rule: class-free items unlocked by a hero of another class can be brought (Golden Pig and Leather Helmet from Fighter, Spear from Spearman, on the Ranger and Wizard screens). The wiki's Heroes page says same class only; the screens win.
+- Unclear: Intermediate Magic: Ignite (Fire Mage 5★, Uncommon on the wiki) isn't visible in the Wizard's cost 3 group.
+- Web pages opened the same day: https://overgearedhero.fandom.com/wiki/Items, /Heroes, /Gameplay_Overview, /Gear, /Shop, /Inventory, /Quests, /Contribution_Tasks, /Warrior, /Ranger, /Wizard; https://overgeared-hero-hub.com; https://minimetaguides.com; https://loadoutgg.com (refused); https://overgearedhero.wasuku.jp. Nothing was taken from them. The last one is a translation, and the owner doesn't want its names used.
+- Files changed: data/items.yaml (`default_supply` on those ten items), data/config.yaml (comments).

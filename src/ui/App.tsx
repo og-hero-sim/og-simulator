@@ -24,7 +24,7 @@ import { useMedia } from './useMedia';
 import { BASE_SIZE, BagGrid, marginFor, rarityColor, setCellSize, spriteOf, useCellSize } from './components/BagGrid';
 import { TrashIcon } from './components/BuildPicker';
 import { useDragState } from './drag';
-import { ANCHORS, ITEM_CLICKS, type ItemClick, otherClicks, COMPACT_MAX, COMPACT_MIN, DEFAULT_SETTINGS, DEFAULT_WARN_COLORS, luminance, DEFAULT_THEME_COLORS, DEFAULT_LINK_COLOR, FONT_AREAS, FONT_MAX, FONT_MIN, type FontScale, RARITY_LOOKS, type RarityLook, type Settings, getSettings, setSettings, useSettings } from './settings';
+import { ANCHORS, ITEM_CLICKS, type ItemClick, otherClicks, COMPACT_FIT, COMPACT_MAX, COMPACT_MIN, DEFAULT_SETTINGS, DEFAULT_WARN_COLORS, luminance, DEFAULT_THEME_COLORS, DEFAULT_LINK_COLOR, FONT_AREAS, FONT_MAX, FONT_MIN, type FontScale, RARITY_LOOKS, type RarityLook, type Settings, getSettings, setSettings, useSettings } from './settings';
 import { FIXED_SHORTCUTS, KEY_ACTIONS, comboOf, conflicts, keysFor, matches, rebindKeys, showCombo, typing } from './keybinds';
 import { type DragItem, DragLayer, beginDrag, dragJustEnded, dragUnder, nearestBox, useDragLook, useDropElsewhere, useDropTarget } from './drag';
 import { type Landing, dropInBag, dropInBin, gearLanding, groupLanding, keyOnGroup, keyOnSelected, landing, lookOf, missingGear, stashedIds, turnedCells } from './state/bagEdit';
@@ -333,6 +333,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     setTab(STEPS.find((x) => x.id === id)!.tab as Tab);
     document.documentElement.scrollTop = 0;
   };
+  const openProfile = () => goStep('profile');
   /** The account as the tour started: if the profile was filled in during it, the end offers a backup. */
   const tourStartAccount = useRef<string | null>(null);
   const [askBackup, setAskBackup] = useState(false);
@@ -1916,7 +1917,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         <Guide
           empty={(account?.heroes.length ?? 0) === 0}
           savedIn={store.kind === 'browser' ? 'this browser' : 'the project folder (profile/ and layouts/)'}
-          onProfile={() => setTab('profile')}
+          onProfile={openProfile}
           onTour={() => setAskTour(true)}
           onClose={() => {
             guideDone.set(true);
@@ -2402,7 +2403,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                   reclassBag(id);
                   if (editingEnemy) setBagProfile({ ...bagProfile, active_hero: id });
                   else setBuildHero(id);
-                }} update={updateBag} account={!editingEnemy} infoInHead={!mobile}
+                }} update={updateBag} account={!editingEnemy} infoInHead={!mobile} onProfile={editingEnemy ? undefined : openProfile}
                 {...(editingEnemy || !dualAllowed ? {} : { partnerId: layout.partner_hero ?? null, onPartner: (id: string | null) => editLayout((l) => ({ ...l, partner_hero: id ?? undefined })), partnerOptional: modeSection === 'testing' })} />
               {!editingEnemy && !dualAllowed && layout.partner_hero && (
                 <div className="small muted" style={{ marginTop: 4 }}>
@@ -2454,6 +2455,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       {/* Kept mounted (only hidden) so a battle's results survive switching tabs. */}
       <div style={tab === 'battle' ? undefined : { display: 'none' }}>
         <BattleTab
+          onProfile={openProfile}
           visible={tab === 'battle'}
           runRequest={runRequest}
           onRunRequestHandled={() => setRunRequest(0)}
@@ -2866,18 +2868,28 @@ function SettingsDialog({ settings, onClose }: { settings: Settings; onClose: ()
             <input type="checkbox" checked={settings.abbrevSearch} onChange={(e) => setSettings({ abbrevSearch: e.target.checked })} />
             <span>Abbreviations and nicknames</span>
           </label>
-          <label className="row small compact-cols" style={{ marginTop: 8 }}>
-            <span className="muted">Compact view: pictures per row</span>
+          <label className="check-line small" style={{ marginTop: 8 }}>
             <input
-              type="range"
-              aria-label="Pictures per row"
-              min={COMPACT_MIN}
-              max={COMPACT_MAX}
-              value={settings.compactCols}
-              onChange={(e) => setSettings({ compactCols: Number(e.target.value) })}
+              type="checkbox"
+              checked={settings.compactCols === COMPACT_FIT}
+              onChange={(e) => setSettings({ compactCols: e.target.checked ? COMPACT_FIT : 10 })}
             />
-            <span>{settings.compactCols}</span>
+            <span>Compact view: fit every item on one screen</span>
           </label>
+          {settings.compactCols !== COMPACT_FIT && (
+            <label className="row small compact-cols" style={{ marginTop: 8 }}>
+              <span className="muted">Pictures per row</span>
+              <input
+                type="range"
+                aria-label="Pictures per row"
+                min={COMPACT_MIN}
+                max={COMPACT_MAX}
+                value={settings.compactCols}
+                onChange={(e) => setSettings({ compactCols: Number(e.target.value) })}
+              />
+              <span>{settings.compactCols}</span>
+            </label>
+          )}
         </section>
         <section className="settings-card" aria-label="Animations">
           <h3>Animations</h3>

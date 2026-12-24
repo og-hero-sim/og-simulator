@@ -171,6 +171,13 @@ async function tryCompare(page: Page, screen: Screen, name: string, take: Take) 
   await page.mouse.move(5, 5);
 }
 
+/** One class's items all show at once (the owner, 2026-12-24); two classes (Double Up) may scroll. */
+async function itemsFit(page: Page): Promise<Problem[]> {
+  await settle(page);
+  const { hidden, size } = await page.locator('.items-box .list.compact').evaluate((el) => ({ hidden: el.scrollHeight - el.clientHeight, size: el.querySelector('.list-row')!.clientWidth }));
+  return hidden > 1 ? [{ rule: 'items-scroll', what: 'Items', detail: `${hidden}px of the list is out of sight, pictures ${size}px` }] : [];
+}
+
 /** Select an item in the bag: the bag stays where it is and the details don't cover it. */
 async function tryBag(page: Page, screen: Screen, take: Take) {
   const extra: Problem[] = [];
@@ -273,6 +280,19 @@ async function tryOpponent(page: Page, screen: Screen, take: Take) {
   await take('opponent-build-page', { extra: (await page.locator('.bag:visible').count()) ? [] : [{ rule: 'page-error', what: 'opponent build page', detail: 'the page is empty' }] });
 }
 
+/** The Raid page after a run: the damage with its lowest and highest run. */
+export async function raidResult(page: Page, screen: Screen, take: Take) {
+  await page.waitForSelector('.bag', { state: 'attached' });
+  await goTo(page, 'Raid', 'Battle');
+  if (screen.name === 'phone') await page.locator('nav.steps button', { hasText: 'Fight' }).click();
+  await page.locator('input[aria-label="Runs"]:visible').fill('100');
+  await page.getByRole('button', { name: 'Run 100 battles' }).click();
+  const range = page.locator('.stat-range:visible');
+  await range.waitFor({ timeout: 60000 });
+  await range.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await take('raid-result');
+}
+
 /** Phones go through the pages step by step, with the buttons at the top. */
 async function phoneTour(page: Page, take: Take) {
   const steps = page.locator('nav.steps button');
@@ -287,6 +307,11 @@ async function phoneTour(page: Page, take: Take) {
       await page.locator('.blessing-group .chip:enabled').first().click();
       await take('blessings-open');
       await page.keyboard.press('Escape');
+    }
+    if (label.startsWith('Items')) {
+      const extra = await itemsFit(page);
+      await page.locator('.items-box .list').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await take('step-items-list', { extra });
     }
   }
   await goTo(page, 'Profile');
@@ -311,7 +336,7 @@ export async function tour(page: Page, screen: Screen, take: Take) {
   const build = { locked: screen.locked };
   await page.waitForSelector('.bag .item-cell');
   await fillSlots(page);
-  await take('build', build);
+  await take('build', { ...build, extra: await itemsFit(page) });
   await tryPopouts(page, screen, (n, o) => take(n, { ...build, ...o }));
   await tryBag(page, screen, (n, o) => take(n, { ...build, ...o }));
   await tryClear(page, (n, o) => take(n, { ...build, ...o }));
@@ -339,6 +364,20 @@ export async function tour(page: Page, screen: Screen, take: Take) {
 export async function firstVisit(page: Page, screen: Screen, take: Take) {
   await page.waitForSelector('.bag', { state: 'attached' });
   await take('first-visit', { locked: screen.locked });
+  // The tour's step about the settings, and the settings opened from it.
+  await page.getByRole('button', { name: 'Take the tour' }).click();
+  await page.getByRole('button', { name: 'Start the tour' }).click();
+  const tour = page.getByRole('dialog', { name: 'Tutorial' });
+  while (!(await tour.getByRole('heading', { name: 'Make it yours' }).count())) await tour.getByRole('button', { name: 'Next' }).click();
+  await take('tour-settings');
+  await page.locator('[data-tour="topbar.settings"]').click();
+  await take('tour-settings-open');
+  // The hero picker while no heroes are saved.
+  await page.keyboard.press('Escape');
+  await tour.getByRole('button', { name: 'Skip tour' }).click();
+  if (screen.name === 'phone') await page.locator('nav.steps button', { hasText: 'Hero' }).click();
+  await page.locator('.setup-hero .hero-select .ps-button').first().click();
+  await take('no-heroes', { locked: screen.locked });
 }
 
 /** The Gear box as a list, the way new players get it. (Phones always have the list: the tour has it.) */

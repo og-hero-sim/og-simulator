@@ -21,6 +21,7 @@ export type RuleId =
   | 'covers-bag'
   | 'far-confirm'
   | 'narrow-compare'
+  | 'items-scroll'
   | 'page-error';
 
 /** What to do about each one. Printed with every failure, so nobody has to look the rule up. */
@@ -39,6 +40,7 @@ export const FIX: Record<RuleId, string> = {
   'covers-bag': 'Item details must never cover the bag (itemFloat.ts).',
   'far-confirm': 'A question about one button opens right at it (Dialog with anchor), so the answer is a tiny mouse move away.',
   'narrow-compare': 'Two compared items need a readable width each, or one goes above the other; the name must not run under the pin.',
+  'items-scroll': 'With one class, every item must show without scrolling the list (fitCols.ts).',
   'page-error': 'The page threw an error. Fix that first; the picture can not be trusted.',
 };
 
@@ -153,7 +155,7 @@ export function measure({ locked }: MeasureOptions): Problem[] {
     const top = document.elementFromPoint(x, y);
     if (!top || el.contains(top) || top.contains(el) || el.closest('label')?.contains(top)) continue;
     // Things that are meant to lie over the page.
-    if (top.closest('[role=dialog], .menu, .item-float, .checks-pop, .tooltip, .guide, .ps-pop, .dialog-backdrop') && !el.closest('[role=dialog], .menu, .item-float, .checks-pop')) continue;
+    if (top.closest('[role=dialog], .menu, .item-float, .checks-pop, .tooltip, .guide, .ps-pop, .dialog-backdrop') && !el.closest('[role=dialog], .menu, .item-float, .checks-pop, .ps-pop')) continue;
     // A bar that stays put while the page scrolls under it.
     let bar: Element | null = locked ? null : top;
     while (bar && !['fixed', 'sticky'].includes(getComputedStyle(bar).position)) bar = bar.parentElement;

@@ -5,6 +5,7 @@ import {
   Id,
   ItemRarity,
   ScaledValue,
+  Source,
   geometry,
   geometryCheck,
   provenance,
@@ -80,6 +81,8 @@ export const ItemSchema = z
     special_shop: z.boolean().default(false),
     /** "Disappears after battle." */
     temporary: z.boolean().default(false),
+    /** Default starting equipment: every hero of the item's class can bring it, no hero unlock needed. Says how we know. */
+    default_supply: z.object({ source: Source, verified: z.boolean(), date: z.string().min(1), notes: z.string().optional() }).strict().optional(),
     /** A gear-style skill (custom enemy items): timer or gauge, its own hits; "On Skill Hit" effects fire on it. */
     skill: GearSkillSchema.optional(),
     /** A monster item made in the enemy item editor: only offered when building an enemy. */
