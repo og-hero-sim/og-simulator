@@ -59,16 +59,27 @@ const EDGE = 8;
 /**
  * Keeps an open popout on screen and joined to its slots (user, 2026-12-14: the Gear box sits at the bottom of the
  * screen, so its popout ran off the bottom, out of reach, and the mouse "left" it on the way there). The box moves
- * up until it fits; the invisible bridge on its left then reaches up or down to the slots' rows, so the mouse never
- * crosses empty space between them.
+ * up until it fits; the invisible bridge beside it then reaches up or down to the slots' rows, so the mouse never
+ * crosses empty space between them. With no room on the right (windows under 1481px have the slots on the right
+ * side) it opens on the left of the slots, or as far left as it needs when neither side has room.
  */
-export function fitPopout(pop: HTMLElement, host: HTMLElement, viewportH: number): void {
+export function fitPopout(pop: HTMLElement, host: HTMLElement, viewportH: number, viewportW: number): void {
   pop.style.translate = '';
+  pop.classList.remove('to-left');
   if (getComputedStyle(pop).position === 'fixed') return; // phones: a sheet at the bottom
   const r = pop.getBoundingClientRect();
   const dy = r.bottom > viewportH - EDGE ? Math.min(0, Math.max(EDGE - r.top, viewportH - EDGE - r.bottom)) : 0;
-  if (dy) pop.style.translate = `0 ${dy}px`;
   const h = host.getBoundingClientRect();
+  let dx = 0;
+  if (r.right > viewportW - EDGE) {
+    const left = h.left - (r.left - h.right) - r.width;
+    const fits = left >= EDGE;
+    pop.classList.toggle('to-left', fits);
+    dx = fits ? left - r.left : Math.max(EDGE - r.left, viewportW - EDGE - r.right);
+  }
+  // The unseen margin round the box stops at the window's edge, or the page could be scrolled sideways.
+  pop.style.setProperty('--margin-right', `${-Math.max(0, Math.min(24, viewportW - (r.right + dx)))}px`);
+  if (dx || dy) pop.style.translate = `${dx ? `${dx}px` : '0'} ${dy}px`;
   pop.style.setProperty('--bridge-top', `${Math.min(0, h.top - (r.top + dy))}px`);
   pop.style.setProperty('--bridge-bottom', `${Math.min(0, r.bottom + dy - h.bottom)}px`);
 }
@@ -131,7 +142,7 @@ export function SlotHost({ className = '', tiles, open, title, onClose, children
   const popRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!open) return;
-    const place = () => popRef.current && ref.current && fitPopout(popRef.current, ref.current, window.innerHeight);
+    const place = () => popRef.current && ref.current && fitPopout(popRef.current, ref.current, window.innerHeight, document.documentElement.clientWidth || window.innerWidth);
     place();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
     if (popRef.current) ro?.observe(popRef.current);
@@ -181,7 +192,7 @@ export function PicGroups({ label, groups, value, onPick, onNone, noneLabel = 'N
     <div className="pic-groups" aria-label={label}>
       {shown.map((g, i) => (
         <div key={g.name} className="pic-group">
-          <div className="pic-group-name" style={g.color ? ({ color: g.color } as CSSProperties) : undefined}>
+          <div className="pic-group-name" style={g.color ? ({ ['--rc' as string]: g.color } as CSSProperties) : undefined}>
             {g.name}
           </div>
           <PicGrid label={`${label}: ${g.name}`} options={g.options} value={value} onPick={onPick} onNone={i === shown.length - 1 ? onNone : undefined} noneLabel={noneLabel} />

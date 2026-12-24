@@ -37,6 +37,16 @@ export function sizeOf(mask: readonly number[] | undefined, sizes: readonly BagS
   return sizes.find((s) => s.mask && s.mask.length === mask!.length && s.mask.every((v, i) => !!v === !!mask![i]))?.name ?? null;
 }
 
+/** A class bag (x26, x32, x38) as the same size of another hero's class; null when the bag stays as it is. */
+export function reclassMask(data: GameData, mask: readonly number[] | undefined, fromHero: string | null | undefined, toHero: string | null | undefined): number[] | null {
+  const from = fromHero ? data.heroes.get(fromHero)?.class : undefined;
+  const to = toHero ? data.heroes.get(toHero)?.class : undefined;
+  if (!from || !to || from === to) return null;
+  const name = sizeOf(mask, bagSizesFor(data, from));
+  if (!name || name === 'Full') return null;
+  return bagSizesFor(data, to).find((s) => s.name === name)?.mask ?? null;
+}
+
 export interface Enhancer {
   /** The skill's name (Instant Casting, Poison Coating). */
   skill: string;

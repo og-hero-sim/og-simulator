@@ -1,0 +1,256 @@
+/**
+ * The pages `npm run ui-check` opens, the way a player gets to them, and what it tries there with a real mouse.
+ * A new page, box or popout gets a line here in the same change that adds it.
+ */
+import type { Page } from 'playwright-core';
+import { measure, type Problem } from './rules';
+
+export interface Screen {
+  name: string;
+  width: number;
+  height: number;
+  /** Wide enough that the Build page must fit without scrolling (styles.css: min-width 1481px). */
+  locked: boolean;
+}
+
+/** The sizes real players sent screenshots from. `short` is a 1080p laptop at 125% zoom with the browser's bars. */
+export const SCREENS: Screen[] = [
+  { name: 'wide', width: 1906, height: 925, locked: true },
+  { name: 'short', width: 1536, height: 695, locked: true },
+  { name: 'laptop', width: 1366, height: 768, locked: false },
+  { name: 'phone', width: 390, height: 844, locked: false },
+];
+
+export interface Shot {
+  /** Used for the picture's file name and in the known list. */
+  name: string;
+  problems: Problem[];
+}
+
+type Take = (name: string, opts?: { locked?: boolean; extra?: Problem[] }) => Promise<void>;
+
+const GEAR_VIEW = 'og-sim/box-view/gear';
+
+/** What the browser remembers before the page opens: a returning player with the example build and everything owned. */
+export const returning = (gear: 'compact' | 'list'): Record<string, string> => ({
+  'og-sim/guide-done': '1',
+  'og-sim/last-build': 'example',
+  'og-sim/settings': JSON.stringify({ maxEverything: true }),
+  [GEAR_VIEW]: gear,
+});
+
+const settle = async (page: Page) => {
+  await page.waitForTimeout(250);
+  await page.evaluate(() => Promise.all([...document.images].filter((i) => !i.complete).map((i) => new Promise((ok) => ((i.onload = ok), (i.onerror = ok))))));
+};
+
+/** Every place a slot's popout can be opened from on the Build page. */
+const SLOTS = '.slot-host .slot-tile:visible';
+const POPOUT = '.slot-popout:visible';
+
+const box = async (page: Page, sel: string) => {
+  const b = await page.locator(sel).first().boundingBox();
+  if (!b) throw new Error(`${sel} is not on the page`);
+  return b;
+};
+
+/** Moves like an unhurried hand: about a second for the whole way, in small steps. */
+async function glide(page: Page, from: [number, number], to: [number, number]) {
+  const steps = 20;
+  for (let i = 1; i <= steps; i++) {
+    await page.mouse.move(from[0] + ((to[0] - from[0]) * i) / steps, from[1] + ((to[1] - from[1]) * i) / steps);
+    await page.waitForTimeout(45);
+  }
+}
+
+/** Fill the pet, skin and link slots by clicking, so the page is looked at full, not empty. */
+async function fillSlots(page: Page) {
+  for (const group of ['Pet slots', 'Skin slots']) {
+    const n = await page.locator(`[aria-label="${group}"] .slot-tile`).count();
+    for (let i = 0; i < n; i++) {
+      await page.locator(`[aria-label="${group}"] .slot-tile`).nth(i).click();
+      const picks = page.locator(`${POPOUT} .gear-pic:not([disabled]):not(.gear-pic-none):not(.picked)`);
+      if (await picks.count()) await picks.nth(Math.min(i * 2, (await picks.count()) - 1)).click();
+      await page.keyboard.press('Escape');
+    }
+  }
+  await page.mouse.move(5, 5);
+}
+
+/** Opens each slot's popout, checks that it's on screen, that the mouse can reach its far corner, and that it closes again. */
+async function tryPopouts(page: Page, screen: Screen, take: Take) {
+  const n = await page.locator(SLOTS).count();
+  const seen = new Set<string>();
+  for (let i = 0; i < n; i++) {
+    const slot = page.locator(SLOTS).nth(i);
+    const s = await slot.boundingBox();
+    if (!s || (await slot.isDisabled())) continue;
+    const group = (await slot.evaluate((el) => el.closest('[aria-label$="slots"]')?.getAttribute('aria-label'))) ?? 'Slots';
+    const what = `${group} ${i + 1}`;
+    const from: [number, number] = [s.x + s.width / 2, s.y + s.height / 2];
+    await page.mouse.move(...from);
+    await slot.click();
+    await page.waitForTimeout(120);
+    if (!(await page.locator(POPOUT).count())) continue;
+    const p = await box(page, POPOUT);
+    const extra: Problem[] = [];
+    if (screen.width > 820) {
+      // The far bottom corner is the longest way across, and the way that has failed before.
+      const farX = p.x > from[0] ? p.x + p.width - 12 : p.x + 12;
+      const to: [number, number] = [Math.min(farX, screen.width - 4), Math.min(p.y + p.height - 12, screen.height - 4)];
+      await glide(page, from, to);
+      await page.waitForTimeout(800);
+      if (!(await page.locator(POPOUT).count())) extra.push({ rule: 'popout-closes', what, detail: 'closed while the mouse was on its way to it' });
+    }
+    // One picture per kind of slot is enough to look at; a slot whose popout fails or leaves the window always gets one.
+    const past = p.x < -1 || p.y < -1 || p.x + p.width > screen.width + 1 || p.y + p.height > screen.height + 1;
+    if (!seen.has(group) || extra.length || past) {
+      if (extra.length) await slot.click();
+      await take(`build-${group.toLowerCase().replace(/ slots$/, '').replace(/\W+/g, '-')}-open${extra.length || past ? `-${i + 1}` : ''}`, { extra });
+      seen.add(group);
+    }
+    if (screen.width > 820 && !extra.length) {
+      await page.mouse.move(screen.width / 2, 4);
+      await page.waitForTimeout(1100);
+      if (await page.locator(POPOUT).count()) await take(`build-popout-stuck-${i + 1}`, { extra: [{ rule: 'popout-stuck', what, detail: 'still open a second after the mouse left' }] });
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(60);
+  }
+}
+
+/** Select an item in the bag: the bag stays where it is and the details don't cover it. */
+async function tryBag(page: Page, screen: Screen, take: Take) {
+  const extra: Problem[] = [];
+  await page.locator('.bag').first().scrollIntoViewIfNeeded(); // or the click scrolls the page, and the bag "moves"
+  const before = await box(page, '.bag');
+  await page.locator('.bag .item-cell').first().click();
+  await page.waitForTimeout(500);
+  const after = await box(page, '.bag');
+  const moved = Math.max(Math.abs(after.x - before.x), Math.abs(after.y - before.y));
+  if (moved > 1) extra.push({ rule: 'bag-moves', what: 'selecting an item', detail: `the bag moved ${Math.round(moved)}px` });
+  const details = page.locator('.item-float > .panel:visible, .item-panel.has-item:visible').first();
+  const d = (await details.count()) ? await details.boundingBox() : null;
+  if (d && screen.width > 820) {
+    const wide = Math.min(d.x + d.width, after.x + after.width) - Math.max(d.x, after.x);
+    const tall = Math.min(d.y + d.height, after.y + after.height) - Math.max(d.y, after.y);
+    if (wide > 1 && tall > 1) extra.push({ rule: 'covers-bag', what: 'item details', detail: `${Math.round(wide)}×${Math.round(tall)}px of the bag` });
+  }
+  await take('build-item-selected', { extra });
+  await page.keyboard.press('Escape');
+}
+
+/** Go to a page through the sidebar (or, on phones, its menu). */
+async function goTo(page: Page, mode: string, label?: string) {
+  const nav = page.getByRole('navigation', { name: 'Sections' });
+  if (!(await nav.isVisible())) await page.locator('.topbar button, header button').filter({ hasText: '☰' }).first().click();
+  const row = nav.getByRole('button', { name: mode, exact: true });
+  if (!label) return row.click();
+  if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
+  await nav.getByRole('list', { name: `${mode} pages` }).getByRole('button', { name: new RegExp(`^${label}`) }).click();
+}
+
+/** The lists that open from a button: the Checks list and the item list's Sort menu with its submenu. */
+async function tryMenus(page: Page, take: Take) {
+  const checks = page.locator('.checks-pill');
+  if (await checks.count()) {
+    await checks.click();
+    await take('build-checks-open');
+    await checks.click();
+  }
+  const sort = page.locator('.sort-menu button').first();
+  if (await sort.count()) {
+    await sort.click();
+    const more = page.locator('.sort-menu .menu button', { hasText: 'Rarity' }).first();
+    if (await more.count()) await more.hover();
+    await take('build-sort-open');
+    await page.keyboard.press('Escape');
+    await page.mouse.move(5, 5);
+  }
+}
+
+/** The Battle page's opponent: every slot opens on screen, and its pet's stars can be changed there. */
+async function tryOpponent(page: Page, screen: Screen, take: Take) {
+  await page.locator('select[aria-label="Opponent build"]:visible').selectOption('b:example');
+  const foe = page.locator('.foe-setup');
+  await foe.waitFor();
+  await take('battle-arena');
+  const extra: Problem[] = [];
+  const groups = await foe.locator('.slot-tiles').count();
+  for (let i = 0; i < groups; i++) {
+    const tiles = foe.locator('.slot-tiles').nth(i);
+    const what = (await tiles.getAttribute('aria-label')) ?? `Slots ${i + 1}`;
+    await tiles.locator('.slot-tile').first().click();
+    if (!(await page.locator(POPOUT).count())) continue;
+    if (what === 'Pet slots') {
+      await page.locator(`${POPOUT} .gear-pic:not([disabled])`).first().click();
+      await page.getByRole('radiogroup', { name: 'Pet stars' }).getByRole('radio', { name: '3★' }).click();
+      if ((await tiles.locator('.slot-badge').first().textContent()) !== '3★') extra.push({ rule: 'page-error', what: 'opponent pet stars', detail: 'picking 3★ changed nothing' });
+    }
+    await take(`battle-opponent-${what.toLowerCase().replace(/ slots?$/, '').replace(/\W+/g, '-')}`, { extra: extra.splice(0) });
+    await page.keyboard.press('Escape');
+  }
+  await foe.locator('.blessing-line').click();
+  await take('battle-opponent-blessings');
+  await page.keyboard.press('Escape');
+  if (screen.name !== 'phone') return;
+  await page.getByRole('button', { name: 'Open in the Build page' }).click();
+  await take('opponent-build-page', { extra: (await page.locator('.bag:visible').count()) ? [] : [{ rule: 'page-error', what: 'opponent build page', detail: 'the page is empty' }] });
+}
+
+/** Phones go through the pages step by step, with the buttons at the top. */
+async function phoneTour(page: Page, take: Take) {
+  const steps = page.locator('nav.steps button');
+  await steps.first().waitFor();
+  for (let i = 0; i < (await steps.count()); i++) {
+    const label = (await steps.nth(i).innerText()).replace(/^\d+\. /, '');
+    await steps.nth(i).click();
+    await take(`step-${label.toLowerCase().replace(/\W+/g, '-')}`);
+  }
+}
+
+/** Everything the check does on one screen size. `take` measures and photographs what's on screen now. */
+export async function tour(page: Page, screen: Screen, take: Take) {
+  if (screen.name === 'phone') {
+    await phoneTour(page, take);
+    await goTo(page, 'Arena', 'Battle');
+    await page.locator('nav.steps button', { hasText: 'Opponent' }).click();
+    return tryOpponent(page, screen, take);
+  }
+  const build = { locked: screen.locked };
+  await page.waitForSelector('.bag .item-cell');
+  await fillSlots(page);
+  await take('build', build);
+  await tryPopouts(page, screen, (n, o) => take(n, { ...build, ...o }));
+  await tryBag(page, screen, (n, o) => take(n, { ...build, ...o }));
+  await tryMenus(page, (n) => take(n, build));
+
+  await goTo(page, 'Profile');
+  await take('profile');
+  await goTo(page, 'Chapters', 'Battle');
+  await take('battle');
+  await goTo(page, 'Arena', 'Battle');
+  await tryOpponent(page, screen, take);
+  await goTo(page, 'Chapters', 'Optimize');
+  await take('optimize');
+  await goTo(page, 'Double Up', 'Build');
+  await take('build-two-heroes', build);
+}
+
+/** Someone who has never been here: the welcome box is open and the account is empty. */
+export async function firstVisit(page: Page, screen: Screen, take: Take) {
+  await page.waitForSelector('.bag', { state: 'attached' });
+  await take('first-visit', { locked: screen.locked });
+}
+
+/** The Gear box as a list, the way new players get it. (Phones always have the list: the tour has it.) */
+export async function gearList(page: Page, screen: Screen, take: Take) {
+  if (screen.name === 'phone') return;
+  await page.waitForSelector('.bag .item-cell');
+  await take('build-gear-list', { locked: screen.locked });
+}
+
+export async function look(page: Page, locked: boolean): Promise<Problem[]> {
+  await settle(page);
+  return page.evaluate(measure, { locked });
+}

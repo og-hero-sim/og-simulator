@@ -90,15 +90,35 @@ jobs:
       - if: matrix.shard == 1
         run: npm run build
 
+  # The built site in a real browser (the runner's own Chrome): layout, popouts, bag. The pictures are kept for a look.
+  ui:
+    needs: changes
+    if: needs.changes.outputs.bot_only != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run ui-check
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-shots
+          path: ui-shots
+          retention-days: 7
+
   # One result to look at: green when the checks this pull request needed passed.
   check:
-    needs: [changes, bot, test]
+    needs: [changes, bot, test, ui]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "bot: ${{ needs.bot.result }}, test: ${{ needs.test.result }}"
+          echo "bot: ${{ needs.bot.result }}, test: ${{ needs.test.result }}, ui: ${{ needs.ui.result }}"
           [ "${{ needs.changes.result }}" = "success" ] || exit 1
-          for r in "${{ needs.bot.result }}" "${{ needs.test.result }}"; do
+          for r in "${{ needs.bot.result }}" "${{ needs.test.result }}" "${{ needs.ui.result }}"; do
             case "$r" in success|skipped) ;; *) exit 1 ;; esac
           done

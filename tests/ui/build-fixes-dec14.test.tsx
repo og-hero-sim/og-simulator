@@ -52,7 +52,7 @@ describe('pet picker', () => {
   });
 
   it('has a margin round the box that counts as inside, and bigger pet pictures', () => {
-    expect(css).toMatch(/\.slot-popout::after \{ content: ''; position: absolute; inset: -24px; z-index: -1; \}/);
+    expect(css).toMatch(/\.slot-popout::after \{ content: ''; position: absolute; inset: -24px var\(--margin-right, -24px\) -24px -24px; z-index: -1; \}/);
     expect(css).toMatch(/\.pet-host \.slot-popout \.gear-pic \{ width: 50px; height: 50px; \}/);
   });
 });
@@ -121,7 +121,7 @@ describe('popout stays on screen and joined to its slots (gear box at the bottom
     const { fitPopout } = await import('../../src/ui/components/SlotPopout');
     const pop = el(rect(600, 740));
     const host = el(rect(640, 750));
-    fitPopout(pop, host, 700);
+    fitPopout(pop, host, 700, 1600);
     expect(pop.style.translate).toBe('0 -48px'); // bottom 740 → 692
     expect(pop.style.getPropertyValue('--bridge-top')).toBe('0px');
     expect(pop.style.getPropertyValue('--bridge-bottom')).toBe('-58px'); // reaches the slots' bottom at 750
@@ -129,7 +129,7 @@ describe('popout stays on screen and joined to its slots (gear box at the bottom
   it("doesn't move a box that fits; the bridge reaches up to slots above it", async () => {
     const { fitPopout } = await import('../../src/ui/components/SlotPopout');
     const pop = el(rect(300, 400));
-    fitPopout(pop, el(rect(250, 310)), 900);
+    fitPopout(pop, el(rect(250, 310)), 900, 1600);
     expect(pop.style.translate).toBe('');
     expect(pop.style.getPropertyValue('--bridge-top')).toBe('-50px');
     expect(pop.style.getPropertyValue('--bridge-bottom')).toBe('0px');
@@ -137,8 +137,20 @@ describe('popout stays on screen and joined to its slots (gear box at the bottom
   it('a box taller than the screen keeps its top on screen', async () => {
     const { fitPopout } = await import('../../src/ui/components/SlotPopout');
     const pop = el(rect(100, 900));
-    fitPopout(pop, el(rect(100, 150)), 600);
+    fitPopout(pop, el(rect(100, 150)), 600, 1600);
     expect(pop.style.translate).toBe('0 -92px'); // top 100 → 8
+  });
+  it('opens on the left when there is no room on the right (laptop windows have the slots on the right)', async () => {
+    const { fitPopout } = await import('../../src/ui/components/SlotPopout');
+    const at = (left: number, right: number) => ({ ...rect(100, 150), left, right, width: right - left, x: left }) as DOMRect;
+    const pop = el(at(1130, 1530));
+    fitPopout(pop, el(at(900, 1100)), 700, 1366);
+    expect(pop.style.translate).toBe('-660px 0px'); // its right edge is now 30px left of the slots, like it was on the right
+    expect(pop.classList.contains('to-left')).toBe(true); // the bridge changes side with it
+    const tight = el(at(330, 730));
+    fitPopout(tight, el(at(100, 300)), 700, 600);
+    expect(tight.style.translate).toBe('-138px 0px'); // no room on either side: as far left as it needs
+    expect(tight.classList.contains('to-left')).toBe(false);
   });
 });
 
