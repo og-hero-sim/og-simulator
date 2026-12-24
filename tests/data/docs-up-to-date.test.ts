@@ -32,6 +32,7 @@ const RETIRED: { what: string; pattern: RegExp }[] = [
   { what: 'game data is one file per category (2026-11-07)', pattern: /data\/(<\w+>|\w+)\/(manual|wiki)\// },
   { what: 'the build phases are finished', pattern: /one phase from SPEC/i },
   { what: 'the Arena is built', pattern: /Arena[^.|\n]*(isn't simulated yet|come later)/ },
+  { what: 'the top bar moved into the sidebar (2026-12-24)', pattern: /Export account\W{0,8}\(top\s+right\)|top bar can be hidden/i },
 ];
 
 describe('documents match the code', () => {

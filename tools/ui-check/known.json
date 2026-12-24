@@ -1,15 +1,7 @@
 {
-  "wide": [
-    "cut-off: div.build-gear.list \"Gear\" scrolls"
-  ],
+  "wide": [],
   "short": [
-    "covered: button.slot-tile.empty \"Link slot 1: empty\" in Skill links",
-    "covered: button.slot-tile.empty \"Link slot 2: empty\" in Skill links",
-    "covered: button.slot-tile.frameless \"Skin 1: Raven, Apostle of Death\" in Skins",
-    "covered: button.slot-tile.frameless \"Skin 2: Missha Karlstein\" in Skins",
-    "cut-off: div.build-gear.list \"Gear\" scrolls",
-    "cut-off: section.panel \"Bag\"",
-    "cut-off: section.panel \"Skins\""
+    "cut-off: div.build-gear.list \"Gear\" scrolls"
   ],
   "laptop": [],
   "phone": [

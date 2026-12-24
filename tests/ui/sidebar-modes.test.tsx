@@ -32,8 +32,8 @@ const side = () => within(screen.getByRole('navigation', { name: 'Sections' }));
 describe('sidebar', () => {
   it('lists Profile, the modes in order with chevrons, and Developer at the bottom; no top tabs', async () => {
     await start();
-    expect(document.querySelector('.topbar [role=tablist]')).toBeNull();
-    const rows = [...screen.getByRole('navigation', { name: 'Sections' }).querySelectorAll('.side-item')].map((b) => b.textContent);
+    expect(document.querySelector('.topbar')).toBeNull();
+    const rows = [...screen.getByRole('navigation', { name: 'Sections' }).querySelectorAll('.side-item:not(.side-tool)')].map((b) => b.textContent);
     expect(rows).toEqual(['Profile', 'Chapters', 'Arena', 'Raid', 'Endless Tower', 'Double Up', 'Testing', 'Developer']);
     expect(side().getByRole('button', { name: 'Arena' }).querySelector('.side-chevron')).toBeTruthy();
     expect(side().getByRole('button', { name: 'Profile' }).querySelector('.side-chevron')).toBeNull();

@@ -133,7 +133,7 @@ describe('editing the opponent on the Battle page', () => {
     await arena();
     await screen.findByRole('button', { name: /Next:/ }, { timeout: 25000 });
     const steps = async () => within(await waitFor(() => document.querySelector<HTMLElement>('nav.steps') ?? Promise.reject(new Error('no steps')), { timeout: 25000 }));
-    fireEvent.click(document.querySelector('.topbar button')!); // the menu
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' })); // the menu
     goTo('Battle', 'Arena');
     fireEvent.click((await steps()).getByRole('button', { name: /Opponent/ }));
     fireEvent.change(screen.getByLabelText('Opponent build'), { target: { value: 'new' } });

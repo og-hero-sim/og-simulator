@@ -114,9 +114,60 @@ async function tryPopouts(page: Page, screen: Screen, take: Take) {
       await page.waitForTimeout(1100);
       if (await page.locator(POPOUT).count()) await take(`build-popout-stuck-${i + 1}`, { extra: [{ rule: 'popout-stuck', what, detail: 'still open a second after the mouse left' }] });
     }
+    // A click anywhere else closes it at once, without waiting for the mouse-leave delay.
+    await page.keyboard.press('Escape');
+    await slot.click();
+    if (await page.locator(POPOUT).count()) {
+      const q = await box(page, POPOUT);
+      // Just past the box's own edge, in its unseen margin: that's outside too.
+      const y = q.y > 14 ? q.y - 8 : q.y + q.height + 8;
+      await page.mouse.click(q.x + q.width / 2, y);
+      await page.waitForTimeout(60);
+      if (await page.locator(POPOUT).count()) await take(`build-popout-outside-click-${i + 1}`, { extra: [{ rule: 'popout-stuck', what, detail: 'still open after a click outside it' }] });
+    }
     await page.keyboard.press('Escape');
     await page.waitForTimeout(60);
   }
+}
+
+/** Clear all asks right at its button; a click elsewhere takes nothing out. */
+async function tryClear(page: Page, take: Take) {
+  const button = page.locator('.bag-tools button', { hasText: 'Clear all' });
+  const items = await page.locator('.bag .item-cell').count();
+  await button.click();
+  const mid = (b: { x: number; y: number; width: number; height: number }) => [b.x + b.width / 2, b.y + b.height / 2] as const;
+  const [ax, ay] = mid((await button.boundingBox())!);
+  const [bx, by] = mid((await page.getByRole('dialog', { name: 'Clear the bag?' }).getByRole('button', { name: 'Clear all' }).boundingBox())!);
+  const far = Math.hypot(ax - bx, ay - by);
+  await take('build-clear-all', { extra: far > 60 ? [{ rule: 'far-confirm', what: 'Clear all', detail: `${Math.round(far)}px away` }] : [] });
+  await page.mouse.click(5, 5);
+  if ((await page.getByRole('dialog', { name: 'Clear the bag?' }).count()) || (await page.locator('.bag .item-cell').count()) !== items) throw new Error('A click beside the Clear all question should only close it');
+}
+
+/** Pin one item and hover another: both cards are readable, with the sidebar and without it. */
+async function tryCompare(page: Page, screen: Screen, name: string, take: Take) {
+  await page.locator('.bag .item-cell[title^="Primal Flame"], .bag .item-cell').first().click();
+  await page.getByRole('button', { name: /^Pin .* to compare$/ }).click();
+  await page.locator('.bag .item-cell[title^="Gloves of Plague"], .bag .item-cell[title^="Hunter"]').first().click();
+  await page.waitForTimeout(200);
+  const extra: Problem[] = [];
+  const cards = page.locator('.item-dock.compare > .item-drawer');
+  if ((await cards.count()) !== 2) extra.push({ rule: 'narrow-compare', what: 'comparing', detail: `${await cards.count()} cards instead of 2` });
+  for (let i = 0; i < (await cards.count()); i++) {
+    const c = (await cards.nth(i).boundingBox())!;
+    if (c.width < 210 || c.height < 120) extra.push({ rule: 'narrow-compare', what: `card ${i + 1}`, detail: `${Math.round(c.width)}×${Math.round(c.height)}px` });
+    const under = await cards.nth(i).evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el.querySelector('h2')!);
+      return range.getBoundingClientRect().right - el.querySelector('.idr-pin')!.getBoundingClientRect().left;
+    });
+    if (under > 0) extra.push({ rule: 'narrow-compare', what: `card ${i + 1} name`, detail: `${Math.round(under)}px under the pin` });
+  }
+  if (!screen.locked) await page.locator('.item-dock').scrollIntoViewIfNeeded();
+  await take(name, { locked: screen.locked, extra });
+  await page.locator('.idr-pin.on').click();
+  await page.keyboard.press('Escape');
+  await page.mouse.move(5, 5);
 }
 
 /** Select an item in the bag: the bag stays where it is and the details don't cover it. */
@@ -143,7 +194,7 @@ async function tryBag(page: Page, screen: Screen, take: Take) {
 /** Go to a page through the sidebar (or, on phones, its menu). */
 async function goTo(page: Page, mode: string, label?: string) {
   const nav = page.getByRole('navigation', { name: 'Sections' });
-  if (!(await nav.isVisible())) await page.locator('.topbar button, header button').filter({ hasText: '☰' }).first().click();
+  if (!(await nav.isVisible())) await page.getByRole('button', { name: 'Menu' }).click();
   const row = nav.getByRole('button', { name: mode, exact: true });
   if (!label) return row.click();
   if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
@@ -213,6 +264,12 @@ async function phoneTour(page: Page, take: Take) {
 export async function tour(page: Page, screen: Screen, take: Take) {
   if (screen.name === 'phone') {
     await phoneTour(page, take);
+    await page.locator('nav.steps button', { hasText: 'Items & bag' }).click();
+    await tryClear(page, take);
+    await tryCompare(page, screen, 'step-items-compare', take);
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await take('menu');
+    await page.getByRole('button', { name: 'Hide sidebar' }).click();
     await goTo(page, 'Arena', 'Battle');
     await page.locator('nav.steps button', { hasText: 'Opponent' }).click();
     return tryOpponent(page, screen, take);
@@ -223,7 +280,13 @@ export async function tour(page: Page, screen: Screen, take: Take) {
   await take('build', build);
   await tryPopouts(page, screen, (n, o) => take(n, { ...build, ...o }));
   await tryBag(page, screen, (n, o) => take(n, { ...build, ...o }));
+  await tryClear(page, (n, o) => take(n, { ...build, ...o }));
+  await tryCompare(page, screen, 'build-compare', take);
   await tryMenus(page, (n) => take(n, build));
+  await page.getByRole('button', { name: 'Hide sidebar' }).click();
+  await take('build-no-sidebar', build);
+  await tryCompare(page, screen, 'build-compare-no-sidebar', take);
+  await page.getByRole('button', { name: 'Show sidebar' }).click();
 
   await goTo(page, 'Profile');
   await take('profile');

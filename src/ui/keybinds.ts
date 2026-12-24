@@ -43,7 +43,6 @@ export const KEY_ACTIONS: KeyActionDef[] = [
   { id: 'shot.download', label: 'Download a picture of the bag (PNG)', group: 'Pictures', keys: ['Alt+D'] },
   { id: 'app.settings', label: 'Settings', group: 'App', keys: ['Alt+Comma'] },
   { id: 'app.sidebar', label: 'Hide / show the sidebar', group: 'App', keys: ['Alt+B'] },
-  { id: 'app.topbar', label: 'Hide / show the top bar', group: 'App', keys: ['Alt+T'] },
 ];
 
 /** Mouse shortcuts and fixed keys: shown in Settings › Keybinds, not changeable. */

@@ -2,7 +2,7 @@
  * One picker for every compact slot box (Gear, Pets, Skins, Skill links; user, 2026-12-13: "they're all horribly
  * inconsistent"). Clicking a slot opens a popout box beside it: every choice as a picture, then the picked one's
  * details as clickable chips (no dropdowns). It closes a moment after the mouse leaves the slots and the box (a
- * margin round the box counts as inside), on Escape, or on ✕.
+ * margin round the box counts as inside), on Escape, on ✕, or at once on a click anywhere else (tester, 2026-12-15).
  */
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 
@@ -151,6 +151,25 @@ export function SlotHost({ className = '', tiles, open, title, onClose, children
       ro?.disconnect();
       window.removeEventListener('resize', place);
     };
+  }, [open]);
+  // A press outside the box closes it at once. The unseen margin round it is outside too; the slots, their switches
+  // and anything opened on top (a dialog, a dropdown's list) aren't.
+  useEffect(() => {
+    if (!open) return;
+    const press = (e: PointerEvent) => {
+      const t = e.target as Element | null;
+      const pop = popRef.current;
+      if (!t || !pop) return;
+      if (t === pop) {
+        const r = pop.getBoundingClientRect();
+        if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return;
+      } else if (pop.contains(t) || (ref.current?.contains(t) && t.closest('button'))) return;
+      const over = t.closest('.dialog-backdrop');
+      if (over && !over.contains(pop)) return;
+      closeRef.current();
+    };
+    document.addEventListener('pointerdown', press, true);
+    return () => document.removeEventListener('pointerdown', press, true);
   }, [open]);
   const onMouseEnter = () => clearTimeout(timer.current);
   const onMouseLeave = () => {

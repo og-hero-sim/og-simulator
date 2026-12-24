@@ -84,8 +84,14 @@ h2 { font-size: calc(15px * var(--fs, 1)); font-weight: 650; letter-spacing: -0.
 h3 { font-size: calc(13px * var(--fs, 1)); font-weight: 600; margin: 12px 0 6px; }
 
 .app { display: flex; flex-direction: column; min-height: 100vh; }
-.topbar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 16px; padding: 10px 20px; background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
-.topbar h1 { font-size: calc(16px * var(--fs, 1)); font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+/* Phones: ☰ and the steps in one bar that stays at the top. Wide screens have the sidebar instead. */
+.phone-bar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--panel); border-bottom: 1px solid var(--border); }
+.phone-bar h1, .side-head h1 { font-size: calc(15px * var(--fs, 1)); font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; margin: 0; }
+.phone-bar .menu-button { flex: none; }
+.phone-bar .steps { flex: 1; min-width: 0; padding: 0; border: none; background: none; }
+/* The app's last message ("Saved …"), at the bottom of the window whatever page is open. */
+.message-toast { position: fixed; z-index: 60; left: 50%; bottom: 12px; translate: -50% 0; box-sizing: border-box; width: max-content; max-width: min(520px, calc(100vw - 24px)); display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; border-color: var(--border-strong); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); }
+.message-toast > button { flex: none; }
 .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
 .tabs button { border-radius: 999px; background: transparent; color: var(--muted); }
 .tabs button:hover { color: var(--text); }
@@ -120,7 +126,7 @@ h3 { font-size: calc(13px * var(--fs, 1)); font-weight: 600; margin: 12px 0 6px;
   .main, .main.build, .main.battle-tab, .page, .page.wide { grid-template-columns: minmax(0, 1fr); }
   .main.build > * { grid-column: 1 !important; grid-row: auto !important; }
   .bag-and-storage { flex-wrap: wrap; }
-  .topbar { flex-wrap: wrap; }
+  .message-toast { bottom: 60px; }
 }
 
 /* Boxes: title bar with tools and a chevron in the top-right corner to fold the box away. */
@@ -283,7 +289,7 @@ textarea.code { width: 100%; min-height: 120px; font-family: ui-monospace, Conso
 .check-line > input { flex: none; margin: 2px 0 0; }
 
 /* Dialogs (confirmations, import). */
-button.danger { background: var(--error); color: white; border-color: var(--error); }
+button.danger { background: var(--error); color: var(--on-accent); border-color: var(--error); }
 .dialog-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .dialog { width: min(480px, 100%); max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }
 .dialog ul { margin: 6px 0; padding-left: 20px; }
@@ -292,6 +298,10 @@ button.danger { background: var(--error); color: white; border-color: var(--erro
 
 /* First-run guide, short how-tos, the item editor's header, the note about unconfirmed data. */
 .guide { margin: 8px 12px 0; border-color: var(--accent); }
+/* On the Build page that must fit the window it floats: in the page, it pushed Gear and the bag out of sight on a first visit. */
+@media (min-width: 1481px) {
+  .app.locked .guide { position: fixed; z-index: 60; top: 50%; left: 50%; translate: -50% -50%; width: 760px; margin: 0; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 100vmax rgba(0, 0, 0, 0.45); }
+}
 .guide ol, ol.how-to { margin: 6px 0; padding-left: 20px; }
 .guide li, ol.how-to li { margin-bottom: 3px; }
 .editor-head { margin: 8px 12px 0; gap: 12px; }
@@ -604,11 +614,19 @@ img.pic { image-rendering: pixelated; object-fit: contain; flex: none; vertical-
 .hero-portrait.placeholder img.pic { width: 46%; height: 46%; opacity: 0.35; }
 .hero-tile.not-owned .hero-name { color: var(--muted); font-weight: 500; }
 .dialog-backdrop { backdrop-filter: none; }
+.dialog-actions { justify-content: flex-end; margin-top: 12px; }
+/* A question asked right at its button: the page stays as it is, the answer is a tiny mouse move away. */
+.dialog-backdrop.at-button { background: none; display: block; }
+.at-button > .dialog { position: fixed; display: flex; flex-direction: column; gap: 6px; width: 230px; padding: 8px; border-color: var(--border-strong); }
+.at-button > .dialog p { margin: 0; }
+.at-button .dialog-actions { order: -1; flex-direction: row-reverse; justify-content: flex-end; margin: 0; }
+.at-button > .dialog.above .dialog-actions { order: 1; }
 
 /* Sidebar navigation (user, 2026-12-12): Profile, the game modes (each opening Build / Battle / Optimize), Developer. */
-.shell { display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: start; flex: 1; }
-.shell > .content { min-width: 0; }
-.sidebar { position: sticky; top: 53px; height: calc(100vh - 53px); display: flex; flex-direction: column; justify-content: space-between; gap: 12px; padding: 12px 8px; border-right: 1px solid var(--border); background: color-mix(in srgb, var(--panel) 70%, transparent); overflow-y: auto; }
+.shell { display: grid; grid-template-columns: 200px minmax(0, 1fr); flex: 1; }
+.shell > .content { min-width: 0; display: flex; flex-direction: column; }
+.shell > .content > .site-footer { margin-top: auto; }
+.sidebar { position: sticky; top: 0; height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 10px 8px; border-right: 1px solid var(--border); background: color-mix(in srgb, var(--panel) 70%, transparent); overflow-y: auto; }
 .sidebar ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .side-item { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; border: 1px solid transparent; background: transparent; padding: 8px 10px; border-radius: var(--radius-sm); font-weight: 600; color: var(--text); }
 .side-item:hover { background: var(--panel-2); border-color: transparent; }
@@ -625,10 +643,23 @@ img.pic { image-rendering: pixelated; object-fit: contain; flex: none; vertical-
 /* No colour fade on sidebar entries: Fight switches page and starts a battle that keeps the page busy, which froze them
    half-faded (the old page dark on dark, the new one grey on gold; user, 2026-12-12). */
 .side-item, .side-page { transition: none; }
-.side-bottom { border-top: 1px solid var(--border); padding-top: 10px !important; }
+.side-bottom { flex: none; margin-top: auto; border-top: 1px solid var(--border); padding-top: 8px; }
+.side-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-left: 4px; }
+.side-main { flex: 0 1 auto; min-height: 60px; overflow-y: auto; }
+/* What the top bar had, with the game's own icons (tester, 2026-12-15). */
+.side-tools { display: flex; flex-direction: column; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+.side-tool { box-sizing: border-box; justify-content: flex-start; padding: 5px 10px; font-weight: 500; cursor: pointer; position: relative; }
+.side-tool:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+.side-icon { flex: none; width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; }
+/* The sidebar folded away: a thin strip beside the page, so nothing of the page lies under its buttons. */
+.side-rail { position: sticky; top: 0; height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 10px 0; border-right: 1px solid var(--border); background: color-mix(in srgb, var(--panel) 70%, transparent); }
+.side-tools.small { margin: 0; padding: 0; border: none; gap: 4px; }
+.side-tools.small .side-account { display: flex; flex-direction: column; gap: 4px; }
+.side-tools.small .side-tool { padding: 7px; }
+.side-rail .menu-button { padding: 2px 8px; }
 .menu-button { font-size: calc(18px * var(--fs, 1)); padding: 2px 10px; }
 .shell.mobile { grid-template-columns: minmax(0, 1fr); }
-.shell.mobile .sidebar { position: fixed; z-index: 60; left: 0; top: 53px; width: min(260px, 80vw); background: var(--panel); box-shadow: 8px 0 24px rgba(0, 0, 0, 0.4); }
+.shell.mobile .sidebar { position: fixed; z-index: 60; left: 0; top: 0; width: min(260px, 80vw); background: var(--panel); box-shadow: 8px 0 24px rgba(0, 0, 0, 0.4); }
 .line-grid { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
 
 /* Less dead space: lists use the screen's height, tighter rows and panels. */
@@ -875,7 +906,11 @@ select.field-warn { border-color: var(--warn); background: var(--warn-bg); }
 .artifact-pick .artifact-name { color: var(--accent); font-weight: 600; }
 .artifact-pick { white-space: nowrap; }
 /* Recipes (user, 2026-12-12): a "Products" heading; a product row stays on one line, long names shorten with "…". */
-.recipe-products { display: block; margin-top: 10px; }
+.recipe-products { display: flex; align-items: center; gap: 6px; width: 100%; margin: 8px 0 0; padding: 3px 0; border: none; background: none; text-align: left; }
+.recipe-products:hover { color: var(--text); }
+.recipe-products .chev { margin-left: auto; transition: transform 0.15s; }
+.recipe-products[aria-expanded='false'] .chev { transform: rotate(-90deg); }
+.recipe-count { color: var(--text); font-weight: 600; }
 .recipe-makes .recipe-line { flex-wrap: nowrap; min-width: 0; }
 .recipe-makes .recipe-part, .recipe-makes .recipe-chip { min-width: 0; }
 .recipe-makes .recipe-product { flex: none; max-width: 55%; }
@@ -995,8 +1030,8 @@ select.field-warn { border-color: var(--warn); background: var(--warn-bg); }
 }
 /* Icons before keywords in effect text (wiki Stats and Effects pictures, user 2026-12-12). */
 .kw-icon { width: 1.05em; height: 1.05em; margin: 0 0.15em 0 0.05em; vertical-align: -0.15em; image-rendering: pixelated; }
-/* Sidebar folded away on wide screens (☰ in the top bar). */
-.shell.no-sidebar { grid-template-columns: minmax(0, 1fr); }
+/* Sidebar folded away on wide screens: the thin strip takes its place. */
+.shell.no-sidebar { grid-template-columns: 44px minmax(0, 1fr); }
 .picker-bar .preview-toggle { margin-left: 0; }
 /* Checks: counts in the title like a code editor (user, 2026-12-13). */
 .panel-head.click-head { cursor: pointer; }
@@ -1026,11 +1061,6 @@ select.field-warn { border-color: var(--warn); background: var(--warn-bg); }
 .slot-tile.slot-skin.empty { border-style: solid; border-color: #6a2a86; background: radial-gradient(circle, #5a1a78 0%, #3c0852 70%); }
 /* Link slots as bright as the skin slots (user, 2026-12-13): the same glow, in the link colour. */
 .slot-tile.slot-link { border-style: solid; border-color: color-mix(in srgb, var(--link-slot, #162357) 55%, #8fa8ff); background: radial-gradient(circle, color-mix(in srgb, var(--link-slot, #162357) 55%, #5d7cf0) 0%, color-mix(in srgb, var(--link-slot, #162357) 80%, #3550c0) 70%); }
-/* Top bar folded away: its controls sit in the bottom-left corner (user, 2026-12-13). */
-.corner-dock { position: fixed; left: 8px; bottom: 8px; z-index: 60; display: flex; align-items: center; gap: 4px; padding: 3px; border-radius: 10px; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--border); opacity: 0.75; }
-.corner-dock:hover, .corner-dock:focus-within { opacity: 1; }
-.corner-dock .icon-button { width: 28px; height: 28px; }
-.corner-message { max-width: 50vw; padding: 0 6px; }
 /* Items a selection box or Shift+click rectangle is about to select (tester, 2026-12-13). */
 .item-cell.pending-select { box-shadow: inset 0 0 0 2px #38bdf8, 0 0 6px rgba(56, 189, 248, 0.6); }
 .box-select.anchor-select { border-style: solid; border-width: 2px; }
@@ -1445,6 +1475,23 @@ kbd, .kb-chip { font: inherit; font-size: calc(11px * var(--fs, 1)); line-height
 /* Comparing: each card keeps its own rarity colour along its top; a line between them, no frames. */
 .panel.item-panel.compare .item-dock > .item-drawer + .item-drawer { border-left: 1px solid var(--border); }
 .panel.item-panel.compare .idr-head { border-top: 3px solid var(--rc); background: linear-gradient(90deg, color-mix(in srgb, var(--rc) 22%, var(--panel)), var(--panel) 75%); }
+/* Two columns only where each card gets a readable width; in a narrower box (sidebar hidden, phones) the cards go one
+   above the other, both in view, each scrolling its own part (tester, 2026-12-14: names over the pin, text cut off). */
+.panel.item-panel.compare { container: compare / inline-size; display: flex; flex-direction: column; }
+.panel.item-panel.compare > .panel-body { min-height: 0; display: flex; flex-direction: column; }
+.panel.item-panel.compare .item-dock { min-height: 0; }
+.panel.item-panel.compare .idr-head { padding-top: 6px; }
+.item-dock.compare .recipe-makes .recipe-line { flex-wrap: wrap; }
+.item-dock.compare .recipe-makes .recipe-product { flex: 0 1 auto; max-width: 100%; }
+.item-dock.compare .recipe-name { white-space: normal; }
+.idr-title h2 { overflow-wrap: anywhere; }
+.idr-chip { max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+@container compare (max-width: 419px) {
+  .item-dock.compare { display: flex; flex-direction: column; }
+  .panel.item-panel.compare .item-dock > .item-drawer { flex: 0 1 auto; min-height: 0; }
+  .panel.item-panel.compare .item-dock > .item-drawer.pinned { flex: none; max-height: calc(50vh - 90px); }
+  .panel.item-panel.compare .item-dock > .item-drawer + .item-drawer { border-left: none; }
+}
 /* The stats on one line (user, 2026-12-14): icon + value each; a click opens where it comes from under the line. */
 .idr-stats { display: flex; flex-wrap: wrap; gap: 4px; }
 .idr-stat { display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); font: inherit; color: inherit; line-height: 1.3; white-space: nowrap; }

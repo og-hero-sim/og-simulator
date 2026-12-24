@@ -29,7 +29,7 @@ import { FIXED_SHORTCUTS, KEY_ACTIONS, comboOf, conflicts, keysFor, matches, reb
 import { type DragItem, DragLayer, beginDrag, dragJustEnded, dragUnder, nearestBox, useDragLook, useDropElsewhere, useDropTarget } from './drag';
 import { type Landing, dropInBag, dropInBin, gearLanding, groupLanding, keyOnGroup, keyOnSelected, landing, lookOf, missingGear, stashedIds, turnedCells } from './state/bagEdit';
 import { Storage, type StoredView } from './components/Storage';
-import { bagSizesFor, enhancerOf, reclassMask, sizeOf } from './state/bagSizes';
+import { bagSizesFor, enhancerOf, toggleEnhancedCell, reclassMask, sizeOf } from './state/bagSizes';
 import { type ArtifactInfo, type ItemLook, ItemDrawer } from './components/ItemDrawer';
 import { artifactMainStat, artifactStars, artifactStarsOf } from '../engine/artifacts';
 import type { Artifact } from '../engine/model';
@@ -39,7 +39,7 @@ import { solidLayout, syncSpawnPlacements, wantedSpawns, withoutSpawnPlacements,
 import { resolveEnemy } from '../engine/combat/montecarlo';
 import { BattleTab } from './components/BattleTab';
 import { playerEnemy } from './components/BattlePanel';
-import { MODES, type NavSection, type Page, Sidebar } from './components/Sidebar';
+import { MODES, type NavSection, type Page, Sidebar, SideRail, type SideTools } from './components/Sidebar';
 import type { Section } from './components/BattleTab';
 import { DataPanel } from './components/DataPanel';
 import { EnemyItemEditor } from './components/EnemyItemEditor';
@@ -118,6 +118,9 @@ export const DEFAULT_PROFILE: Profile = {
 const FULL_MASK = () => new Array(48).fill(1) as number[];
 
 /** Phones (user, 2026-10-20): one section at a time, in this order, with Back / Next. */
+/** How long a plain message stays at the bottom of the window. */
+const MESSAGE_MS = 7000;
+
 const STEPS = [
   { id: 'profile', label: 'Profile', tab: 'profile' },
   { id: 'hero', label: 'Hero & blessings', tab: 'bag' },
@@ -211,7 +214,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     const t = setTimeout(() => setFlash(null), 1800);
     return () => clearTimeout(t);
   }, [flash]);
-  /** Clear all: asking first. */
+  /** Clear all: asking first, right at the button (tester, 2026-12-14). */
+  const clearButton = useRef<HTMLButtonElement>(null);
   const [askClear, setAskClear] = useState(false);
   /** The screenshot import window: open (false = closed), with a picture already pasted or not. */
   const [shotImport, setShotImport] = useState<{ blob: Blob | null } | false>(false);
@@ -293,6 +297,12 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   const [enhanceEdit, setEnhanceEdit] = useState(false);
   const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
   const [message, setMessage] = useState<{ text: string; error?: boolean; action?: { label: string; run: () => void } } | null>(null);
+  // A plain message goes away by itself; an error or one with a button stays until it's closed.
+  useEffect(() => {
+    if (!message || message.error || message.action) return;
+    const t = setTimeout(() => setMessage(null), MESSAGE_MS);
+    return () => clearTimeout(t);
+  }, [message]);
   /** Whose build the Build and Profile tabs edit: mine, or the typed-in enemy's (when it has a build). */
   const [side, setSide] = useState<'me' | 'enemy'>('me');
   /** Item editor tab: the game's data, or monster items for enemies. */
@@ -1071,7 +1081,6 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   hot.current = {
     'app.settings': () => setShowSettings(true),
     'app.sidebar': () => (mobile ? setMenuOpen((v) => !v) : setSettings({ sidebarHidden: !getSettings().sidebarHidden })),
-    'app.topbar': () => setSettings({ topbarHidden: !getSettings().topbarHidden }),
     ...(tab === 'bag'
       ? {
           'build.preview': () => togglePreview(),
@@ -1135,7 +1144,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     const onClickAway = (e: MouseEvent) => {
       if (dragJustEnded() || e.shiftKey) return;
       const t = e.target as HTMLElement | null;
-      if (!t?.closest || t.closest('.item-cell, .stored-item, .bag-actions, .list-row, button, select, input, label, [role="complementary"], .item-dock, .dialog-backdrop, .topbar, .corner-dock')) return;
+      if (!t?.closest || t.closest('.item-cell, .stored-item, .bag-actions, .list-row, button, select, input, label, [role="complementary"], .item-dock, .dialog-backdrop, .sidebar, .side-rail, .message-toast')) return;
       setSelected(null);
       setPinned(null);
     };
@@ -1223,8 +1232,9 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   const toggleEnhanced = (x: number, y: number) =>
     editBag((l) => {
       const cells = l.enhanced_cells ?? [];
-      const has = cells.some((c) => c.x === x && c.y === y);
-      return { ...l, enhanced_cells: has ? cells.filter((c) => c.x !== x || c.y !== y) : [...cells, { x, y }] };
+      // Never more than the hero's skill enhances (user, 2026-12-21); a marked one can always be unmarked.
+      const next = toggleEnhancedCell(cells, x, y, enhancer?.count ?? 0);
+      return next === cells ? l : { ...l, enhanced_cells: next };
     });
   const addBuildName = (name: string) => setBuilds((b) => (b.includes(name) ? b : [...b, name].sort()));
 
@@ -1535,7 +1545,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                 <Panel
                   id="battle.item"
                   title="Item"
-                  aside={pin && shown ? 'comparing with the pinned item' : pin ? 'pinned' : undefined}
+                  aside={pin && shown ? 'comparing' : pin ? 'pinned' : undefined}
                   className={`item-panel${pin || shown ? (pin && shown ? ' has-item compare' : ' has-item') : ''}`}
                   style={pin && shown ? undefined : ({ ['--rc' as string]: (pin ?? shown)?.look?.color ?? 'var(--border)' } as CSSProperties)}
                 >
@@ -1775,8 +1785,22 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     </Panel>
   );
 
-  // Phones always keep the top bar: its ☰ opens the menu.
-  const topHidden = !mobile && settings.topbarHidden && !touring;
+  const sidebarShown = mobile ? menuOpen : !settings.sidebarHidden;
+  // Phones: a tool picked from the menu closes it, so it isn't left lying over the page.
+  const fromMenu = (run: () => void) => () => {
+    setMenuOpen(false);
+    run();
+  };
+  const sideTools: SideTools = {
+    onTutorial: showGuide ? undefined : fromMenu(() => setAskTour(true)),
+    onExport: fromMenu(() => setAskExport(true)),
+    exportTitle: `Download your account and every saved build as one .zip (a backup you can import later). Saved now in ${store.where()}.`,
+    onImport: (f) => {
+      setMenuOpen(false);
+      void doPickAccountFile(f);
+    },
+    onSettings: fromMenu(() => setShowSettings(true)),
+  };
   const linksHero = bagProfile.heroes.find((h) => h.id === bagProfile.active_hero);
   const linksAside = `${linksHero?.links.length ?? 0} / ${linksHero ? data.config!.heroes.skill_link_stars.filter((st) => st <= linksHero.stars).length : 0}`;
   const anyList = !mobile && (wideBuild ? false : [gearView, skinsView, linksView, petsView].includes('list'));
@@ -1834,109 +1858,47 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     <div className={`app${settings.animateRotation ? ' anim-rot' : ''}${tab === 'bag' && !mobile ? ' locked' : ''}`} style={{ ['--rot-ms' as string]: `${settings.rotationMs}ms` }}>
       {showSettings && <SettingsDialog settings={settings} onClose={() => setShowSettings(false)} />}
       <ColorEditor />
-      {topHidden && (
-        // Top bar folded away (user, 2026-12-13): a small dock in the bottom-left corner instead, no row of its own.
-        <div className="corner-dock" role="toolbar" aria-label="Quick controls">
-          <button className="icon-button" aria-label={settings.sidebarHidden ? 'Show sidebar' : 'Hide sidebar'} title={settings.sidebarHidden ? 'Show sidebar' : 'Hide sidebar'} onClick={() => setSettings({ sidebarHidden: !settings.sidebarHidden })}>
-            ☰
-          </button>
-          <button className="icon-button" aria-label="Show top bar" title="Show the top bar (Tutorial, account export / import)" onClick={() => setSettings({ topbarHidden: false })}>
-            ⌄
-          </button>
-          <button className="icon-button gear" aria-label="Settings" title="Settings" onClick={() => setShowSettings(true)}>
-            <GearIcon />
-          </button>
-          {message && (
-            <span className={`small corner-message ${message.error ? 'field-error' : 'muted'}`}>
-              <span onClick={() => setMessage(null)}>{message.text}</span>
-              {message.action && (
-                <>
-                  {' '}
-                  <button className="small" onClick={message.action.run}>
-                    {message.action.label}
-                  </button>
-                </>
-              )}
-            </span>
-          )}
-        </div>
-      )}
-      {!topHidden && (
-      <div className="topbar">
-        <h1>OG Backpack Simulator</h1>
-        {mobile ? (
+      {mobile && (
+        // Phones: one bar with ☰ (the sidebar opens over the page) and the steps.
+        <div className="phone-bar">
           <button className="menu-button" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
             ☰
           </button>
-        ) : (
-          // Wide screens: fold the sidebar away for more room, and back (tester, 2026-12-13). Remembered.
-          <button
-            className="menu-button"
-            aria-label={settings.sidebarHidden ? 'Show sidebar' : 'Hide sidebar'}
-            title={settings.sidebarHidden ? 'Show sidebar' : 'Hide sidebar'}
-            aria-expanded={!settings.sidebarHidden}
-            onClick={() => setSettings({ sidebarHidden: !settings.sidebarHidden })}
-          >
-            ☰
-          </button>
-        )}
-        {message && (
-          <span className={`small ${message.error ? 'field-error' : 'muted'}`}>
-            <span onClick={() => setMessage(null)}>{message.text}</span>
-            {message.action && (
-              <>
-                {' '}
-                <button className="small" onClick={message.action.run}>
-                  {message.action.label}
+          {STEPS.some((x) => x.tab === tab) ? (
+            <nav className="steps" aria-label="Steps">
+              {STEPS.map((x, i) => (
+                <button key={x.id} aria-current={step === x.id ? 'step' : undefined} className={step === x.id ? 'active' : ''} onClick={() => goStep(x.id)}>
+                  {i + 1}. {x.label}
                 </button>
-              </>
-            )}
-          </span>
-        )}
-        <span className="status row">
-          {!showGuide && (
-            <button data-tour="topbar.tutorial" onClick={() => setAskTour(true)} title="A guided tour of every part of the simulator">
-              Tutorial
+              ))}
+            </nav>
+          ) : (
+            <h1>OG Backpack Simulator</h1>
+          )}
+        </div>
+      )}
+      {message && (
+        <div className={`message-toast panel small${message.error ? ' field-error' : ''}`} role="status">
+          <span>{message.text}</span>
+          {message.action && (
+            <button className="small" onClick={message.action.run}>
+              {message.action.label}
             </button>
           )}
-          <span className="row" data-tour="topbar.account">
-          <button onClick={() => setAskExport(true)} title={`Download your account and every saved build as one .zip (a backup you can import later). Saved now in ${store.where()}.`}>
-            Export account
+          <button className="icon-button" aria-label="Dismiss the message" onClick={() => setMessage(null)}>
+            ✕
           </button>
-          <label title="Load an account export (.zip) or a profile.yaml">
-            <input
-              type="file"
-              accept=".zip,.yaml,.yml"
-              aria-label="Import account"
-              style={{ display: 'none' }}
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void doPickAccountFile(f);
-                e.target.value = '';
-              }}
-            />
-            <span role="button" className="badge" style={{ cursor: 'pointer', padding: '4px 8px' }}>
-              Import account…
-            </span>
-          </label>
-          </span>
-          <button className="icon-button gear" aria-label="Settings" title="Settings" onClick={() => setShowSettings(true)}>
-            <GearIcon />
-          </button>
-          {!mobile && (
-            <button className="icon-button" aria-label="Hide top bar" title="Hide the top bar for more room (bring it back from the corner buttons, bottom left)" onClick={() => setSettings({ topbarHidden: true })}>
-              ⌃
-            </button>
-          )}
-        </span>
-      </div>
+        </div>
       )}
       <div className={`shell${mobile ? ' mobile' : ''}${menuOpen ? ' menu-open' : ''}${!mobile && settings.sidebarHidden ? ' no-sidebar' : ''}`}>
-      {(mobile ? menuOpen : !settings.sidebarHidden) && (
+      {!mobile && settings.sidebarHidden && <SideRail tools={sideTools} onShow={() => setSettings({ sidebarHidden: false })} />}
+      {sidebarShown && (
         <Sidebar
           section={section}
           page={tab}
           dataErrors={dataErrors}
+          tools={sideTools}
+          onHide={() => (mobile ? setMenuOpen(false) : setSettings({ sidebarHidden: true }))}
           onGo={(sec, t) => {
             setSection(sec);
             if (t === 'data') setDataFocus(false);
@@ -1949,15 +1911,6 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         />
       )}
       <div className="content">
-      {mobile && STEPS.some((x) => x.tab === tab) && (
-        <nav className="steps" aria-label="Steps">
-          {STEPS.map((x, i) => (
-            <button key={x.id} aria-current={step === x.id ? 'step' : undefined} className={step === x.id ? 'active' : ''} onClick={() => goStep(x.id)}>
-              {i + 1}. {x.label}
-            </button>
-          ))}
-        </nav>
-      )}
       {showGuide && tab === 'bag' && (
         <Guide
           empty={(account?.heroes.length ?? 0) === 0}
@@ -1998,10 +1951,12 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         <Tour
           steps={APP_TOUR}
           onTab={(t) => setTab(t as Tab)}
+          onStep={(x) => mobile && setMenuOpen(/^(sidebar|topbar)/.test(x.target ?? ''))}
           onClose={() => {
             setTouring(false);
+            setMenuOpen(false);
             setTab('bag');
-            // Done with the tour = done with the welcome card; the Tutorial button stays in the top bar.
+            // Done with the tour = done with the welcome card; the Tutorial button stays in the sidebar.
             guideDone.set(true);
             setShowGuide(false);
             if (accountText !== tourStartAccount.current) setAskBackup(true);
@@ -2139,6 +2094,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       {askClear && (
         <Dialog
           title="Clear the bag?"
+          anchor={clearButton.current}
           onCancel={() => setAskClear(false)}
           actions={[
             {
@@ -2154,7 +2110,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
           ]}
         >
           <p className="small">
-            All {bagLayout.placements.length} item(s) are taken out of the bag (the storage keeps its items). Ctrl+Z brings them back.
+            Takes out {bagLayout.placements.length} item{bagLayout.placements.length === 1 ? '' : 's'}; the storage stays. Ctrl+Z undoes it.
           </p>
         </Dialog>
       )}
@@ -2223,6 +2179,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                   <div>
                     Click the {enhancer?.count === 1 ? 'slot' : `${enhancer?.count ?? ''} slots`} {enhancer?.skill ?? 'the hero skill'} enhanced this run
                     {enhancer ? ` (${enhancer.label})` : ''}: they're random in game.
+                    {enhancer && (bagLayout.enhanced_cells?.length ?? 0) >= enhancer.count && ' To move a mark, click it off first.'}
                   </div>
                 ) : (
                   <div className="muted bag-hint">Click an item on the right to put it in the bag, or drag it in. Click an item in the bag to select it.</div>
@@ -2292,7 +2249,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                 <button className="primary" onClick={fightNow} title="Go to the Battle tab and run the battle as it's set there">
                   ⚔ Fight
                 </button>
-                <button className="bag-tool" disabled={bagLayout.placements.length === 0} onClick={() => setAskClear(true)}>
+                <button ref={clearButton} className="bag-tool" disabled={bagLayout.placements.length === 0} onClick={() => setAskClear(true)}>
                   Clear all
                 </button>
                 {/* A pair (user, 2026-12-12): a screenshot into the bag, and the bag out as a picture on the clipboard. */}
@@ -2669,9 +2626,9 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         </div>
       )}
       {tab === 'data' && <DataPanel key={dataFocus ? 'build' : 'all'} result={loaded} buildRefs={buildDataRefs(playerLoadout)} focusBuild={dataFocus} />}
-      </div>
-      </div>
       <SiteFooter />
+      </div>
+      </div>
     </div>
     </StoreContext.Provider>
   );

@@ -20,6 +20,8 @@ export interface TourStep {
 interface Props {
   steps: TourStep[];
   onTab: (tab: string) => void;
+  /** Each step as it opens (phones open the menu for the sidebar's steps). */
+  onStep?: (step: TourStep) => void;
   onClose: () => void;
 }
 
@@ -50,7 +52,7 @@ function placeCard(box: Box | null, cardH: number): { top: number; left: number 
   return { top: vh - cardH - 12, left: clampLeft(vw - CARD_W - 12) };
 }
 
-export function Tour({ steps, onTab, onClose }: Props) {
+export function Tour({ steps, onTab, onStep, onClose }: Props) {
   const [i, setI] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
   const [cardH, setCardH] = useState(180);
@@ -80,8 +82,9 @@ export function Tour({ steps, onTab, onClose }: Props) {
   // page scrolls or resizes. A timer, not animation frames: those pause in a background tab.
   useEffect(() => {
     if (step.tab) onTab(step.tab);
+    onStep?.(step);
     // Every step scrolls its area into view itself, whatever the page's scroll was (user, 2026-12-12): centred
-    // when it fits under the top bar, else its top just under the bar. Tabs and boxes can still shift as they
+    // when it fits, else its top at the top (under the phones' menu bar). Tabs and boxes can still shift as they
     // draw, so for the first second it checks again and scrolls back if the area has moved out of view.
     const shownAt = Date.now();
     let scrolls = 0;
@@ -191,12 +194,12 @@ export const APP_TOUR: TourStep[] = [
   { tab: 'optimize', target: 'optimize.settings', title: 'Optimize', text: 'Made for each mode: Arena beats the saved builds you tick, Chapters beats the enemy from its Battle page, Raid looks for the most damage. Press Run and it tries moves, rotations and item swaps, and keeps the best build.' },
   { tab: 'editor', target: 'editor.head', title: 'Item editor', text: 'Fix or add game data: item shapes and dots, stats and effects. Monster items are for giving a typed-in enemy a bag.' },
   { tab: 'data', target: 'data.about', title: 'Data', text: "What the simulator loaded: problems, entries not confirmed in game yet, and every correction to the wiki's numbers." },
-  { tab: 'bag', target: 'topbar.account', title: 'Back up your account', text: 'Your saves live in this browser. Export account downloads everything as one file; Import account brings it back on any browser or computer.' },
-  { tab: 'bag', target: 'topbar.tutorial', title: "That's it!", text: 'You can take this tour again any time with the Tutorial button.' },
+  { tab: 'bag', target: 'sidebar.account', title: 'Back up your account', text: 'Your saves live in this browser. Export account downloads everything as one file; Import account brings it back on any browser or computer. Both are in the sidebar.' },
+  { tab: 'bag', target: 'sidebar.tutorial', title: "That's it!", text: 'You can take this tour again any time with the Tutorial button in the sidebar.' },
 ];
 
-/** The sticky top bar's height: an area under it isn't really in view. */
-const barHeight = () => document.querySelector<HTMLElement>('.topbar')?.offsetHeight ?? 0;
+/** The height of the phones' menu bar, which stays at the top: an area under it isn't really in view. */
+const barHeight = () => document.querySelector<HTMLElement>('.phone-bar')?.offsetHeight ?? 0;
 
 /** The area is all in view (or, if taller than the window, its top is). */
 export function inView(el: HTMLElement): boolean {

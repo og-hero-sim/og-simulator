@@ -76,13 +76,13 @@ describe('Settings › Keybinds and the app shortcuts', () => {
     return import('../../src/ui/settings');
   };
 
-  it('lists every shortcut; + listens for a key; × takes one off; the top bar shortcut works', async () => {
+  it('lists every shortcut; + listens for a key; × takes one off; the sidebar shortcut works', async () => {
     const s = await open();
     await screen.findByRole('button', { name: 'Settings' }, { timeout: 10000 });
-    fireEvent.keyDown(window, { key: 't', code: 'KeyT', altKey: true });
-    expect(s.getSettings().topbarHidden).toBe(true);
-    fireEvent.keyDown(window, { key: 't', code: 'KeyT', altKey: true });
-    expect(s.getSettings().topbarHidden).toBe(false);
+    fireEvent.keyDown(window, { key: 'b', code: 'KeyB', altKey: true });
+    expect(s.getSettings().sidebarHidden).toBe(true);
+    fireEvent.keyDown(window, { key: 'b', code: 'KeyB', altKey: true });
+    expect(s.getSettings().sidebarHidden).toBe(false);
     fireEvent.keyDown(window, { key: ',', code: 'Comma', altKey: true });
     const card = within(screen.getByRole('dialog', { name: 'Settings' })).getByRole('region', { name: 'Keybinds' });
     for (const a of KEY_ACTIONS) expect(within(card).getByRole('group', { name: a.label })).toBeTruthy();

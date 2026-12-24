@@ -58,8 +58,8 @@ export function Guide({ empty, savedIn, onProfile, onTour, onClose }: Props) {
           <b>Run battle</b>.
         </li>
         <li>
-          <b>Build box</b> (top): the Temp build is for trying things; <b>Save</b> it under a name to keep it. Saves are kept in {savedIn}. <b>Export account</b> (top
-          right) downloads everything as a backup you can import later.
+          <b>Build box</b> (top): the Temp build is for trying things; <b>Save</b> it under a name to keep it. Saves are kept in {savedIn}. <b>Export account</b> (in the
+          sidebar) downloads everything as a backup you can import later.
         </li>
       </ol>
       <div className="row">
