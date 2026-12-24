@@ -130,7 +130,7 @@ export function checkModal(mode: CheckMode = 'check') {
 
 /**
  * "Submit a full chapter": may this chapter be sent, and which waves are already taken (documented or waiting for
- * review)? Gauntlet or not is asked in the channel.
+ * review)? Gauntlet or not is asked in the thread.
  */
 export function checkChapter(cfg: BotConfig, text: string, taken: ReadonlySet<string>): { ok: boolean; text: string; chapter: number | null; waves: number } {
   const n = Number(/^\s*(?:ch(?:apter)?\s*)?(\d{1,3})\s*$/i.exec(text)?.[1]);
@@ -190,11 +190,11 @@ export function ticketView(t: Ticket, cfg: BotConfig): View {
       return { content: `Reading your screenshots${t.parent && t.cw ? ` for **wave ${t.cw.wave}**` : ''}… (about a minute)`, components: [] };
     case 'done':
       if (t.parent) return { content: `Saved ${wave}, thank you!`, components: [] };
-      if (t.mode === 'chapter') return { content: `All waves are done, thank you! They count as documented once a moderator has checked them. This channel closes in ${cfg.discord.close_after_min} minutes.`, components: [] };
-      return { content: `Saved, thank you! ${t.cw ? `Chapter ${keyOf(t.cw)} counts as documented once a moderator has checked it.` : ''} This channel closes in ${cfg.discord.close_after_min} minutes.`, components: [] };
+      if (t.mode === 'chapter') return { content: `All waves are done, thank you! They count as documented once a moderator has checked them. This thread closes in ${cfg.discord.close_after_min} minutes.`, components: [] };
+      return { content: `Saved, thank you! ${t.cw ? `Chapter ${keyOf(t.cw)} counts as documented once a moderator has checked it.` : ''} This thread closes in ${cfg.discord.close_after_min} minutes.`, components: [] };
     case 'cancelled':
       if (t.parent) return { content: `Not saved (${wave}): ${s.reason}`, components: [] };
-      return { content: `Closed: ${s.reason} This channel will be deleted in a moment.`, components: [] };
+      return { content: `Closed: ${s.reason} This thread will be deleted in a moment.`, components: [] };
     case 'confirm':
       return { content: summary(t), components: [row(b('confirm', 'Looks right', Style.Success), b('wrong', 'Something is wrong'), cancel)] };
     case 'ask': {

@@ -1,5 +1,5 @@
 /**
- * Discord glue: buttons, the chapter popups, one private channel per submission and the question-and-answer flow. The decisions live in
+ * Discord glue: buttons, the chapter popups, one private thread per submission and the question-and-answer flow. The decisions live in
  * session.ts (what comes next), pipeline.ts (the reading) and ui.ts (what is shown); this file only moves events
  * between Discord and those.
  */
@@ -12,8 +12,9 @@ import {
   MessageFlags,
   type ModalSubmitInteraction,
   PermissionFlagsBits,
-  OverwriteType,
   type TextChannel,
+  ThreadAutoArchiveDuration,
+  type ThreadChannel,
 } from 'discord.js';
 import { keyOf, parseChapterWave, wavesIn } from './chapters';
 import { exportApproved, exportDue } from './exporter';
@@ -35,6 +36,31 @@ export interface BotContext extends Deps {
   /** null when SUGGESTIONS_FORUM_ID isn't set: `!suggestions` says so. */
   suggestionsForum?: SuggestionForum | null;
 }
+
+/** Where a submission runs: a private thread (ones opened before 2026-12-24 have a channel of their own, until they're finished). */
+type Room = TextChannel | ThreadChannel;
+
+/** What the bot needs in the listing channel, by the names Discord's settings use. */
+const BOT_NEEDS: [bigint, string][] = [
+  [PermissionFlagsBits.ViewChannel, 'View Channel'],
+  [PermissionFlagsBits.SendMessages, 'Send Messages'],
+  [PermissionFlagsBits.EmbedLinks, 'Embed Links'],
+  [PermissionFlagsBits.AttachFiles, 'Attach Files'],
+  [PermissionFlagsBits.ReadMessageHistory, 'Read Message History'],
+  [PermissionFlagsBits.CreatePrivateThreads, 'Create Private Threads'],
+  [PermissionFlagsBits.SendMessagesInThreads, 'Send Messages in Threads'],
+  [PermissionFlagsBits.ManageThreads, 'Manage Threads'],
+];
+
+/** What a player needs there to answer in their thread (a thread takes its permissions from its channel). */
+const PLAYER_NEEDS: [bigint, string][] = [
+  [PermissionFlagsBits.SendMessagesInThreads, 'Send Messages in Threads'],
+  [PermissionFlagsBits.AttachFiles, 'Attach Files'],
+  [PermissionFlagsBits.ReadMessageHistory, 'Read Message History'],
+];
+
+const lacking = (has: { has: (bit: bigint) => boolean } | null | undefined, needs: [bigint, string][]) =>
+  has ? needs.filter(([bit]) => !has.has(bit)).map(([, name]) => name) : [];
 
 const BUTTON_INPUT: Record<string, Extract<Input, { kind: 'button' }>['id']> = {
   yes: 'yes',
@@ -149,12 +175,12 @@ export class Bot {
     if (!b) return;
     const t = this.load(b.id);
     if (!t) return void (await i.reply({ content: 'This submission is gone.', flags: MessageFlags.Ephemeral }));
-    const isMod = i.memberPermissions?.has(PermissionFlagsBits.ManageChannels) ?? false;
+    const isMod = [PermissionFlagsBits.ManageThreads, PermissionFlagsBits.ManageChannels].some((p) => i.memberPermissions?.has(p));
     if (i.user.id !== t.userId && !isMod) return void (await i.reply({ content: 'Only the player who opened this can answer.', flags: MessageFlags.Ephemeral }));
     const id = BUTTON_INPUT[b.action];
     if (!id) return;
     await i.deferUpdate();
-    await this.serial(t.id, () => this.apply(b.id, { kind: 'button', id }, i.channel as TextChannel));
+    await this.serial(t.id, () => this.apply(b.id, { kind: 'button', id }, i.channel as Room));
   }
 
   async onModal(i: ModalSubmitInteraction): Promise<void> {
@@ -171,7 +197,9 @@ export class Bot {
       const isTaken = (w: number) => taken.has(keyOf({ chapter: c.chapter!, wave: w }));
       const burst = this.ctx.cfg.chapters.gauntlet.burst;
       const plans = { normal: runPlan(c.chapter, c.waves, false, burst, isTaken), gauntlet: runPlan(c.chapter, c.waves, true, burst, isTaken) };
-      const { t, room } = await this.openTicket(i.user.id, i.user.username, 'chapter', false, null, `ch${c.chapter}`);
+      const opened = await this.openTicket(i, 'chapter', `chapter ${c.chapter}`);
+      if (!opened) return;
+      const { t, room } = opened;
       await i.editReply(`${c.text} Your submission: ${room.toString()}`);
       await this.serial(t.id, () => this.run(newRun(t, c.chapter!, plans), room));
       return;
@@ -179,7 +207,9 @@ export class Bot {
     const c = checkChapterWave(this.ctx.cfg, i.fields.getTextInputValue('cw'), merged, inReview);
     if (!c.ok || mode === 'check' || !c.cw) return void (await i.reply({ content: c.text, flags: MessageFlags.Ephemeral }));
     await i.deferReply({ flags: MessageFlags.Ephemeral });
-    const { t, room } = await this.openTicket(i.user.id, i.user.username, 'questions', false, null, keyOf(c.cw));
+    const opened = await this.openTicket(i, 'questions', keyOf(c.cw));
+    if (!opened) return;
+    const { t, room } = opened;
     const next = advance({ ...t, cw: c.cw, answered: ['chapter_wave'] });
     await i.editReply(`Your submission: ${room.toString()}`);
     await this.serial(t.id, () => this.run(next, room));
@@ -210,7 +240,7 @@ export class Bot {
     const active = Number(this.ctx.store.get(`active:${top.id}`)) || 0;
     const row = active ? (this.ctx.store.getSubmission(active) ?? top) : top;
     if (row.status === 'done' || row.status === 'cancelled') return;
-    const thread = m.channel as TextChannel;
+    const thread = m.channel as Room;
     const text = m.content.trim();
     const names = [...m.attachments.values()].map((a) => a.name);
     this.ctx.store.logTicket(row.id, 'player', [text, names.length ? `[${names.length} picture${names.length > 1 ? 's' : ''}: ${names.join(', ')}]` : ''].filter(Boolean).join(' '));
@@ -229,17 +259,17 @@ export class Bot {
       const closed: Ticket = { ...t, step: { kind: 'cancelled', reason: 'no answer for a while. Press a button in the listing channel to start again.' } };
       this.save(closed);
       if (row.thread_id) {
-        const th = (await this.ctx.client.channels.fetch(row.thread_id).catch(() => null)) as TextChannel | null;
+        const th = (await this.ctx.client.channels.fetch(row.thread_id).catch(() => null)) as Room | null;
         if (th) await this.show(closed, th).catch(() => {});
       }
     }
   }
 
-  /** Deletes (or locks) the channels of saved and cancelled submissions once their time is up. */
+  /** Deletes (or locks) the threads of saved and cancelled submissions once their time is up. */
   async closeDue(now = Date.now()): Promise<void> {
     const d = this.ctx.cfg.discord;
     for (const row of this.ctx.store.closable(now - d.close_after_min * 60_000, now - d.cancel_close_sec * 1000)) {
-      const th = (await this.ctx.client.channels.fetch(row.thread_id!).catch(() => null)) as TextChannel | null;
+      const th = (await this.ctx.client.channels.fetch(row.thread_id!).catch(() => null)) as Room | null;
       if (th) await this.close(th);
       this.ctx.store.update(row.id, { thread_id: null });
     }
@@ -256,36 +286,37 @@ export class Bot {
   }
 
   /**
-   * A private channel for one submission (owner: channels, not threads): the player, the bot, and whoever can see
-   * #mod-channel. It goes in the listing channel's category.
+   * A private thread for one submission, under the listing channel: only the player, the bot and moderators (Manage
+   * Threads there) can see it. Null when it couldn't be opened: the player and #mod-channel have been told.
    */
-  private async openTicket(userId: string, username: string, mode: Ticket['mode'], gauntlet: boolean, junk: number | null, what: string) {
-    const id = this.ctx.store.createSubmission(userId, gauntlet, junk);
-    const t = newTicket(id, userId, mode);
-    const listing = (await this.ctx.client.channels.fetch(this.ctx.listingChannelId)) as TextChannel;
-    const guild = listing.guild;
-    const mod = this.ctx.modChannelId ? ((await this.ctx.client.channels.fetch(this.ctx.modChannelId).catch(() => null)) as TextChannel | null) : null;
-    const modRoles = mod
-      ? [...mod.permissionOverwrites.cache.values()].filter((o) => o.type === OverwriteType.Role && o.id !== guild.id && o.allow.has(PermissionFlagsBits.ViewChannel)).map((o) => o.id)
-      : [];
-    const talk = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.AttachFiles, PermissionFlagsBits.ReadMessageHistory];
-    const room = (await guild.channels.create({
-      name: channelName(id, what, username),
-      type: ChannelType.GuildText,
-      parent: listing.parentId ?? undefined,
-      topic: `Monster submission #${id} by ${username}. Deleted when it's done.`,
-      permissionOverwrites: [
-        { id: guild.id, deny: [PermissionFlagsBits.ViewChannel] },
-        { id: userId, allow: talk },
-        ...(this.ctx.client.user ? [{ id: this.ctx.client.user.id, allow: [...talk, PermissionFlagsBits.ManageChannels, PermissionFlagsBits.EmbedLinks] }] : []),
-        ...modRoles.map((r) => ({ id: r, allow: talk })),
-      ],
-    })) as TextChannel;
+  private async openTicket(i: ModalSubmitInteraction, mode: Ticket['mode'], what: string): Promise<{ t: Ticket; room: ThreadChannel } | null> {
+    const id = this.ctx.store.createSubmission(i.user.id, false, null);
+    const t = newTicket(id, i.user.id, mode);
+    let room: ThreadChannel | null = null;
+    try {
+      const listing = (await this.ctx.client.channels.fetch(this.ctx.listingChannelId)) as TextChannel;
+      // It outlives idle_close_hours, so Discord never archives a submission that is still open.
+      room = (await listing.threads.create({
+        name: threadName(id, what, i.user.username),
+        type: ChannelType.PrivateThread,
+        invitable: false,
+        autoArchiveDuration: ThreadAutoArchiveDuration.OneWeek,
+      })) as ThreadChannel;
+      await room.members.add(i.user.id);
+    } catch (e) {
+      this.save({ ...t, step: { kind: 'cancelled', reason: 'the thread could not be opened.' } });
+      await room?.delete().catch(() => {});
+      await i.editReply('Your submission could not be opened. A moderator has been told, please try again later.');
+      await this.error(`opening a thread for submission #${id}`, e);
+      return null;
+    }
     this.save(t, room.id);
+    const cant = lacking(i.memberPermissions, PLAYER_NEEDS);
+    if (cant.length) await this.error('opening a thread', `players can't answer in it. In the listing channel, allow them: ${cant.join(', ')}`);
     return { t, room };
   }
 
-  private async apply(id: number, input: Input, thread: TextChannel) {
+  private async apply(id: number, input: Input, thread: Room) {
     const t = this.load(id);
     if (!t) return;
     const out = handle(t, input, parseChapterWave, (cw) => {
@@ -303,7 +334,7 @@ export class Bot {
   }
 
   /** Saves the ticket, shows its step, and does the work a step needs (reading, saving, closing). */
-  private async run(t: Ticket, thread: TextChannel): Promise<void> {
+  private async run(t: Ticket, thread: Room): Promise<void> {
     this.save(t);
     await this.show(t, thread);
     if (t.step.kind === 'reading' && t.mode === 'chapter') return this.startWaves(t, thread);
@@ -330,11 +361,11 @@ export class Bot {
     }
     // A wave of a full chapter run: on to the next one.
     if (t.parent && (t.step.kind === 'done' || t.step.kind === 'cancelled')) await this.nextWave(t.parent, thread);
-    // Finished channels are deleted by closeDue (it runs every few seconds and survives restarts).
+    // Finished threads are deleted by closeDue (it runs every few seconds and survives restarts).
   }
 
-  /** "Send all": one submission per batch (no channel of their own), read one after the other. */
-  private async startWaves(parent: Ticket, room: TextChannel) {
+  /** "Send all": one submission per batch (no thread of their own), read one after the other. */
+  private async startWaves(parent: Ticket, room: Room) {
     const run = parent.run!;
     const children: number[] = [];
     for (const b of run.batches) {
@@ -360,7 +391,7 @@ export class Bot {
   }
 
   /** Reads the next unread wave of a run; when none is left, the run is done. */
-  private async nextWave(parentId: number, room: TextChannel) {
+  private async nextWave(parentId: number, room: Room) {
     const parent = this.load(parentId);
     if (!parent?.run) return;
     for (const id of parent.run.children) {
@@ -405,7 +436,7 @@ export class Bot {
     return answer || `#${n}: something went wrong (see the error above).`;
   }
 
-  private async show(t: Ticket, thread: TextChannel) {
+  private async show(t: Ticket, thread: Room) {
     const key = `msg:${t.id}`;
     const last = this.ctx.store.get(key);
     if (last) {
@@ -421,11 +452,12 @@ export class Bot {
     this.ctx.store.set(key, (msg as Message).id);
   }
 
-  private async close(thread: TextChannel) {
+  private async close(thread: Room) {
     try {
       if (this.ctx.cfg.discord.after_done === 'delete') await thread.delete();
       // Kept: the player can still read it but not write.
-      else await thread.permissionOverwrites.edit(this.load(Number(this.ctx.store.byThread(thread.id)?.id))?.userId ?? thread.guild.id, { SendMessages: false });
+      else if ('permissionOverwrites' in thread) await thread.permissionOverwrites.edit(this.load(Number(this.ctx.store.byThread(thread.id)?.id))?.userId ?? thread.guild.id, { SendMessages: false });
+      else await thread.edit({ locked: true, archived: true });
     } catch (e) {
       await this.error(`closing thread ${thread.name}`, e);
     }
@@ -461,8 +493,17 @@ export class Bot {
     await this.mod(`⚠️ Error while ${where}: ${msg}`);
   }
 
+  /** What the bot still needs in the listing channel for submission threads (names as in Discord's settings). */
+  private async missingPermissions(): Promise<string[]> {
+    const listing = (await this.ctx.client.channels.fetch(this.ctx.listingChannelId).catch(() => null)) as TextChannel | null;
+    const me = this.ctx.client.user;
+    return listing && me ? lacking(listing.permissionsFor(me), BOT_NEEDS) : [];
+  }
+
   /** Says hello in #mod-channel after a start or an update, so it's easy to see that the channel works. */
   async announceStart(): Promise<void> {
+    const cant = await this.missingPermissions();
+    if (cant.length) await this.mod(`⚠️ Submissions won't work until I have these permissions in <#${this.ctx.listingChannelId}>: **${cant.join(', ')}**`);
     await this.mod(`🟢 Bot started on \`${this.ctx.cfg.claude.model}\`${this.ctx.github ? '' : ' (no GitHub token: data PRs are off)'}. Type \`!help\` for commands, \`!usage\` for cost.`);
   }
 
@@ -541,8 +582,7 @@ export class Bot {
   }
 }
 
-/** "monster-12-66-1-player": short, lowercase, what Discord allows in a channel name. */
-export function channelName(id: number, what: string, username: string): string {
-  const clean = (x: string) => x.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
-  return clean(`monster-${id}-${what}-${username}`).slice(0, 90) || `monster-${id}`;
+/** "Monster #12 · 66-1 · player" (Discord allows 100 characters). */
+export function threadName(id: number, what: string, username: string): string {
+  return `Monster #${id} · ${what} · ${username}`.slice(0, 100);
 }

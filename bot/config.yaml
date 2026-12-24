@@ -71,11 +71,11 @@ discord:
   # Words players see.
   listing_title: Undocumented chapters
   step_label: Submit step by step
-  # What happens to a submission's private channel once the submitter confirms (owner: delete it), and after how long (minutes).
+  # What happens to a submission's private thread once the submitter confirms (owner: delete it), and after how long (minutes).
   # The pictures stay on the server either way.
   after_done: delete
   close_after_min: 10
-  # A cancelled or timed-out submission's channel is deleted this soon (seconds; owner: closed ones go).
+  # A cancelled or timed-out submission's thread is deleted this soon (seconds; owner: closed ones go).
   cancel_close_sec: 15
   # Most open submissions one player can have at once.
   max_open_per_player: 3
