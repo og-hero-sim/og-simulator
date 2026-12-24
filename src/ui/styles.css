@@ -1196,6 +1196,8 @@ kbd, .kb-chip { font: inherit; font-size: calc(11px * var(--fs, 1)); line-height
 .pet-points { display: inline-flex; align-items: center; gap: 4px; color: #6fd8ff; font-weight: 700; }
 .pet-points img { width: 12px; height: 12px; image-rendering: pixelated; }
 .pet-points.over { color: var(--error); }
+.kept-spawns { align-items: center; }
+.kept-spawns img { width: 24px; height: 24px; image-rendering: pixelated; }
 /* Checks as a pill right of the build value (user, 2026-12-13); its list opens over the page. */
 .checks-wrap { position: relative; margin-left: 14px; margin-right: auto; display: inline-flex; }
 .checks-wrap:has(+ .place-gear) { margin-right: 0; }

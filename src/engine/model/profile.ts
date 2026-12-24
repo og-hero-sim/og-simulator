@@ -49,7 +49,8 @@ export const GearSetupSchema = z
   })
   .strict();
 
-export const PetsSchema = z.array(z.object({ id: Id, stars: z.number().int().nonnegative(), active: z.boolean().default(true) }).strict());
+/** `kept`: how many of its lasting spawns (pet spawns' `stays_as`) this build has from earlier rounds; left out = 0. */
+export const PetsSchema = z.array(z.object({ id: Id, stars: z.number().int().nonnegative(), active: z.boolean().default(true), kept: z.number().int().nonnegative().optional() }).strict());
 /** Weapon artifacts' stars (account-wide, by weapon gear id; user 2026-12-12). Always on once owned: a weapon not listed has its artifact not owned (user 2026-12-13; before save version 11, not listed meant 0★). */
 export const ArtifactStarsSchema = z.array(z.object({ id: Id, stars: z.number().int().nonnegative() }).strict());
 /** Relics I own and their stars (account-wide): their stat counts in every build. */

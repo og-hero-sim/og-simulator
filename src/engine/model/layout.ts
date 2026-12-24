@@ -17,7 +17,7 @@ export const LayoutSetupSchema = z
     hero: OwnedHeroSchema.optional(),
     gear: GearSetupSchema.optional(),
     /** The pets brought; stars only in older files (else the account's). */
-    pets: z.array(z.object({ id: Id, stars: z.number().int().nonnegative().optional(), active: z.boolean().default(true) }).strict()).optional(),
+    pets: z.array(z.object({ id: Id, stars: z.number().int().nonnegative().optional(), active: z.boolean().default(true), kept: z.number().int().nonnegative().optional() }).strict()).optional(),
     /** Older files: Stat Details as shown with this hero and gear. */
     basic_stats: BasicStatsSchema.optional(),
     detailed_stats: DetailedStatsSchema.optional(),

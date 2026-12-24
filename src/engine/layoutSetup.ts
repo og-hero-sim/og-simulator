@@ -17,7 +17,7 @@ export function setupFromProfile(profile: Profile, heroId?: string | null): Layo
   return {
     ...(hero ? { hero: { id: hero.id, stars: hero.stars, links: [...hero.links], skin: hero.skin } } : {}),
     gear: structuredClone(profile.gear),
-    pets: profile.pets.map((p) => ({ id: p.id, active: p.active })),
+    pets: profile.pets.map((p) => ({ id: p.id, active: p.active, ...(p.kept ? { kept: p.kept } : {}) })),
     equipped_skins: [...(profile.equipped_skins ?? [])],
     skin_quests_done: [...(profile.skin_quests_done ?? [])],
     ...(profile.skin_quests_forced?.length ? { skin_quests_forced: [...profile.skin_quests_forced] } : {}),
@@ -34,7 +34,7 @@ export function applySetup(profile: Profile, setup: LayoutSetup | undefined): Pr
   const next = structuredClone(profile);
   const ownedStars = new Map(profile.owned_pets.map((p) => [p.id, p.stars]));
   if (setup.gear) next.gear = structuredClone(setup.gear);
-  if (setup.pets) next.pets = setup.pets.map((p) => ({ id: p.id, active: p.active, stars: p.stars ?? ownedStars.get(p.id) ?? 0 }));
+  if (setup.pets) next.pets = setup.pets.map((p) => ({ id: p.id, active: p.active, stars: p.stars ?? ownedStars.get(p.id) ?? 0, ...(p.kept ? { kept: p.kept } : {}) }));
   if (setup.basic_stats) next.basic_stats = structuredClone(setup.basic_stats);
   if (setup.detailed_stats) next.detailed_stats = structuredClone(setup.detailed_stats);
   if (setup.equipped_skins) next.equipped_skins = [...setup.equipped_skins];

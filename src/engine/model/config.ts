@@ -61,7 +61,18 @@ export const ConfigSchema = z
         slots_by_level: z.record(z.string().regex(/^\d+$/), int),
       })
       .strict(),
-    pets: z.object({ max_equipped: int, activation_points: int, max_stars: int }).strict(),
+    pets: z
+      .object({
+        max_equipped: int,
+        activation_points: int,
+        max_stars: int,
+        /**
+         * Pet spawns that last for the run (`stays_as`): a build gets a warning with more than `max`, or more than the
+         * round number (user, 2026-12-24). `round`: what counts as the round ([UNVERIFIED]); none = only `max`.
+         */
+        lasting_spawns: z.object({ max: int, round: z.enum(['wave', 'chapter', 'none']) }).strict().default({ max: 8, round: 'wave' }),
+      })
+      .strict(),
     /** Relics: their stat % at 0★, + per star, and the highest star. */
     relics: z
       .object({ stat_base_pct: z.number().nonnegative(), stat_per_star_pct: z.number().nonnegative(), max_stars: int })

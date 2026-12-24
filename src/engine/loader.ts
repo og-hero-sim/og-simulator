@@ -841,6 +841,9 @@ function crossCheck(
       const item = data.items.get(s.item);
       if (!item) err('pets', id, `spawns.${i}.item`, `Unknown item "${s.item}".`);
       else if (item.kind !== 'pet_spawn') warn('pets', id, `spawns.${i}.item`, `"${s.item}" isn't marked as a pet-spawned item.`);
+      const stays = s.stays_as ? data.items.get(s.stays_as) : undefined;
+      if (s.stays_as && !stays) err('pets', id, `spawns.${i}.stays_as`, `Unknown item "${s.stays_as}".`);
+      else if (stays && stays.kind !== 'pet_spawn') warn('pets', id, `spawns.${i}.stays_as`, `"${s.stays_as}" isn't marked as a pet-spawned item.`);
     });
     p.spawn_inflict_multiplier.forEach((m, i) => {
       if (!data.statuses.has(m.status)) err('pets', id, `spawn_inflict_multiplier.${i}.status`, `Unknown status "${m.status}".`);

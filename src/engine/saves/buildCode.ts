@@ -363,6 +363,11 @@ export function encodeBuildCode(build: Raw, parts: CodeParts, account?: Raw | nu
     for (const p of pets) {
       w.str(String(p.id), width);
       w.flag(p.active !== false);
+      // Version 12: lasting spawns from earlier rounds (codes made before don't have this flag).
+      if (Number(build.version ?? 1) >= 12) {
+        w.flag(Number(p.kept ?? 0) > 0);
+        if (Number(p.kept ?? 0) > 0) w.uint(Number(p.kept));
+      }
     }
   }
   if (parts.skins) {
@@ -435,7 +440,13 @@ export function decodeBuildCode(code: string): DecodedCode {
     for (const slot of ['rings', 'gloves'] as const) g[slot] = Array.from({ length: r.uint() }, () => readGearRef(r, width));
     out.gear = g;
   }
-  if (pets) out.pets = Array.from({ length: r.uint() }, () => ({ id: r.str(width), active: r.flag() }));
+  if (pets)
+    out.pets = Array.from({ length: r.uint() }, () => {
+      const id = r.str(width);
+      const active = r.flag();
+      const kept = version >= 12 && r.flag() ? r.uint() : 0;
+      return { id, active, ...(kept ? { kept } : {}) };
+    });
   if (skins)
     out.skins = Array.from({ length: r.uint() }, () => {
       const id = r.str(width);

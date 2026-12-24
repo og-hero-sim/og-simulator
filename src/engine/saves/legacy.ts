@@ -81,7 +81,7 @@ export function adoptLegacy(account: Profile, layout: LayoutData, what: string, 
         acc.owned_pets.push({ id: p.id, stars: p.stars });
         added.push(`${names('pet', p.id)} ${p.stars}★`);
       } else if (own.stars !== p.stars) differs(`${names('pet', p.id)} at ${p.stars}★ (your Profile: ${own.stars}★)`);
-      return { id: p.id, active: p.active };
+      return { id: p.id, active: p.active, ...(p.kept ? { kept: p.kept } : {}) };
     });
   }
 

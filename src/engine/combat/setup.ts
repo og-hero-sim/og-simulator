@@ -2,7 +2,7 @@
 import { artifactAssumptions, artifactStarsOf } from '../artifacts';
 import { type Cell, type Layout, type Rotation, buildLayout, findFirstFit, footprintOf, isUsable, placeFootprint, resolveDots } from '../bag';
 import { activeEffects } from '../effects/resolve';
-import type { GameData, Gear, Item, Skin } from '../loader';
+import type { GameData, Gear, Item, Pet, Skin } from '../loader';
 import { type Loadout, activeLinks, buildBlessings, buildHeroNames, buildHeroes, buildLoadout, copyName, copyNumbers, skinAvailable, skinWearers } from '../loadout';
 import { type EnemyData, ItemEffectSchema, type LayoutData } from '../model';
 import { parseAbbrev, resolveRatio } from '../numbers';
@@ -40,8 +40,9 @@ export function withPetSpawns(loadout: Loadout): SpawnResult {
   const factors: { items: Set<string>; status: string; factor: number }[] = [];
   for (const p of profile.pets) {
     const pet = data.pets.get(p.id);
-    if (!pet || !p.active || pet.ignored) continue;
-    const items = new Set(pet.spawns.map((s) => s.item));
+    // Switched off, its hatched spiders from earlier rounds are still there, with its star bonuses.
+    if (!pet || pet.ignored || (!p.active && !p.kept)) continue;
+    const items = new Set(pet.spawns.flatMap((s) => (s.stays_as ? [s.item, s.stays_as] : [s.item])));
     for (const m of pet.spawn_inflict_multiplier) if (p.stars >= m.stars) factors.push({ items, status: m.status, factor: m.factor });
     for (const d of pet.spawn_cooldown_delta) if (p.stars >= d.stars) deltas.push({ items, seconds: d.seconds });
   }
@@ -83,7 +84,17 @@ export function withPetSpawns(loadout: Loadout): SpawnResult {
 }
 
 /**
- * What active pets and skin skills ("My minions!": Blood Moon Familiars) put in the bag: item id → how many.
+ * A pet's spawns that last ("permanently maintained": the Hefty Egg Sack) at its stars: what each becomes, how many
+ * come out this round (none with the pet switched off), and how many hatched ones the build has from earlier rounds (user, 2026-12-24: "you get one
+ * that lasts across chapters and stays hatched"); those stay with the pet switched off too. The first lasting spawn gets the pet's `kept`.
+ */
+export function lastingSpawns(pet: Pet, brought: { stars: number; active: boolean; kept?: number }): { item: string; stays_as: string; count: number; kept: number }[] {
+  return pet.spawns.flatMap((s) => (s.stays_as && brought.stars >= s.stars ? [{ item: s.item, stays_as: s.stays_as, count: brought.active ? s.count : 0, kept: 0 }] : [])).map((s, i) => ({ ...s, kept: i === 0 ? (brought.kept ?? 0) : 0 }));
+}
+
+/**
+ * What active pets and skin skills ("My minions!": Blood Moon Familiars) put in the bag, and the hatched spiders
+ * from earlier rounds: item id → how many.
  * Biggest shapes first, so they're placed first (user, 2026-12-14: the Hefty Egg Sack before the small sacks,
  * or the small ones fill the 2×2 gaps and the big one ends up in storage). Same size: the pets' order.
  */
@@ -92,7 +103,10 @@ export function wantedSpawns(loadout: Loadout): Map<string, number> {
   const add = (item: string, n: number) => want.set(item, (want.get(item) ?? 0) + n);
   for (const p of loadout.profile.pets) {
     const pet = loadout.data.pets.get(p.id);
-    if (pet && p.active && !pet.ignored) for (const s of pet.spawns) if (p.stars >= s.stars) add(s.item, s.count);
+    if (pet && !pet.ignored) {
+      if (p.active) for (const s of pet.spawns) if (p.stars >= s.stars) add(s.item, s.count);
+      for (const s of lastingSpawns(pet, p)) if (s.kept) add(s.stays_as, s.kept);
+    }
   }
   for (const { skin, stars } of activeSkins(loadout)) for (const s of skin.spawns) if (stars >= s.stars) add(s.item, s.count);
   const size = (id: string) => {

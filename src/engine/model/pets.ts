@@ -29,7 +29,22 @@ export const PetSchema = z
     /** Never simulated (e.g. Golem). */
     ignored: z.boolean().default(false),
     /** Items this pet puts into empty bag cells at the start of battle, from a star level. */
-    spawns: z.array(z.object({ item: Id, count: z.number().int().positive(), stars: z.number().int().min(0).default(0) }).strict()).default([]),
+    spawns: z
+      .array(
+        z
+          .object({
+            item: Id,
+            count: z.number().int().positive(),
+            stars: z.number().int().min(0).default(0),
+            /**
+             * "Permanently maintained": what it hatches into stays in the bag for the rest of the run. The build says how
+             * many it has from earlier rounds (the pet's `kept`); they start the fight already hatched.
+             */
+            stays_as: Id.optional(),
+          })
+          .strict(),
+      )
+      .default([]),
     /** The skill in battle (entered by hand); `min_stars` on an effect = from that star. Pets ignore Haste / Freeze. */
     effects: ItemEffects,
     /** From a star level, spawned items inflict `factor` times a status ("Summoned Spiders inflict x2 Poison"). */

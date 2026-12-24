@@ -27,7 +27,7 @@ import {
 } from '../model';
 import { BagMaskSchema, EnhancedCellsSchema, StoredItemSchema } from '../model/placement';
 
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 
 /** HP / ATK / Block before they're entered (an account with these hasn't entered its stats yet). */
 export const DEFAULT_BASIC_STATS = { hp: '1M', atk: '100K', initial_block: 0 } as { hp: z.infer<typeof Abbrev>; atk: z.infer<typeof Abbrev>; initial_block: z.infer<typeof Abbrev> };
@@ -80,7 +80,8 @@ export const AccountFileSchema = z
   .strict();
 export type AccountFile = z.infer<typeof AccountFileSchema>;
 
-export const BuildPetSchema = z.object({ id: Id, active: z.boolean().default(true) }).strict();
+/** kept (version 12): lasting spawns from earlier rounds (Large Venomous Spiders); left out = 0. */
+export const BuildPetSchema = z.object({ id: Id, active: z.boolean().default(true), kept: z.number().int().nonnegative().optional() }).strict();
 /** quest_forced (version 5): the skill is on even if the bag doesn't meet its quest now. */
 export const BuildSkinSchema = z.object({ id: Id, quest_done: z.boolean().default(false), quest_forced: z.boolean().optional() }).strict();
 
@@ -173,7 +174,7 @@ export function buildFileToLayout(f: BuildFile): LayoutData {
     setup: {
       ...(f.hero ? { hero: { id: f.hero, stars: 0, links: [], skin: null, ...(lg?.blessings ? { blessings: lg.blessings } : {}) } } : {}),
       gear: f.gear,
-      pets: f.pets.map((p) => ({ id: p.id, active: p.active, ...(petStars.has(p.id) ? { stars: petStars.get(p.id)! } : {}) })),
+      pets: f.pets.map((p) => ({ id: p.id, active: p.active, ...(p.kept ? { kept: p.kept } : {}), ...(petStars.has(p.id) ? { stars: petStars.get(p.id)! } : {}) })),
       ...(lg?.basic_stats ? { basic_stats: lg.basic_stats } : {}),
       ...(f.detailed_stats && Object.keys(f.detailed_stats).length ? { detailed_stats: f.detailed_stats } : {}),
       equipped_skins: f.skins.map((s) => s.id),
@@ -196,7 +197,7 @@ export function layoutToBuildFile(l: LayoutData): BuildFile {
     hero,
     ...(l.partner_hero ? { partner_hero: l.partner_hero } : {}),
     gear: structuredClone(s.gear ?? { weapon: null, shield: null, rings: [], gloves: [] }),
-    pets: (s.pets ?? []).map((p) => ({ id: p.id, active: p.active })),
+    pets: (s.pets ?? []).map((p) => ({ id: p.id, active: p.active, ...(p.kept ? { kept: p.kept } : {}) })),
     skins: equipped.map((id) => ({ id, quest_done: (s.skin_quests_done ?? []).includes(id), ...((s.skin_quests_forced ?? []).includes(id) ? { quest_forced: true } : {}) })),
     ...(s.detailed_stats && Object.keys(s.detailed_stats).length ? { detailed_stats: structuredClone(s.detailed_stats) } : {}),
     ...(l.bag ? { bag: structuredClone(l.bag) } : {}),

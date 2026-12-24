@@ -343,6 +343,22 @@ describe('frozen version-11 saves (artifacts can be not owned, user 2026-12-13)'
   });
 });
 
+describe('frozen version-12 saves (big spiders from earlier rounds, 2026-12-24)', () => {
+  it('every one loads without notes, and version 11 loads the same apart from the number', () => {
+    const acc = readAccount(read('v12', 'profile.yaml'));
+    expect(acc.version).toBe(12);
+    expect(acc.notes).toEqual([]);
+    expect(acc.profile).toEqual(readAccount(read('v11', 'profile.yaml')).profile);
+    for (const f of yamls('v12', 'builds')) {
+      const r = readBuild(read('v12', 'builds', f), { data: d });
+      expect(r.version, f).toBe(12);
+      expect(r.notes, f).toEqual([]);
+      if (yamls('v11', 'builds').includes(f)) expect(r.layout, f).toEqual(readBuild(read('v11', 'builds', f), { data: d }).layout);
+    }
+    expect(readBuild(read('v12', 'builds', 'big spiders.yaml'), { data: d }).layout.setup!.pets![0]).toEqual({ id: 'venomous_spider', active: true, kept: 3 });
+  });
+});
+
 describe('older builds\' own values move into the account', () => {
   const base = readAccount(null).profile;
   const v2 = `version: 2
