@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { build, preview } from 'vite';
 import type { Page } from 'playwright-core';
 import { openBrowser } from './browser';
-import { firstVisit, gearList, look, returning, type Screen, SCREENS, tour } from './flows';
+import { firstVisit, gearList, look, raidResult, returning, type Screen, SCREENS, tour } from './flows';
 import { FIX, type Problem } from './rules';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -90,6 +90,7 @@ await Promise.all(
   screens.map(async (screen) => {
     await visit(screen, returning('compact'), tour);
     await visit(screen, returning('list'), gearList);
+    await visit(screen, returning('compact'), raidResult);
     await visit(screen, {}, firstVisit);
   }),
 );

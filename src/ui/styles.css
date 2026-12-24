@@ -724,6 +724,8 @@ img.pic { image-rendering: pixelated; object-fit: contain; flex: none; vertical-
 .stat-tile-head { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: calc(11px * var(--fs, 1)); text-transform: uppercase; letter-spacing: 0.05em; }
 .stat-tile-value { font-size: calc(20px * var(--fs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
 .stat-tile-sub { font-size: calc(11px * var(--fs, 1)); color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+/* The lowest and highest run, on a line of its own. */
+.stat-range { flex: 1 0 100%; color: var(--text); font-variant-numeric: tabular-nums; }
 .stat-tile.good .stat-tile-value { color: #6fd08c; }
 .stat-tile.bad .stat-tile-value { color: var(--error); }
 .winbar { display: inline-block; width: 60px; height: 6px; border-radius: 3px; background: var(--error-bg); overflow: hidden; }

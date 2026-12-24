@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { loadProfile } from '../../src/engine/loader';
 import { BattlePanel } from '../../src/ui/components/BattlePanel';
+import { runMonteCarlo } from '../../src/engine/combat/montecarlo';
+import { formatShown } from '../../src/engine/numbers';
 import { MonsterSummary, SideSummary } from '../../src/ui/components/BattleTab';
 import { StatusChip } from '../../src/ui/components/Chips';
 import { combatData, combatLoadout } from '../combat-fixture';
@@ -109,5 +111,17 @@ describe('fight results', () => {
     expect(chips).toHaveLength(4);
     fireEvent.click(chips[2]!);
     expect(chips[2]!.classList.contains('active')).toBe(true);
+  });
+
+  it.each(['raid', 'target_dummy'])('Monte Carlo in %s: the damage tile shows the lowest and highest run beside the average (user 2026-12-24)', async (mode) => {
+    const loadout = combatLoadout(['true_shot'], '', data);
+    render(<BattlePanel loadout={loadout} battle={{ mode, seed: 1, runs: 20, enemy: { ...enemy, hp: '900B', starting_statuses: [{ status: 'dodge', stacks: 50 }] } }} onChange={vi.fn()} />);
+    fireEvent.click(screen.getByText('Run 20 battles'));
+    const tile = (await screen.findByText(/average of 20 runs/)).closest('.stat-tile')!;
+    const seed = Number(document.querySelector('.run-chip')!.getAttribute('title')!.match(/Seed (\d+)/)![1]);
+    const { damage } = runMonteCarlo(loadout, { ...enemy, hp: '900B', starting_statuses: [{ status: 'dodge', stacks: 50 }] } as never, 20, { mode, seed });
+    expect(damage.min).toBeLessThan(damage.max);
+    expect(tile.querySelector('.stat-tile-value')!.textContent).toBe(formatShown(damage.mean));
+    expect(tile.querySelector('.stat-range')!.textContent).toBe(`min ${formatShown(damage.min)} – max ${formatShown(damage.max)}`);
   });
 });
