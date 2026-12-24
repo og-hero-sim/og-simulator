@@ -1,0 +1,135 @@
+/**
+ * npm run ui-check: builds the site, opens it in a real browser at the sizes players use, tries the mouse on it,
+ * measures the layout and saves a picture of every page.
+ *
+ *   npm run ui-check                      every screen size
+ *   npm run ui-check -- --screen short    one size (wide, short, laptop, phone)
+ *   npm run ui-check -- --out before      save the pictures in ui-shots/before (default: ui-shots/now)
+ *   npm run ui-check -- --repo ../other   check another checkout with this checkout's rules
+ *   npm run ui-check -- --accept          rewrite known.json (only the owner decides that a problem may stay)
+ *
+ * Fails on any problem that isn't in known.json. An entry there that no longer happens has to be removed, so the
+ * list only gets shorter.
+ */
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build, preview } from 'vite';
+import type { Page } from 'playwright-core';
+import { openBrowser } from './browser';
+import { firstVisit, gearList, look, returning, type Screen, SCREENS, tour } from './flows';
+import { FIX, type Problem } from './rules';
+
+const here = fileURLToPath(new URL('.', import.meta.url));
+const args = process.argv.slice(2);
+const opt = (name: string) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : undefined);
+
+const repo = resolve(opt('repo') ?? join(here, '..', '..'));
+const out = join(here, '..', '..', 'ui-shots', opt('out') ?? 'now');
+const only = opt('screen');
+const screens = SCREENS.filter((s) => !only || s.name === only);
+if (!screens.length) {
+  console.error(`No screen "${only}". There are: ${SCREENS.map((s) => s.name).join(', ')}`);
+  process.exit(2);
+}
+const knownFile = join(here, 'known.json');
+const known = JSON.parse(readFileSync(knownFile, 'utf8')) as Record<string, string[]>;
+
+const browser = await openBrowser();
+if (!browser) {
+  console.error('No Chrome, Edge or Chromium found. Install Chrome; the check can not be skipped for a UI change.');
+  process.exit(2);
+}
+
+const dist = mkdtempSync(join(tmpdir(), 'ui-check-'));
+// The root too: the config's own is relative to the folder this was started from, not to the checkout.
+const site = { configFile: join(repo, 'vite.config.ts'), root: join(repo, 'src', 'ui') };
+await build({ ...site, logLevel: 'error', build: { outDir: dist, emptyOutDir: true } });
+const server = await preview({ ...site, logLevel: 'error', build: { outDir: dist }, preview: { port: 0 } });
+const url = server.resolvedUrls!.local[0]!;
+
+rmSync(out, { recursive: true, force: true });
+mkdirSync(out, { recursive: true });
+
+/** "screen/shot" → its problems. */
+const found = new Map<string, Problem[]>();
+
+async function visit(screen: Screen, storage: Record<string, string>, flow: (page: Page, screen: Screen, take: Parameters<typeof tour>[2]) => Promise<void>) {
+  const context = await browser!.newContext({ viewport: { width: screen.width, height: screen.height }, hasTouch: screen.name === 'phone' });
+  // tsx names the functions it compiles with a helper that isn't there in the page.
+  await context.addInitScript({ content: 'globalThis.__name = (f) => f;' });
+  await context.addInitScript((s) => {
+    if (sessionStorage.getItem('ui-check')) return;
+    sessionStorage.setItem('ui-check', '1');
+    for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
+  }, storage);
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  let last = 'start';
+  const take: Parameters<typeof tour>[2] = async (name, { locked = false, extra = [] } = {}) => {
+    last = name;
+    const problems = [...extra, ...(await look(page, locked)), ...errors.splice(0).map((m): Problem => ({ rule: 'page-error', what: m.slice(0, 80), detail: 'in the console' }))];
+    found.set(`${screen.name}/${name}`, problems);
+    await page.screenshot({ path: join(out, `${screen.name}-${name}.png`) });
+  };
+  try {
+    await page.goto(url);
+    await flow(page, screen, take);
+  } catch (e) {
+    // A step a player could do and the check couldn't: that is a finding too.
+    await page.screenshot({ path: join(out, `${screen.name}-stopped-after-${last}.png`) }).catch(() => undefined);
+    found.set(`${screen.name}/stopped after ${last}`, [{ rule: 'page-error', what: 'the check could not go on', detail: (e as Error).message.split('\n').slice(0, 4).join(' ') }]);
+  }
+  await context.close();
+}
+
+await Promise.all(
+  screens.map(async (screen) => {
+    await visit(screen, returning('compact'), tour);
+    await visit(screen, returning('list'), gearList);
+    await visit(screen, {}, firstVisit);
+  }),
+);
+await browser.close();
+await server.close();
+rmSync(dist, { recursive: true, force: true });
+
+const key = (p: Problem) => `${p.rule}: ${p.what}`;
+/** Screen → problem → where it was first seen. The same button is on every picture; it's one problem. */
+const bySize = new Map(screens.map((s) => [s.name, new Map<string, { p: Problem; shot: string }>()]));
+for (const [shot, ps] of found) {
+  const size = bySize.get(shot.slice(0, shot.indexOf('/')))!;
+  for (const p of ps) if (!size.has(key(p))) size.set(key(p), { p, shot });
+}
+
+if (args.includes('--accept')) {
+  for (const [size, ps] of bySize) known[size] = [...ps.keys()].sort();
+  writeFileSync(knownFile, `${JSON.stringify(known, null, 2)}\n`);
+  console.log(`known.json: ${Object.values(known).flat().length} problems.`);
+  process.exit(0);
+}
+
+const folder = `ui-shots/${opt('out') ?? 'now'}`;
+const file = (shot: string) => `${folder}/${shot.replace('/', '-').replace(/ /g, '-')}.png`;
+let fresh = 0;
+let old = 0;
+const gone: string[] = [];
+for (const [size, ps] of bySize) {
+  const news = [...ps].filter(([k]) => !known[size]?.includes(k)).map(([, v]) => v);
+  old += ps.size - news.length;
+  fresh += news.length;
+  // Another checkout can't say that a known problem of this one is gone.
+  if (!opt('repo')) gone.push(...(known[size] ?? []).filter((k) => !ps.has(k)).map((k) => `${size}  ${k}`));
+  if (news.length) console.log(`\n${size.toUpperCase()}`);
+  for (const rule of new Set(news.map((v) => v.p.rule))) {
+    for (const { p, shot } of news.filter((v) => v.p.rule === rule)) console.log(`  ✗ ${key(p)} (${p.detail})  ${file(shot)}`);
+    console.log(`    → ${FIX[rule]}`);
+  }
+}
+if (gone.length) console.log(`\nFixed since known.json was written. Delete these lines from it:\n${gone.map((g) => `  ${g}`).join('\n')}`);
+console.log(`\n${found.size} pictures in ${folder}. ${fresh} new problems, ${old} known.`);
+console.log(fresh || gone.length ? 'NOT OK' : 'Measurements OK. They can not tell whether it looks good: open the pictures.');
+process.exit(fresh || gone.length ? 1 : 0);

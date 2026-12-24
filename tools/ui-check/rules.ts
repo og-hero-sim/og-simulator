@@ -1,0 +1,241 @@
+/**
+ * What `npm run ui-check` measures on a page. Each rule is a layout mistake that has shipped here before and was only
+ * found by a person looking at the site. The tests in tests/ui read styles.css as text and run without a layout
+ * engine, so none of them can see these.
+ *
+ * `measure` runs inside the browser page: it can't use anything from outside its own body.
+ */
+
+export type RuleId =
+  | 'page-scroll'
+  | 'off-screen'
+  | 'cut-off'
+  | 'covered'
+  | 'uneven'
+  | 'broken-picture'
+  | 'low-contrast'
+  | 'popout-closes'
+  | 'popout-stuck'
+  | 'bag-moves'
+  | 'covers-bag'
+  | 'page-error';
+
+/** What to do about each one. Printed with every failure, so nobody has to look the rule up. */
+export const FIX: Record<RuleId, string> = {
+  'page-scroll': 'This page must fit the window. Give the space back (smaller gaps, side by side, a shorter box) or let only the item list scroll. Never add a page scrollbar.',
+  'off-screen': 'Part of this can not be reached. Fit its box into the space it has; do not hide the overflow. A popout goes through SlotHost, which keeps it on screen (fitPopout).',
+  'cut-off': 'A parent with overflow hidden slices through this. Make room for it. Only a long name may be shortened, with text-overflow: ellipsis and the full name in its title.',
+  covered: 'Something lies on top of this control, so a click misses it. Move one of the two.',
+  uneven: 'These should line up and miss by a few pixels. Give them the same grid column or the same size variable, not a margin that happens to fit.',
+  'broken-picture': 'The picture is missing or stretched. Fix its path, or use object-fit: contain.',
+  'low-contrast': 'Text under 3:1 against its background can not be read. Use var(--text) or var(--muted) on panels, var(--on-accent) on gold.',
+  'popout-closes': 'The mouse crosses a gap on its way to the popout. The bridge has to reach from every slot, including the last row (fitPopout).',
+  'popout-stuck': 'A popout closes shortly after the mouse leaves it. Use SlotHost.',
+  'bag-moves': 'Selecting an item must not move the bag. Reserve the space for whatever appears.',
+  'covers-bag': 'Item details must never cover the bag (itemFloat.ts).',
+  'page-error': 'The page threw an error. Fix that first; the picture can not be trusted.',
+};
+
+export interface Problem {
+  rule: RuleId;
+  /** Which element, in words that stay the same from run to run (no pixel numbers): the known list matches on it. */
+  what: string;
+  /** The measurements. */
+  detail: string;
+}
+
+export interface MeasureOptions {
+  /** This page must fit the window: no page scrollbar, nothing past the edges. */
+  locked: boolean;
+}
+
+export function measure({ locked }: MeasureOptions): Problem[] {
+  const out: Problem[] = [];
+  const add = (rule: RuleId, what: string, detail: string) => {
+    if (!out.some((p) => p.rule === rule && p.what === what)) out.push({ rule, what, detail });
+  };
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  const px = (n: number) => `${Math.round(n * 10) / 10}px`;
+
+  const visible = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return false;
+    return (el as HTMLElement).checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  };
+  const name = (el: Element): string => {
+    const own = (el.getAttribute('aria-label') ?? el.getAttribute('title') ?? (el as HTMLElement).innerText ?? '').trim().split('\n')[0]!.slice(0, 40);
+    const cls = [...el.classList].slice(0, 2).join('.');
+    // The title's own words, without the counts after them ("Bag 24 placed"), and without slot numbers.
+    const title = el.closest('.panel, [role=dialog], .menu')?.querySelector('h2, b');
+    const box = [...(title?.childNodes ?? [])].find((c) => c.nodeType === 3 && c.textContent!.trim())?.textContent!.trim().replace(/ \d+$/, '').slice(0, 24);
+    return `${el.tagName.toLowerCase()}${cls ? `.${cls}` : ''}${own ? ` "${own}"` : ''}${box && box !== own ? ` in ${box}` : ''}`;
+  };
+  /** The nearest parent that hides or scrolls what doesn't fit, per axis. */
+  const clipper = (el: Element, axis: 'x' | 'y'): { el: Element; scrolls: boolean } | null => {
+    const fixed = getComputedStyle(el).position === 'fixed';
+    if (fixed) return null;
+    for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      const o = axis === 'x' ? s.overflowX : s.overflowY;
+      if (o !== 'visible') return { el: p, scrolls: o === 'auto' || o === 'scroll' };
+      if (s.position === 'fixed') return null;
+    }
+    return null;
+  };
+  /** Already reported with the box around it. */
+  const told = new Set<Element>();
+  const parentTold = (el: Element) => {
+    for (let p = el.parentElement; p; p = p.parentElement) if (told.has(p)) return true;
+    return false;
+  };
+  const CONTROLS = 'button, a[href], input, select, textarea, [role=button], [role=option], [role=switch], [role=radio]';
+
+  // --- the page itself
+  const doc = document.documentElement;
+  if (doc.scrollWidth > W + 1) add('page-scroll', 'page sideways', `${doc.scrollWidth}px wide in a ${W}px window`);
+  if (locked && doc.scrollHeight > H + 1) add('page-scroll', 'page up and down', `${doc.scrollHeight}px tall in a ${H}px window`);
+
+  // --- off screen, cut off
+  for (const el of document.querySelectorAll(`.panel, [role=dialog], .menu, h2, img, ${CONTROLS}`)) {
+    if (!visible(el) || el.classList.contains('sr-only') || parentTold(el)) continue;
+    const r = el.getBoundingClientRect();
+    for (const axis of ['x', 'y'] as const) {
+      const [lo, hi, end] = axis === 'x' ? [r.left, r.right, W] : [r.top, r.bottom, H];
+      const clip = clipper(el, axis);
+      if (!clip) {
+        if ((axis === 'x' || locked) && (lo < -1 || hi > end + 1)) {
+          add('off-screen', name(el), `${px(Math.max(-lo, hi - end))} past the ${axis === 'x' ? (lo < -1 ? 'left' : 'right') : lo < -1 ? 'top' : 'bottom'} of the window`);
+          told.add(el);
+        }
+        continue;
+      }
+      if (clip.scrolls) continue;
+      if (getComputedStyle(clip.el).textOverflow === 'ellipsis') continue;
+      const c = clip.el.getBoundingClientRect();
+      const [clo, chi] = axis === 'x' ? [c.left, c.right] : [c.top, c.bottom];
+      // Fully outside is a closed fold, not a slice.
+      if (hi <= clo + 1 || lo >= chi - 1) continue;
+      if (lo < clo - 2 || hi > chi + 2) {
+        add('cut-off', name(el), `${px(Math.max(clo - lo, hi - chi))} hidden by ${name(clip.el)}`);
+        told.add(el);
+      }
+    }
+  }
+  // A box whose own content is taller than it, with nothing to scroll it.
+  for (const el of document.querySelectorAll('.panel, .panel-body, .app.locked .main > *')) {
+    if (!visible(el)) continue;
+    const s = getComputedStyle(el);
+    if (s.overflowY === 'hidden' && el.scrollHeight > el.clientHeight + 2) add('cut-off', name(el), `${el.scrollHeight - el.clientHeight}px of its content is hidden`);
+    // In a page that must fit, only lists scroll. A whole box that scrolls means it got too little room.
+    if (locked && (s.overflowY === 'auto' || s.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 2 && !el.closest('[role=dialog], .item-float')) add('cut-off', `${name(el)} scrolls`, `${el.scrollHeight - el.clientHeight}px of the box is out of sight`);
+  }
+
+  // --- a control under something else
+  for (const el of document.querySelectorAll(CONTROLS)) {
+    if (!visible(el) || el.classList.contains('sr-only') || getComputedStyle(el).pointerEvents === 'none') continue;
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    if (x < 0 || y < 0 || x >= W || y >= H) continue;
+    const hidden = (['x', 'y'] as const).some((axis) => {
+      const c = clipper(el, axis)?.el.getBoundingClientRect();
+      return c && (axis === 'x' ? x < c.left || x > c.right : y < c.top || y > c.bottom);
+    });
+    if (hidden) continue;
+    const top = document.elementFromPoint(x, y);
+    if (!top || el.contains(top) || top.contains(el) || el.closest('label')?.contains(top)) continue;
+    // Things that are meant to lie over the page.
+    if (top.closest('[role=dialog], .menu, .item-float, .checks-pop, .tooltip') && !el.closest('[role=dialog], .menu, .item-float, .checks-pop')) continue;
+    // A bar that stays put while the page scrolls under it.
+    let bar: Element | null = locked ? null : top;
+    while (bar && !['fixed', 'sticky'].includes(getComputedStyle(bar).position)) bar = bar.parentElement;
+    if (bar && !bar.contains(el)) continue;
+    add('covered', name(el), `under ${name(top)}`);
+  }
+
+  // --- nearly lined up: boxes in one column, buttons in one row
+  const near = (a: number, b: number) => Math.abs(a - b) > 1.5 && Math.abs(a - b) <= 10;
+  const boxes = [...document.querySelectorAll('.main .panel')].filter((p) => visible(p) && !p.closest('[role=dialog], .item-float') && !p.parentElement?.closest('.panel'));
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const [a, b] = [boxes[i]!, boxes[j]!];
+      const [ra, rb] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
+      const stacked = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left) > 0.6 * Math.min(ra.width, rb.width);
+      if (stacked) {
+        if (near(ra.left, rb.left)) add('uneven', `${name(a)} / ${name(b)}`, `left edges ${px(Math.abs(ra.left - rb.left))} apart`);
+        else if (near(ra.right, rb.right)) add('uneven', `${name(a)} / ${name(b)}`, `right edges ${px(Math.abs(ra.right - rb.right))} apart`);
+      }
+    }
+  }
+  for (const row of document.querySelectorAll('.row')) {
+    if (!visible(row)) continue;
+    const bs = [...row.children].filter((c) => c.tagName === 'BUTTON' && visible(c)).map((el) => ({ el, r: el.getBoundingClientRect() }));
+    for (let i = 1; i < bs.length; i++) {
+      const [a, b] = [bs[i - 1]!, bs[i]!];
+      const sameLine = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 0.5 * Math.min(a.r.height, b.r.height);
+      if (sameLine && near(a.r.height, b.r.height) && Math.abs(a.r.height - b.r.height) > 3) add('uneven', `${name(a.el)} / ${name(b.el)}`, `button heights ${px(a.r.height)} and ${px(b.r.height)}`);
+    }
+  }
+
+  // --- pictures
+  for (const img of document.querySelectorAll('img')) {
+    if (!visible(img) || !img.complete) continue;
+    const src = img.getAttribute('src') ?? '';
+    const file = src.startsWith('data:') ? 'a picture' : src.split('/').pop()!.replace(/-[\w-]{8}(?=\.\w+$)/, '').slice(0, 60);
+    if (!img.naturalWidth) {
+      add('broken-picture', `${file} in ${name(img.parentElement!)}`, 'did not load');
+      continue;
+    }
+    const s = getComputedStyle(img);
+    if (s.objectFit !== 'fill') continue;
+    const w = img.clientWidth;
+    const h = img.clientHeight;
+    if (w < 16 || h < 16) continue; // a pixel or two on a text-size icon
+    const off = w / h / (img.naturalWidth / img.naturalHeight);
+    if (off > 1.08 || off < 0.92) add('broken-picture', `${file} in ${name(img.parentElement!)}`, `stretched: drawn ${w}×${h}, file is ${img.naturalWidth}×${img.naturalHeight}`);
+  }
+
+  // --- contrast, where the background is a plain colour. Any CSS colour goes through a canvas, so color-mix() works.
+  const cx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })!;
+  const rgba = (css: string): [number, number, number, number] => {
+    cx.clearRect(0, 0, 1, 1);
+    cx.fillStyle = css;
+    cx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = cx.getImageData(0, 0, 1, 1).data;
+    return [r!, g!, b!, a! / 255];
+  };
+  const over = (top: number[], under: number[]) => [0, 1, 2].map((i) => top[i]! * top[3]! + under[i]! * (1 - top[3]!));
+  const lum = (c: number[]) => {
+    const f = (v: number) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * f(c[0]!) + 0.7152 * f(c[1]!) + 0.0722 * f(c[2]!);
+  };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const el = n.parentElement!;
+    if (!n.textContent!.trim() || !visible(el) || el.closest('select, option, [disabled], .sr-only, [aria-hidden=true], [aria-disabled=true]')) continue;
+    const layers: number[][] = [];
+    let plain = false;
+    let faded = false;
+    for (let p: Element | null = el; p; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (Number(s.opacity) < 1) faded = true;
+      const c = rgba(s.backgroundColor);
+      if (s.backgroundImage !== 'none' && p !== document.body) break;
+      if (c[3] > 0) layers.push(c);
+      if (c[3] === 1) {
+        plain = true;
+        break;
+      }
+      if (s.position === 'absolute' && c[3] === 0) break; // lies over a picture: unknown background
+    }
+    if (!plain || faded) continue;
+    let bg = layers.pop()!.slice(0, 3);
+    while (layers.length) bg = over(layers.pop()!, bg);
+    const fg = over(rgba(getComputedStyle(el).color), bg);
+    const [a, b] = [lum(fg), lum(bg)];
+    const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    if (ratio < 3) add('low-contrast', name(el), `${ratio.toFixed(1)}:1`);
+  }
+  return out;
+}
