@@ -1326,6 +1326,7 @@ kbd, .kb-chip { font: inherit; font-size: calc(11px * var(--fs, 1)); line-height
 /* An invisible bridge over the gap, so moving the mouse from the slots to the box doesn't close it. */
 /* It reaches up or down to the slots' rows when the box sits higher or lower than them (SlotPopout fitPopout). */
 .slot-popout::before { content: ''; position: absolute; right: 100%; top: var(--bridge-top, 0px); bottom: var(--bridge-bottom, 0px); width: 32px; }
+.slot-popout.to-left::before { right: auto; left: 100%; }
 .slot-popout { overflow: visible; }
 /* A margin round the box that still counts as inside it, so a mouse that wobbles past its edge doesn't close it
    (user, 2026-12-14; SlotHost also waits a moment before closing). Painted behind the box, never seen. */

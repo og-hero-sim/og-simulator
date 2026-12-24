@@ -1,0 +1,58 @@
+/** The layout rules of `npm run ui-check`, each on a small page that breaks it and one that doesn't. */
+import type { Browser, Page } from 'playwright-core';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { openBrowser } from '../../tools/ui-check/browser';
+import { measure, type RuleId } from '../../tools/ui-check/rules';
+
+const browser: Browser | null = await openBrowser();
+let page: Page;
+
+describe.skipIf(!browser)('ui-check rules (in a real browser)', () => {
+  beforeAll(async () => {
+    page = await browser!.newPage({ viewport: { width: 800, height: 600 } });
+  });
+  afterAll(() => browser!.close());
+
+  const rules = async (body: string, locked = true): Promise<RuleId[]> => {
+    await page.setContent(`<style>*{box-sizing:border-box;margin:0}body{background:#0d1017;color:#fff}.panel{background:#151a24}</style>${body}`);
+    await page.evaluate(() => Object.assign(globalThis, { __name: (f: unknown) => f }));
+    return [...new Set((await page.evaluate(measure, { locked })).map((p) => p.rule))];
+  };
+  const panel = (style: string, inner = '') => `<div class="panel" style="position:absolute;${style}"><h2>Box</h2>${inner}</div>`;
+
+  it('a tidy page has no problems', async () => {
+    expect(await rules(`<div class="main">${panel('left:10px;top:10px;width:200px;height:100px', '<button>Go</button>')}${panel('left:10px;top:120px;width:200px;height:100px')}</div>`)).toEqual([]);
+  });
+  it('a page taller than the window, only where the page must fit', async () => {
+    const tall = '<div style="height:900px"></div>';
+    expect(await rules(tall)).toEqual(['page-scroll']);
+    expect(await rules(tall, false)).toEqual([]);
+  });
+  it('a popout past the right edge (every picker on windows under 1481px, December 2026)', async () => {
+    expect(await rules('<div role="dialog" style="position:fixed;left:700px;top:0;width:300px;height:50px">Pets</div>')).toEqual(['off-screen']);
+  });
+  it('a box sliced by a parent that hides the overflow, but not a row scrolled out of a list', async () => {
+    const list = (o: string) => `<div style="height:50px;overflow:${o}"><button style="display:block;height:80px">Row</button></div>`;
+    expect(await rules(list('hidden'))).toEqual(['cut-off']);
+    expect(await rules(list('auto'))).toEqual([]);
+  });
+  it('a control under another box', async () => {
+    expect(await rules(`<button style="position:absolute;left:0;top:0;width:80px;height:30px">Go</button>${panel('left:0;top:0;width:200px;height:100px')}`)).toEqual(['covered']);
+  });
+  it('boxes in one column whose edges miss by a few pixels; far apart is a layout, not a mistake', async () => {
+    const pair = (left: number) => `<div class="main">${panel('left:10px;top:0;width:200px;height:50px')}${panel(`left:${left}px;top:60px;width:200px;height:50px`)}</div>`;
+    expect(await rules(pair(14))).toEqual(['uneven']);
+    expect(await rules(pair(60))).toEqual([]);
+  });
+  it('buttons in one row with different heights', async () => {
+    const row = (h: number) => `<div class="row" style="display:flex;align-items:center"><button style="height:30px">Fight</button><button style="height:${h}px">Clear</button></div>`;
+    expect(await rules(row(24))).toEqual(['uneven']);
+    expect(await rules(row(30))).toEqual([]);
+  });
+  it('a missing picture', async () => {
+    expect(await rules('<img src="data:image/png;base64,xx" style="width:40px;height:40px">')).toEqual(['broken-picture']);
+  });
+  it('dark text on a dark panel', async () => {
+    expect(await rules(panel('left:0;top:0;width:200px;height:90px', '<span style="color:#333">Build</span>'))).toEqual(['low-contrast']);
+  });
+});

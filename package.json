@@ -17,6 +17,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "site": "vite build && vite preview",
+    "ui-check": "tsx tools/ui-check/run.ts",
     "bench": "tsx tools/bench/bench.ts",
     "build:wasm": "cargo build --release --manifest-path rust/Cargo.toml --target wasm32-unknown-unknown && node -e \"require('fs').copyFileSync('rust/target/wasm32-unknown-unknown/release/og_screenshot.wasm','src/engine/screenshot/og_screenshot.wasm')\""
   },
@@ -30,6 +31,7 @@
     "@vitejs/plugin-react": "^6.1.2",
     "jpeg-js": "^0.4.4",
     "jsdom": "^26.1.0",
+    "playwright-core": "1.63.0",
     "pngjs": "^7.0.0",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
