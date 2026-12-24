@@ -39,7 +39,7 @@ export function supplySummary(loadout: Loadout): SupplySummary | null {
 export interface AvailableSupply {
   item: Item;
   cost: number;
-  /** "Beta 3★" — the owned same-class heroes whose stars unlock it. */
+  /** "Beta 3★" — the owned same-class heroes whose stars unlock it. "every warrior" for default starting equipment. */
   unlockedBy: string[];
 }
 
@@ -49,9 +49,17 @@ export function supplyClasses(loadout: Loadout): string[] {
   return loadout.data.config?.dual_hero.supply_classes === 'main' ? [loadout.hero.class] : buildClasses(loadout);
 }
 
+/** Who a default starting item (data `default_supply`) is free for among these classes: "every warrior", or null if it isn't one. */
+function defaultFor(item: Item, classes: readonly string[]): string | null {
+  if (!item.default_supply) return null;
+  if (item.class_restriction.length === 0) return 'every hero';
+  const c = item.class_restriction.find((x) => classes.includes(x));
+  return c ? `every ${c}` : null;
+}
+
 /**
- * Starting equipment the active hero can bring: unlocked by any owned hero of the same class with
- * enough stars, allowed for the class, and not pet-spawned. A double-up build can bring either class's.
+ * Starting equipment the active hero can bring: the class's default items, plus those unlocked by any owned hero of
+ * the same class with enough stars, allowed for the class, and not pet-spawned. A double-up build can bring either class's.
  */
 export function availableSupplies(loadout: Loadout): AvailableSupply[] {
   const { hero, data, profile } = loadout;
@@ -59,6 +67,10 @@ export function availableSupplies(loadout: Loadout): AvailableSupply[] {
   const classes = supplyClasses(loadout);
   const stars = new Map(profile.heroes.map((h) => [h.id, h.stars]));
   const out = new Map<string, AvailableSupply>();
+  for (const item of data.items.values()) {
+    const who = defaultFor(item, classes);
+    if (who) out.set(item.id, { item, cost: data.config.supply_cost[item.rarity], unlockedBy: [who] });
+  }
   for (const h of data.heroes.values()) {
     if (!classes.includes(h.class)) continue;
     const have = stars.get(h.id);
@@ -153,12 +165,12 @@ export function validateLoadout(loadout: Loadout, battle: LayoutData['battle'] |
         continue;
       }
       if (hero) {
-        // Unlocked by any owned hero of the same class (either class in a double-up build) with enough stars.
+        // A default item of the class, or unlocked by any owned hero of the same class (either class in a double-up build) with enough stars.
         const sc = supplyClasses(loadout);
         const unlockers = [...data.heroes.values()].filter(
           (h) => sc.includes(h.class) && (item.class_restriction.length === 0 || item.class_restriction.includes(h.class)) && h.supplies.some((s) => s.item === item.id && s.stars <= (ownedHeroes.get(h.id)?.stars ?? -1)),
         );
-        if (unlockers.length === 0) {
+        if (unlockers.length === 0 && !defaultFor(item, sc)) {
           const where = [...data.heroes.values()]
             .flatMap((h) => h.supplies.filter((s) => s.item === item.id).map((s) => `${h.name} ${s.stars}★`))
             .join(', ');

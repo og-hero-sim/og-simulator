@@ -671,6 +671,7 @@
   value_unknown: false
   merges_into: [longsword, gladius]
   components: []
+  default_supply: {source: observed, verified: false, date: "2026-12-24", notes: "Named by the owner as default starting equipment; not checked on the in-game screen yet."}
   image: items/training_sword.png
   image_size: {w: 11, h: 29}
   source: wiki
@@ -2135,6 +2136,7 @@
   value_unknown: false
   merges_into: [hunters_bow, poison_bow, shiny_bow]
   components: []
+  default_supply: {source: observed, verified: false, date: "2026-12-24", notes: "Named by the owner as default starting equipment; not checked on the in-game screen yet."}
   image: items/training_bow.png
   image_size: {w: 11, h: 29}
   source: wiki
@@ -3927,6 +3929,7 @@
   effects:
     - {text: "Every 3.5s: Activate [dot] Spell.", trigger: on_activation, uses_dots: true, target: items_under_dots, filter: {tags_any: [spell]}, action: activate_item}
   effects_status: complete
+  default_supply: {source: observed, verified: false, date: "2026-12-24", notes: "Named by the owner as default starting equipment; not checked on the in-game screen yet."}
   image: items/training_staff.png
   image_size: {w: 13, h: 29}
   source: wiki

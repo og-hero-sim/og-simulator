@@ -189,3 +189,11 @@ Looked at `https://roguebag.com/en/placement/new` (a similar fan site) for how i
 - Tried https://overgearedhero.fandom.com/wiki/Gear and https://overgearedhero.fandom.com/wiki/Stats_and_Effects from the cloud container (failed, client error; the device's browser was offline) and read the front page of https://overgeared-hero-hub.com (no keyword definitions). Nothing was taken from the web.
 - Everything came from the owner's 7 in-game screenshots: the Wish, Scream and Charge keyword popups, and the Meteor Hammer, Deathrattle, Omnicleaver and Thunderbolt Spike skill names and text (Armageddon, Echoing Pain, World Split, Raining Lightning). Meteor DMG 37.60M beside a 1.2x basic attack of 9.02M = 5.0x ATK (wiki: 1.2x).
 - Files changed: data/statuses.yaml (wish, scream, charge descriptions, old text in `corrections`), data/gear.yaml (those 4 weapons' skill names and text, Meteor Hammer ratio, `corrections`).
+
+## 2026-12-24 — default starting equipment: names of the three training weapons
+- URLs: https://overgearedhero.fandom.com/wiki/Items, /Heroes, /Gameplay_Overview, /Gear, /Shop, /Inventory, /Quests, /Contribution_Tasks, /Warrior, /Ranger, /Wizard (through the wiki's API); https://overgearedhero.wasuku.jp (Japanese wiki, all pages, through its API); https://overgeared-hero-hub.com and https://minimetaguides.com (guide lists, nothing on starting equipment); https://loadoutgg.com (refused).
+- Extracted: only the names, to check ours. Training Sword (トレーニング用剣), Training Bow (トレーニング用弓) and Training Staff (トレーニング用スタッフ), all Common (一般), one per class. That they are default starting equipment comes from the owner, not from a site.
+- No site lists default starting equipment. The Fandom Heroes page counts 0 supplies for a Rare hero at 0★, so it doesn't mention defaults.
+- The Japanese page for Beginner Magic: Fire Bolt (Common) calls it one of the "2コストの補給品" (2-cost supplies), which fits our cost of 2 for Common.
+- Conflict, not changed: the Japanese wiki gives Training Staff a 3.6 s cooldown; ours is 3.5 s (Fandom).
+- Files changed: data/items.yaml (`default_supply` on those three items).

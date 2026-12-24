@@ -11,7 +11,7 @@ Checked against the code on 2026-12-24. How a battle runs, step by step, is in [
 - Terminology (keep it consistent in code and UI):
   - **Gear** — equipped in the main menu, brought into every battle automatically.
   - **Item** — bought in shops during a run.
-  - **Starting equipment** — items unlocked through hero stars that can be brought into a battle. The wiki calls these **supplies**, and the capacity **Supply Ability**.
+  - **Starting equipment** — items that can be brought into a battle: a few defaults per class, the rest unlocked through hero stars. The wiki calls these **supplies**, and the capacity **Supply Ability**.
   - **Item dot** — the marker in a slot near an item showing where that item's effect reaches. The wiki calls these **sockets**.
   - **Item effect** vs **status effect** — two different things (see §5).
   - **Tick** — 0.02 seconds of combat time (0.1 s until 2026-11-06).
@@ -294,6 +294,7 @@ bag:
 **Starting equipment (supplies)**
 
 - Each hero unlocks specific supply items at certain star levels. Those are listed on each hero's wiki page (§4.6).
+- **Default starting equipment** needs no hero unlock: every hero of the item's class can bring it (user, 2026-12-24). Marked `default_supply` in `data/items.yaml`: Training Sword (Warrior), Training Bow (Ranger), Training Staff (Wizard). It costs Supply Ability like any other item, by rarity [UNVERIFIED]. The full list of defaults isn't known yet.
 - **Supply Ability** (capacity) = **base by hero rarity + 1 per star**. Base: **Rare 5, Epic 8, Legendary 10**. Stars go from 0 to 9, so a 9-star Legendary has 19.
 - Cost per item by rarity: Common 2, Uncommon 3, Rare 4, Epic 6, Legendary 8 (in config).
 - **Capacity is a point budget:** the total cost of chosen starting equipment must be ≤ the hero's Supply Ability.
