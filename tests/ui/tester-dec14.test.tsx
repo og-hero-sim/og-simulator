@@ -42,6 +42,23 @@ describe('click modes for the item list', () => {
     expect(clickAction('none', { shift: true })).toBe('hold');
   });
 
+  it('10 pictures per row to start with, 6 on phones; a saved choice stays (user, 2026-12-24)', async () => {
+    const fresh = async (phone: boolean) => {
+      vi.resetModules();
+      vi.stubGlobal('matchMedia', () => ({ matches: phone }));
+      try {
+        return (await import('../../src/ui/settings')).getSettings().compactCols;
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    };
+    localStorage.clear();
+    expect(await fresh(false)).toBe(10);
+    expect(await fresh(true)).toBe(6);
+    localStorage.setItem('og-sim/settings', JSON.stringify({ compactCols: 7 }));
+    expect(await fresh(false)).toBe(7);
+    localStorage.clear();
+  });
   it('compact view allows up to 20 pictures per row', () => {
     expect(COMPACT_MAX).toBe(20);
     setSettings({ compactCols: 18 });

@@ -304,6 +304,20 @@ export async function tour(page: Page, screen: Screen, take: Take) {
 export async function firstVisit(page: Page, screen: Screen, take: Take) {
   await page.waitForSelector('.bag', { state: 'attached' });
   await take('first-visit', { locked: screen.locked });
+  // The tour's step about the settings, and the settings opened from it.
+  await page.getByRole('button', { name: 'Take the tour' }).click();
+  await page.getByRole('button', { name: 'Start the tour' }).click();
+  const tour = page.getByRole('dialog', { name: 'Tutorial' });
+  while (!(await tour.getByRole('heading', { name: 'Make it yours' }).count())) await tour.getByRole('button', { name: 'Next' }).click();
+  await take('tour-settings');
+  await page.locator('[data-tour="topbar.settings"]').click();
+  await take('tour-settings-open');
+  // The hero picker while no heroes are saved.
+  await page.keyboard.press('Escape');
+  await tour.getByRole('button', { name: 'Skip tour' }).click();
+  if (screen.name === 'phone') await page.locator('nav.steps button', { hasText: 'Hero' }).click();
+  await page.locator('.setup-hero .hero-select .ps-button').first().click();
+  await take('no-heroes', { locked: screen.locked });
 }
 
 /** The Gear box as a list, the way new players get it. (Phones always have the list: the tour has it.) */

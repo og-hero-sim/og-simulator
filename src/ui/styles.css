@@ -697,6 +697,7 @@ img.pic { image-rendering: pixelated; object-fit: contain; flex: none; vertical-
 .ps-option.selected .ps-name { color: var(--accent); font-weight: 600; }
 .ps-option.disabled { opacity: 0.4; cursor: default; }
 .ps-empty { padding: 6px 8px; color: var(--muted); }
+.ps-note { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; box-sizing: border-box; width: 0; min-width: 100%; margin-top: 4px; padding: 8px; border-top: 1px solid var(--border); font-size: calc(12px * var(--fs, 1)); }
 .pic-select { min-width: 150px; }
 .ps-button .ps-name { min-width: 5em; }
 /* The tag shows in the list; in the closed button the name gets the room. */
@@ -853,7 +854,7 @@ button.add-blessing { background: transparent; border-style: dashed; }
 .view-toggle { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; flex: none; }
 .view-toggle button { border: 0; border-radius: 0; background: transparent; padding: 2px 8px; font-size: calc(14px * var(--fs, 1)); line-height: 1.4; color: var(--muted); }
 .view-toggle button.active { background: var(--accent-soft); color: var(--accent); }
-.list.compact { display: grid; grid-template-columns: repeat(var(--compact-cols, 6), minmax(0, 1fr)); gap: 4px; padding: 4px; align-content: start; }
+.list.compact { display: grid; grid-template-columns: repeat(var(--compact-cols, 10), minmax(0, 1fr)); gap: 4px; padding: 4px; align-content: start; }
 .list.compact .list-row { position: relative; justify-content: center; padding: 0; aspect-ratio: 1; border: 1px solid color-mix(in srgb, var(--rc) 70%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--rc) 16%, var(--panel-2)); }
 .list.compact .list-row:hover { background: color-mix(in srgb, var(--rc) 30%, var(--panel-2)); }
 .list.compact .list-row > :not(.icon):not(.hotkey):not(.badge.ok) { display: none; }
@@ -869,6 +870,8 @@ button.add-blessing { background: transparent; border-style: dashed; }
 .tour { pointer-events: none; }
 .tour-block, .tour-dim, .tour-card { pointer-events: auto; }
 .tour.popup-open .tour-card { z-index: 1; opacity: 0.96; }
+/* A dialog opened from a step (a hero's, the settings) can fill a small screen: the card waits until it's closed. */
+:root:has(.dialog-backdrop) .tour.popup-open .tour-card { visibility: hidden; }
 .tour-try { color: var(--accent); }
 @keyframes tour-pulse { 0%, 100% { box-shadow: 0 0 0 0 var(--accent-soft); } 50% { box-shadow: 0 0 0 6px var(--accent-soft); } }
 .tour-card .tour-ready { animation: tour-pulse 1.2s ease-in-out infinite; }

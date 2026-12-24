@@ -153,7 +153,7 @@ export function Tour({ steps, onTab, onStep, onClose }: Props) {
         </div>
         <h2>{step.title}</h2>
         <p className="small">{step.text}</p>
-        {step.interactive && <p className="small muted tour-try">{tried ? '✓ Saved. Change more, or press Next.' : 'Try it: click and type in the highlighted box, then press Next.'}</p>}
+        {step.interactive && <p className="small muted tour-try">{tried ? '✓ Saved. Change more, or press Next.' : `Try it: ${step.target === 'topbar.settings' ? 'click the gear' : 'click and type in the highlighted box'}, then press Next.`}</p>}
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <button className="small" onClick={onClose}>
             Skip tour
@@ -195,6 +195,7 @@ export const APP_TOUR: TourStep[] = [
   { tab: 'editor', target: 'editor.head', title: 'Item editor', text: 'Fix or add game data: item shapes and dots, stats and effects. Monster items are for giving a typed-in enemy a bag.' },
   { tab: 'data', target: 'data.about', title: 'Data', text: "What the simulator loaded: problems, entries not confirmed in game yet, and every correction to the wiki's numbers." },
   { tab: 'bag', target: 'sidebar.account', title: 'Back up your account', text: 'Your saves live in this browser. Export account downloads everything as one file; Import account brings it back on any browser or computer. Both are in the sidebar.' },
+  { tab: 'bag', target: 'topbar.settings', interactive: true, title: 'Make it yours', text: 'Almost everything can be changed in the settings: colours, text size, how many items fit in a row, what a click on an item does, how items look and turn, animations and keyboard shortcuts. Click the gear to look around.' },
   { tab: 'bag', target: 'sidebar.tutorial', title: "That's it!", text: 'You can take this tour again any time with the Tutorial button in the sidebar.' },
 ];
 

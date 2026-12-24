@@ -332,6 +332,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     setTab(STEPS.find((x) => x.id === id)!.tab as Tab);
     document.documentElement.scrollTop = 0;
   };
+  const openProfile = () => goStep('profile');
   /** The account as the tour started: if the profile was filled in during it, the end offers a backup. */
   const tourStartAccount = useRef<string | null>(null);
   const [askBackup, setAskBackup] = useState(false);
@@ -1915,7 +1916,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         <Guide
           empty={(account?.heroes.length ?? 0) === 0}
           savedIn={store.kind === 'browser' ? 'this browser' : 'the project folder (profile/ and layouts/)'}
-          onProfile={() => setTab('profile')}
+          onProfile={openProfile}
           onTour={() => setAskTour(true)}
           onClose={() => {
             guideDone.set(true);
@@ -2401,7 +2402,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                   reclassBag(id);
                   if (editingEnemy) setBagProfile({ ...bagProfile, active_hero: id });
                   else setBuildHero(id);
-                }} update={updateBag} account={!editingEnemy} infoInHead={!mobile}
+                }} update={updateBag} account={!editingEnemy} infoInHead={!mobile} onProfile={editingEnemy ? undefined : openProfile}
                 {...(editingEnemy || !dualAllowed ? {} : { partnerId: layout.partner_hero ?? null, onPartner: (id: string | null) => editLayout((l) => ({ ...l, partner_hero: id ?? undefined })), partnerOptional: modeSection === 'testing' })} />
               {!editingEnemy && !dualAllowed && layout.partner_hero && (
                 <div className="small muted" style={{ marginTop: 4 }}>
@@ -2453,6 +2454,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       {/* Kept mounted (only hidden) so a battle's results survive switching tabs. */}
       <div style={tab === 'battle' ? undefined : { display: 'none' }}>
         <BattleTab
+          onProfile={openProfile}
           visible={tab === 'battle'}
           runRequest={runRequest}
           onRunRequestHandled={() => setRunRequest(0)}

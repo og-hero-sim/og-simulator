@@ -62,7 +62,7 @@ const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 // ------------------------------------------------------------------ hero and blessings
 
 /** A select of the heroes I own, grouped by class. */
-export function HeroSelect({ data, owned, value, onChange, label, placeholder, exclude }: { data: GameData; owned: Map<string, OwnedHero>; value: string | null; onChange: (id: string | null) => void; label: string; placeholder: string; exclude?: string | null }) {
+export function HeroSelect({ data, owned, value, onChange, label, placeholder, exclude, onProfile }: { /** Opens the Profile page, where heroes are added: the list says so while there are none (user, 2026-12-24). */ onProfile?: () => void; data: GameData; owned: Map<string, OwnedHero>; value: string | null; onChange: (id: string | null) => void; label: string; placeholder: string; exclude?: string | null }) {
   const options: PicOption[] = CLASSES.flatMap((c) =>
     [...data.heroes.values()]
       .filter((h) => h.class === c && owned.has(h.id) && h.id !== exclude)
@@ -71,8 +71,16 @@ export function HeroSelect({ data, owned, value, onChange, label, placeholder, e
   // A build's hero I don't own still shows with its name and picture (user, 2026-12-13: not a bare lowercase id).
   const picked = value && !owned.has(value) ? data.heroes.get(value) : undefined;
   if (picked) options.unshift({ value: picked.id, label: picked.name, src: picked.icon ? assetUrl(picked.icon) : classIcon(picked.class), group: picked.class });
+  const note = onProfile && owned.size === 0 && (
+    <>
+      <span>You haven't saved any heroes yet. Add them in the Profile tab.</span>
+      <button type="button" className="small primary" onClick={onProfile}>
+        Open Profile
+      </button>
+    </>
+  );
   // The stars sit right beside the name in the closed picker too ("Meow Mage 4★", tester 2026-12-14).
-  return <PicSelect className="hero-select" label={label} value={value ?? ''} placeholder={placeholder} options={options} onChange={(v) => onChange(v || null)} picSize={28} />;
+  return <PicSelect className="hero-select" label={label} value={value ?? ''} placeholder={placeholder} options={options} onChange={(v) => onChange(v || null)} picSize={28} note={note} />;
 }
 
 /** One hero's stars line, blessings and skill links (the Build tab's Hero box shows it once per hero). */
@@ -116,7 +124,9 @@ export function HeroEditor({
   onPartner,
   partnerOptional = false,
   infoInHead = false,
+  onProfile,
 }: {
+  onProfile?: () => void;
   data: GameData;
   profile: Profile;
   heroId: string | null;
@@ -140,7 +150,7 @@ export function HeroEditor({
     <>
       <div className="row">
         {dual && <span className="small muted hero-slot-label">First hero</span>}
-        <HeroSelect data={data} owned={owned} value={heroId} onChange={onHero} label="Hero for this build" placeholder={dual ? '— pick the first hero —' : '— pick a hero —'} />
+        <HeroSelect data={data} owned={owned} value={heroId} onChange={onHero} label="Hero for this build" placeholder={dual ? '— pick the first hero —' : '— pick a hero —'} onProfile={onProfile} />
         {!infoInHead && <HeroInfo data={data} profile={profile} heroId={heroId} />}
       </div>
       {profile.heroes.length === 0 && !hero && <div className="small muted">Tick the heroes you own in the Profile tab first.</div>}
@@ -149,7 +159,7 @@ export function HeroEditor({
         <div className="stack" style={{ marginTop: 8 }}>
           <div className="row">
             <span className="small muted hero-slot-label">Second hero</span>
-            <HeroSelect data={data} owned={owned} value={partnerId} onChange={onPartner!} label="Second hero" placeholder={partnerOptional ? '— none (optional) —' : '— pick a second hero —'} exclude={heroId} />
+            <HeroSelect data={data} owned={owned} value={partnerId} onChange={onPartner!} label="Second hero" placeholder={partnerOptional ? '— none (optional) —' : '— pick a second hero —'} exclude={heroId} onProfile={onProfile} />
             <HeroInfo data={data} profile={profile} heroId={partnerId} />
           </div>
           {partner && <HeroDetails data={data} profile={profile} hero={partner} mine={partnerMine} update={update} account={account} dualSlot="partner" />}

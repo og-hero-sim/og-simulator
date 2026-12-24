@@ -150,7 +150,7 @@ export function measure({ locked }: MeasureOptions): Problem[] {
     const top = document.elementFromPoint(x, y);
     if (!top || el.contains(top) || top.contains(el) || el.closest('label')?.contains(top)) continue;
     // Things that are meant to lie over the page.
-    if (top.closest('[role=dialog], .menu, .item-float, .checks-pop, .tooltip, .guide, .ps-pop, .dialog-backdrop') && !el.closest('[role=dialog], .menu, .item-float, .checks-pop')) continue;
+    if (top.closest('[role=dialog], .menu, .item-float, .checks-pop, .tooltip, .guide, .ps-pop, .dialog-backdrop') && !el.closest('[role=dialog], .menu, .item-float, .checks-pop, .ps-pop')) continue;
     // A bar that stays put while the page scrolls under it.
     let bar: Element | null = locked ? null : top;
     while (bar && !['fixed', 'sticky'].includes(getComputedStyle(bar).position)) bar = bar.parentElement;

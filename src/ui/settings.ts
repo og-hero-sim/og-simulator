@@ -149,7 +149,8 @@ export const DEFAULT_SETTINGS: Settings = { animateRotation: false, rotationMs: 
   warnColors: null,
   linkColor: null,
   abbrevSearch: true,
-  compactCols: 6,
+  // 6 looked oversized on a computer (user, 2026-12-24); on a phone 10 would be too small to tap.
+  compactCols: globalThis.matchMedia?.('(max-width: 820px)').matches ? 6 : 10,
   sidebarHidden: false,
   itemClick: 'place',
   itemDetails: 'hover',
