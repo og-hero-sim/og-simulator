@@ -120,7 +120,7 @@ describe('!suggestions', () => {
     await exportSuggestions({ cfg: { ...cfg.suggestions, reviewer_ids }, forum, mod: { send: async (m) => void sent.push(m) }, botId: BOT, fetchBytes: async () => new Uint8Array([1]), now: () => NOW });
     return sent;
   };
-  const forumOf = (posts: ForumPost[]): SuggestionForum => ({ id: 'forum', has: () => false, markFinished: async () => {}, catchUp: async () => ({ marked: 0, failed: [] }), finished: async () => [], remove: async () => 'deleted', read: async (): Promise<Forum> => ({ posts, failed: [] }) });
+  const forumOf = (posts: ForumPost[]): SuggestionForum => ({ id: 'forum', has: () => false, markFinished: async () => {}, catchUp: async () => ({ marked: 0, failed: [] }), approvals: async () => [], finished: async () => [], remove: async () => 'deleted', read: async (): Promise<Forum> => ({ posts, failed: [] }) });
 
   it('says it started, then sends the file with a count', async () => {
     const sent = await run(forumOf([post('1', [message('a', { files: [pic('x.png')] }), ownerSays('b')])]));
@@ -154,7 +154,7 @@ describe('!suggestions', () => {
   });
 
   it('has no Claude settings of its own; monster reading keeps its model', () => {
-    expect(Object.keys(cfg.suggestions).sort()).toEqual(['done_emoji', 'max_file_mb', 'reviewer_ids']);
+    expect(Object.keys(cfg.suggestions).sort()).toEqual(['done_emoji', 'leaderboard', 'max_file_mb', 'reviewer_ids']);
     expect(cfg.claude.model).toBe('claude-sonnet-5-5');
   });
 

@@ -47,7 +47,7 @@ function fakePost(id: string, o: { done?: string; botThumb?: boolean; ownerThumb
 function setup(posts: ReturnType<typeof fakePost>[], store = new Store(), missing: bigint[] = []) {
   const col = (l: typeof posts) => new Collection(l.filter((p) => !p.deleted).map((p) => [p.id, p]));
   const forumChannel = {
-    id: 'forum', availableTags: [], permissionsFor: () => ({ has: (b: bigint) => !missing.includes(b) }),
+    id: 'forum', availableTags: [], guild: { fetchAuditLogs: async () => ({ entries: new Collection() }) }, permissionsFor: () => ({ has: (b: bigint) => !missing.includes(b) }),
     threads: { fetchActive: async () => ({ threads: col(posts.filter((p) => !p.archived)) }), fetchArchived: async () => ({ threads: col(posts.filter((p) => p.archived)), hasMore: false }) },
   };
   type Sent = { id: string; content: string; components?: { components: { options?: { value: string; default: boolean }[]; label?: string }[] }[]; files?: { attachment: Buffer }[]; edit: (x: { content: string }) => Promise<void> };

@@ -3,6 +3,7 @@
  * suggestions.ts. Also marks finished posts with the bot's 👍 and deletes them on `!clear-suggestions` (suggestions-done.ts).
  */
 import type { Client, ForumChannel, Message, MessageSnapshot, ThreadChannel } from 'discord.js';
+import type { LivePost } from './leaderboard';
 import { type FinishedPost, isDoneReply } from './suggestions-done';
 import { type Forum, type ForumFile, type ForumMessage, type ForumPost, type SuggestionsConfig, buildExport, exportMessage } from './suggestions';
 
@@ -19,6 +20,8 @@ export interface SuggestionForum {
   catchUp(): Promise<{ marked: number; failed: string[] }>;
   /** Posts with the bot's 👍, oldest first. */
   finished(): Promise<FinishedPost[]>;
+  /** Every post with its author, and whether it has the bot's 👍 or one from these people (the leaderboard). */
+  approvals(thumbsFrom: readonly string[]): Promise<LivePost[]>;
   /** Deletes a post, unless the bot's 👍 is gone from it. */
   remove(id: string): Promise<'deleted' | 'not finished'>;
 }
@@ -197,6 +200,23 @@ export function discordForum(client: Client, forumId: string, doneEmoji: string,
       const out: FinishedPost[] = [];
       const threads = [...(await allThreads()).threads.values()].sort((a, b) => (a.createdTimestamp ?? 0) - (b.createdTimestamp ?? 0));
       for (const t of threads) if (isMarked(await firstMessage(t))) out.push({ id: t.id, title: t.name, url: postUrl(t) });
+      return out;
+    },
+
+    async approvals(thumbsFrom) {
+      const out: LivePost[] = [];
+      for (const t of (await allThreads()).threads.values()) {
+        let approved: boolean | null = null;
+        try {
+          const first = await firstMessage(t);
+          const thumb = first?.reactions.cache.find((r) => r.emoji.name === doneEmoji);
+          // Without its first message there's nothing to look at: what was known before stays.
+          if (first) approved = isMarked(first) || (!!thumb && thumbsFrom.length > 0 && [...(await thumb.users.fetch()).keys()].some((id) => thumbsFrom.includes(id)));
+        } catch {
+          /* couldn't be read this time: keep what was known */
+        }
+        out.push({ id: t.id, title: t.name, authorId: t.ownerId, approved });
+      }
       return out;
     },
 

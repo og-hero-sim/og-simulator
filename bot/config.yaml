@@ -105,3 +105,12 @@ suggestions:
   max_file_mb: 9
   # The bot's own reaction on a finished post. `!suggestions` leaves those out, `!clear-suggestions` offers to delete them.
   done_emoji: "👍"
+  # The suggestion leaderboard (owner, 2026-12-24). `!leaderboard #channel` picks its channel. Approved = finished (the
+  # bot's reaction above), deleted by the owner, or (count_owner_thumb) has the owner's own 👍.
+  leaderboard:
+    show: 25
+    count_owner_thumb: true
+    # The owner's own suggestions stay off the board.
+    include_owner: false
+    # How often the forum and the audit log are checked for changes.
+    every_min: 60

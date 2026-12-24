@@ -52,6 +52,17 @@ export interface StoredMonster extends MonsterRow {
   pr: number | null;
 }
 
+/** A post of the suggestions forum, kept after it's deleted (the leaderboard). */
+export interface SuggestionPost {
+  id: string;
+  title: string;
+  author_id: string | null;
+  approved: number;
+  deleted: number;
+  /** A moderator set the author or took it off the count: nothing changes it any more. */
+  fixed: number;
+}
+
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS submissions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -94,6 +105,11 @@ CREATE TABLE IF NOT EXISTS usage_day (
   cache_read INTEGER NOT NULL, cache_write INTEGER NOT NULL, output INTEGER NOT NULL, usd REAL NOT NULL,
   PRIMARY KEY (day, model)
 );
+CREATE TABLE IF NOT EXISTS suggestion_posts (
+  id TEXT PRIMARY KEY, title TEXT NOT NULL, author_id TEXT,
+  approved INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0, fixed INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS suggestion_extra (user_id TEXT PRIMARY KEY, extra INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS ticket_log (submission_id INTEGER NOT NULL, at INTEGER NOT NULL, who TEXT NOT NULL, text TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS ticket_log_by_sub ON ticket_log (submission_id, at);
@@ -335,6 +351,45 @@ export class Store {
 
   usage(month: string): (UsageRow & { calls: number; usd: number })[] {
     return (this.db.prepare('SELECT model, calls, input, cache_read AS cacheRead, cache_write AS cacheWrite, output, usd FROM usage WHERE month = ? ORDER BY calls DESC').all(month) as (UsageRow & { calls: number; usd: number })[]);
+  }
+
+  // ------------------------------------------------------------------ suggestion leaderboard
+
+  /** Adds or updates a post. Null keeps what was known; a moderator's `!credit` always stays. */
+  saveSuggestion(p: { id: string; title: string; authorId: string | null; approved: boolean | null; deleted?: boolean }) {
+    this.db
+      .prepare(
+        `INSERT INTO suggestion_posts (id, title, author_id, approved, deleted) VALUES (@id, @title, @author, COALESCE(@approved, 0), @deleted)
+         ON CONFLICT(id) DO UPDATE SET
+           title = CASE WHEN @title = '' THEN title ELSE @title END,
+           author_id = CASE WHEN fixed THEN author_id ELSE COALESCE(author_id, @author) END,
+           approved = CASE WHEN fixed THEN approved ELSE COALESCE(@approved, approved) END,
+           deleted = @deleted`,
+      )
+      .run({ id: p.id, title: p.title, author: p.authorId, approved: p.approved === null ? null : Number(p.approved), deleted: Number(p.deleted ?? false) });
+  }
+
+  suggestion(id: string): SuggestionPost | undefined {
+    return this.db.prepare('SELECT * FROM suggestion_posts WHERE id = ?').get(id) as SuggestionPost | undefined;
+  }
+
+  /** Every post ever seen, oldest first (Discord ids grow with time). */
+  suggestions(): SuggestionPost[] {
+    return this.db.prepare('SELECT * FROM suggestion_posts ORDER BY length(id), id').all() as SuggestionPost[];
+  }
+
+  /** `!credit`: the post counts for this player, or (null) for nobody. */
+  creditSuggestion(id: string, userId: string | null) {
+    this.db.prepare('UPDATE suggestion_posts SET fixed = 1, approved = ?, author_id = COALESCE(?, author_id) WHERE id = ?').run(userId ? 1 : 0, userId, id);
+  }
+
+  /** Approved suggestions from before the bot could know, on top of the counted posts. */
+  setSuggestionExtra(userId: string, extra: number) {
+    this.db.prepare('INSERT INTO suggestion_extra (user_id, extra) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET extra = excluded.extra').run(userId, extra);
+  }
+
+  suggestionExtras(): { user_id: string; extra: number }[] {
+    return this.db.prepare('SELECT user_id, extra FROM suggestion_extra').all() as { user_id: string; extra: number }[];
   }
 
   get(key: string): string | null {

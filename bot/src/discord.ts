@@ -20,6 +20,8 @@ import {
 import { keyOf, parseChapterWave, wavesIn } from './chapters';
 import { exportApproved, exportDue } from './exporter';
 import type { GitHub } from './github';
+import { creditCommand, leaderboardReport, leaderboardView, standings, syncLeaderboard } from './leaderboard';
+import { discordLeaderboard, namesOf, showLeaderboard } from './leaderboard-discord';
 import { explainLine, explainModal, loadTexts, type ModAction, parseExplainModal, parseModButton, reviewButtons, reviewLine, runCommand, withoutReviewLines } from './mod';
 import type { Deps } from './pipeline';
 import { finishTicket, keepPictures, readTicket } from './pipeline';
@@ -230,7 +232,8 @@ export class Bot {
     // A shipped suggestion's "Done!" reply (it comes from a webhook, which counts as a bot).
     const forum = this.ctx.suggestionsForum;
     if (forum && isDoneReply(m) && forum.has(m.channel as { parentId?: string | null })) {
-      return forum.markFinished(m).catch((e) => this.error('marking a finished suggestion', e));
+      await forum.markFinished(m).catch((e) => this.error('marking a finished suggestion', e));
+      return this.updateLeaderboard();
     }
     if (m.author.bot) return;
     if (this.ctx.modChannelId && m.channelId === this.ctx.modChannelId) {
@@ -239,6 +242,8 @@ export class Bot {
         return;
       }
       if (/^!clear-suggestions\s*$/i.test(m.content.trim())) return this.listFinished(m);
+      const board = /^!(leaderboard|credit)\b([\s\S]*)$/i.exec(m.content.trim());
+      if (board) return this.leaderboardCommand(board[1]!.toLowerCase(), board[2]!.trim(), m.channel as TextChannel);
       const answer = await runCommand(m.content, { store: this.ctx.store, cfg: this.ctx.cfg, exportNow: this.exportNow(), who: m.author.username, retry: (n, who) => this.retry(n, who) });
       if (!answer) return;
       const parts = Array.isArray(answer) ? answer : [answer];
@@ -622,8 +627,69 @@ export class Bot {
     this.clearLists.delete(i.message.id);
     if (i.customId === CLEAR.cancel) return void (await i.update({ content: 'Cancelled, nothing was deleted.', components: [] }));
     await i.update({ content: `Deleting ${list.ticked.size}…`, components: [] });
+    // Remember who wrote them first: Discord forgets once they're gone.
+    await this.updateLeaderboard();
     const content = await clearTicked(list, (id) => forum.remove(id));
     await i.message.edit({ content, allowedMentions: { parse: [] } });
+  }
+
+  // ------------------------------------------------------------------ suggestion leaderboard
+
+  private boardWork: Promise<void> = Promise.resolve();
+
+  /** Counts again and updates the message in the leaderboard channel. One at a time; a failure goes to #mod-channel. */
+  updateLeaderboard(): Promise<void> {
+    this.boardWork = this.boardWork.then(() => this.countAndShow()).catch((e) => this.error('updating the suggestion leaderboard', e));
+    return this.boardWork;
+  }
+
+  private boardSkips() {
+    const s = this.ctx.cfg.suggestions;
+    return s.leaderboard.include_owner ? [] : s.reviewer_ids;
+  }
+
+  private async countAndShow(): Promise<void> {
+    const forum = this.ctx.suggestionsForum;
+    if (!forum) return;
+    const { store, client, cfg } = this.ctx;
+    const s = cfg.suggestions;
+    try {
+      await syncLeaderboard(store, discordLeaderboard(client, forum, s.reviewer_ids, s.leaderboard.count_owner_thumb), s.reviewer_ids);
+    } catch (e) {
+      const denied = (e as { code?: number }).code === 50013;
+      await this.error('checking deleted suggestions', denied ? 'I need the **View Audit Log** permission (Server Settings > Roles > my role)' : e);
+    }
+    const channelId = store.get('leaderboard:channel');
+    if (!channelId) return;
+    const list = standings(store, this.boardSkips());
+    const top = list.slice(0, s.leaderboard.show);
+    const names = await namesOf(client, forum.id, top.map((x) => x.userId));
+    const key = `leaderboard:message:${channelId}`;
+    store.set(key, await showLeaderboard(client, channelId, store.get(key), leaderboardView(list, names, s.leaderboard.show, Date.now())));
+  }
+
+  /** A post was deleted. Discord writes its audit log a moment later. */
+  onThreadDelete(channel: { parentId?: string | null }): void {
+    if (this.ctx.suggestionsForum?.has(channel)) setTimeout(() => void this.updateLeaderboard(), 5000);
+  }
+
+  /** `!leaderboard`, `!leaderboard #channel` and `!credit …`. */
+  private async leaderboardCommand(cmd: string, rest: string, ch: TextChannel): Promise<void> {
+    const say = (content: string) => ch.send({ content, allowedMentions: { parse: [] } });
+    const { store, client, suggestionsForum: forum } = this.ctx;
+    if (!forum) return void (await say("The suggestions forum isn't set up yet (SUGGESTIONS_FORUM_ID in /etc/og-bot/env)."));
+    if (cmd === 'credit') {
+      const r = creditCommand(rest, store);
+      await say(r.text);
+      if (r.changed) await this.updateLeaderboard();
+      return;
+    }
+    const target = /^<#(\d+)>$/.exec(rest)?.[1];
+    if (rest && !target) return void (await say('Use `!leaderboard`, or `!leaderboard #channel` to pick where it is shown.'));
+    if (target) store.set('leaderboard:channel', target);
+    await this.updateLeaderboard();
+    const ids = [...new Set([...store.suggestions().flatMap((p) => (p.approved && p.author_id ? [p.author_id] : [])), ...store.suggestionExtras().map((e) => e.user_id)])];
+    for (const part of leaderboardReport(store, this.boardSkips(), await namesOf(client, forum.id, ids), store.get('leaderboard:channel'))) await say(part);
   }
 
   private suggestionDeps(ch: TextChannel): SuggestionDeps {

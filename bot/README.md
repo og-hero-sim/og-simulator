@@ -66,6 +66,16 @@ each command. Took its 👍 off a post? It stays off until the suggestion ships 
 - `!clear-suggestions` lists them, all ticked. Untick the ones to keep, then **Delete**. Nothing is deleted before that,
   only the person who typed the command can press it, and deleted posts can't be brought back.
 
+**Leaderboard.** `!leaderboard #channel` shows how many suggestions each player had approved, in one message the bot keeps
+up to date. A suggestion counts when it's finished (the bot's 👍), has the owner's 👍, or was deleted by the owner
+(`suggestions.leaderboard` in config.yaml). The owner's own suggestions are left out.
+
+- The bot remembers every post and its author, so deleting posts doesn't change the count.
+- Posts deleted before the bot kept count come from Discord's audit log, which goes back 45 days and needs the
+  **View Audit Log** permission.
+- `!leaderboard` lists what is counted, and the deleted posts whose author can't be found. Fix those with
+  `!credit <post number> @player` or `!credit <post number> nobody`. `!credit @player 3` adds older ones.
+
 ## Rules and settings
 
 All rules are in [`config.yaml`](config.yaml): waves per chapter, boss rush and gauntlet chapters, the 25-chapter
@@ -107,9 +117,9 @@ What install.sh sets up:
 ## Discord setup
 
 - Developer portal → Bot: turn on **Message Content Intent** (the bot reads answers in its threads).
-- Invite link (Manage Channels, View Channel, Add Reactions, Send Messages, Embed Links, Attach Files, Read Message History,
+- Invite link (Manage Channels, View Audit Log, View Channel, Add Reactions, Send Messages, Embed Links, Attach Files, Read Message History,
   Create Private Threads, Send Messages in Threads, Manage Threads):
-  `https://discord.com/oauth2/authorize?client_id=1581451420878635168&scope=bot&permissions=360777370704`
+  `https://discord.com/oauth2/authorize?client_id=1581451420878635168&scope=bot&permissions=360777370832`
   Manage Threads lets it delete finished threads. Manage Channels is only for submissions opened as channels before
   2026-12-24; it can go once those are finished. When a permission is missing in the listing channel, the bot says
   which one in #mod-channel as it starts.

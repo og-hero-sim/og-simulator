@@ -82,6 +82,8 @@ export const HELP = [
   '`!usage-day` / `!usage-week`: usage for each of the last 30 days / 4 weeks',
   '`!suggestions`: copy every unfinished post, message and picture from the suggestions forum into a file for the Claude project (uses no Claude tokens)',
   '`!clear-suggestions`: list the finished suggestions (the ones I reacted 👍 to), untick any to keep, then delete the rest',
+  '`!leaderboard`: what the suggestion leaderboard counts; `!leaderboard #channel`: show it in that channel',
+  '`!credit <post number> @player` / `!credit <post number> nobody` / `!credit @player 3`: fix the leaderboard by hand',
 ].join('\n');
 
 const fmt = (x: number) => x.toLocaleString('en-US');

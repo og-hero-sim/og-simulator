@@ -66,6 +66,7 @@ export const ConfigSchema = z.object({
     reviewer_ids: z.array(z.string().regex(/^\d{5,25}$/)),
     max_file_mb: z.number().positive(),
     done_emoji: z.string().min(1),
+    leaderboard: z.object({ show: z.number().int().positive(), count_owner_thumb: z.boolean(), include_owner: z.boolean(), every_min: z.number().positive() }),
   }),
 });
 export type BotConfig = z.infer<typeof ConfigSchema>;
