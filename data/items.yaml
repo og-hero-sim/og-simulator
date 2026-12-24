@@ -1083,7 +1083,7 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
-  notes: Spike Crit Rate is capped at 100% like Burn Crit Rate (config status_crit_rate_cap_pct).
+  notes: Spike Crit Rate has no cap, like Burn Crit Rate (config status_crit_rate_cap_pct; user, 2026-10-22).
 
 - id: throwing_axe
   name: Throwing Axe

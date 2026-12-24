@@ -1,12 +1,15 @@
 /**
- * Optimize tab: improve my build against a list of opponent builds (one per meta archetype). Runs the
- * engine's local search in time slices, then shows every build tried, the best one, its stats against
- * each opponent and the spread of match scores (HP margin + unused Celestial Shield).
+ * Optimize page: improve my build for the game mode it's opened under (state/optimizeSetup.ts): against other
+ * players' builds (Arena), against the Battle page's enemy (Chapters, sandbox), or for damage (Raid, target dummy).
+ * Runs the engine's local search in time slices, then shows every build tried, the best one, its stats against
+ * each opponent and the spread of scores.
  */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import type { LoadoutIssue } from '../../engine/loadout';
 import { type KeyAction, moveBy, reachShift, rotateCw } from '../state/layoutOps';
 import { resolveEnemies } from '../../engine/combat/montecarlo';
+import { MonsterSummary, type Section } from './BattleTab';
+import { type OptimizeSetup, bagForMode, optimizeSetup } from '../state/optimizeSetup';
 import { buildSynergyReport } from '../../engine/effects/synergy';
 import type { GameData } from '../../engine/loader';
 import { type Loadout, buildLoadout, buildValue } from '../../engine/loadout';
@@ -70,6 +73,10 @@ interface Props {
   setup?: ReactNode;
   /** Force a skin's quest on (its skill works whatever the bag holds), as in the Build tab's Skins box. */
   onForceSkin?: (skinId: string, on: boolean) => void;
+  /** The sidebar mode this page belongs to: it decides the rules, the opponent and what's better. */
+  section?: Section;
+  /** Opens the mode's Battle page (to pick the enemy there). */
+  onBattlePage?: () => void;
 }
 
 /** The simple choice of how long to search (user, 2026-12-12); Advanced settings has the exact numbers. */
@@ -79,7 +86,30 @@ const EFFORTS = [
   { id: 'thorough', label: 'Thorough', seeds: 40, iterations: 200, title: 'Slow, steadier results' },
 ] as const;
 
-export function OptimizePanel({ data, profile, layout, layoutName, loadout, layouts, layoutAsBuild, onApply, setup, onForceSkin }: Props) {
+/** One line on what this mode's search is after. */
+function aim(m: OptimizeSetup, layoutName: string): ReactNode {
+  const build = <b>{layoutName || 'your build'}</b>;
+  if (m.kind === 'arena') return <>Plays {build} against the builds you tick and tries changes to its layout, keeping the best.</>;
+  if (m.kind === 'raid') return <>Finds the layout and starting equipment that deal the most damage in one raid with {build}.</>;
+  if (m.kind === 'dummy') return <>Finds the changes to {build} that deal the most damage before time runs out.</>;
+  if (m.problem && !m.pickOnBattlePage) return null;
+  return <>Finds changes to {build} that beat the enemy picked on the Battle page with the most HP left.</>;
+}
+
+/** "+8.4%", against the starting build's damage. */
+const gain = (x: number) => `${x >= 0 ? '+' : ''}${num(x)}%`;
+const dealtBy = (c: Candidate) => c.opponents.reduce((a, o) => a + o.dealt, 0) / Math.max(1, c.opponents.length);
+/** A build's result in the mode's own terms. */
+const scoreText = (m: OptimizeSetup, c: Candidate) =>
+  m.goal === 'damage' ? `${fmt(dealtBy(c))} damage (${gain(c.meanScore)})` : m.against === 'builds' ? `score ${num(c.meanScore)} (balanced ${num(c.objective)}) · ${pct(c.winRate)} wins` : `score ${num(c.meanScore)} · ${pct(c.winRate)} wins`;
+
+export function OptimizePanel({ data, profile, layout, layoutName, loadout, layouts, layoutAsBuild, onApply, setup, onForceSkin, section = 'arena', onBattlePage }: Props) {
+  const mode = useMemo(() => optimizeSetup(data, section, layout.battle), [data, section, layout.battle]);
+  const arena = mode.against === 'builds';
+  const forDamage = mode.goal === 'damage';
+  const bag = useMemo(() => bagForMode(data, mode, layout.placements), [data, mode, layout.placements]);
+  /** My bag as this mode's search starts from it. */
+  const bagLoadout = useMemo(() => (bag.left.length ? buildLoadout(data, profile, { ...layout, placements: bag.placements }) : loadout), [bag, data, profile, layout, loadout]);
   const startValue = useMemo(() => buildValue(loadout).total, [loadout]);
   const inline = layout.battle && typeof layout.battle.enemy === 'object' ? layout.battle.enemy : null;
   const [picked, setPicked] = useState<string[]>(() => {
@@ -139,6 +169,9 @@ export function OptimizePanel({ data, profile, layout, layoutName, loadout, layo
   const [statSel, setStatSel] = useState<string | null>(null);
   const stop = useRef(false);
   const lastRun = useRef<{ opponents: Opponent[]; o: OptimizeOptions; base: LayoutData } | null>(null);
+  /** The mode the last run was for: its results only show there (one run is kept at a time). */
+  const [ranFor, setRanFor] = useState<OptimizeSetup | null>(null);
+  const here = ranFor?.kind === mode.kind;
   const [edit, setEdit] = useState<Placement[] | null>(null);
   const [picked1, setPicked1] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
@@ -203,7 +236,7 @@ export function OptimizePanel({ data, profile, layout, layoutName, loadout, layo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [optionKey, inline, data, opts.matchStats, opts.statMultiple, profile.basic_stats, profile.detailed_stats]);
   // What a run was made with: when it changes, the results are out of date.
-  const signature = JSON.stringify([myStats, layout.placements, picked.map((n) => oppStats[n]), opts]);
+  const signature = JSON.stringify([myStats, layout.placements, arena ? picked.map((n) => oppStats[n]) : mode.enemy, mode.mode, mode.durationS, opts]);
   const [ranWith, setRanWith] = useState<string | null>(null);
 
   const run = async (startPlacements?: Placement[]) => {
@@ -214,8 +247,9 @@ export function OptimizePanel({ data, profile, layout, layoutName, loadout, layo
     setEdit(null);
     try {
       const opponents: Opponent[] = [];
-      const mode = layout.battle?.mode ?? 'stage';
-      for (const name of picked.filter((n) => optionNames.includes(n))) {
+      if (mode.problem) throw new Error(mode.problem);
+      if (mode.enemy) opponents.push({ name: mode.enemy.name, enemy: mode.enemy.fights });
+      for (const name of arena ? picked.filter((n) => optionNames.includes(n)) : []) {
         const build = await getBuild(name);
         if (!build) continue;
         const label = labelOf(name);
@@ -223,7 +257,7 @@ export function OptimizePanel({ data, profile, layout, layoutName, loadout, layo
         // "Same base stats as me": the opponent's HP / ATK / Block (and Stat Details) become mine; its gear, hero and bag stay.
         const b = opts.matchStats ? withMyBaseStats(build, profile, opts.statMultiple) : build;
         const enemy = { ...OPPONENT, ...(fromBattle && inline ? inline : {}), name: label, kind: 'player' as const, build: b };
-        opponents.push({ name: label, enemy: resolveEnemies(data, { mode, enemy } as never), weight: opts.weighted ? (opts.weights[name] ?? 1) : 1 });
+        opponents.push({ name: label, enemy: resolveEnemies(data, { mode: mode.mode, enemy } as never), weight: opts.weighted ? (opts.weights[name] ?? 1) : 1 });
       }
       if (opponents.length === 0) throw new Error('Pick at least one opponent build.');
       // 0 builds to try: only score my build as it is (no clean-up changes either).
@@ -231,14 +265,19 @@ export function OptimizePanel({ data, profile, layout, layoutName, loadout, layo
       const o: OptimizeOptions = {
         ...opts,
         ...(testOnly ? { cleanup: false } : {}),
-        valueBudget: opts.allowItemChanges ? budget : undefined,
+        // Weighing an unused Celestial Shield and evening out matchups only mean something against several player builds.
+        ...(arena ? {} : { shieldWeight: 0, balance: false }),
+        goal: mode.goal,
+        shopItems: mode.shopItems,
+        valueBudget: opts.allowItemChanges && mode.shopItems ? budget : undefined,
         shakeUp: opts.shake ? { patience: opts.shakePatience, size: opts.shakeSize } : undefined,
         seedBase: typeof layout.battle?.seed === 'number' ? layout.battle.seed : 1,
-        mode,
-        durationS: layout.battle?.duration_s,
+        mode: mode.mode,
+        durationS: mode.durationS,
       };
-      const base = startPlacements ? { ...layout, placements: startPlacements } : layout;
+      const base = { ...layout, placements: startPlacements ?? bag.placements };
       lastRun.current = { opponents, o, base };
+      setRanFor(mode);
       const gen = !testOnly && plan ? optimizeStaged(data, profile, base, opponents, o, plan) : optimize(data, profile, base, opponents, o);
       setRanWith(signature);
       stop.current = false;
@@ -254,7 +293,7 @@ export function OptimizePanel({ data, profile, layout, layoutName, loadout, layo
           // Stopped: finish with the builds scored so far.
           const cands = [...p.candidates];
           if (cands.length && p.best) {
-            setResult({ candidates: cands, start: cands[0]!, best: p.best, warnings: p.warnings });
+            setResult({ candidates: cands, start: cands[0]!, best: p.best, warnings: p.warnings, damageRef: mode.goal === 'damage' ? cands[0]!.opponents[0]?.dealt : undefined });
             setSel(p.best.id);
           }
           setRunning(false);
@@ -275,7 +314,7 @@ export function OptimizePanel({ data, profile, layout, layoutName, loadout, layo
     }
   };
 
-  const shown = result && sel !== null ? result.candidates.find((c) => c.id === sel) ?? result.best : null;
+  const shown = result && here && sel !== null ? result.candidates.find((c) => c.id === sel) ?? result.best : null;
   // My edits to the shown build (move, rotate, delete; never add): null = not edited.
   const working = edit ?? shown?.placements ?? null;
   const baseLayout = lastRun.current?.base ?? layout;
@@ -322,7 +361,7 @@ export function OptimizePanel({ data, profile, layout, layoutName, loadout, layo
     const cfg = lastRun.current;
     if (!cfg || !working || !result || !shown) return;
     setTesting(true);
-    const gen = optimize(data, profile, { ...cfg.base, placements: working }, cfg.opponents, { ...cfg.o, iterations: 0, cleanup: false });
+    const gen = optimize(data, profile, { ...cfg.base, placements: working }, cfg.opponents, { ...cfg.o, iterations: 0, cleanup: false, damageRef: result.damageRef });
     const pool = enginePool();
     const key = pool.startOptimize({ opponents: cfg.opponents.map((x) => ({ enemy: x.enemy })), opts: { mode: cfg.o.mode, durationS: cfg.o.durationS } });
     driveOptimizer(gen, (req) => pool.battles(key, req), {
@@ -349,13 +388,35 @@ export function OptimizePanel({ data, profile, layout, layoutName, loadout, layo
     <div className="main optimize">
       <div className="stack">
         {setup}
-        <Panel id="optimize.settings" title="Optimize">
-          <div className="small muted">
-            Plays <b>{layoutName || 'your build'}</b> against the builds you tick and tries changes to its layout, keeping the best.
-          </div>
-          <h3>Opponents</h3>
-          {optionNames.length === 0 && <div className="small muted">Save some builds first (Build tab → Save).</div>}
-          {optionNames.map((n) => (
+        <Panel id="optimize.settings" title={`${mode.label}: Optimize`}>
+          <div className="small muted">{aim(mode, layoutName)}</div>
+          {!arena && (mode.enemy || mode.problem) && <h3>Opponent</h3>}
+          {mode.problem && (
+            <div className={`issue small ${mode.pickOnBattlePage ? '' : 'warning'}`} role="status">
+              {mode.problem}{' '}
+              {mode.pickOnBattlePage && onBattlePage && (
+                <button className="small" onClick={onBattlePage}>
+                  Open the Battle page
+                </button>
+              )}
+            </div>
+          )}
+          {!arena && !mode.problem && [...new Set(mode.enemy?.fights)].map((f, i) => <MonsterSummary key={i} enemy={f} data={data} picture={mode.enemy?.picture} />)}
+          {!arena && !mode.problem && mode.kind !== 'raid' && onBattlePage && (
+            <button className="small" style={{ marginTop: 6 }} onClick={onBattlePage}>
+              Change it on the Battle page
+            </button>
+          )}
+          {bag.left.length > 0 && !mode.problem && (
+            <div className="issue warning small" style={{ marginTop: 6 }}>
+              A raid bag has no shop items, so the {bag.left.length} in this build {bag.left.length === 1 ? 'is' : 'are'} left out.
+            </div>
+          )}
+          {!mode.problem && (
+          <>
+          {arena && <h3>Opponents</h3>}
+          {arena && optionNames.length === 0 && <div className="small muted">Save some builds first (Build tab → Save).</div>}
+          {arena && optionNames.map((n) => (
             <label key={n} className="small" style={{ display: 'block', marginTop: 3 }}>
               <input type="checkbox" checked={picked.includes(n)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, n] : p.filter((x) => x !== n)))} />{' '}
               <b>{labelOf(n)}</b>
@@ -417,7 +478,7 @@ export function OptimizePanel({ data, profile, layout, layoutName, loadout, layo
           </div>
           <details className="small" style={{ marginTop: 8 }}>
             <summary>Advanced settings</summary>
-          <div className="opt-grid small" style={{ marginTop: 6 }}>
+          {arena && <div className="opt-grid small" style={{ marginTop: 6 }}>
             <label htmlFor="opt-weighted" title="Each opponent gets a weight next to it: 3 counts three times as much as 1; 0 leaves it out">Weights</label>
             <label className="check-line">
               <input id="opt-weighted" type="checkbox" checked={opts.weighted} onChange={(e) => set('weighted', e.target.checked)} />
@@ -439,9 +500,9 @@ export function OptimizePanel({ data, profile, layout, layoutName, loadout, layo
                 style={{ width: 56 }}
               />
             </span>
-          </div>
-          <div className="opt-grid small">
-            <label htmlFor="opt-seeds" title="Battles against each opponent for every build tried (more = steadier scores, slower)">Seeds per opponent</label>
+          </div>}
+          <div className="opt-grid small" style={arena ? undefined : { marginTop: 6 }}>
+            <label htmlFor="opt-seeds" title="Battles against each opponent for every build tried (more = steadier scores, slower)">{arena ? 'Seeds per opponent' : 'Battles per build'}</label>
             <NumInput id="opt-seeds" min={1} value={opts.seeds} onChange={(e) => set('seeds', Math.max(1, Number(e.target.value) || 1))} style={{ width: 80 }} />
             <label htmlFor="opt-iter" title="How many changed builds it tries after yours. 0 = just test your build as it is">Builds to try</label>
             <NumInput
@@ -457,10 +518,10 @@ export function OptimizePanel({ data, profile, layout, layoutName, loadout, layo
             <label htmlFor="opt-items">Change items too</label>
             <label className="check-line">
               <input id="opt-items" type="checkbox" checked={opts.allowItemChanges} onChange={(e) => set('allowItemChanges', e.target.checked)} />
-              <span>replace or add shop items</span>
+              <span>{mode.shopItems ? 'replace or add shop items and starting equipment' : 'swap or add starting equipment'}</span>
             </label>
-            <label htmlFor="opt-budget">Value up to</label>
-            <span className="row">
+            {mode.shopItems && <label htmlFor="opt-budget">Value up to</label>}
+            {mode.shopItems && <span className="row">
               <NumInput
                 id="opt-budget"
                 min={0}
@@ -475,11 +536,11 @@ export function OptimizePanel({ data, profile, layout, layoutName, loadout, layo
                   reset
                 </button>
               )}
-            </span>
+            </span>}
           </div>
           <div className="form-grid" style={{ gridTemplateColumns: '140px 1fr', marginTop: 6 }}>
-            <label title="Score points for an unused once-per-battle save (Celestial Shield) at the end: + for mine, − for the opponent's">Shield left weight</label>
-            <NumInput min={0} value={opts.shieldWeight} onChange={(e) => set('shieldWeight', Math.max(0, Number(e.target.value) || 0))} />
+            {arena && <label title="Score points for an unused once-per-battle save (Celestial Shield) at the end: + for mine, − for the opponent's">Shield left weight</label>}
+            {arena && <NumInput min={0} value={opts.shieldWeight} onChange={(e) => set('shieldWeight', Math.max(0, Number(e.target.value) || 0))} />}
             <label title="Early on, a change may be kept even if the score drops by up to this much (it shrinks to 0); helps escape dead ends">Temperature</label>
             <NumInput min={0} value={opts.temperature} onChange={(e) => set('temperature', Math.max(0, Number(e.target.value) || 0))} />
             <label title="Search seed: a different one tries different changes">Search seed</label>
@@ -544,12 +605,12 @@ export function OptimizePanel({ data, profile, layout, layoutName, loadout, layo
               <span>skip builds that break an equipped skin's quest</span>
             </label>
           </div>
-          <label className="check-line small" style={{ marginTop: 4 }} title="Winning a matchup you already win by more counts less (diminishing returns above 0), so value moves toward the matchups you lose">
+          {arena && <label className="check-line small" style={{ marginTop: 4 }} title="Winning a matchup you already win by more counts less (diminishing returns above 0), so value moves toward the matchups you lose">
             <input type="checkbox" checked={opts.balance} onChange={(e) => set('balance', e.target.checked)} />
             <span>Balance matchups (help the fights I lose before padding the ones I win)</span>
-          </label>
+          </label>}
           <div className="small muted" style={{ marginTop: 4 }}>
-            Gear and starting equipment are moved but never replaced.
+            Gear is moved but never replaced.
           </div>
           </details>
           {questNotes.map((w) => (
@@ -569,18 +630,25 @@ export function OptimizePanel({ data, profile, layout, layoutName, loadout, layo
               );
             })}
           <div className="row" style={{ marginTop: 10 }}>
-            <button className="primary" disabled={running || picked.length === 0} onClick={() => (unsaved ? setConfirmRun(true) : void run())}>
+            <button className="primary" disabled={running || (arena && picked.length === 0)} onClick={() => (unsaved ? setConfirmRun(true) : void run())}>
               {opts.iterations === 0 ? 'Test my build' : 'Run optimization'}
             </button>
-            {picked.length === 0 ? (
+            {arena && picked.length === 0 ? (
               <span className="small muted">Tick at least one opponent first.</span>
             ) : (
               <span className="small muted">
-                About {opts.seeds * Math.max(1, picked.length) * (opts.iterations + 1) * runCount} battles{runCount > 1 ? ` in ${runCount} runs` : ' per run'}.
+                About {opts.seeds * (arena ? Math.max(1, picked.length) : 1) * (opts.iterations + 1) * runCount} battles{runCount > 1 ? ` in ${runCount} runs` : ' per run'}.
               </span>
             )}
             {running && <button onClick={() => (stop.current = true)}>Stop</button>}
           </div>
+          </>
+          )}
+          {ranFor && !here && running && (
+            <div className="issue small" role="status" style={{ marginTop: 6 }}>
+              {ranFor.label}'s Optimize is running. It has to finish or be stopped first.
+            </div>
+          )}
           {confirmRun && (
             <Dialog
               title="Replace the last results?"
@@ -597,12 +665,12 @@ export function OptimizePanel({ data, profile, layout, layoutName, loadout, layo
               ]}
             >
               <p className="small">
-                {edit ? 'Your edited build' : 'The best build from your last optimization'} isn't saved: it hasn't been taken into the Build tab with Use this build. A new run replaces these results.
+                {edit ? 'Your edited build' : `The best build from your last optimization${here || !ranFor ? '' : ` (${ranFor.label})`}`} isn't saved: it hasn't been taken into the Build tab with Use this build. A new run replaces these results.
               </p>
             </Dialog>
           )}
           {error && <div className="issue error">{error}</div>}
-          {result && !running && ranWith && ranWith !== signature && (
+          {result && here && !running && ranWith && ranWith !== signature && (
             <div className="issue warning" style={{ marginTop: 8 }}>
               Stats, builds or settings changed since this run, so these results are out of date. Run it again.
             </div>
@@ -614,20 +682,20 @@ export function OptimizePanel({ data, profile, layout, layoutName, loadout, layo
               </div>
               <div className="small muted">
                 Build {progress.candidate + 1} / {(opts.iterations + 1) * runCount} · {progress.battles} / {progress.totalBattles} battles · about {Math.ceil(eta / 1000)} s left
-                {progress.best && ` · best so far ${num(progress.best.meanScore)} (${pct(progress.best.winRate)} wins)`}
+                {progress.best && ` · best so far ${scoreText(ranFor ?? mode, progress.best)}`}
               </div>
             </div>
           )}
         </Panel>
-        {result && <CandidatesTable result={result} sel={sel} onSel={setSel} />}
+        {result && here && <CandidatesTable result={result} view={ranFor!} sel={sel} onSel={setSel} />}
       </div>
 
       <div className="stack">
-        {!(result && shown) && (
+        {!(result && shown) && !(mode.problem && !mode.pickOnBattlePage) && (
           <div className="panel opt-placeholder" aria-label="Where the optimized bag appears">
             <h2 style={{ alignSelf: 'flex-start' }}>Your bag now</h2>
-            <BagPreview loadout={loadout} cell={24} />
-            <div className="small muted">{running ? 'Searching…' : 'After a run, the best bag it finds appears here, with every build it tried on the left.'}</div>
+            <BagPreview loadout={bagLoadout} cell={24} />
+            <div className="small muted">{running && here ? 'Searching…' : 'After a run, the best bag it finds appears here, with every build it tried on the left.'}</div>
           </div>
         )}
         {result && shown && (
@@ -636,7 +704,8 @@ export function OptimizePanel({ data, profile, layout, layoutName, loadout, layo
               <h2>
                 {shown.id === result.best.id ? 'Best build' : shown.id === 0 ? 'Starting build' : `Build #${shown.id}`}{' '}
                 <span className="small muted">
-                  score {num(shown.meanScore)} (balanced {num(shown.objective)}) · {pct(shown.winRate)} wins · value {shown.value}
+                  {scoreText(ranFor!, shown)}
+                  {ranFor!.shopItems && ` · value ${shown.value}`}
                   {edit && ' · edited, not tested yet'}
                 </span>
               </h2>
@@ -702,15 +771,15 @@ export function OptimizePanel({ data, profile, layout, layoutName, loadout, layo
                 </button>
               </div>
             </div>
-            <DiagnosisPanel c={shown} start={result.start} />
-            <Comparison start={result.start} shown={shown} />
+            <DiagnosisPanel c={shown} start={result.start} view={ranFor!} />
+            <Comparison start={result.start} shown={shown} view={ranFor!} />
             <div className="panel">
-              <h3>Match score distribution</h3>
-              <div className="small muted">How often each match score came up (all opponents, all seeds). Grey: starting build; colour: this build.</div>
-              <Histogram a={result.start} b={shown} />
+              <h3>{forDamage ? 'Damage, battle by battle' : 'Match score distribution'}</h3>
+              <div className="small muted">{forDamage ? "How often each result came up, as % more or less than the starting build's average." : 'How often each match score came up (all opponents, all seeds).'} Grey: starting build; colour: this build.</div>
+              <Histogram a={result.start} b={shown} tight={forDamage} />
             </div>
             <div className="panel">
-              <h3>Score of every build tried</h3>
+              <h3>{forDamage ? 'Damage of every build tried (% vs. your start)' : 'Score of every build tried'}</h3>
               <ScoreTrace result={result} sel={shown.id} onSel={setSel} />
             </div>
           </>
@@ -721,7 +790,9 @@ export function OptimizePanel({ data, profile, layout, layoutName, loadout, layo
   );
 }
 
-function CandidatesTable({ result, sel, onSel }: { result: OptimizeResult; sel: number | null; onSel: (id: number) => void }) {
+function CandidatesTable({ result, view, sel, onSel }: { result: OptimizeResult; view: OptimizeSetup; sel: number | null; onSel: (id: number) => void }) {
+  const dmg = view.goal === 'damage';
+  const arena = view.against === 'builds';
   return (
     <div className="panel">
       <h3>Builds tried ({result.candidates.length})</h3>
@@ -733,11 +804,12 @@ function CandidatesTable({ result, sel, onSel }: { result: OptimizeResult; sel: 
               <th>#</th>
               {result.candidates.some((c) => c.run) && <th title="Which search seed (run) it came from">Run</th>}
               <th>Change</th>
-              <th title="Mean match score">Score</th>
-              <th title="What the search maximises: winning a won matchup by more counts less (diminishing returns above 0), so lost matchups weigh more">Balanced</th>
-              <th>Wins</th>
-              <th title="Matches where my Celestial Shield was still unused">Shield kept</th>
-              <th>Value</th>
+              {dmg && <th title="Average damage dealt in one battle">Damage</th>}
+              <th title={dmg ? 'Damage compared with the starting build' : 'Mean match score: my HP % left minus the enemy\'s'}>{dmg ? 'vs. start' : 'Score'}</th>
+              {arena && <th title="What the search maximises: winning a won matchup by more counts less (diminishing returns above 0), so lost matchups weigh more">Balanced</th>}
+              {!dmg && <th>Wins</th>}
+              {arena && <th title="Matches where my Celestial Shield was still unused">Shield kept</th>}
+              {view.shopItems && <th>Value</th>}
               <th />
             </tr>
           </thead>
@@ -750,13 +822,14 @@ function CandidatesTable({ result, sel, onSel }: { result: OptimizeResult; sel: 
                   {c.change}
                   {c.reason && <div className="muted">{c.reason}</div>}
                 </td>
+                {dmg && <td>{fmt(dealtBy(c))}</td>}
                 <td>
-                  <b style={c.id === result.best.id ? { color: 'var(--good, #16a34a)' } : undefined}>{num(c.meanScore)}</b>
+                  <b style={c.id === result.best.id ? { color: 'var(--good, #16a34a)' } : undefined}>{dmg ? gain(c.meanScore) : num(c.meanScore)}</b>
                 </td>
-                <td>{num(c.objective)}</td>
-                <td>{pct(c.winRate)}</td>
-                <td>{pct(c.opponents.reduce((a, o) => a + o.myShieldLeftRate, 0) / Math.max(1, c.opponents.length))}</td>
-                <td>{c.value}</td>
+                {arena && <td>{num(c.objective)}</td>}
+                {!dmg && <td>{pct(c.winRate)}</td>}
+                {arena && <td>{pct(c.opponents.reduce((a, o) => a + o.myShieldLeftRate, 0) / Math.max(1, c.opponents.length))}</td>}
+                {view.shopItems && <td>{c.value}</td>}
                 <td>{c.accepted ? '✓' : ''}</td>
               </tr>
             ))}
@@ -768,65 +841,75 @@ function CandidatesTable({ result, sel, onSel }: { result: OptimizeResult; sel: 
 }
 
 /** What the shown build is good and bad at (the search uses this to pick item swaps). */
-function DiagnosisPanel({ c, start }: { c: Candidate; start: Candidate }) {
+function DiagnosisPanel({ c, start, view }: { c: Candidate; start: Candidate; view: OptimizeSetup }) {
+  const dmg = view.goal === 'damage';
+  const arena = view.against === 'builds';
   const d = c.diagnosis;
   const list = (xs: { source: string; share: number }[]) => xs.map((x) => `${x.source} ${(x.share * 100).toFixed(0)}%`).join(' · ') || '—';
   return (
     <div className="panel">
-      <h3>What this build is good and bad at</h3>
+      <h3>{dmg ? 'Where the damage comes from' : 'What this build is good and bad at'}</h3>
       <table className="stats small">
         <tbody>
           <tr>
             <td>My damage comes from</td>
             <td>{list(d.strengths)}</td>
           </tr>
-          <tr>
-            <td>Worst matchup</td>
-            <td>{d.worst ? `${d.worst.opponent} (score ${num(d.worst.score)})` : '—'}</td>
-          </tr>
-          <tr>
-            <td>What hurts me there</td>
-            <td>{d.worst ? list(d.worst.threats) : '—'}</td>
-          </tr>
-          <tr>
-            <td>Items doing the least</td>
-            <td>{d.weakItems.map((w) => `${w.name} (${fmt(w.contribution)})`).join(' · ') || '—'}</td>
-          </tr>
+          {arena && (
+            <tr>
+              <td>Worst matchup</td>
+              <td>{d.worst ? `${d.worst.opponent} (score ${num(d.worst.score)})` : '—'}</td>
+            </tr>
+          )}
+          {!dmg && (
+            <tr>
+              <td>What hurts me{arena ? ' there' : ''}</td>
+              <td>{d.worst ? list(d.worst.threats) : '—'}</td>
+            </tr>
+          )}
+          {view.shopItems && (
+            <tr>
+              <td>Items doing the least</td>
+              <td>{d.weakItems.map((w) => `${w.name} (${fmt(w.contribution)})`).join(' · ') || '—'}</td>
+            </tr>
+          )}
           {c.id !== start.id && (
             <tr>
               <td>Starting build</td>
               <td className="muted">
-                damage from {list(start.diagnosis.strengths.slice(0, 3))}; hurt by {start.diagnosis.worst ? list(start.diagnosis.worst.threats.slice(0, 3)) : '—'}
+                damage from {list(start.diagnosis.strengths.slice(0, 3))}
+                {!dmg && `; hurt by ${start.diagnosis.worst ? list(start.diagnosis.worst.threats.slice(0, 3)) : '—'}`}
               </td>
             </tr>
           )}
         </tbody>
       </table>
-      <div className="small muted">
+      {!dmg && <div className="small muted">
         Item swaps aim here: when losing, at a counter to what hurts most in the worst matchup (e.g. buff removal against Spike, Block / damage reduction
         against weapon hits, Cleanse against Burn / Poison); otherwise at more of the main damage source. The item doing the least is swapped out, and the new
         one goes where its dots link with the most items. "Doing the least" counts damage, healing, Block and status / removed stacks (a stack ≈ 0.1x ATK).
-      </div>
+      </div>}
     </div>
   );
 }
 
-function Comparison({ start, shown }: { start: Candidate; shown: Candidate }) {
-  const rows: [string, (o: Candidate['opponents'][number]) => string][] = [
-    ['Match score', (o) => num(o.meanScore)],
-    ['Win rate', (o) => pct(o.winRate)],
-    ['My HP left', (o) => `${num(o.myHpPct)}%`],
-    ['Opponent HP left', (o) => `${num(o.foeHpPct)}%`],
-    ['My Celestial Shield unused', (o) => pct(o.myShieldLeftRate)],
-    ['Opponent shield unused', (o) => pct(o.foeShieldLeftRate)],
-    ['Fight length', (o) => `${num(o.duration)} s`],
+function Comparison({ start, shown, view }: { start: Candidate; shown: Candidate; view: OptimizeSetup }) {
+  const all: [string, (o: Candidate['opponents'][number]) => string, ('arena' | 'win')?][] = [
+    ['Match score', (o) => num(o.meanScore), 'win'],
+    ['Win rate', (o) => pct(o.winRate), 'win'],
+    ['My HP left', (o) => `${num(o.myHpPct)}%`, 'win'],
+    ['Opponent HP left', (o) => `${num(o.foeHpPct)}%`, 'win'],
+    ['My Celestial Shield unused', (o) => pct(o.myShieldLeftRate), 'arena'],
+    ['Opponent shield unused', (o) => pct(o.foeShieldLeftRate), 'arena'],
+    ['Fight length', (o) => `${num(o.duration)} s`, 'win'],
     ['My DPS', (o) => fmt(o.dps)],
     ['Damage dealt', (o) => fmt(o.dealt)],
-    ['Damage taken', (o) => fmt(o.taken)],
+    ['Damage taken', (o) => fmt(o.taken), 'win'],
   ];
+  const rows = all.filter(([, , only]) => !only || (only === 'arena' ? view.against === 'builds' : view.goal === 'win'));
   return (
     <div className="panel">
-      <h3>Against each opponent</h3>
+      <h3>{view.against === 'builds' ? 'Against each opponent' : 'Before and after'}</h3>
       <div className="small muted">Means over the seeds: starting build → this build.</div>
       <div style={{ overflowX: 'auto' }}>
         <table className="stats small">
@@ -856,19 +939,22 @@ function Comparison({ start, shown }: { start: Candidate; shown: Candidate }) {
   );
 }
 
-/** Histogram of match scores, 10-point bins from −150 to 150 (shield weight can push past ±100). */
-function Histogram({ a, b }: { a: Candidate; b: Candidate }) {
+/** Histogram of match scores, 10-point bins from −150 to 150 (shield weight can push past ±100); `tight` fits the bins to the scores (damage differs by a few %). */
+function Histogram({ a, b, tight = false }: { a: Candidate; b: Candidate; tight?: boolean }) {
   const scores = (c: Candidate) => c.opponents.flatMap((o) => o.matches.map((m) => m.score));
   const sa = scores(a);
   const sb = scores(b);
   const all = [...sa, ...sb];
-  const lo = Math.floor(Math.min(-100, ...all) / 10) * 10;
-  const hi = Math.ceil(Math.max(100, ...all) / 10) * 10;
-  const bins = Math.max(1, (hi - lo) / 10);
+  const spread = Math.max(0, ...all) - Math.min(0, ...all);
+  const step = tight ? ([1, 2, 5, 10, 20, 50, 100].find((x) => spread / x <= 24) ?? spread / 24) : 10;
+  const edge = tight ? step : 100;
+  const lo = Math.floor(Math.min(-edge, ...all) / step) * step;
+  const hi = Math.ceil(Math.max(edge, ...all) / step) * step;
+  const bins = Math.max(1, Math.round((hi - lo) / step));
   const count = (xs: number[]) => {
     const out = new Array(bins).fill(0) as number[];
     for (const x of xs) {
-      const k = Math.min(bins - 1, Math.max(0, Math.floor((x - lo) / 10)));
+      const k = Math.min(bins - 1, Math.max(0, Math.floor((x - lo) / step)));
       out[k] = (out[k] ?? 0) + 1;
     }
     return out.map((n) => n / Math.max(1, xs.length));

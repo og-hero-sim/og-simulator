@@ -1,6 +1,6 @@
 # How the simulator thinks combat works
 
-This is my whole model of a battle: every mechanic, what order things happen in, and how they interact. It describes what the code does today (2026-10-16), not individual items. Use it to spot where my model and the game disagree.
+This is my whole model of a battle: every mechanic, what order things happen in, and how they interact. It describes what the code does today (last checked in full: 2026-12-24), not individual items. `tests/data/docs-up-to-date.test.ts` compares its main numbers with the code. Use it to spot where my model and the game disagree.
 
 **Where each rule comes from:**
 
@@ -16,13 +16,14 @@ This is my whole model of a battle: every mechanic, what order things happen in,
 ### 1.1 Account stats
 
 - **HP, ATK and Initial Block** are typed in exactly as the game shows them, gear included. They are never multiplied again. [you]
-- **Every other stat** (Crit Rate, Crit DMG, Burn DMG, Item Haste, Burn Inflict, …) is calculated from four sources, added together: [you]
+- **Every other stat** (Crit Rate, Crit DMG, Burn DMG, Item Haste, Burn Inflict, …) is calculated from these sources, added together: [you]
   - **Gear stat lines**, up to the rarity the gear is equipped at (`data/gear.yaml`, each piece's stat lines). S gear starts at epic, so the wiki's numbers are already the epic version: rare-and-below lines that change a base number aren't added again. [you]
-  - **Weapon bonus stat** (e.g. Primal Flame's Crit Rate). It grows with rarity **and** tier. Known so far: S weapons give 12.5% at epic +0 and 50% at mythic +0. [you] For any other rarity + tier, type the value the game shows on the weapon in the Profile tab. Until you do, the bonus is **not applied**, and red warnings show in the Profile and Bag tabs and in battle. A typed value always wins.
+  - **Weapon bonus stat** (e.g. Primal Flame's Crit Rate). It grows with rarity **and** tier and is the same for every weapon: epic +0 to +2 = 12.5 / 15 / 17.5%, legendary +0 to +3 = 25 / 30 / 35 / 40%, mythic +0 to +4 = 50 / 55 / 60 / 65 / 70%. [you] [config: `gear.bonus_stat_known`] Common, uncommon and rare values aren't known: type the value the game shows on the weapon in the Gear box. Until you do, the bonus is **not applied** and red warnings say so. A typed value always wins.
   - **The active hero's stat blessings** (All DMG, Crit DMG, [Creature] DMG, …).
   - **Owned auras' ownership effects**, at their star level. They always apply, equipped or not. [you]
+  - **The equipped weapon's artifact** (main stat 25% at 0★, +3% per star, plus its special ability) and **owned relics** (1% at 0★, +1% per star). [you] Their HP and ATK ownership lines aren't added: those are already in the typed-in numbers.
 - Two copies of the same ring or glove count as two pieces. [you]
-- The Profile tab lists each calculated stat with where it came from.
+- **Detailed stats** on the Battle page lists each calculated stat with where it came from.
 
 ### 1.2 Each item's numbers
 
@@ -36,7 +37,7 @@ This is my whole model of a battle: every mechanic, what order things happen in,
 
 ### 1.3 Things placed at the start
 
-- **Pets that summon items** put them into empty bag cells. They scan left to right, then top to bottom, and place each item unrotated in the first spot it fits. Items you placed by hand count towards the number summoned.
+- **Pets and skin skills that summon items** put them into empty bag cells: biggest shape first, each unrotated in the first spot it fits, scanning left to right, then top to bottom. While building they show as shadows that any other item can go over; the ones that no longer fit are left out. Summoned items already in the bag count towards the number summoned. [you]
 - **Enhanced cells**: you mark them by hand for Venom's and Cecilia's skills. Items covering them get the "enhanced" effects.
 
 ---
@@ -46,9 +47,9 @@ This is my whole model of a battle: every mechanic, what order things happen in,
 - **Bag items.** Many reach other items through their **dots**: a dot covering part of another item means "this item affects that one". Dots only count the items they actually touch.
 - **Gear**, placed in the bag like items:
   - **Gear weapons** have a basic attack that fires at 0s and then on its cooldown.
-  - Weapons can also have a **gear skill**: on a fixed timer, or a Skill Gauge filled by charge effects.
-- **Hero skills** of the active hero (all 46 are entered) and **skill links**. They're owners outside the bag and appear as their own rows in the results.
-- **Pets** with battle skills: each active pet is an owner outside the bag, with only the effects for its star level. They have their own rows in the results.
+  - Weapons can also have a **gear skill**: on a fixed timer, or a Skill Gauge filled by charge effects. Meteor Hammer's skill (activates in Berserk) isn't simulated yet.
+- **Hero skills** of the active hero (all 46 are entered), **skill links** and **skin skills** (when their quest is met). In a two-hero build, both heroes' skills count. They're owners outside the bag and appear as their own rows in the results.
+- **Pets** with battle skills: each pet that's switched on is an owner outside the bag, with only the effects for its star level. They have their own rows in the results.
 - **The enemy**: either typed-in attacks, or a full build that works exactly like yours (§12).
 
 Item effects and status effects are separate systems. Item effects are triggers and actions on items. Status effects are stacks on a fighter (Burn, Freeze, …).
@@ -57,7 +58,7 @@ Item effects and status effects are separate systems. Item effects are triggers 
 
 ## 3. The clock
 
-- The battle runs in **ticks of 0.02s** (0.1s until 2026-11-06). [config: `tick_seconds`, unconfirmed: real frame timing may vary per item]
+- The battle runs in **ticks of 0.02s** [config: `tick_seconds`, unconfirmed: real frame timing may vary per item]
 - Inside a tick, your side is processed first [config: `side_order`; `random` = a seeded coin flip each tick and at the start of battle]. A fighter who reaches 0 HP stops acting **at once**: no more attacks, effects or damage that tick, so the first killing blow wins. [you] [config: `death_timing: immediate`]
 
 ### 3.1 Start of battle (tick 0)
@@ -109,6 +110,12 @@ All start-of-battle and passive actions run in priority order, lower first [conf
 - "Attack 0 ~ N more time(s)" (Intermediate Magic: Spark, Thunderstrike, Lightning Storm, Firestorm, Thunder Dragon): after each activation, 0 to N more activations at random, 0.02s apart (the hit queue). Each extra attack is an activation of its own, so On Activation effects and dot watchers (Witch's Mirror, Wizard's Hat, "On Spell Activation") see it again (user, 2026-10-17).
 - "Activate an item" effects can chain, with no limit (user, 2026-10-17: the game has no chain cap). An item that another activation sets off (Lightning Rod's "On Enemy Stun: Activate [dot] Spell") activates after that activation finishes all of its own effects, in the same tick. So Instant Freeze spends its 25 Freeze before the Stun's Rod activation fires it again, and the Rod → Stun → Instant Freeze chain stops by itself once the enemy has under 25 Freeze.
 - The only cut-off is a simulator guard against a hang (`combat.max_chain_depth`, 400 steps). It's not a game rule, and hitting it shows as "Simulator bug".
+- **Recasts** ("activate again": Wizard's Hat, Mage's Hat): [you] [config: `combat.recast`]
+  - Each hat rolls on its own, and a recast is a spell activation too, so the hats roll on it again.
+  - A spell that attacks puts its recasts in the hit queue, 0.02s apart. Other spells act again in the same tick.
+  - A spell that reads statuses (Instant Freeze, Charm) acts **once per tick**: more activations in that tick are wasted, though Witch's Mirror still sees them.
+  - At most 50 recasts of one item per tick, a guard against a hang, not a game rule.
+- **Sealed "When HP is below x%" items** (Black Feather) aren't used up while Sealed: they fire once the Seal ends, if HP is still that low. [you] [config: `hp_below_waits_for_unseal`]
 - Spending stacks ("spend 25 Freeze") is a cost, not removing a buff. Steal-on-remove (Trixie) and Witch's Mirror's "If removed" don't see it, and only buffs can be stolen.
 - **Gear skills** are on a fixed timer that haste and Freeze never change. Skill Gauge skills fire at 100% gauge. "Refunds x% Skill Charge" moves a timer skill forward by x% of its interval.
 
@@ -116,13 +123,13 @@ All start-of-battle and passive actions run in priority order, lower first [conf
 
 ## 5. Multi-hits and sequences
 
-**Every step of a sequence goes out of the hit queue, 0.02s apart** (user, 2026-11-06, measured on Primal Flame; was one 0.1s tick apart). [config: `hit_queue_seconds: 0.02`] This covers:
+**Every step of a sequence goes out of the hit queue, 0.02s apart** (user, 2026-11-06, measured on Primal Flame). [config: `hit_queue_seconds: 0.02`] This covers:
 
 - the hits of a multi-hit weapon attack ("attacks 3 times" = hits at t, t+0.02, t+0.04)
 - the hits of a gear skill
 - "Activates Burn N times": each activation is its own tick, and each uses the Burn stacks there are **at that moment**
-- **crit repeats**: a crit Burn under Primal Flame mythic deals its damage twice, the second time one tick later, and the next activation waits for it
-  - so 9 activations that all crit = **18 ticks**, matching what you see in game
+- **crit repeats**: a crit Burn under Primal Flame mythic deals its damage twice, the second time 0.02s later, and the next activation waits for it
+  - so 9 activations that all crit = **18 damage events**, matching what you see in game
 - pet attacks that hit several times (White Wolf Captain's 3 hits)
 
 A sequence stops if the fight ends. Gauntlet clears queued steps between fights.
@@ -139,7 +146,7 @@ This order applies to weapon hits and gear skill hits. Gear skill hits count as 
    - Hit chance = item accuracy + accuracy bonuses + Focus (+1% per stack) + Berserk accuracy + accuracy gained in battle − defender's Evasion − Dodge (+1% per stack).
    - It's clamped to **25%–100%**. A miss fires the defender's `on_dodge` (at most once per tick per effect).
    - "Always hits" items skip this roll.
-4. **Crit roll**: item crit chance + crit gained in battle − the attacker's Crit Rate Reduction (Phoenix), capped at 100%.
+4. **Crit roll**: item crit chance + crit gained in battle − the attacker's Crit Rate Reduction (Phoenix). **Crit Rate has no cap** [you]: at 100% or more every hit crits once, and what scales with Crit Rate keeps growing.
 5. **Damage** =
    - base × (1 + Total ATK % gained in battle)
    - × (1 + type%) × (1 + All DMG% + Berserk DMG%) [config: `all_dmg_mode: separate`]
@@ -188,7 +195,7 @@ The same path for every kind of damage (weapon, skill, status, effect):
    - A part-percent missing uses a whole stack: missing 2.3% uses 3. [config: `refill_rounding: ceil`]
    - It is a heal: heal effectiveness (1 + Healing Power − Heal Amount Reduction) scales each stack. At -60% a stack heals 0.4%; at -100% or worse it heals nothing and keeps its stacks. [you, 2026-12-14]
    - It doesn't fire `on_heal`. [reading]
-   - It can't save you from a killing blow: at 0 HP you're already dying. [reading]
+   - It can't save you from a killing blow, so one hit bigger than your whole HP (and Block) still kills. [you]
 7. `on_damage_dealt` for the source item. HP-threshold triggers ("When HP is below 30%") check now, after the cushion refilled. [reading]
 
 ---
@@ -219,8 +226,8 @@ The same path for every kind of damage (weapon, skill, status, effect):
 |---|---|
 | **Burn** | When the holder is hit by a weapon (or skill), a **50% chance** (wiki, unconfirmed) to deal stacks × 0.1 × the **inflicter's** ATK. [you: 0.1×] One roll per hit for all stacks. Doesn't decay by itself; only timed stacks expire. |
 | **Poison** | Every 2s on the global timer, deals stacks × 0.1 × the inflicter's ATK. [you] |
-| **Spike** | When the holder is hit by a weapon, deals stacks × 0.1 × the **holder's** ATK to the attacker. [you] |
-| **Vamp** | On the holder's weapon hits, heals stacks × 0.5% of the holder's max HP. [you] |
+| **Spike** | When the holder is hit by a weapon, a **50% chance** to deal stacks × 0.1 × the **holder's** ATK to the attacker. [you: 0.1×] |
+| **Vamp** | On the holder's weapon hits, a **50% chance** to heal stacks × 0.5% of the holder's max HP. [you] |
 | **Regen** | Every 2s on the global timer, heals stacks × 0.5% of max HP. [you] |
 | **Freeze** | Cooldown × (1 + stacks ÷ 100), items only, no cap. |
 | **Stun** | Cooldowns stop for the duration. One instance at a time. |
@@ -237,11 +244,11 @@ The same path for every kind of damage (weapon, skill, status, effect):
 
 - **Damage** = stacks × ratio × ATK (whose ATK: see the table), × (1 + <status> DMG%) × (1 + All DMG% + Berserk DMG%), × crit, × Final DMG vs Bosses.
 - **Crit chance** = the dealer's Crit Rate + the status's own crit chance + <status> Crit Rate − Crit Rate Reduction.
-  - <status> Crit Rate is gained from Archwizard's Ring legendary: +3% per Burn damage event, and the gained part caps at 100%. [you]
+  - <status> Crit Rate is gained from Archwizard's Ring legendary: +3% per Burn damage event, with no cap. [you]
   - At 100% or more, it always crits.
-- **Crit damage** = Crit DMG + <status> Crit DMG + (<status> Crit DMG per Crit Rate × the **gained** Burn Crit Rate only). Archwizard mythic: ×2 of the gained rate, so up to +200%. [you] [config: `status_crit_dmg_per_rate_from: bonus`]
-- **Crit repeat** (Primal Flame mythic): a crit status hit is dealt again as separate damage events, a tick apart (§5). Each event fires `on_status_damage`, so each one builds Archwizard's Burn Crit Rate.
-- **"Activates <status> N times"**: N separate activations, a tick apart, each with the stacks at that moment.
+- **Crit damage** = Crit DMG + <status> Crit DMG + (<status> Crit DMG per Crit Rate × the **gained** Burn Crit Rate only). Archwizard mythic: ×2 of the gained rate, with no cap. [you] [config: `status_crit_dmg_per_rate_from: bonus`]
+- **Crit repeat** (Primal Flame mythic): a crit status hit is dealt again as separate damage events, 0.02s apart (§5). Each event fires `on_status_damage`, so each one builds Archwizard's Burn Crit Rate.
+- **"Activates <status> N times"**: N separate activations, 0.02s apart, each with the stacks at that moment.
 - The results show each status's damage as its own row with its % of your damage. Items show the stacks they applied, plus the stacks they helped apply in brackets.
 
 ### 8.4 Removing stacks
@@ -268,10 +275,10 @@ The same path for every kind of damage (weapon, skill, status, effect):
 
 These numbers are your observations; they aren't on the wiki.
 
-- Starts at **10s** on the fight's clock.
+- Starts at **10s** on the fight's clock, and at **15s in the Arena**. [you] [config: `berserk.start_seconds`, `modes.arena.berserk_start_seconds`]
 - **Stack 1**: +25% DMG, +25% haste.
 - **Each stack after that, every whole second**: +5% DMG, +5% haste, +5% accuracy.
-- **In chapters only enemies berserk.** [you] Both sides berserk in PvP (Arena isn't simulated yet).
+- **In chapters only enemies berserk.** [you] Both sides berserk in PvP. A chapter fight against a player starts at 10s like other chapter fights (not confirmed in game).
 - Enemies with **Short Time Limit** never berserk. Typed-in enemies have a **Berserk** checkbox (on by default).
 - **Gauntlet**: Berserk runs on the whole battle's clock. An enemy entering after 10s gets stack 1 at once, then +1 every whole second. [you]
 - `on_berserk` fires once per fight, when the first fighter enters it.
@@ -285,8 +292,9 @@ These numbers are your observations; they aren't on the wiki.
 - **Spike 1 HP bug** (a real game bug, simulated): when a weapon hit would kill a fighter who has Spike, their Spike still activates against the attacker first. If that Spike damage kills the attacker, the Spike holder survives on **1 HP** and wins. If the Spike doesn't kill the attacker, the holder dies as normal. It works both ways: you, or an enemy, can be the Spike holder. [you]
 - **Before a killing blow lands**, the holder's `on_lethal` effects run. The blow is avoided if:
   - the holder is Invincible afterwards (Celestial Shield), or
-  - the enemy died during those effects.
-  - `prevent_lethal` pays stacks of a status to reduce the blow to 1 HP. The cost grows each time it's used.
+  - the enemy died during those effects, or
+  - `prevent_lethal` pays stacks of a status: it dodges the blow, or takes 1 damage from it instead. The cost grows each time it's used.
+  - **A dodge goes first**, before other saves like Celestial Shield. "Call it Survival Instinct" pays Focus and dodges **any** killing blow, not only weapon hits. [you]
 - **Execute** effects kill outright, ignoring Block, when their condition holds.
 
 ---
@@ -300,26 +308,26 @@ These numbers are your observations; they aren't on the wiki.
 - **Starting statuses**, plus resistances, vulnerabilities and immunities.
 - **Traits** (Regen, Stun Attacks, …) are descriptions only: not simulated yet. Short Time Limit (no Berserk) is the exception.
 
-### 12.2 Full-build enemies (new)
+### 12.2 Full-build enemies
 
 - The enemy is a whole build, built **exactly like you**: its own profile and bag.
   - **Profile**: base stats, heroes with stars, blessings and links, gear with rarities, pets with stars, owned auras.
   - **Bag**: items, gear, bag shape, enhanced cells.
 - All your mechanics run for it, on the enemy side: hero skills, gear skills, pets, calculated stats, everything.
 - HP, ATK, Block and attacks come from the build. Resistances, immunities and starting statuses typed in for the enemy still add on top.
-- **How to make one:** Battle panel → enemy "Type one in…" → **Full build**. That starts as a copy of your build.
-  - **Copy my build** or **Load a saved layout…** replaces it.
-  - **Edit enemy build** switches the Bag and Profile tabs to the enemy's build. The top bar shows **Me / ⚔ Enemy**, and the bag gets a red outline while you edit the enemy.
-- The enemy build is saved inside the layout.
-- **Custom enemy items** (Item editor → Custom enemy items) can carry anything a player's items and gear can: stats, shape, any ability, and a gear-style skill (timer or Skill Gauge) that "On Skill Hit" abilities fire on. It's a sandbox, so a "monster" is simply a build without gear.
+- **How to make one:** in the Battle page's Opponent box, pick a saved build, a copy of yours, or a build code. You can also edit the enemy's build: the bag has a red outline while you do.
+- The enemy build is saved inside my build's file.
+- **Monster items** (made in the Item editor or the Monster builder) can carry anything a player's items and gear can: stats, shape, any ability, and a gear-style skill (timer or Skill Gauge) that "On Skill Hit" abilities fire on. It's a sandbox, so a "monster" is simply a build without gear.
 
 ### 12.3 Monster or player
 
-- **Enemy is a monster** (default for typed-in enemies): chapter rules. Only the enemy berserks.
-- **Enemy is a player** (default for enemy builds): PvP rules. [you]
+- **Kind**: unless you set it, an enemy is a player when its build has player items (shop items or gear), and a monster otherwise. Setting a monster while it has player items shows a yellow warning (and no ×20).
+- **Enemy is a monster**: chapter rules. Only the enemy berserks.
+- **Enemy is a player**: PvP rules. [you]
   - Both sides' base HP and Block are **×20**. [config: `pvp.hp_block_multiplier`]
   - Both sides berserk. [config: `berserk.sides.pvp`]
   - "Final DMG dealt in PvP" (Judicator's Blade aura) applies.
+  - When time runs out, the higher remaining HP % wins; if that's equal, the higher Block for its max HP. [you] [config: `pvp.timeout_checks`]
 - Anything that scales with max HP (Block gains, heals, "lose x% HP") scales with the ×20 HP. [reading]
 
 ### 12.4 Rules that apply to both kinds
@@ -335,13 +343,25 @@ These numbers are your observations; they aren't on the wiki.
 |---|---|---|---|
 | **Stage** | 1 | 30s | Only if marked as one |
 | **Gauntlet** | 4 | 60s for the whole run | Fight 4 |
+| **Boss Rush** | 1 | 30s, fixed | Every enemy |
+| **Arena** | 1 | 30s, fixed | Never |
+| **Raid** | 1 | 15s, fixed | The raid boss |
+| **Sandbox** (Testing) | 1 | 30s, can be changed | Only if marked as one |
+| **Target dummy** (Testing) | 1 | 30s, can be changed | Never |
 
 Gauntlet notes:
 
 - HP, cooldowns, statuses and everything else carry over between fights. [you]
 - Berserk runs on the battle clock (§10).
-- **Boss Rush**: one fight like a stage, the enemy is always a boss, always 30s.
-- **Arena** and **Raid** come later.
+
+Other modes:
+
+- **Boss Rush**: one fight like a stage, because there are shop breaks between its bosses. Which chapters: config `chapters.boss_rush`. [you]
+- **Arena**: always PvP (§12.3), even against an enemy set to "a monster" (with a warning). Berserk starts at 15s for both sides. Death wins; at the time limit, the PvP checks decide. [you]
+- **Raid**: when time runs out you're defeated, even while Invincible. What counts is the damage dealt. [you] The boss in `data/enemies.yaml` is a stand-in.
+- **Target dummy**: never attacks and can't be beaten; the result is damage and damage per second.
+- **Endless Tower** and **Double Up** can't be fought yet: their monsters aren't entered.
+- **Chapters**: a chapter's real monsters aren't used yet either, so a stand-in is fought.
 - **Monte Carlo** runs the same battle many times with different seeds. All randomness comes from one seeded generator, so a seed always gives the same battle.
 
 ---
@@ -403,41 +423,166 @@ Each of these is a guess you can change in `data/config.yaml`:
 - **Tick length** is 0.02s (measured hit spacing on Primal Flame; other items not yet).
 - **All DMG** multiplies type DMG separately: (1 + type) × (1 + all), not added to it.
 - **Who acts first inside a tick**: your side (`side_order: player_first`). With immediate deaths this decides close fights.
-- **Burn's 50% chance** per weapon hit comes from the wiki's status page (`data/statuses/wiki`), not from you.
+- **The 50% chance** of Burn, Spike and Vamp per weapon hit comes from the wiki (`data/statuses.yaml`), not from you.
 - **Your own "Lose HP"** can't take you below 1 HP.
 - **Waterdrop Cushion**: a part-percent missing uses a whole stack (`refill_rounding: ceil`).
-- **Weapon bonus stats**: known for epic +0 (12.5%) and mythic +0 (50%). Every other rarity + tier needs the in-game value typed in (red warning until then).
+- **Berserk in a chapter fight against a player**: 10s, like other chapter fights.
+- **Archwizard mythic** counts only the Burn Crit Rate gained, not your whole Crit Rate (`status_crit_dmg_per_rate_from: bonus`).
 - **Tag blessings** (`tag_bonuses_in_stat_details: false`). These are blessings that boost items with a tag, e.g. "[Sword] Weapon DMG +x%" or "[Fire] Magic DMG +x%", as opposed to plain stat blessings like "All DMG +x%". My guess is they **don't** show on the Stat Details screen, so the simulator adds them to each matching item. If they do show there, set this to `true`, so they aren't counted twice.
 
 Confirmed and moved out of this list on 2026-10-16: Stun doesn't pause gear skills; re-stuns refresh to the longer duration; Waterdrop Cushion refills HP after Block.
 
-## Optimize tab
+## Optimize page
 
-- Improves the build loaded in the Battle tab (same layout panel, profile, hero, gear, pets and skins) against opponent builds picked from the saved layouts (and the Battle tab's enemy build). Opponents are PvP players.
+- Improves the build you have open for the mode you're in. Each mode has its own aim: [you]
+
+| Mode | Plays against | What's better |
+|---|---|---|
+| Arena | The saved builds you tick, as players, always by Arena rules | A higher match score |
+| Chapters, Sandbox | The enemy picked on the Battle page, by that fight's rules | A higher match score, without the shield part. In a Gauntlet, enemies never reached count as full HP |
+| Raid | The raid boss, 15s | More damage. Shop items are left out and never added; starting equipment is swapped |
+| Target dummy | The dummy, for the time limit | More damage |
+| Endless Tower, Double Up | Nothing yet: their monsters aren't entered | |
+
+- **Damage score** = % more damage than the starting build (0 = the same). The search then only looks for more of my main damage, never for answers to what the enemy does.
+- One run is kept at a time: its results show in the mode it was made for.
+- The rest of this section describes the Arena, where not said otherwise.
 - **Match score** = my HP % left − opponent HP % left, + `shield weight` (default 50) if my once-per-battle killing-blow save (Celestial Shield) is still unused at the end, − the same if the opponent's is. A build's score is the mean over opponents (each counts the same) of the mean over seeds.
-- **Opponents**: picked from the saved layouts. If one of them is the Battle tab's enemy build (same name), the Battle tab's version is used, edits included; otherwise the saved file. Each opponent's calculated stats are shown next to it, and results say when they're out of date.
+- **Opponents**: picked from the saved builds. If one of them is the Battle page's enemy build (same name), the Battle page's version is used, edits included; otherwise the saved file. Each opponent's calculated stats are shown next to it, and results say when they're out of date.
 - **Diagnosis**: every build tried gets one from its battles: where my damage comes from (items and statuses), the worst matchup and what hurts me there (enemy statuses or weapon hits), and the shop items doing the least (damage + healing + Block + status / removed stacks × 0.1x ATK; items that boost other items are never "least").
 - **Search**: simulated annealing with targeted changes. Item swaps (on by default, within the value budget) take out the item doing the least and put in one whose effects fit an idea: when losing, a counter to the worst matchup's main threat (buff removal vs Spike, Block / damage reduction / Dodge vs weapon hits, Cleanse vs Burn / Poison, healing); otherwise more of my main damage source (the same status, its boosts and triggers, or weapon boosts; a build that steals buffs also counts buff removal). The new item goes where its dots link with the most items. Moves, swaps, rotations and "re-place an item at its best-linked spot" refine the layout in between. An item whose replacement fails twice is left alone. Gear and starting equipment are moved but never replaced; shop-only items aren't offered. A change is kept if the score drops by no more than the temperature, which shrinks to 0 over the run. Every build plays the same seeds against every opponent.
 - **Alternatives**: another item change tries a different item for an existing one: it must still match what the neighbouring items' dots look for (a Spell under Witch's Mirror and a staff stays a Spell) and still do what the old item did to the items under its own dots (an alternative to a spell-activating staff also activates Spells). Items sharing tags and roles with the old one are preferred.
 - **Skin quests** (option "Keep skin quests", on by default): the quest of an equipped skin that the starting build meets is kept — builds that would break it aren't tried (Dream Eater's 30 Creature value, Rose's 90% filled bag, items to own). Quests that need rounds or the shop (Raven's 300 Focus, Venom's 150 Sword hits, Rebecca's designated slots …) can't be checked in one battle: a note says so and the layout's "quest done" tick decides. In every battle, a skin skill whose quest the bag doesn't meet is off.
-- **Output**: every build tried (change and why it was tried, score, win rate, shield kept, value, kept or not), the best build's bag, full stats and diagnosis, a table of means against each opponent (start → shown build), the distribution of match scores, and the score of every build in order. "Use this build" puts it in the Battle tab unsaved.
-
-## Arena and enemy kind
-
-- **Arena**: 30 s (fixed), Berserk from 10 s as in stages, always PvP: both sides' HP and Block ×20, both berserk, Final DMG in PvP. Death wins; at the time limit the higher remaining HP % wins (a tie is settled like a mutual kill). An Arena enemy set to "a monster" still fights as a player, with a warning.
-- **Enemy kind**: unless set, an enemy is a player (PvP) when its build has player items (shop items or gear) and a monster otherwise (no build, or only items made in the enemy item editor). Setting a monster while it has player items shows a yellow warning (and no ×20).
+- **Output**: every build tried (change and why it was tried, score, win rate, shield kept, value, kept or not), the best build's bag, full stats and diagnosis, a table of means against each opponent (start → shown build), the distribution of match scores, and the score of every build in order. "Use this build" puts it in the Battle page unsaved.
 
 ## Optimizer rules
 
 - Rotations that give the same shape (1×1 items, symmetric items and gear) aren't tried.
 - Layout-only moves (move, rotate, swap, re-place) are only tried if the layout keeps all its dot links. A build with fewer links is only kept when it scores strictly better, and between equal scores the better-linked build wins.
 - Starting equipment can be swapped for another unlocked piece or one more brought, within Supply Ability (the weakest piece goes; pieces that fit the build's diagnosis are preferred). It doesn't count toward the coin value.
-- The Optimize tab keeps its run and results while you switch tabs.
+- The Optimize page keeps its run and results while you switch tabs.
 - **Balance matchups** (on by default): the search maximises the mean over opponents of balanced(matchup score), where balanced(s) = s for s ≤ 0 and 50·ln(1 + s/50) above 0. Winning a won matchup by more counts less and less, so value moves toward the matchups I lose. Targeted swaps also aim at the worst matchup first whenever any matchup is lost. The plain mean is still shown as "score".
-- **Editing in the Optimize tab**: the shown build's bag can be edited (click an item for its stats, drag or arrow keys to move, space to rotate, Delete to remove; no adding). "Test score" scores the edited build on the same opponents, seeds and options as the run and adds it to the list; "Rerun from this build" starts a new optimization from it.
+- **Editing in the Optimize page**: the shown build's bag can be edited (click an item for its stats, drag or arrow keys to move, space to rotate, Delete to remove; no adding). "Test score" scores the edited build on the same opponents, seeds and options as the run and adds it to the list; "Rerun from this build" starts a new optimization from it.
 - **Idle items** (an item doing nothing where it sits: every effect needs dots and none reach a matching item, and it has no attack, e.g. Golden Pig with no Tool under its dots; or no battle effect at all) get fixed with one or two moves: put it where its dots reach what it needs, or, if one item is in the way of such a spot, move that item elsewhere too. Dot links never drop. During the search this is the most likely change while an idle item exists; after the search, the clean-up gives every idle item a turn (fix, or drop if nothing works), each fix scored and kept unless it costs more than 1 point.
 - **Shake up when stuck** (off by default): after N builds without a better best, several changes are made at once starting from the best build and the result is kept even if it scores worse, then the search goes on from there. Each time it's stuck again the jump grows by one change; it goes back to the set size when the best improves. For long runs that settle on a good build too early.
 - **Several search seeds**: the search can run with seeds N, N+1 … in one list (a Run column says which). Chained: each run starts from the best build so far (seed 1's best feeds seed 2 …). Separate: every run starts from my build.
 - "Opponents use my base stats × N": every opponent gets my HP, ATK and Block times N (1 = the same as me) and my Stat Details (its hero, gear, pets, skins and bag stay its own), for a fair test of the builds themselves.
 - The value budget follows the current build's value until it's set by hand ("reset" goes back to following it). If no allowed change can be found, the run stops early and says why.
 
+
+## All settings today
+
+Every rule setting in `data/config.yaml` with its value. A test fails when this table is out of date: change the text about the rule first, then run `npm run docs-rules`.
+
+<!-- rules table: made by npm run docs-rules -->
+
+| Setting | Value |
+|---|---|
+| `timing.tick_seconds` | `0.02` |
+| `timing.min_cooldown_seconds` | none |
+| `timing.hit_queue_seconds` | `0.02` |
+| `timing.status_timer_seconds` | `2` |
+| `timing.trigger_rate_limits.on_dodge` | `1` |
+| `timing.side_order` | `player_first` |
+| `combat.hit_chance_floor_pct` | `25` |
+| `combat.hit_chance_cap_pct` | `100` |
+| `combat.crit_rate_cap_pct` | none |
+| `combat.default_crit_damage_pct` | `100` |
+| `combat.status_crit_rate_cap_pct` | none |
+| `combat.status_crit_dmg_per_rate_from` | `bonus` |
+| `combat.status_crit_dmg_per_rate_cap_pct` | none |
+| `combat.damage_taken_floor_pct` | `25` |
+| `combat.all_dmg_mode` | `separate` |
+| `combat.additional_damage_gets_final_multiplier` | `true` |
+| `combat.self_hp_loss_floor` | `1` |
+| `combat.death_timing` | `immediate` |
+| `combat.mutual_kill_winner` | `random` |
+| `combat.max_chain_depth` | `400` |
+| `combat.recast.chain` | `true` |
+| `combat.recast.status_reading_once_per_tick` | `true` |
+| `combat.recast.status_reading_actions` | `[remove_status,steal_status,cleanse,trigger_status,multiply_status]` |
+| `combat.recast.max_per_tick` | `50` |
+| `combat.stun_resistance_mode` | `multiply` |
+| `combat.stun_reapply` | `longest` |
+| `combat.stun_pauses_gear_skills` | `false` |
+| `combat.hp_below_waits_for_unseal` | `true` |
+| `combat.refill_rounding` | `ceil` |
+| `combat.removal_unit` | `stacks` |
+| `combat.skill_hits_are_weapon_hits` | `true` |
+| `combat.skill_damage_gets_attack_dmg` | `true` |
+| `multi_fight.carry_cooldowns` | `true` |
+| `multi_fight.berserk_per_fight` | `false` |
+| `pvp.hp_block_multiplier` | `20` |
+| `pvp.timeout_checks` | `[hp_pct,block_ratio]` |
+| `berserk.start_seconds` | `10` |
+| `berserk.interval_seconds` | `1` |
+| `berserk.first_stack.dmg_pct` | `25` |
+| `berserk.first_stack.haste_pct` | `25` |
+| `berserk.first_stack.accuracy_pct` | `0` |
+| `berserk.per_stack.dmg_pct` | `5` |
+| `berserk.per_stack.haste_pct` | `5` |
+| `berserk.per_stack.accuracy_pct` | `5` |
+| `berserk.sides.chapter` | `enemy` |
+| `berserk.sides.pvp` | `both` |
+| `modes.stage.fight_seconds` | `30` |
+| `modes.stage.fights` | `1` |
+| `modes.gauntlet.total_seconds` | `60` |
+| `modes.gauntlet.fights` | `4` |
+| `modes.gauntlet.boss_fights` | `[4]` |
+| `modes.boss_rush.fight_seconds` | `30` |
+| `modes.boss_rush.fights` | `1` |
+| `modes.boss_rush.boss_fights` | `[1]` |
+| `modes.boss_rush.fixed_time` | `true` |
+| `modes.arena.fight_seconds` | `30` |
+| `modes.arena.fights` | `1` |
+| `modes.arena.fixed_time` | `true` |
+| `modes.arena.pvp` | `true` |
+| `modes.arena.timeout_winner` | `hp_pct` |
+| `modes.arena.berserk_start_seconds` | `15` |
+| `modes.raid.fight_seconds` | `15` |
+| `modes.raid.fights` | `1` |
+| `modes.raid.fixed_time` | `true` |
+| `modes.raid.timeout_kills` | `true` |
+| `modes.raid.score` | `damage` |
+| `modes.raid.shop_items` | `false` |
+| `modes.sandbox.fight_seconds` | `30` |
+| `modes.sandbox.fights` | `1` |
+| `modes.target_dummy.fight_seconds` | `30` |
+| `modes.target_dummy.fights` | `1` |
+| `modes.target_dummy.score` | `damage` |
+| `modes.endless_tower.fight_seconds` | `30` |
+| `modes.endless_tower.fights` | `1` |
+| `modes.endless_tower.later` | `true` |
+| `modes.double_up.fight_seconds` | `30` |
+| `modes.double_up.fights` | `1` |
+| `modes.double_up.later` | `true` |
+| `chapters.count` | `225` |
+| `chapters.enemies` | `12` |
+| `chapters.line_length` | `4` |
+| `chapters.boss_rush.chapters` | `[6]` |
+| `chapters.boss_rush.every` | `5` |
+| `chapters.boss_rush.from` | `10` |
+| `chapters.boss_enemies` | `5` |
+| `chapters.intro.chapters` | `[1]` |
+| `chapters.intro.enemies` | `6` |
+| `chapters.intro.line_length` | `3` |
+| `chapters.cycles` | `[{from:10,to:150,length:25},{from:151,to:225,length:25}]` |
+| `endless_tower.waves` | `100` |
+| `endless_tower.line_length` | `4` |
+| `endless_tower.lines` | `7` |
+| `endless_tower.stat_growth_pct` | `30` |
+| `endless_tower.stat_growth` | `compound` |
+| `endless_tower.heroes` | `2` |
+| `double_up.lines` | `3` |
+| `double_up.line_length` | `4` |
+| `double_up.line_monsters` | `[1,2,1]` |
+| `double_up.heroes` | `2` |
+| `dual_hero.supply_ability` | `max` |
+| `dual_hero.supply_classes` | `both` |
+| `dual_hero.pet_activation_points` | `5` |
+| `dual_hero.skins_per_hero` | `1` |
+| `dual_hero.exclusive_items_in_shop` | `either` |
+| `dual_hero.link_slot_stars.main` | `4` |
+| `dual_hero.link_slot_stars.partner` | `8` |
+
+<!-- end of rules table -->

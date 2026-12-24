@@ -26,9 +26,7 @@ Problems found while transcribing the wiki on 2026-10-15, and what was decided. 
 ## Still open
 
 - [ ] **Wiki "%" damage that is really flat:** Maestro's "+60% DMG" is actually +0.6x ATK. Other items may have the same problem; check as you go.
-- [ ] **Values to observe in-game** (`x` on the wiki):
-  - Pets: White Wolf Captain, Jellyfish Princess, Yeti, Flora, Racoon, Sheep, Pink Slime, Hedgehog, Polar Bear (Golem is ignored)
-  - Hero skills [LATER]: Bjorn *Flesh Burst*, Darkan *Price of the Pact*, Rebecca *Courage to Protect All*
+- [x] **Values to observe in-game** (`x` on the wiki): the pets' and hero skills' values are entered (`data/pets.yaml`, `data/heroes.yaml`).
 - [ ] Wiki prices of `?` (20 items: pet-spawned, Fairy Dragon, 13 hero-exclusive) are set to 0.
 
 ## Notes

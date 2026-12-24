@@ -3,8 +3,8 @@
 **Open it here: https://og-hero-sim.github.io/og-simulator/** (nothing to install, it runs in your browser)
 
 A backpack and battle simulator for *Overgeared Hero: Merge RPG*. Enter your account once (stats, heroes,
-blessings, pets, skins, auras), build bags in the Build tab, and test them in the Battle tab against monsters or
-your other builds before you spend coins in the game. The Tutorial button walks you through every part.
+blessings, pets, skins, auras), pick a mode in the sidebar, build bags on its Build page, and test them on its Battle page against
+monsters or your other builds before you spend coins in the game. The Tutorial button walks you through every part.
 
 ## Your saves
 
@@ -24,7 +24,9 @@ use only (no ads, no selling), with the credit line below shown on the site.
 
 ## For developers
 
-The full design is in [SPEC.md](SPEC.md). Game data lives in `data/` (see `docs/wiki-data/README.md`).
+The full design is in [SPEC.md](SPEC.md), and how a battle runs is in [docs/combat-mechanics.md](docs/combat-mechanics.md).
+**Update both in the same change** as a rule, a mode, the save format or the folders: `npm test` compares them with the code.
+ Game data lives in `data/` (see `docs/wiki-data/README.md`).
 
 ```bash
 npm install
@@ -32,8 +34,8 @@ npm run dev
 ```
 
 Then open http://127.0.0.1:5173. Locally, saves are files in the project instead of browser storage: the account
-is `profile/profile.yaml`, builds are `layouts/<name>.yaml`, and item editor changes go to
-`data/<kind>/manual/user_edits.yaml`.
+is `profile/profile.yaml`, builds are `layouts/<name>.yaml`, and item editor changes go
+straight into `data/<category>.yaml` (on the hosted site they stay in the browser).
 
 | Command | What it does |
 |---|---|

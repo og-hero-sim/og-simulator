@@ -10,7 +10,7 @@ These markdown files were transcribed from the [Overgeared Hero wiki](https://ov
 | [blessings.md](blessings.md) | Blessing slots by level; common, class, and unique blessings with values per rarity |
 | [pets.md](pets.md) | All 28 pets: rarity, activation cost, active skill, star effects, and whether they matter for the MVP |
 | [statuses.md](statuses.md) | Stats, buffs, debuffs, resistances, immunities, damage modifiers, removal effects, Berserk, and enemy traits — with my overrides |
-| [artifacts.md](artifacts.md) | Weapon artifacts and relics from the owner's in-game screenshots (2026-12-12, not the wiki): main stat by star, special abilities, relic stat lines, open questions. Not in the simulator yet |
+| [artifacts.md](artifacts.md) | Weapon artifacts and relics from the owner's in-game screenshots (2026-12-12, not the wiki): main stat by star, special abilities, relic stat lines, open questions. In the simulator since 2026-12-12 (`data/gear.yaml`, `data/relics.yaml`) |
 | [corrections.md](corrections.md) | **My confirmed fixes and additions. Overrides every other file.** Missing items, shape/effect fixes, name variants |
 | [REVIEW.md](REVIEW.md) | What was wrong with the wiki, what's resolved, what's still open |
 
@@ -26,7 +26,7 @@ These markdown files were transcribed from the [Overgeared Hero wiki](https://ov
 
 ## Converting to YAML (history)
 
-Until 2026-11-07 these docs were converted into `data/<category>/wiki/*.yaml`, with `corrections.md` applied as `manual/` files on top. That converter is gone; the merged databases replaced both layers.
+Until 2026-11-07 these docs were converted into separate wiki files, with `corrections.md` applied as a second layer on top. That converter is gone; the merged databases replaced both layers.
 
 ## Refreshing
 

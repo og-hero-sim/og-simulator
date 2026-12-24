@@ -1322,7 +1322,7 @@ export function BuildStats({ data, profile, update, account: mine = false, readO
   const shown = stats.filter((s) => s.group === 'detailed' && s.id !== 'hp_pct' && s.id !== 'atk_pct').filter((s) => (account.detailed[s.id] ?? 0) !== 0);
   return (
     <>
-      {mine && <div className="small muted">HP, ATK and Block are your account's (Profile tab), as the game's Stat Details screen shows them: the same in every build.</div>}
+      {mine && <div className="small muted">HP, ATK and Block are your account's (type them on the Battle page), as the game's Stat Details screen shows them: the same in every build.</div>}
       <div className="row small" title="As the game's Stat Details screen shows them">
         {stats
           .filter((s) => s.group === 'basic')

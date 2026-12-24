@@ -100,7 +100,7 @@
   name: Vamp
   icon: 07_UI/Icon/TMPSpriteAssetMisc/T_UI_Icon_Status_Vamp.png
   polarity: buff
-  description: On Hit, 50% chance to Heal 0.01x HP per Vamp stack.
+  description: On Hit, 50% chance to Heal 0.005x HP per Vamp stack.
   chance_pct: 50
   amount_per_stack: {ratio: 0.005, scales_with: hp, of: holder}
   behaviour: heal_holder
@@ -112,12 +112,13 @@
   notes: Wiki's 0.01x HP is wrong. Observed 20.0K healed at 4M HP (→ 1/200 HP per stack).
   corrections:
     - {field: amount_per_stack.ratio, wiki: 0.01, source: observed, verified: true}
+    - {field: description, wiki: "On Hit, 50% chance to Heal 0.01x HP per Vamp stack.", source: observed, verified: true}
 
 - id: regen
   name: Regen
   icon: 07_UI/Icon/TMPSpriteAssetMisc/T_UI_Icon_Status_Regen.png
   polarity: buff
-  description: Every 2s, Heal 0.01x HP per Regen stack.
+  description: Every 2s, Heal 0.005x HP per Regen stack.
   amount_per_stack: {ratio: 0.005, scales_with: hp, of: holder}
   interval_s: 2
   global_timer: true
@@ -130,12 +131,13 @@
   notes: Wiki's 0.01x HP is wrong. Observed 6 stacks healing 7.24M on a 241.6M HP enemy (→ 1/200 HP per stack).
   corrections:
     - {field: amount_per_stack.ratio, wiki: 0.01, source: observed, verified: true}
+    - {field: description, wiki: "Every 2s, Heal 0.01x HP per Regen stack.", source: observed, verified: true}
 
 - id: spike
   name: Spike
   icon: 07_UI/Icon/TMPSpriteAssetMisc/T_UI_Icon_Status_Spike.png
   polarity: buff
-  description: On Attacked, 50% chance to deal 0.01x ATK DMG per Spike stack.
+  description: On Attacked, 50% chance to deal 0.1x ATK DMG per Spike stack.
   chance_pct: 50
   amount_per_stack: {ratio: 0.1, scales_with: atk, of: holder}
   behaviour: damage_attacker
@@ -147,12 +149,13 @@
   notes: Wiki's 0.01x ATK is a typo. Observed 61.1K at 610.9K ATK (→ 1/10 ATK per stack).
   corrections:
     - {field: amount_per_stack.ratio, wiki: 0.01, source: observed, verified: true}
+    - {field: description, wiki: "On Attacked, 50% chance to deal 0.01x ATK DMG per Spike stack.", source: observed, verified: true}
 
 - id: burn
   name: Burn
   icon: 07_UI/Icon/TMPSpriteAssetMisc/T_UI_Icon_Status_Burn.png
   polarity: debuff
-  description: On Attacked, 50% chance to take 0.01x ATK DMG per Burn stack.
+  description: On Attacked, 50% chance to take 0.1x ATK DMG per Burn stack.
   chance_pct: 50
   amount_per_stack: {ratio: 0.1, scales_with: atk, of: inflicter}
   behaviour: damage_holder
@@ -164,12 +167,13 @@
   notes: Wiki's 0.01x ATK is a typo; 1/10 ATK of the inflicter per stack.
   corrections:
     - {field: amount_per_stack.ratio, wiki: 0.01, source: observed, verified: true}
+    - {field: description, wiki: "On Attacked, 50% chance to take 0.01x ATK DMG per Burn stack.", source: observed, verified: true}
 
 - id: poison
   name: Poison
   icon: 07_UI/Icon/TMPSpriteAssetMisc/T_UI_Icon_Status_Poison.png
   polarity: debuff
-  description: Take 0.01x ATK DMG every 2s per Poison stack.
+  description: Take 0.1x ATK DMG every 2s per Poison stack.
   amount_per_stack: {ratio: 0.1, scales_with: atk, of: inflicter}
   interval_s: 2
   global_timer: true
@@ -182,6 +186,7 @@
   notes: Wiki's 0.01x ATK is a typo; 1/10 ATK of the inflicter per stack. Ticks on the global 2 s timer from battle start.
   corrections:
     - {field: amount_per_stack.ratio, wiki: 0.01, source: observed, verified: true}
+    - {field: description, wiki: "Take 0.01x ATK DMG every 2s per Poison stack.", source: observed, verified: true}
 
 - id: freeze
   name: Freeze

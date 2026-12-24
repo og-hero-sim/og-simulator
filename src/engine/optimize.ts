@@ -13,6 +13,9 @@
  * rotations and "re-place one item at its best spot" refine the layout in between. A change is kept
  * when the mean score doesn't drop by more than the current temperature (simulated annealing).
  *
+ * What counts depends on the mode (OptimizeOptions.goal; user, 2026-12-24: each mode needs its own Optimize): beating the
+ * opponents (above), or the damage dealt, scored as % more than the starting build (raids, the target dummy).
+ *
  * `optimize` is a generator that yields after every battle, so the UI can run it in time slices. Before each build's
  * battles it yields a BattleRequest; a driver with workers answers it with the results (see OptimizeProgress.request).
  */
@@ -57,6 +60,12 @@ export interface OptimizeOptions {
   /** Seed for the search's own choices. */
   searchSeed: number | string;
   mode?: string;
+  /** What a better build is: it beats the opponents (default), or it deals more damage. */
+  goal?: 'win' | 'damage';
+  /** With goal 'damage': the damage that scores 0. Default: the starting build's; runs that share a list share it. */
+  damageRef?: number;
+  /** false: only gear and starting equipment may be in the bag (raids), so no shop item is ever added. */
+  shopItems?: boolean;
   durationS?: number;
   /** Skip builds that break the quest of an equipped skin the starting build meets (Dream Eater's Creature value …). */
   keepSkinQuests?: boolean;
@@ -155,9 +164,14 @@ export interface Candidate {
 }
 
 /** What scoring a build needs from one battle (all a worker sends back). */
-export type ScoredBattle = Pick<BattleResult, 'winner' | 'duration' | 'dps' | 'player' | 'enemy' | 'lethalSavesLeft' | 'items' | 'statusDamage' | 'enemyStatusDamage'>;
+export type ScoredBattle = Pick<BattleResult, 'winner' | 'duration' | 'dps' | 'player' | 'enemy' | 'lethalSavesLeft' | 'items' | 'statusDamage' | 'enemyStatusDamage'> & {
+  /** Fights of a run (Gauntlet) that were never reached. */
+  fightsLeft?: number;
+  /** Fights in the run. */
+  fightCount?: number;
+};
 
-export const scoredBattle = (r: BattleResult): ScoredBattle => ({
+export const scoredBattle = (r: BattleResult, fightCount = 1): ScoredBattle => ({
   winner: r.winner,
   duration: r.duration,
   dps: r.dps,
@@ -167,6 +181,8 @@ export const scoredBattle = (r: BattleResult): ScoredBattle => ({
   items: r.items,
   statusDamage: r.statusDamage,
   enemyStatusDamage: r.enemyStatusDamage,
+  fightsLeft: Math.max(0, fightCount - r.fights.length),
+  fightCount,
 });
 
 /**
@@ -182,7 +198,10 @@ export interface BattleRequest {
 /** Runs one request's battles here (what a worker does with it). */
 export function runRequest(data: GameData, request: BattleRequest, opponents: readonly Pick<Opponent, 'enemy'>[], opts: Pick<OptimizeOptions, 'mode' | 'durationS'>, from = 0, to = request.jobs.length): ScoredBattle[] {
   const lo = buildLoadout(data, request.profile, request.layout);
-  return request.jobs.slice(from, to).map((j) => scoredBattle(runBattle(lo, opponents[j.opponent]!.enemy, { mode: opts.mode, durationS: opts.durationS, seed: j.seed, trace: false })));
+  return request.jobs.slice(from, to).map((j) => {
+    const enemy = opponents[j.opponent]!.enemy;
+    return scoredBattle(runBattle(lo, enemy, { mode: opts.mode, durationS: opts.durationS, seed: j.seed, trace: false }), enemy.length);
+  });
 }
 
 export interface OptimizeProgress {
@@ -205,6 +224,8 @@ export interface OptimizeResult {
   best: Candidate;
   /** Things to know about skin quests (can't be checked in one battle, not met, guarded). */
   warnings: string[];
+  /** With goal 'damage': the damage that scores 0 (the starting build's). */
+  damageRef?: number;
 }
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
@@ -221,7 +242,8 @@ const add = (r: Record<string, number>, k: string, v: number) => {
 export function matchScore(r: ScoredBattle, shieldWeight: number): MatchScore {
   const pct = (c: ScoredBattle['player']) => (100 * Math.max(0, c.hp)) / Math.max(1, c.maxHp);
   const myHpPct = pct(r.player);
-  const foeHpPct = pct(r.enemy);
+  // In a run of several fights (Gauntlet), an enemy that was never reached counts as one at full HP.
+  const foeHpPct = (pct(r.enemy) + 100 * (r.fightsLeft ?? 0)) / (r.fightCount ?? 1);
   const myShieldLeft = (r.lethalSavesLeft?.player ?? 0) > 0;
   const foeShieldLeft = (r.lethalSavesLeft?.enemy ?? 0) > 0;
   return {
@@ -237,6 +259,9 @@ export function matchScore(r: ScoredBattle, shieldWeight: number): MatchScore {
     taken: r.enemy.damageDealt,
   };
 }
+
+/** Damage as a score: how many % more than `ref` (0 = the same, 100 = twice as much). */
+export const damageScore = (dealt: number, ref: number): number => 100 * (dealt / Math.max(1, ref) - 1);
 
 /** Add one battle's damage sources and item work to a breakdown. */
 export function addToBreakdown(b: Breakdown, r: ScoredBattle): void {
@@ -635,9 +660,11 @@ function neighbour(rng: Rng, data: GameData, profile: Profile, base: LayoutData,
   const curLinks = totalLinks(curLo);
   const keepsLinks = (lo: Loadout) => totalLinks(lo) >= curLinks;
   const hasIdle = idleItems(data, curLo, placements.map((p) => ({ ...p, id: p.id ?? newId(p.item) }))).length > 0;
-  const kinds0 = opts.allowItemChanges
-    ? ['targeted', 'targeted', 'targeted', 'targeted', 'alternative', 'alternative', 'alternative', 'supply', 'supply', 'add', 'replace_spot', 'replace_spot', 'move', 'swap', 'rotate', 'replace']
-    : ['replace_spot', 'replace_spot', 'replace_spot', 'move', 'move', 'swap', 'rotate'];
+  const kinds0 = !opts.allowItemChanges
+    ? ['replace_spot', 'replace_spot', 'replace_spot', 'move', 'move', 'swap', 'rotate']
+    : opts.shopItems === false
+    ? ['supply', 'supply', 'supply', 'supply', 'replace_spot', 'replace_spot', 'move', 'swap', 'rotate']
+    : ['targeted', 'targeted', 'targeted', 'targeted', 'alternative', 'alternative', 'alternative', 'supply', 'supply', 'add', 'replace_spot', 'replace_spot', 'move', 'swap', 'rotate', 'replace'];
   // An item doing nothing is the first thing to look at.
   const kinds = hasIdle ? [...kinds0, 'idle', 'idle', 'idle', 'idle'] : kinds0;
   const current = buildValue(buildLoadout(data, profile, { ...base, placements })).total;
@@ -650,8 +677,9 @@ function neighbour(rng: Rng, data: GameData, profile: Profile, base: LayoutData,
       const d = cur.diagnosis;
       // Weakness first when losing, strength first otherwise (70 / 30); then fall back through the other ideas.
       const losing = cur.winRate < 0.5 || (d.worst?.score ?? 0) < 0;
-      const weakFirst = losing ? rng.chance(75) : rng.chance(30);
-      const counter = (d.worst?.threats ?? []).slice(0, 3).map((x) => ({
+      const weakFirst = opts.goal === 'damage' ? false : losing ? rng.chance(75) : rng.chance(30);
+      // For damage alone, nothing the enemy does needs an answer: only push my own damage.
+      const counter = (opts.goal === 'damage' ? [] : (d.worst?.threats ?? [])).slice(0, 3).map((x) => ({
         want: countersFor(x.source),
         why: `counter: ${x.source} does ${(x.share * 100).toFixed(0)}% of the damage I take vs ${d.worst!.opponent}`,
       }));
@@ -775,7 +803,7 @@ function neighbour(rng: Rng, data: GameData, profile: Profile, base: LayoutData,
       const have = new Set(next.filter((p) => p.supply).map((p) => p.item));
       const avail = availableSupplies(curLo).filter((a) => !have.has(a.item.id));
       const d = cur.diagnosis;
-      const idea = (cur.winRate < 0.5 || (d.worst?.score ?? 0) < 0) && d.worst?.threats[0] ? countersFor(d.worst.threats[0].source) : d.strengths[0] ? boostsFor(d.strengths[0].source, data, steals) : [];
+      const idea = opts.goal !== 'damage' && (cur.winRate < 0.5 || (d.worst?.score ?? 0) < 0) && d.worst?.threats[0] ? countersFor(d.worst.threats[0].source) : d.strengths[0] ? boostsFor(d.strengths[0].source, data, steals) : [];
       const rank = (items: typeof avail) => {
         const good = items.filter((a) => [...rolesOf(a.item)].some((x) => idea.includes(x)));
         return good.length ? good : items;
@@ -932,9 +960,11 @@ export function* optimize(
   let current: Candidate | null = null;
   let best: Candidate | null = null;
   const startLo = buildLoadout(data, profile, base);
-  const shop = opts.allowItemChanges ? shopItemsFor(data, startLo) : [];
+  const shop = opts.allowItemChanges && opts.shopItems !== false ? shopItemsFor(data, startLo) : [];
   const failed = new Map<string, number>();
   const weights = opponents.map((o) => Math.max(0, o.weight ?? 1));
+  const byDamage = opts.goal === 'damage';
+  let damageRef = opts.damageRef;
 
   function* evaluate(lo: Loadout, placements: Placement[], parent: number | null, change: string, reason: string): Generator<OptimizeProgress, Candidate, ScoredBattle[] | undefined> {
     const id = candidates.length;
@@ -952,13 +982,20 @@ export function* optimize(
       const matches: MatchScore[] = [];
       const breakdown: Breakdown = { myDamage: {}, foeDamage: {}, items: {} };
       for (let k = 0; k < opts.seeds; k++) {
-        const r = ran ? ran[oi * opts.seeds + k]! : runBattle(lo, o.enemy, { mode: opts.mode, durationS: opts.durationS, seed: opts.seedBase + k, trace: false });
+        const r = ran ? ran[oi * opts.seeds + k]! : scoredBattle(runBattle(lo, o.enemy, { mode: opts.mode, durationS: opts.durationS, seed: opts.seedBase + k, trace: false }), o.enemy.length);
         matches.push(matchScore(r, opts.shieldWeight));
         addToBreakdown(breakdown, r);
         battles++;
         if (!ran) yield { candidate: id, battles, totalBattles: total, best, current, latest: candidates.at(-1) ?? null, candidates, warnings };
       }
       sums.push(summarize(o.name, matches, breakdown));
+    }
+    if (byDamage) {
+      damageRef ??= Math.max(1, wmean(sums.map((s) => s.dealt), weights));
+      for (const s of sums) {
+        for (const m of s.matches) m.score = damageScore(m.dealt, damageRef);
+        s.meanScore = damageScore(s.dealt, damageRef);
+      }
     }
     if (ran) yield { candidate: id, battles, totalBattles: total, best, current, latest: candidates.at(-1) ?? null, candidates, warnings };
     const c: Candidate = {
@@ -970,7 +1007,7 @@ export function* optimize(
       value: buildValue(lo).total,
       opponents: sums,
       meanScore: wmean(sums.map((s) => s.meanScore), weights),
-      objective: wmean(sums.map((s) => (opts.balance === false ? s.meanScore : balanced(s.meanScore))), weights),
+      objective: wmean(sums.map((s) => (byDamage || opts.balance === false ? s.meanScore : balanced(s.meanScore))), weights),
       winRate: wmean(sums.map((s) => s.winRate), weights),
       diagnosis: diagnose(data, lo, sums),
       links: totalLinks(lo),
@@ -1074,7 +1111,7 @@ export function* optimize(
       best = top;
     }
   }
-  return { candidates, start, best: top, warnings };
+  return { candidates, start, best: top, warnings, ...(byDamage ? { damageRef } : {}) };
 }
 
 /** How several search runs are combined (user, 2026-10-20). */
@@ -1122,6 +1159,7 @@ export function* optimizeStaged(
   let start: Candidate | null = null;
   let done = 0;
   let index = 0;
+  let damageRef = opts.damageRef;
   const totalRuns = plan.a + plan.a * plan.b;
   const perRun = (opts.iterations + 1) * opponents.length * opts.seeds;
   const seed0 = typeof opts.searchSeed === 'number' ? opts.searchSeed : 0;
@@ -1132,6 +1170,7 @@ export function* optimizeStaged(
       ...opts,
       searchSeed: typeof opts.searchSeed === 'number' ? seed0 + k : `${opts.searchSeed}#${k}`,
       sink,
+      damageRef,
       runLabel: label,
       ...(from ? { startParent: from.id } : {}),
     });
@@ -1144,6 +1183,7 @@ export function* optimizeStaged(
     }
     done += runBattles;
     start ??= r.value.start;
+    damageRef ??= r.value.damageRef;
     if (!best || r.value.best.objective > best.objective) best = r.value.best;
     for (const w of r.value.warnings) if (!warnings.includes(w)) warnings.push(w);
     return r.value.best;
@@ -1160,5 +1200,5 @@ export function* optimizeStaged(
       chainFrom = b2;
     }
   }
-  return { candidates: sink, start: start!, best: best!, warnings };
+  return { candidates: sink, start: start!, best: best!, warnings, ...(damageRef !== undefined ? { damageRef } : {}) };
 }

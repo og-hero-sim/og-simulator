@@ -12,7 +12,7 @@ stats:
   - { id: hp_pct, name: HP %, unit: pct, group: detailed, in_stat_details: false, notes: "Calculated from gear and blessings (HP +x%). Info only: typed-in HP already includes it. Gigantization reads it." }
   - { id: atk_pct, name: ATK %, unit: pct, group: detailed, in_stat_details: false, notes: "Calculated from gear and blessings (ATK +x%). Info only: typed-in ATK already includes it." }
   - { id: stun_rate, name: Stun Rate, unit: pct, group: detailed, in_stat_details: false, notes: "Meteor Hammer epic line. Not simulated yet (does it raise stun chances by x% or x points?)." }
-  - { id: crit_rate, name: Crit Rate, unit: pct, group: detailed, cap: 100 }
+  - { id: crit_rate, name: Crit Rate, unit: pct, group: detailed }
   - { id: crit_dmg, name: Crit DMG, unit: pct, group: detailed, default: 100, notes: "Default 100% (crits deal 200%)." }
   - { id: weapon_crit_dmg, name: Weapon Crit DMG, unit: pct, group: detailed, notes: "Silverplume relic (user, 2026-12-12). Added to Crit DMG for weapons only." }
   - { id: item_haste, name: Item Haste, unit: pct, group: detailed }

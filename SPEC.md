@@ -1,11 +1,13 @@
-# Overgeared Hero Backpack Simulator — Specification (v4)
+# Overgeared Hero Backpack Simulator — Specification (v5)
+
+Checked against the code on 2026-12-24. How a battle runs, step by step, is in [docs/combat-mechanics.md](docs/combat-mechanics.md); the numbers are in `data/config.yaml`. `tests/data/docs-up-to-date.test.ts` compares the facts in both documents with the code, so a rule change has to update them too.
 
 ## 0. How to read this document
 
 - **[UNVERIFIED]** marks a mechanic that is my best current understanding and may be wrong. Anything marked this way must be configurable (a value in `data/config.yaml` or a swappable rule), not hardcoded.
-- **[LATER]** marks a feature that is planned but out of scope for the MVP. Design the data model so it can be added later without rewrites, but do not build it yet.
+- **[LATER]** marks a feature that is planned but not built yet. Don't build it until I ask. When it's built, take the mark off here.
 - Nothing in here is final. The effect and status system in particular will grow, so leave room for new types.
-- **Game data comes from `docs/wiki-data/`**: markdown reference docs transcribed from the wiki (items, gear, heroes, blessings, pets, statuses), plus `corrections.md` (my confirmed fixes, which override the wiki) and `REVIEW.md` (known wiki problems). Phase 2 converts them to YAML. A full scraper (`tools/wiki-scraper/SCRAPER_SPEC.md`) is optional and [LATER].
+- **Game data lives in `data/`**, one database per category (`data/items.yaml`, `data/gear.yaml` …): the wiki's data with my corrections merged in, and my corrections win. `docs/wiki-data/` is the original wiki transcription, kept as reference. A full scraper (`tools/wiki-scraper/SCRAPER_SPEC.md`) is optional and [LATER].
 - Terminology (keep it consistent in code and UI):
   - **Gear** — equipped in the main menu, brought into every battle automatically.
   - **Item** — bought in shops during a run.
@@ -19,25 +21,28 @@
 
 A simulator for the backpack mechanics of *Overgeared Hero: Merge RPG* (5minlab / Krafton). Items of different shapes are placed on a grid backpack, interact with each other through item dots, and the hero then auto-battles in real time.
 
-### MVP
+### What it does
 
-1. Define items, gear, statuses, and my account profile as data.
-2. Place items on a backpack grid in a local web UI and validate placements.
-3. Compute final stats and show which effects apply where.
-4. Run a deterministic real-time battle against a defined enemy using a **blank-slate class with no hero abilities**, and report results.
+1. Items, gear, heroes, blessings, pets, skins, auras, artifacts, relics, statuses and my account are all data.
+2. Bags are built on a grid in a web app (published on GitHub Pages) and checked as you build.
+3. Final stats, and which effect applies where, with a breakdown.
+4. Deterministic real-time battles with hero skills, skill links, blessings, gear skills, pets and skins, against a player's build, a chapter stand-in, the raid boss, a typed-in enemy or a target dummy (§7.5).
+5. An optimizer that searches for a better layout and item choice for each mode: against saved builds, against the picked enemy, or for damage (§8).
+6. Builds shared as short codes, and bags read from a screenshot (§4.8, §8).
+7. A Discord bot that collects chapter monsters from players' screenshots (`bot/README.md`).
 
 ### [LATER]
 
-- **Enemy builds:** enemies with their own stats, bag, items, and traits (the wiki's enemy traits list, §4.9).
-- **Chapter planner:** chapters are 12 stages long and give gold that is spent on items. Plan a build for each stage that fits that stage's gold budget.
-- **Automatic layout search**, including items only available from the Special Shop (§4.5).
-- **Raid mode** and **Arena mode** (rules in §7.5).
-- **Full class mechanics:** hero abilities, link abilities, skins, unique blessings that buff abilities (§4.6).
-- **Economy effects:** coin gains, rerolls, interest, aura skills (§4.10).
+- **Chapter monsters in battle:** the bot fills `data/chapter_monsters.yaml`; the Battle page doesn't use it yet.
+- **Endless Tower and Double Up battles:** two-hero builds work, but the modes' monsters aren't entered.
+- **Full playthrough / chapter planner:** plan a build for each stage of a chapter within its gold budget.
+- **Enemy traits as effects** (only Short Time Limit does something now, §4.9).
+- **Special Shop** items in the optimizer (§4.5).
+- **Economy effects:** coin gains, rerolls, interest, aura skills, shop-only hero, pet and skin skills (§4.10).
 
 ### Non-goals
 
-Graphics recreation, energy/idle/gacha systems, networking, reading game files or memory. **Ownership effects** (permanent account bonuses from owning heroes, pets, auras, and skins) are ignored: they're already included in the Stat Details numbers I enter.
+Graphics recreation, energy/idle/gacha systems, networking, reading game files or memory. **Ownership effects on HP and ATK** (from owning heroes, pets, skins, artifacts and relics) are ignored: they're already in the HP / ATK I type in. Ownership stats other than HP and ATK (auras, relics) do count (§4.3).
 
 ## 2. Guiding principles
 
@@ -45,14 +50,12 @@ Graphics recreation, energy/idle/gacha systems, networking, reading game files o
 - **Unverified rules are configurable.**
 - **Deterministic.** Same inputs + same RNG seed = same result. All randomness goes through one seeded RNG.
 - **Every data entry records where it came from** (`source: manual | wiki | observed`, plus a URL for wiki data, and `verified: true/false`).
-- **Wiki data is not trusted blindly.** Where my in-game observations disagree with the wiki, my observations win and the conflict is listed in §11.
+- **Wiki data is not trusted blindly.** Where my in-game observations disagree with the wiki, my observations win and the wiki's value stays in the entry's `corrections`.
 - **Tested at every layer.** Grid, effect resolution, and combat each have unit tests. Behaviour I've confirmed in-game becomes a regression test (§10).
 
 ## 3. Tech stack
 
-The simulator is a **local web app** that anyone can run on their own machine (`npm install && npm run dev`, then open localhost).
-
-It's also published as a **static site on GitHub Pages** (user, 2026-10-18): `vite build` bundles `data/` (YAML and images) into the site, and saves (account, builds, item editor edits) live in the browser's storage, with account export / import as the backup (§4.8). `.github/workflows/deploy.yml` tests, builds and publishes on every push to `main`. A first visit gets an empty account and one starter build (`src/ui/starter/example.yaml`).
+The simulator is a web app, published as a **static site on GitHub Pages** at https://og-hero-sim.github.io/og-simulator/ (user, 2026-10-18). It also runs locally (`npm install && npm run dev`, then open localhost). `vite build` bundles `data/` (YAML and images) into the site, and saves (account, builds, item editor edits) live in the browser's storage, with account export / import as the backup (§4.8). `.github/workflows/deploy.yml` tests, builds and publishes on every push to `main`. A first visit gets an empty account and one starter build (`src/ui/starter/example.yaml`).
 
 - TypeScript throughout, so the engine and UI share one codebase.
 - Engine: pure TypeScript with no UI dependencies, so it can also run headless (tests, Monte Carlo, later optimizer).
@@ -65,33 +68,46 @@ It's also published as a **static site on GitHub Pages** (user, 2026-10-18): `vi
 ```
 src/engine/
   bag.ts          # bag mask, shapes, rotation, placement, item-dot resolution
-  model/          # zod schemas: items, gear, statuses, heroes, blessings, pets, auras, profile, enemies
+  model/          # zod schemas, one per category, plus config, profile and layout
   loader.ts
-  stats.ts        # stat aggregation
+  accountStats.ts # my stats, calculated from gear, blessings, auras, artifacts and relics
+  stats.ts        # stat aggregation per item
+  validate.ts     # the build's checks
+  saves/          # saved files, migrations, build codes, monster codes
+  screenshot/     # reading a bag from a screenshot
+  optimize.ts
   effects/        # effect resolution + one handler per generic effect type
   statuses/       # status effects and modifiers
   combat/         # tick-based battle simulation, battle modes
+  workers/        # what the Web Workers run
   rng.ts
 src/ui/           # React app
+src/server/       # saves to files when run locally
 src/cli.ts
+bot/              # Discord bot for chapter monsters and suggestions (own README)
+rust/             # the screenshot reader's fast copy
 docs/
+  combat-mechanics.md  # how a battle runs today
+  item-readings.md     # how unclear effect texts are read
+  monster-code.md      # the monster code format
   wiki-data/      # game data reference transcribed from the wiki (markdown) + REVIEW.md
 tools/
   wiki-dump/      # the quick script that produced docs/wiki-data
+  bench/, screenshot-bench/  # speed and screenshot-reader benchmarks
+  privacy-check.mjs, hooks/  # stops private words from being published
   wiki-scraper/   # [LATER, optional] full scraper, own spec (SCRAPER_SPEC.md)
 data/
   <category>.yaml # one database per category, complete entries (wiki + my corrections merged)
-  # categories: items, gear, heroes, blessings, pets, auras, skins, statuses, enemy_traits, enemies
-  training.yaml   # Combat Training tables
+  # categories: items, gear, heroes, blessings, pets, auras, skins, relics, statuses, enemy_traits, enemies
+  chapter_monsters.yaml  # chapter monsters from the Discord bot (not used in battles yet)
+  training.yaml   # Combat Training tables (loaded, not used)
   stats.yaml      # stat registry
   config.yaml     # tunable rules
   SOURCES.md      # log of everything pulled from the wiki
-  images/         # reference images downloaded by the scraper (gear in-game sprites, etc.)
-profile/
-  profile.yaml    # my account: stats, heroes + stars, gear, pets, blessings, aura
-layouts/          # saved layouts
-tests/
-  observed/       # regression tests from in-game observations
+  images/, assets/  # pictures (wiki, my screenshots, the official fan kit)
+profile/profile.yaml  # my account, when run locally (ignored by git)
+layouts/          # saved builds, when run locally (ignored by git)
+tests/            # engine/, ui/, data/, server/, privacy/, fixtures/
 ```
 
 Each database entry is complete, like a wiki page: the wiki's data with my in-game corrections already applied (corrections win). Where an entry differs from the wiki, its `corrections` list keeps the wiki's value (`field`, `wiki`, `source`, `verified`), and the Data tab lists them all. `old_ids` keeps ids an entry had before a rename, so old saves still load. New wiki data is added to the databases directly (reported and logged in `data/SOURCES.md`). Until 2026-11-07 the data was split into `wiki/` and `manual/` layers; their comments are kept in `docs/data-history.md`.
@@ -112,7 +128,7 @@ bag:
 ```
 
 - Coordinates: `(x, y)`, `(0, 0)` top-left.
-- **Bag sizes by class** (user, 2026-10-19): besides the full bag, every class has three smaller bags named by their cell count, `x26`, `x32` and `x38`, in `data/config.yaml` (`bag.sizes`). The Bag box picks one for the build's hero class; Edit cells is still there for anything else.
+- **Bag sizes by class** (user, 2026-10-19): besides the full bag, every class has three smaller bags named by their cell count, `x26`, `x32` and `x38`, in `data/config.yaml` (`bag.sizes`). The Bag box picks one for the build's hero class. There's no cell-by-cell editing any more (user, 2026-12-12); a saved bag with its own cells still loads.
 - Items can sit at most **4 cells outside the bag** (they do nothing there); moving or dropping one further stops at that edge, so nothing is lost off the grid.
 - **Storage** (user, 2026-10-19): a box beside the bag where items are set aside while rearranging, anywhere (not on a grid). Stored items don't fight or count towards the build's value; they're saved with the build (`storage`, positions as shares of the box).
 
@@ -127,17 +143,18 @@ bag:
 - **Item dots that land outside the bag or on a `0` cell touch nothing and do nothing.** No wrap-around, no errors, no null references. This needs explicit tests at every edge and corner, and with irregular masks.
 - There is no general concept of adjacency for effects — only item dots decide what an effect reaches.
 - **An item's dots can never land on the item's own cells** (in any rotation). This is a hard data error: the loader must reject such an item with a loud, clear error naming the item and the offending cells, and the engine must assert it never happens at runtime. Add tests for this.
-- **Items without a shape** (e.g. gear scraped from the wiki before I've entered its dimensions) can't be placed. The UI lists them as "needs shape" with a shortcut to the item editor (§8.2).
+- **Items without a shape** (e.g. a new item before its dimensions are entered) can't be placed. The UI lists them as "needs shape" with a shortcut to the item editor (§8.2).
 
 ### 4.3 Account stats and stat stacking
 
-- **Account stats** are read from the in-game *Stat Details* screen and entered manually, exactly as shown. The simulator never computes them from hero stars, gear levels, pet levels, or anything else.
+- **HP, ATK and Initial Block** are typed in, exactly as the in-game *Stat Details* screen shows them (user, 2026-12-12: always typed in; the "Calculate" mode is gone). Gear, blessings and ownership are already in those numbers, so nothing is added to them.
+- **Every other stat is calculated** (user, 2026-10-16): equipped gear's stat lines up to its rarity, the weapon's bonus stat (by rarity and tier, the same for every weapon: `gear.bonus_stat_known`), the hero's blessings, owned auras, the weapon's artifact and owned relics.
   - **Basic stats (raw numbers):** `HP`, `ATK`, `Initial Block`. The game shows them abbreviated (e.g. `4M`, `1.34M`), so inputs must accept `K`/`M`/`B` suffixes.
   - **Detailed stats (global):**
 
     | Stat | Unit | Notes |
     |---|---|---|
-    | Crit Rate | % | caps at 100% |
+    | Crit Rate | % | no cap (user, 2026-10-22): at 100% or more every hit crits once, and what scales with Crit Rate keeps growing |
     | Crit DMG | % | default 100% (crits deal 200%) |
     | Item Haste | % | |
     | Accuracy Bonus | % | |
@@ -148,15 +165,15 @@ bag:
     | [Creature] DMG Increase | % | damage from items tagged as creatures |
     | Burn / Freeze / Poison Inflict Increase | % | more stacks applied, one stat each |
     | Final DMG dealt to Bosses Increase | % | separate final multiplier, only vs. bosses (§7.3) |
-    | Final DMG dealt in PvP Increase | % | separate final multiplier, arena only (§7.3) |
+    | Final DMG dealt in PvP Increase | % | separate final multiplier, only vs. players (§7.3) |
     | Bonus Coins | flat | economy [LATER] |
     | Free Reroll Per Round | flat | economy [LATER] |
     | Extra Coin Per Round | flat | economy [LATER] |
     | Interest Per 5 Coins Per Round | flat | economy [LATER] |
 
-  - **More stats will appear** as new items unlock them (e.g. Healing Power Enhance, Block Gain, Vamp Recovery Amount, DMG against Stunned enemies from blessings). Define all stats in a registry (`data/stats.yaml`: id, display name, unit, group, cap, default) so a new stat only needs a registry entry. The GUI builds its input fields from this registry.
-  - **The Stat Details values already include contributions from gear, blessings, hero stars, pets, and auras** (confirmed). The simulator must not add those passive bonuses on top again. Gear, blessings, and pets in the profile only matter for effects that happen in battle or in the bag. Make this a config switch, with double counting impossible either way.
-- **No item, gear, or effect ever modifies a basic stat.** They are fixed inputs for the whole battle.
+  - **More stats will appear** as new items unlock them (e.g. Healing Power Enhance, Block Gain, Vamp Recovery Amount, DMG against Stunned enemies from blessings). Define all stats in a registry (`data/stats.yaml`: id, display name, unit, group, cap, default) so a new stat only needs a registry entry. 
+  - Two identical rings or gloves count as two pieces.
+- **HP, ATK and Initial Block don't change as inputs during a battle.** "Total ATK +x%" gained in battle multiplies damage on top. Meow Mage's Meow! carries its bonus ATK over between fights, so the Battle page has a box for what it already gained (`carried_atk`; user, 2026-12-12).
 - **Max HP gains** during battle (e.g. Golden Pig, Lithinum) raise current HP by the same amount, so a hero at full HP stays at full HP.
 - **Block** works like a second HP bar on top of health:
   - The basic stat **Initial Block** sets how much block you start the battle with.
@@ -228,7 +245,7 @@ bag:
 - `value`: shop price in gold. If the wiki shows `?`, use `0`.
 - **Sell value = `ceil(value / 2)`.** Computed, never taken from the wiki.
 - `merges_into` / `components`: merge recipes. Recipes may differ by class. Data only — merging is not simulated; I place whatever result item I want directly.
-- `special_shop: true` marks items only obtainable from the rare Special Shop. Ignore the flag for now; it matters for the [LATER] layout optimizer.
+- `special_shop: true` marks items only obtainable from the rare Special Shop. The optimizer never offers them; no item is marked yet.
 
 **Items without a cooldown (spells, tools, armor)**
 
@@ -242,7 +259,10 @@ bag:
 
 - Some pets put items into the bag (e.g. Venomous Spider Egg Sacks). The wiki lists them on the Items page under a "Pet" tab.
 - Treat them as normal items with `kind: pet_spawn` and `value: 0`.
-- When the pet that spawns them is active, they **fill empty bag cells at the start of battle**. Placement: scan the bag left to right, top to bottom, and place each item in the first spot it fits, unrotated (confirmed). I can also place them by hand.
+- While the pet (or skin skill) that spawns them is on, they're real items in the bag, drawn as **shadows** (faded, dashed, no copy numbers; user, 2026-12-14). They go in **biggest shape first**, each in the first spot it fits, scanning left to right, top to bottom, unrotated. I can move them.
+- Any other item can be put over a spawn: the spawn moves to the first free spot, or to the storage box if there's no room. A spawn can't go on top of another item.
+- The **Pet spawns** tick box under the bag keeps them out of the bag; the battle then drops them in the first free spots at the start.
+- The shop's item list never lists them.
 - Items marked "Disappears after battle" are removed at the end of each fight (`temporary: true`).
 - Some spawned items change during the battle (e.g. an egg hatches into a bug after a few seconds). Model this as an item effect that replaces the item in place.
 
@@ -251,14 +271,14 @@ bag:
 - Equipped in the main menu and brought into every battle automatically.
 - **Slots:** 1 Weapon, 1 Shield, 2 Rings, 2 Gloves. The profile and GUI enforce these limits.
 - **Gear takes up bag slots just like regular items**: it has a shape, is placed on the grid, and can rotate.
-- **The wiki doesn't list gear shapes or dots.** I enter them myself in the item editor (§8.2), using the in-game sprite the scraper downloads as a reference. Until then, the gear can't be placed (§4.2).
-- Has `level`, `rarity` (Common to Mythic), and `tier` (e.g. "Legendary+3"). Tiers: Epic +0 to +2, Legendary +0 to +3, Mythic +0 to +4.
+- The wiki doesn't list gear shapes or dots, so they were entered from in-game sprites. Every piece has a shape now.
+- Has `level`, `rarity` (Common to Mythic), and `tier` (e.g. "Legendary+3"). Tiers: Epic +0 to +2, Legendary +0 to +3, Mythic +0 to +4 (`gear.max_tier`).
 - **Effects by rarity:** each gear piece has a base effect plus one extra effect per rarity, listed separately for each gear item. The effect for a rarity applies when the gear is at that rarity or higher.
-- **S-rank gear** is a special flag, generally stronger, and only obtainable from certain chests.
+- **S-rank gear** is a special flag, generally stronger, and only obtainable from certain chests. It starts at epic (`gear.s_rank_min_rarity`).
 - **Gear weapons** have:
-  - a **basic attack**. Its stats (DMG, cooldown, accuracy, crit rate) aren't on the wiki, so I enter them manually. Some basic attacks hit more than once (e.g. "Attack 2 times").
-  - a **skill**: its own damage and trigger — a fixed timer ("Activates every 8 seconds"), a charge gauge ("Activates whenever Skill Gauge reaches 100%"), or both.
-  - a **bonus stat** (e.g. All DMG +12.5%). Already included in Stat Details, so not applied again.
+  - a **basic attack**. Its stats (DMG, cooldown, accuracy, crit rate) aren't on the wiki, so they come from the game. Some basic attacks hit more than once (e.g. "Attack 2 times").
+  - a **skill**: its own damage and trigger — a fixed timer ("Activates every 8 seconds"), a charge gauge ("Activates whenever Skill Gauge reaches 100%"), or both. Meteor Hammer's skill, which activates in Berserk, isn't simulated yet [LATER].
+  - a **bonus stat** (e.g. All DMG +12.5% at epic +0) that grows with rarity and tier and is the same size for every weapon (user, 2026-12-13). It's part of the calculated stats (§4.3). Common, uncommon and rare values aren't known: they have to be typed in, with a red warning until then.
   - **Freeze does not slow gear weapon skills** (§5.3). Haste doesn't affect them either.
 - **Shields, rings, gloves** have a gear effect and rarity effects, no attack.
 - Gear effects can introduce **named, gear-specific mechanics** (e.g. Everfrozen's *Frostbite*, Divine Smite's *Divine Grace*, Omnicleaver's *Charge*). Define these as custom statuses in data, using the same stacking-status system, with their rules written out. If a mechanic doesn't fit, add it as a new generic effect type.
@@ -295,21 +315,20 @@ bag:
     - Epic: one at 0 stars, then one each at 1, 3, 5, 7.
     - Legendary: two at 0 stars, then one each at 1, 3, 5, 7.
   - **Hero-exclusive items** and their recipes (from the hero's page).
-  - **Two skills** [LATER effects]. They're scraped now so the GUI can show them.
-  - **Skill Links** [LATER effects]: a hero's own link slot 1 unlocks at 4 stars and slot 2 at 8 stars. A slot holds a skill from another hero in the same class. That hero shares one skill at 4 stars and the other at 8 stars; which skill comes at which star is listed per hero (e.g. Rose: Parting Rose at 4, Impale at 8).
-  - **Skins** (built 2026-10-17, user asked): skin skills have quests and star levels (0–5) and say who can use them (all heroes, a class, a hero). Data in `data/skins/`. **The skins I own and their stars are account-wide** (user, 2026-10-19); **each build brings up to 2 skin skills and says whether their quest is done**. A skill works only for heroes it's available to, if owned, once its quest is done; star rows add to the 0★ reward.
+  - **Two skills**, simulated for every hero (skills that only matter in the shop do nothing in battle).
+  - **Skill Links** (simulated): a hero's own link slot 1 unlocks at 4 stars and slot 2 at 8 stars. A slot holds a skill from another hero in the same class. That hero shares one skill at 4 stars and the other at 8 stars; which skill comes at which star is listed per hero (e.g. Rose: Parting Rose at 4, Impale at 8).
+  - **Skins** (built 2026-10-17): skin skills have quests and star levels (0–5) and say who can use them (all heroes, a class, a hero). Data in `data/skins.yaml`. **The skins I own and their stars are account-wide** (user, 2026-10-19); **each build brings up to 2 skin skills and says whether their quest is done**. A skill works only for heroes it's available to, if owned, once its quest is done; star rows add to the 0★ reward.
   - **Enhanced slots** (Venom's Poison Coating, Cecilia's Instant Casting): random in game, so they're marked on the bag by hand. Each skill says in its data how many slots it enhances, their colour (Instant Casting green, Poison Coating purple; user, 2026-10-19) and what it does there; the Bag box only offers the build's hero's own (or linked) skill. Venom's Poison Coating blessing adds its value in slots.
-  - **Ownership effect**: ignored (already in Stat Details).
+  - **Ownership effect** (HP / ATK): ignored, it's already in the typed-in numbers.
 - **Blessings** (Dragon's Blessing) are **per hero and account-wide** (user, 2026-10-19: "you get one per hero in game"; saved in the account, edited in the Profile tab or from the Build tab's Hero box, the same in every build with that hero):
   - Each hero has their own set of **up to 5 blessings**. (The wiki ties the slot count to Dragon's Blessing level; I just enter the blessings I have, so the simulator always offers 5 slots and doesn't ask for a level: user, 2026-10-20.)
   - **At most one of each unique blessing** per hero, at any rarity. Common and class blessings can be taken several times (user, 2026-11-24: e.g. two Item Haste).
   - **Common blessings**: any hero. Each has a value range per rarity, Common to Mythic (e.g. All DMG: Common 1–2%, Mythic 15–20%). Some start at Uncommon.
   - **Class blessings**: tag-based (e.g. `[Sword] Weapon DMG`), Rare to Mythic, one value range for all of them. Only on heroes of that class.
-  - **Unique blessings**: only on their own hero. Every hero has them except Fighter, Archer, and Mage. They have a **fixed value per rarity** (not a range), mostly Epic to Mythic. Many buff a hero skill [LATER]; the rest are plain stat bonuses.
+  - **Unique blessings**: only on their own hero. Every hero has them except Fighter, Archer, and Mage. They have a **fixed value per rarity** (not a range), mostly Epic to Mythic. Many buff a hero skill; the rest are plain stat bonuses. All of them are simulated.
   - **Linking a skill does not unlock its blessing.** A unique blessing that buffs a skill only applies to its own hero, even if another hero links that skill.
   - I enter the **exact value** of each blessing I own. The GUI shows the valid range for its rarity and warns (doesn't block) if the value is outside it.
-- **MVP uses a blank-slate class with no abilities.** Class mechanics will be specified later.
-- **Double-up builds** (user, 2026-12-12): some event modes play **two heroes at once** (their alternating shops are ignored). A build can name a second hero (`partner_hero`; the Hero box's "Double up (2 heroes)" box). Items of **both heroes' classes** are allowed; **both heroes' Dragon's Blessings add up**; **both heroes' own skills and skill links** run in battle (a skill both have counts once). Each hero's skill links still follow the rule above: only skills of heroes of that hero's own class. In a double-up build **each hero has one link slot**: the first hero picked at 4★, the second at 8★ (it holds the hero's first link). **Supply Ability is the bigger of the two heroes'**; starting equipment unlocked for **either class** can be brought; pets still have **5 points**; either hero's exclusive items can be in the shop. **Each hero wears one skin** (instead of 2 in all), one that fits them as usual; its skill then works for the build. Bag sizes are chosen as usual (both classes' x26 / x32 / x38 are offered). All of it is in `data/config.yaml` (`dual_hero`).
+- **Double-up builds** (user, 2026-12-12): some event modes play **two heroes at once** (their alternating shops are ignored). A build can name a second hero (`partner_hero`; picked as the second hero in Endless Tower, Double Up and Testing; the other modes play one hero). Items of **both heroes' classes** are allowed; **both heroes' Dragon's Blessings add up**; **both heroes' own skills and skill links** run in battle (a skill both have counts once). Each hero's skill links still follow the rule above: only skills of heroes of that hero's own class. In a double-up build **each hero has one link slot**: the first hero picked at 4★, the second at 8★ (it holds the hero's first link). **Supply Ability is the bigger of the two heroes'**; starting equipment unlocked for **either class** can be brought; pets still have **5 points**; either hero's exclusive items can be in the shop. **Each hero wears one skin** (instead of 2 in all), one that fits them as usual; its skill then works for the build. Bag sizes are chosen as usual (both classes' x26 / x32 / x38 are offered). All of it is in `data/config.yaml` (`dual_hero`).
 
 ### 4.7 Pets
 
@@ -319,11 +338,12 @@ bag:
 - **The pets I own and their stars are account-wide** (user, 2026-10-19); a build picks up to 3 of them and which are active.
 - Pet levels only raise HP/ATK, which are already in Stat Details, so they're ignored.
 - Many pet skills only affect the shop or merging (e.g. Geezer's Special Shop, Mimic's auto-merge). Those are [LATER] economy effects.
-- Pets that put items in the bag or act in battle are what the MVP cares about. Implement each as its own effect handler, configured by data (values per star level). This is the one place where per-entity code is acceptable.
+- Every pet that acts in battle or puts items in the bag is simulated, with its effects per star level in `data/pets.yaml`. They use the same generic effects as items: **no pet-specific code in the engine**.
+- There's one of each pet. A pet can be switched on or off from its picture.
 
 ### 4.8 Player profile
 
-`profile/profile.yaml` holds everything about my account:
+`profile/profile.yaml` holds my account. This is the original **version 1** file, kept here because old files still have to load; what each later version changed is listed below it:
 
 ```yaml
 basic_stats: { hp: "4M", atk: "1.34M", initial_block: "1.43M" }   # Stat Details screen
@@ -340,8 +360,8 @@ detailed_stats:                                  # keys come from data/stats.yam
 heroes:                                          # all heroes I own
   - id: rose
     stars: 6
-    links: [parting_rose]                        # chosen skill links [LATER effects]
-    skin: null                                   # [LATER]
+    links: [parting_rose]                        # chosen skill links
+    skin: null
     blessings:                                   # per hero
       level: 5                                   # Dragon's Blessing level → slots
       equipped:
@@ -355,18 +375,21 @@ gear:
   gloves:  []
 pets:
   - { id: venomous_spider, stars: 3, active: true }
-aura: aura_of_vitality                           # [LATER effects]
+aura: aura_of_vitality
 ```
 
-Everything in this file is editable from the GUI (§8.1); the file is just where it's saved.
+Everything saved is editable from the GUI (§8.1).
 
-**Saved-file format, version 2 (user, 2026-10-18).** The example above is version 1. Since version 2 the account and the builds are split:
+**The current saved-file version is 11** (`SAVE_VERSION` in `src/engine/saves/files.ts`).
+
+**Version 2 (user, 2026-10-18).** Since version 2 the account and the builds are split:
 
 - **Account** (`profile/profile.yaml`, Profile tab): only what's the same for every build — the heroes I own with their **stars and skill links**, and my **auras**. Saved automatically.
-- **Build** (`layouts/<name>.yaml`, Battle tab): the hero, its **blessings**, **gear**, **pets** (with stars), up to 2 **skins** (with stars and quest done), **HP / ATK / Block**, the bag and the battle settings.
+- **Build** (`layouts/<name>.yaml`): the hero, its **blessings**, **gear**, **pets** (with stars), up to 2 **skins** (with stars and quest done), **HP / ATK / Block**, the bag and the battle settings.
 - **Hard rule: a file saved by any version must load in every later version.** Every file has a `version`; older versions migrate step by step (`src/engine/saves/migrate.ts`); anything that still doesn't fit is dropped with a note and the rest loads; unknown ids are kept and reported by the checks. Frozen fixtures of every released version live in `tests/fixtures/saves/<version>/` and must keep loading. A version-1 account keeps the whole old profile under `migrated_from_v1`, so version-1 builds are completed from it exactly as version 1 did.
 - **Version 9** (2026-12-12): a build can name a second hero (`partner_hero`) for double-up builds; build codes of version 9 carry it. Left out = one hero, so older files and codes load unchanged. Fixtures: `tests/fixtures/saves/v9/`.
 - **Version 10** (2026-12-12): item shape corrections (`RESHAPED_ITEMS_V10` in `src/engine/saves/migrate.ts`: Staff of the Sage, Harpoon and Golden Harpoon are 4 cells long, not 3). A placed copy keeps the cells it had and grows at the end away from its dots, whatever its rotation (user, 2026-12-12); if the new cell is outside the bag, closed or taken, the item goes to the storage box with a note. Fixtures: `tests/fixtures/saves/v10/`, `tests/fixtures/saves/v9/edge/sage staff.yaml`.
+- **Version 11** (2026-12-13): an artifact can be not owned ("-"). Accounts saved before it keep every artifact at 0★, as they played before. Fixtures: `tests/fixtures/saves/v11/`.
 - **Account export / import**: one `.zip` with `profile.yaml` and `builds/*.yaml` (the full backup; kept, user 2026-11-24).
 - **Build codes** (user, 2026-11-24) replace build files: Export shows a build as one line of text (format letter + base-85 bit stream with a check value; 85 keyboard characters, none that Discord formats: no asterisk, underscore, tilde, backtick, pipe, `>`, backslash, `:` or `@`, and no spaces). By default it holds the build (name, hero, bag, items, storage, enhanced cells), gear, pets and skins; the battle settings and the full profile are options. Import takes a pasted code (into the temp build; parts not in the code keep what's open; a code with a profile can replace mine if I tick it); the Arena opponent can be a code too (with its own profile if it has one). Ids and field names are numbers in an append-only table (`src/engine/saves/codeTable.ts`, `npm run code-table`); a code records its save version and opens through the same migrations as saved files. Frozen codes: `tests/fixtures/codes/A/`.
 
@@ -378,19 +401,22 @@ Everything in this file is editable from the GUI (§8.1); the file is just where
 - **Version 4** (2026-10-20): only new optional settings (the battle's chapter; typed-in attacks' on-hit statuses and % of max HP), so version 3 files move up unchanged. Fixtures: `tests/fixtures/saves/v4/`.
 - **Version 5** (2026-10-20): a build's skin can have its skill **forced on** (`quest_forced`): it works even if the bag doesn't meet its quest now (met earlier in the run, e.g. Dream Eater's creatures sold since), and the optimizer neither guards nor mentions that quest.
 - **Version 6** (2026-10-20): a typed-in attack's on-hit status can be **gained by the attacker** (`self`: Spike, Dodge …) instead of inflicted on me.
+- **Version 7** (2026-11-06): the account could hold Combat Training and calculate HP / ATK / Block from it. That mode was removed again (user, 2026-12-12); such files still load with their typed-in values.
+- **Version 8** (2026-11-06): Feline Mage is called Meow Mage in game, so its ids were renamed.
 - **Combat power (CP)**: not shown; no formula is known (the wiki only says opponents' CP is shown in the Arena, 2026-10-20).
-- **Calculating HP / ATK / Block** from training level, gear level, pet and skin stars and gear rarity and tier (user, 2026-10-19) **isn't built**: the wiki has no training page and no stats per gear level (2026-10-19, see `data/SOURCES.md`). Until that data exists they're typed in.
+- **HP / ATK / Block are always typed in.** Calculating them needs numbers nobody has (stats per gear level, pet levels).
 
 ### 4.9 Enemies
 
-- MVP: enemy has HP, block, damage reduction, simple attacks (damage, cooldown, accuracy, hits per attack), a `boss` flag (set automatically for Gauntlet's 4th enemy and Boss Rush enemies), starting statuses, and resistances/immunities/vulnerabilities (§5.3).
-- **Enemy traits**: the wiki lists ~60 enemy traits (e.g. Massive Block, Continuous Dodge Gain, Burn Counterattack, Low-HP Invincibility). The scraper saves them to `data/enemy_traits/` as descriptions. Turning them into effects is [LATER], one at a time, as I need specific enemies.
-- [LATER]: enemy has a full bag with items, built from the same model as the player.
+- **Typed-in enemy**: HP, ATK, Block, damage reduction, attacks (damage, % of my max HP, cooldown, accuracy, hits, crit, statuses on hit), a `boss` flag (set by itself for the end of a line and Boss Rush), starting statuses, and resistances/immunities/vulnerabilities (§5.3).
+- **Full build**: an enemy can have a whole build (hero, gear, pets, skins, blessings, bag), which works exactly like mine. It counts as a player (PvP) when it has player items, else as a monster.
+- **Monster items**: made in the Item editor or the Monster builder (Developer). **Junk** is the filler item that does nothing but can be Sealed. A monster can be shared as a code (`docs/monster-code.md`).
+- **Enemy traits**: the wiki's 70 traits are in `data/enemy_traits.yaml` as descriptions. Only **Short Time Limit** (no Berserk) does something. Turning the others into effects is [LATER], one at a time.
 
-### 4.10 Auras [LATER]
+### 4.10 Auras
 
-- An account can equip one aura. Its **aura skill** is an economy effect (e.g. "Start of Game: Gain 1 Coin"), and its ownership effect is ignored.
-- Scrape and store them now; the profile can select one; the effects only matter for the chapter planner.
+- The stars of the auras I own are in the account. Each aura's **ownership stat counts in every build**, equipped or not (user, 2026-10-16). The Battle page only shows the ones whose stat matters in that fight.
+- The equipped aura's **aura skill** is an economy effect (e.g. "Start of Game: Gain 1 Coin"): [LATER].
 
 ## 5. Effects
 
@@ -415,13 +441,13 @@ These are **two different systems with similar names**. Keep them separate in co
 | `target` | `items_under_dots`, `self_item`, `player`, `enemy` |
 | `duration` | optional; for time-limited stat changes or statuses |
 
-Effects start as text copied from `docs/wiki-data`; converting them to this structure is done in small batches that I review. Leave room for new triggers and actions — this list will grow.
+Every item's and gear piece's text is converted to this structure (`effects_status: complete`). `docs/item-readings.md` lists how unclear texts were read. Leave room for new triggers and actions — this list will grow.
 
-**Multi-hit attacks** (e.g. Thunderbolt Spike's skill: 0.70x ATK per hit, 3 times): the listed damage applies to each hit. [UNVERIFIED: in the game, hits are spread out over time. For now, all hits of one attack land in the **same tick**, one after another. Each hit is its own hit event (accuracy, crit, on-hit triggers, Burn and Spike). Keep the spacing configurable so it can be changed when I can measure it.] This is an exception to "a weapon deals damage at most once per tick" (§7.1).
+**Multi-hit attacks** (e.g. Thunderbolt Spike's skill: 0.70x ATK per hit, 3 times): the listed damage applies to each hit, and each hit is its own hit event (accuracy, crit, on-hit triggers, Burn and Spike). The hits go out of the hit queue, 0.02 s apart (§7.1).
 
 ### 5.3 Status effects
 
-The wiki's *Stats and Effects* page is the main source for status rules. Where it conflicts with my own observations, my observations win (see notes below and §11). All statuses are defined in `data/statuses/` (per-stack values, trigger, chance, interval, caps/floors).
+The wiki's *Stats and Effects* page is the main source for status rules. Where it conflicts with my own observations, my observations win (see notes below). All statuses are defined in `data/statuses.yaml` (per-stack values, trigger, chance, interval, caps/floors).
 
 **General rules**
 
@@ -441,6 +467,8 @@ The wiki's *Stats and Effects* page is the main source for status rules. Where i
 | **Vamp** | On the holder's weapon hit, 50% chance to heal. | **1/200 HP** | Wiki says 0.01x HP — wrong, like its Burn/Poison/Spike numbers. Observed 20.0K at 4M HP. |
 | **Regen** | Every 2 s, heal. | **1/200 HP** | Wiki says 0.01x HP — wrong. Observed 6 stacks healing 7.24M on a 241.6M HP enemy. |
 | **Spike** | When the holder is hit by a weapon, 50% chance to deal damage to the attacker. | **1/10 ATK** | Wiki says 0.01x — a typo; observed 61.1K at 610.9K ATK. |
+| **Waterdrop Cushion** | While below full HP, uses up stacks to heal back up; heal effectiveness scales each stack, and at −100% or worse it heals nothing (user, 2026-12-14). | **1% of max HP** | Refills after damage lands, so one hit bigger than my HP still kills. |
+| **Evade** | Every weapon attack against the holder misses. | — | Never status damage. Has a duration. |
 | **Invincible** | Take no damage; ignore all enemy attacks. | — | Usually has a duration. |
 
 **Debuffs**
@@ -456,7 +484,7 @@ The wiki's *Stats and Effects* page is the main source for status rules. Where i
 
 - Damage from Spike, Burn, and Poison is status damage: it gets that status's DMG Increase stat and can crit using the status-specific crit bonuses (§7.3).
 - "Inflict Increase" stats (e.g. Burn Inflict Increase 50%) multiply the number of stacks applied.
-- **Fractional stacks alternate** so they average out: 1.5 stacks per application gives 1, then 2, then 1, then 2. Implement it as a carried remainder per source item and status: each application adds the exact amount to a running total and applies `floor(total) − already_applied` stacks. Deterministic, no randomness. Test it with 1.5, 1.25, and 0.5.
+- **Fractional stacks alternate** so they average out: 1.5 stacks per application gives 2, then 1, then 2, then 1 (rounding up first; user). Implement it as a carried remainder per source item and status: each application adds the exact amount to a running total and applies `ceil(total) − already_applied` stacks. Deterministic, no randomness. Test it with 1.5, 1.25, and 0.5.
 
 **Resistances, immunities, vulnerabilities**
 
@@ -470,6 +498,7 @@ The wiki's *Stats and Effects* page is the main source for status rules. Where i
 
 **Removing, cleansing, and stealing statuses**
 
+- "N debuffs" / "N buffs" means **N random stacks** over all the removable statuses of that kind (user; `combat.removal_unit`).
 - **Cleanse:** remove **random** debuff(s) from me.
 - **Remove Buff:** remove **random** buff(s) from the opponent.
 - **Steal:** take buffs from the opponent: they lose the stacks and I gain them.
@@ -498,9 +527,12 @@ The wiki's *Stats and Effects* page is the main source for status rules. Where i
 
 At the start of battle, resolve in this order:
 
-1. Pet-spawned items fill empty bag cells (§4.5).
-2. Status and stat changes.
-3. Damaging effects (e.g. certain pets).
+1. Pet- and skin-spawned items that aren't in the bag yet fill empty cells (§4.5).
+2. Stat changes, then statuses, then cleansing / removing / stealing.
+3. Block, heals and HP loss, then Seal, then Block removal.
+4. Damaging effects, activations and gear weapons' basic attacks. Normal items start on cooldown.
+
+The exact order is `battle_start_priority` in `data/config.yaml`; ties go in bag order.
 
 ### 7.3 Damage, accuracy, and speed
 
@@ -525,19 +557,19 @@ At the start of battle, resolve in this order:
     - `all%` is All DMG Increase, including Berserk's DMG bonus (§7.6). It multiplies the type bonuses rather than adding to them, e.g. 56% Burn DMG and 6% All DMG give `1.56 × 1.06` for burn. [UNVERIFIED — config switch to add it into `type%` instead.]
   - **`crit`**: 1, or `1 + crit DMG%` on a crit.
   - **`additional_damage`**: flat extra damage from effects, added after the modifier and crit, e.g. Maestro's "+0.6x ATK DMG", Erwen's Bow's "0.2x ATK per Swift stack", Plate Helmet's "15% of current Block". [UNVERIFIED: whether it's affected by `final%` — default yes, as in the formula.]
-  - **`final%`**: Final DMG dealt to Bosses (vs. bosses) and Final DMG dealt in PvP (arena).
+  - **`final%`**: Final DMG dealt to Bosses (vs. bosses) and Final DMG dealt in PvP (vs. players).
 - **Crits:**
-  - Weapons start at 0% crit rate unless raised by items, gear, or Stat Details. Crit chance caps at 100%. Crit damage is uncapped. Default crit damage is +100% (×2).
+  - Weapons start at 0% crit rate unless raised by items, gear, or Stat Details. **Crit Rate has no cap**, status crit rates included (user, 2026-10-22): at 100% or more every hit crits once, and effects that scale with Crit Rate keep growing (Archwizard's Ring too; user, 2026-12-14). Only effects whose text says "(Max N%)" keep a cap. Crit damage is uncapped. Default crit damage is +100% (×2).
   - Some statuses (Burn, Spike, Poison so far) have their own crit chance/damage bonuses; these are **added** to the global values.
 - After the formula: reduction/vulnerability → damage-to-1 immunities → absorbed by block → remaining damage to health. Invincible holders take nothing.
 - **All damage, weapon and status alike, goes through block first.**
-- Exception: the Warrior hero **Rose**'s skill *Impale* makes her Spike, Poison, and Burn ignore block. Skills are [LATER], but build the damage pipeline now with an `ignores_block` flag on damage events.
+- Exception: the Warrior hero **Rose**'s skill *Impale* makes her Spike, Poison, and Burn ignore block.
 
 ### 7.4 Output
 
 - Winner, duration, remaining HP and block.
-- Per-item damage, healing, block, and statuses applied.
-- Optional timestamped event log.
+- Per-item damage, healing, block, and statuses applied, and how lucky each chance was.
+- Timestamped event log, with Copy and Save.
 - Monte Carlo mode: N runs with different seeds → win rate and distribution of damage per second.
 
 ### 7.5 Battle modes
@@ -548,11 +580,14 @@ The maximum battle duration is set per mode in config and can be overridden in t
 |---|---|---|
 | **Stage** | 30 s | One enemy. Enemies go berserk from 10 s (§7.6). If nobody dies by the time limit, it's a loss. |
 | **Gauntlet** | 60 s total | 4 enemies in a row. My statuses carry over between fights. Battle-start effects trigger **only once**, at the start of the first fight. My HP and block carry over. **The 4th enemy is a boss.** |
-| **Boss Rush** | 30 s per fight, 5 fights | Chapters that are multiples of 5: 5 bosses in a row, every enemy is a boss. Each fight has its own 30 s limit (and its own Berserk timer). Same carry-over rules as Gauntlet. Bosses also appear as the 4th fight of every Gauntlet (rounds 4, 8, 12 of a chapter). [UNVERIFIED: time limit — config.] |
-| **Arena** (built 2026-10-17) | 30 s, fixed | Against another player's build; always PvP (HP and Block ×20 for both, PvP Berserk at 15 s (user, 2026-12-14; it was 10 s), Final DMG in PvP). If nobody dies, whoever has the higher remaining HP % wins (user, 2026-10-17). |
-| **Raid** (built 2026-10-20) | 15 s, fixed | Against a fixed boss; the result is total damage dealt. Boss final multiplier applies. The raid boss can't die, ignores Execute effects, and is immune to damage based on HP (`immunities: [execute, hp_based]`). Its hits are weak, based on % of my max HP (no more than 5% over the fight), and when time is up I'm defeated, whatever protects me (config `timeout_kills`). **The boss is a placeholder** (`data/enemies/manual/raid.yaml`) until the real one is entered; whether raids have Berserk isn't known, so it's off. A raid bag has no shop items in game (only gear and starting equipment): the Battle tab warns. |
+| **Boss Rush** | 30 s, fixed | One fight like a stage (there are shop breaks between the bosses), and every enemy is a boss. Which chapters: see below. |
+| **Arena** (built 2026-10-17) | 30 s, fixed | Against another player's build; always PvP (HP and Block ×20 for both, PvP Berserk at 15 s (user, 2026-12-14; it was 10 s), Final DMG in PvP). If nobody dies, the higher remaining HP % wins; if equal, the higher Block for its max HP (user, 2026-11-24; `pvp.timeout_checks`). The same goes for any fight against a player. |
+| **Raid** (built 2026-10-20) | 15 s, fixed | Against a fixed boss; the result is total damage dealt. Boss final multiplier applies. The raid boss can't die, ignores Execute effects, and is immune to damage based on HP (`immunities: [execute, hp_based]`). Its hits are weak, based on % of my max HP (no more than 5% over the fight), and when time is up I'm defeated, whatever protects me (config `timeout_kills`). **The boss is a placeholder** (`raid_boss` in `data/enemies.yaml`) until the real one is entered; whether raids have Berserk isn't known, so it's off. A raid bag has no shop items in game (only gear and starting equipment): the Battle tab warns and Optimize leaves them out. |
+| **Sandbox** (Testing; user, 2026-12-12) | 30 s, can be changed | One fight where anything can be set. |
+| **Target dummy** (Testing; user, 2026-12-12) | 30 s, can be changed | Never attacks and can't be beaten; the result is damage and damage per second. |
+| **Endless Tower**, **Double Up** [LATER] | 30 s | Two heroes at once. Their layouts are in config (`endless_tower`, `double_up`); their monsters aren't entered, so they can't be fought yet. |
 
-**Chapters** (user 2026-10-20, updated 2026-12-13; config `chapters`): **225 chapters** (not 120). A chapter has 12 waves; on the in-game wave map they sit in three rows of 4 that the owner calls **lines**, snaking left-right-left, with a **boss at the end of each line** (waves 4, 8, 12). Chapter 1 is a short intro (6 waves, bosses on 3 and 6). Boss Rush (5 bosses, one line): chapter 6 is the first, then 10, 15, 20 … (owner 2026-12-14; 5 is a normal chapter). The first ~25 chapters are irregular and the owner doesn't care about them. **Cycles:** from chapter 10 to 150, a stage has the same monsters and items as the stage at the same position 25 chapters earlier (112-4 = 87-4 = … = 12-4); chapter 151 starts a new 25-chapter pattern (new monsters) that runs to 225 and never matches 1-150. Between cycles only raw power and **some item values** scale: Suspicious Claw gives Spike 6 on 12-4 but 13 on 112-4. Cross-cycle scaling is [LATER]: the owner is checking whether that growth has a cap (if it does, the sim may focus on chapters 120+, where it matters). Which enemies a chapter has isn't entered yet, so the Battle tab says so in red and a stand-in is fought (sandbox). A full playthrough is [LATER].
+**Chapters** (user 2026-10-20, updated 2026-12-13; config `chapters`): **225 chapters** (not 120). A chapter has 12 waves; on the in-game wave map they sit in three rows of 4 that the owner calls **lines**, snaking left-right-left, with a **boss at the end of each line** (waves 4, 8, 12). Chapter 1 is a short intro (6 waves, bosses on 3 and 6). Boss Rush (5 bosses, one line): chapter 6 is the first, then 10, 15, 20 … (owner 2026-12-14; 5 is a normal chapter). The first ~25 chapters are irregular and the owner doesn't care about them. **Cycles:** from chapter 10 to 150, a stage has the same monsters and items as the stage at the same position 25 chapters earlier (112-4 = 87-4 = … = 12-4); chapter 151 starts a new 25-chapter pattern (new monsters) that runs to 225 and never matches 1-150. Between cycles only raw power and **some item values** scale: Suspicious Claw gives Spike 6 on 12-4 but 13 on 112-4. Cross-cycle scaling is [LATER]: the owner is checking whether that growth has a cap (if it does, the sim may focus on chapters 120+, where it matters). The Discord bot collects chapter monsters into `data/chapter_monsters.yaml`, but battles don't use them yet [LATER], so the Battle tab says a chapter's enemies aren't known and a stand-in is fought. A full playthrough is [LATER].
 
 Typed-in enemies (simple stats) can have attacks that inflict statuses on hit, and attacks that deal a % of my max HP.
 
@@ -562,33 +597,37 @@ Battles in all modes are deterministic given the seed.
 
 From my observations (not on the wiki):
 
-- At **10.00 s** on the battle timer, Berserk starts at stack 1: **+25% DMG, +25% Item Haste, +0% Accuracy**.
+- At **10.00 s** on the battle timer (**15.00 s in the Arena**; user, 2026-12-14), Berserk starts at stack 1: **+25% DMG, +25% Item Haste, +0% Accuracy**.
 - Each further stack adds **+5** to each of those three (stack 2: +30% / +30% / +5%; stack n: +(20 + 5n)% DMG, +(20 + 5n)% Item Haste, +5(n − 1)% Accuracy).
 - One more stack **every 1 s**.
-- **Who:** in chapter modes (Stage, Gauntlet, Boss Rush) only the enemy goes berserk. In PvP (Arena) both sides do. Gear like Meteor Hammer ("activates when berserk is active") only matters in PvP.
+- **Who:** in chapter modes (Stage, Gauntlet, Boss Rush) only the enemy goes berserk. In PvP both sides do.
 - Enemies with the trait *Short Time Limit* never go berserk.
 - The start time, per-stack values, and interval all live in config. Berserk adds to the existing stats the same way other % bonuses do: DMG into All DMG, haste into haste, accuracy into raw accuracy.
 
 ## 8. Web UI
 
 - **Bag grid** rendered from the mask; unavailable cells clearly greyed out.
-- **Tabs** (user, 2026-10-19): **Build** (only for building the bag), **Battle** (my bag and the opponent's side by side, each with its hero, blessings, gear rarities, pets, skins and auras under it, then the fight), Optimize, Profile, Item editor, Data.
-- **Battle tab** (user, 2026-10-20): a bar picks **Arena** (PvP against a build only: one of mine, a copy of mine, or a build file; both bags can be rearranged), **Raid** (the raid boss) or **Chapter** (pick the chapter and one of its enemies). Items moved in the Battle tab are a try-out: Keep puts them in the build, Undo forgets them. Each side folds away **Detailed stats** (HP / ATK / Block, every calculated stat, every item's final numbers with its breakdown). The results show my breakdown and the opponent's side by side. The Build tab has no Stats box.
+- **Sidebar** (user, 2026-12-12): Profile; one entry per mode (Chapters, Arena, Raid, Endless Tower, Double Up, Testing), each with its own **Build**, **Battle** and **Optimize** pages; and Developer (Item editor, Monster builder, Data). The sidebar and the top bar can be hidden.
+- **The Build page doesn't scroll** (user, 2026-12-13): it fits the window, and only the item list scrolls. Gear, pets, skins, skill links and blessings are picture slots; a click opens a picture picker beside the slot.
+- **Battle tab** (user, 2026-10-20): the sidebar's mode decides the fight. **Arena**: PvP against a build only (one of mine, a copy of mine, or a build code; both bags can be rearranged). **Raid**: the raid boss. **Chapters**: pick the chapter and one of its enemies. **Testing**: sandbox or target dummy. HP / ATK / Block are typed in here, on the tiles beside my bag. Items moved in the Battle tab are a try-out: Keep puts them in the build, Undo forgets them. Each side folds away **Detailed stats** (HP / ATK / Block, every calculated stat, every item's final numbers with its breakdown). The results show my breakdown and the opponent's side by side. The Build tab has no Stats box.
 - **Searching** (items, starting equipment, builds, the item editor) goes word by word: "h b" finds Hunter's Bow (each word typed starts a word of the name, in order); text inside a name as typed matches too.
 - The **opponent** is edited right on the Battle page (2026-12-24): its hero, stars, blessings, gear, artifact, pets, skins, skill links and auras are the Build page's picture slots, any hero and any stars, without touching my account or the saved build it came from; it can also start empty. My side shows the weapon's artifact and its stars. Its storage, bag size and enhanced slots are still changed on the Build page.
 - The border around the bag grows only for item cells outside it, never for dots (turning an item doesn't shift the bag); dots further out aren't drawn.
-- **Optimize** (user, 2026-10-20): 0 builds to try tests my build as it is. Opponents can be **weighted** (a weighted mean of the scores). Several runs: parallel, series, or **parallel then series / series then parallel**, a first runs and b of the other kind from each one's best (3 and 3 = 3 + 9 runs).
+- **Optimize is made for its mode** (user, 2026-12-24). **Arena**: beat the saved builds I tick, always by Arena rules. **Chapters** and the **sandbox**: beat the enemy picked on the Battle page with the most HP left, by that fight's rules. **Raid** and the **target dummy**: the most damage, shown as % more than the starting build. A raid build never gets shop items: only gear is moved and starting equipment swapped. **Endless Tower** and **Double Up** say they can't run until their monsters are entered.
+- **Optimize options** (user, 2026-10-20): 0 builds to try tests my build as it is. Opponents can be **weighted** (a weighted mean of the scores). Several runs: parallel, series, or **parallel then series / series then parallel**, a first runs and b of the other kind from each one's best (3 and 3 = 3 + 9 runs).
 - **Phones** (user, 2026-10-20): one section at a time, in order (Profile → Hero & blessings → Gear → Pets → Skins → Opponent → Items & bag → Fight), with Back / Next.
-- **Build box** across the top: one dropdown of saved builds with a search box; the **temp build** first (a scratch build that isn't in the list, kept as it's edited until it's saved under a name); per build a white pencil (rename), green arrow (save over) and red bin (delete), each asking first; **Preview bag** shows each build's bag under its name, 3 to a row.
-- **Searchable item browser:** search by name, filter by class, hero, tag and kind (shop item / pet spawn); gear isn't listed (the Gear box places it). A **Sort** menu: alphabetical, value (cheapest first), rarity (common → legendary; hovering it offers one rarity only). The starting equipment tab has the same search and filters. Class and hero restrictions visible on each entry; items that still need a shape are marked.
+- **Build box** across the top: one dropdown of saved builds with a search box; the **temp build** first (a scratch build that isn't in the list, kept as it's edited until it's saved under a name); per build a white pencil (rename), green arrow (save over) and red bin (delete), each asking first; the list / grid toggle beside it shows each build's bag under its name.
+- **Searchable item browser:** search by name (also abbreviations like "hb" and nicknames), filter by class, hero and tag. Pictures only, or a list with names. Gear and pet / skin spawns aren't listed (picking gear in the Gear box places it). A **Sort** menu: alphabetical, value (cheapest first), rarity (common → legendary; hovering it offers one rarity only). The starting equipment tab has the same search and filters. Class and hero restrictions visible on each entry; items that still need a shape are marked.
 - **Placement:**
-  - Clicking an item in a list puts it straight into the first free spot (unrotated); if there's none, a message says so.
+  - Clicking an item in a list puts it straight into the first free spot (unrotated); if there's none, a message says so. Settings can make a click pick it up or only show its details instead; Ctrl+click and Shift+click do the other two (tester, 2026-12-14).
+  - Picking gear puts it in the bag by itself: the old piece's spot, else the first free one, else storage. **Place all gear** in the Bag box puts missing pieces back.
   - **Number keys** (user, 2026-11-24): 1 … 9, 0 pick up the list's first ten items onto the cursor (a number column on the left shows which); the next click puts it down, space turns it, Escape puts it back. Search boxes have a ✕ that clears them.
   - **Number boxes** can be emptied while typing (they warn and keep the last number); "," and "." are both the decimal point and a leading one becomes "0.".
   - Drag with the mouse, a pen or a finger (the app's own dragging, not the browser's, so keys work while dragging): the whole item shows under the pointer and where it would land is outlined in the bag; **space turns it while it's held**, Escape puts it back. Drop it on the storage box (beside the bag, as tall as it) to set it aside; dropped outside the Bag box it's removed (user, 2026-10-20; there's no bin). Items in the storage box have Item details too (their numbers on their own).
   - The starting equipment list puts what's in use first, marked, with a button to take it out.
   - Whose bag the Bag box edits (mine, or the opponent's when it has a build) is chosen in the Bag box itself.
-  - Click an item in the bag to select it, click it again to rotate it. A click anywhere else in the Bag box lets go. **Item details** (a button at the top of the box) opens its stats in a compact side panel.
+  - Click an item in the bag to select it, click it again to rotate it. A click anywhere else in the Bag box lets go. The bag never moves when an item is selected.
+  - **Item box**: hovering (or selecting) an item shows its numbers; 📌 pins one to compare. On wide screens it opens over the left side, never over the bag or the item list.
   - Keyboard: arrow keys move the selected item, space rotates, delete/backspace removes.
   - **Several selected items** (Ctrl/⌘+click adds or takes one out; Shift+click two corners selects every item in that rectangle of tiles, previewed before the second click, a plain click or Escape cancels; Shift+drag a box, previewed while dragging; user, 2026-12-13) move and turn as one piece (user, 2026-12-12): arrows move the group, space turns it a quarter clockwise round the middle of the selection, and dragging one of them moves the group (space while dragging turns it). A move, turn or drop that would put any of them off the bag or onto an unselected item is refused with a message; nothing moves.
   - **Ctrl+C / Ctrl+D** copies each selected item into the free spot nearest the one it copies, turned the same way (user, 2026-12-12); with no room anywhere, right over it.
@@ -596,7 +635,9 @@ From my observations (not on the wiki):
 - **Import from a screenshot** (user, 2026-12-12): the Bag box's "From screenshot" button, or pasting a picture on the Build tab, reads a bag from a screenshot, cropped or the whole screen, at any size, all in the browser. It finds the game's bag (and look-alikes such as roguebag, or this simulator's own bag with rarity tiles) and matches every item and gear sprite in all four turns, including items darkened mid-battle. With two bags on screen (a battle, the Current / New Backpack choice) the player picks one; a box drawn round the bag helps when none is found. The items replace the bag's (storage stays; Ctrl+Z undoes it), and the ones it isn't sure of are listed to check. Code: `src/engine/screenshot/`.
 - **Overlaps and invalid placements highlighted in red.**
 - **Item dots shown** on the grid for the selected or hovered item, including which items they touch. Dots outside the bag can be shown faded but must do nothing.
-- **Stats panel:** player stats and per-item final stats with the breakdown from §4.3.
+- **Checks**: a pill in the Bag box counts the build's errors and warnings; a click lists them, and **Fix all** solves what has one answer.
+- **Keyboard shortcuts** can be changed in Settings › Keybinds.
+- **Detailed stats** (Battle page): player stats and per-item final stats with the breakdown from §4.3.
 - **Battle panel:** choose a mode, adjust max duration, run a battle, see the result summary and event log.
 - Save / load builds. Locally (`npm run dev`) they're files in `layouts/` and the account is `profile/profile.yaml`; on the hosted static site they're kept in the browser. Unsaved build changes are kept as a draft, so closing the tab loses nothing (§4.8).
 
@@ -604,49 +645,46 @@ From my observations (not on the wiki):
 
 All account details are entered in the GUI and saved automatically (§4.8). The whole account (profile and every build) can be exported and imported as one `.zip`.
 
-- **Account stats** (first in the Profile tab): HP, ATK and Block as Stat Details shows them, with `K`/`M`/`B` suffixes. The other stats are calculated (§4.3).
+- **Account stats**: HP, ATK and Block as Stat Details shows them, with `K`/`M`/`B` suffixes, typed in on the Battle page and the same in every build. The other stats are calculated (§4.3).
+- **Max everything** (Profile page): builds act as if I own every hero, pet and skin at max stars, for trying things out.
 - **Pets and skins owned**, with their stars (Profile tab).
 - **Heroes owned:** all my heroes with their stars (0–9). Used to work out unlocked supply items and available skill links.
 - **Active hero:** pick a hero (grouped by class).
-  - **Skill links:** only offer slots and skills unlocked by the star rules in §4.6. Saved now; effects are [LATER].
-  - **Skins**: a Profile panel to own skins (0–5★), tick "quest done" and equip up to 2 skin skills.
-- **Blessings (per hero):** for each owned hero, set the Dragon's Blessing level, then add blessings up to the slot limit. For each: pick the blessing, its rarity, and the **exact value**. Show the valid range (or fixed value) for that rarity and warn if it doesn't match. Class blessings only appear for heroes of that class; unique blessings only for their own hero.
-- **Gear:** one weapon, one shield, two rings, two gloves. Set each piece's level, rarity, and tier. S-rank gear is marked.
+  - **Skill links:** only offer slots and skills unlocked by the star rules in §4.6; locked ones are greyed with a lock.
+  - **Skins**: stars (0–5★) in the Profile page; the Build page equips up to 2 skin skills and marks their quest done (or forces it on).
+- **Blessings (per hero):** for each owned hero, up to 5 (no level to enter). For each: pick the blessing, its rarity, and the **exact value**. Show the valid range (or fixed value) for that rarity and warn if it doesn't match. Class blessings only appear for heroes of that class; unique blessings only for their own hero.
+- **Gear:** one weapon, one shield, two rings, two gloves. Set each piece's rarity and tier. S-rank gear is marked.
 - **Pets:** up to 3, each with stars (0–6) and an active toggle. Show the total activation cost against the 5-point budget.
-- **Aura** [LATER effects]: select one.
-- **Starting equipment:** chosen in a loadout step before any battle.
+- **Auras**: the stars of the ones I own.
+- **Artifacts & Relics**: stars, or "-" for not owned (§4.5).
+- **Starting equipment:** its own tab in the Items box.
   - Only shows items unlocked by my heroes' stars and allowed for the active hero's class.
-  - Shows a running total like `14 / 16 points` and blocks adding an item that would exceed capacity.
-  - Chosen items then appear in the bag for placement.
-- **Bag shape:** the full 8×6 bag or the class's x26 / x32 / x38, or toggle cells on/off by hand.
-- **Enemy:** pick an enemy from `data/enemies/` or enter stats directly (HP, block, damage reduction, attacks, boss flag, starting statuses, resistances/immunities).
+  - Shows a running total like `14 / 16 Supply points`. Pieces that would go over are greyed out, and a bag that is over is an error in the checks.
+- **Bag shape:** the full 8×6 bag or the class's x26 / x32 / x38.
+- **Enemy:** pick an enemy from `data/enemies.yaml` or enter stats directly (HP, block, damage reduction, attacks, boss flag, starting statuses, resistances/immunities).
 - **Battle settings:** mode, max duration, RNG seed, number of Monte Carlo runs.
 
 ### 8.2 Item editor
 
 A form for adding or correcting items, gear, and pets without hand-editing YAML: name, rarity, class/hero restrictions, tags, shape and item dots (drawn by clicking cells on a small grid), stats, and effects.
 
-- Shows the item's reference image next to the grid when the scraper downloaded one (`data/images/`), e.g. a gear piece's in-game sprite, so I can copy its shape and dots.
+- Shows the item's picture (`data/images/`) next to the grid, so its shape and dots can be copied.
 - A **"needs shape" queue** lists every item and gear piece without a shape, so I can work through them in one go.
 - For gear weapons, also has fields for the basic attack stats (DMG ratio, cooldown, accuracy, crit rate, hits).
 - Ratios can be typed directly or entered as in-game observations (shown number + basic stat); the form shows the resulting ratio range.
 - Saves into the database (`data/<category>.yaml`) with `source: observed` or `manual`; a changed wiki value goes into the entry's `corrections`. On the hosted site, edits stay in the browser and override the databases field by field.
 
-## 9. Build phases
+## 9. How we work
 
-One phase at a time. Each phase ends with passing tests and a short summary. Wait for my review before starting the next.
+The original build phases (bag engine, data, stats, UI, combat, combat breadth) are all done. Work now comes from my requests, testers and the Discord suggestions forum.
 
-1. **Bag and placement engine.** Mask, shapes, rotation, item-dot resolution (with out-of-bag and multi-dot tests), placement validation.
-2. **Data models and loader.** Schemas for items, gear, statuses, heroes, blessings, pets, auras, profile, enemies; YAML loading with clear errors; provenance fields; manual-overrides-wiki merging. **Convert `docs/wiki-data/*.md` to `data/<category>/wiki/*.yaml`** (items with shapes and dots, gear, heroes, blessings, pets, statuses), keeping effects as text. Apply `docs/wiki-data/corrections.md` as `manual/` overrides. Follow `docs/wiki-data/README.md`, and don't change anything else listed in `REVIEW.md` unless I've answered it.
-3. **Stat aggregation and synergy report.** Additive % stacking, ratio scaling and observation ranges, per-item breakdowns, class/hero/starting-equipment/gear-slot/pet-cost validation.
-4. **Web UI.** Grid, item browser, placement controls, red overlap highlighting, dot display, stats panel, the profile/loadout editor (§8.1), and the item editor with the "needs shape" queue (§8.2).
-5. **Combat MVP.** Blank-slate class, tick loop, cooldowns with haste and Freeze, spell activation by other items, accuracy, crits, damage reduction with the 25% floor, block, simple enemy, the stacking statuses in §5.3, global 2 s timer, multi-hit, battle-start order, Berserk, Stage mode, Monte Carlo.
-6. **Combat breadth.** Stun, Seal, Invincible, Heal Amount Reduction, resistances/immunities/vulnerabilities, timed statuses, cleanse/remove/steal, trigger rate limits, gear rarity effects, gear weapon basic attacks and skills, gear-specific mechanics, pet-spawned items, blessings (stat and tag kinds), Gauntlet mode.
-7. **[LATER]** Hero skills and skill links (including Rose's *Impale*); unique blessings that buff skills; skins; enemy traits and enemy bags; Arena and Raid modes; auras and economy effects; chapter planner with gold budgets; automatic layout search including Special Shop items.
+- Every change goes through a branch and a pull request; checks run on it, and merging to `main` publishes the site.
+- Every new behaviour gets a test. `npm test` and `npm run build` pass before anything is called done.
+- **A change to a rule, a mode, the save format or the folders updates this file and `docs/combat-mechanics.md` in the same pull request.**
 
 ## 10. Verifying against the real game
 
-- `tests/observed/` holds tests built from things I've checked in-game, each noting the game version.
+- Things I've checked in-game become tests in `tests/engine/` and `tests/data/`, with the date I said so.
 - When the simulator disagrees with the game, fix the general rule or config, not the individual item.
 - Wiki data stays `verified: false` until I confirm it, either by marking it in the GUI or by an in-game observation that matches its ratio.
 
@@ -656,8 +694,10 @@ Answered questions have been folded into the sections above. Still open:
 
 - [ ] **Additional damage** (§7.3): is it multiplied by Final DMG increases? (Default yes.)
 - [ ] **All DMG** as a separate multiplier vs. added into type bonuses (current guess: separate).
-- [ ] **Multi-hit timing:** hits are spread out in-game; currently all in one tick.
+- [ ] **Hit spacing and cast times** (§7.1): only measured on Primal Flame.
+- [ ] **Berserk in a chapter fight against a player**: 10 s like other chapter fights, or 15 s like the Arena? (Now 10 s.)
+- [ ] **Raid boss**: the real one, and whether raids have Berserk.
+- [ ] **Scaling between chapter cycles**: is there a cap?
 - [ ] **Wiki "%" damage bonuses that are really flat** (Maestro's "+60%" was +0.6x ATK). Check other items as they come up.
 - [ ] **Values to observe in-game** (`x` on the wiki): see `docs/wiki-data/REVIEW.md`.
 - [ ] [LATER] Gold per stage (chapter planner).
-- [ ] [LATER] Hero skill effects (the skill text is already in `docs/wiki-data/heroes.md`).

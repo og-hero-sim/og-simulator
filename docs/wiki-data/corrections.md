@@ -1,6 +1,6 @@
 # Corrections and additions (confirmed by me)
 
-**This file wins over every other file in `docs/wiki-data/`.** It holds things I've checked in-game: items missing from the wiki, wrong shapes or effects, misspellings, and wrong tags. When converting to YAML, entries here go into `data/<category>/manual/` with `source: observed`, `verified: true`, and override the wiki version field by field.
+**This file wins over every other file in `docs/wiki-data/`.** It holds things I've checked in-game: items missing from the wiki, wrong shapes or effects, misspellings, and wrong tags. Everything here is merged into `data/<category>.yaml`; the wiki's old value is kept in the entry's `corrections`. Change the data there, not here.
 
 Observed with **HP 6.9M** and **ATK 696.3K**. Ratios are rounded to the obvious clean value; the raw observation is listed so it can be rechecked (SPEC §4.3). Shapes use the usual footprint notation: `#` item, `o` item dot, `.` empty, rows top to bottom separated by ` / `.
 
