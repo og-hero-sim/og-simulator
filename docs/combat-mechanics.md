@@ -434,7 +434,19 @@ Confirmed and moved out of this list on 2026-10-16: Stun doesn't pause gear skil
 
 ## Optimize page
 
-- Improves the build you have open against opponent builds picked from your saved builds (and the Battle page's enemy build). Opponents are PvP players. The fight uses the rules of the mode you opened Optimize under.
+- Improves the build you have open for the mode you're in. Each mode has its own aim: [you]
+
+| Mode | Plays against | What's better |
+|---|---|---|
+| Arena | The saved builds you tick, as players, always by Arena rules | A higher match score |
+| Chapters, Sandbox | The enemy picked on the Battle page, by that fight's rules | A higher match score, without the shield part. In a Gauntlet, enemies never reached count as full HP |
+| Raid | The raid boss, 15s | More damage. Shop items are left out and never added; starting equipment is swapped |
+| Target dummy | The dummy, for the time limit | More damage |
+| Endless Tower, Double Up | Nothing yet: their monsters aren't entered | |
+
+- **Damage score** = % more damage than the starting build (0 = the same). The search then only looks for more of my main damage, never for answers to what the enemy does.
+- One run is kept at a time: its results show in the mode it was made for.
+- The rest of this section describes the Arena, where not said otherwise.
 - **Match score** = my HP % left − opponent HP % left, + `shield weight` (default 50) if my once-per-battle killing-blow save (Celestial Shield) is still unused at the end, − the same if the opponent's is. A build's score is the mean over opponents (each counts the same) of the mean over seeds.
 - **Opponents**: picked from the saved builds. If one of them is the Battle page's enemy build (same name), the Battle page's version is used, edits included; otherwise the saved file. Each opponent's calculated stats are shown next to it, and results say when they're out of date.
 - **Diagnosis**: every build tried gets one from its battles: where my damage comes from (items and statuses), the worst matchup and what hurts me there (enemy statuses or weapon hits), and the shop items doing the least (damage + healing + Block + status / removed stacks × 0.1x ATK; items that boost other items are never "least").
@@ -532,6 +544,7 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `modes.raid.fixed_time` | `true` |
 | `modes.raid.timeout_kills` | `true` |
 | `modes.raid.score` | `damage` |
+| `modes.raid.shop_items` | `false` |
 | `modes.sandbox.fight_seconds` | `30` |
 | `modes.sandbox.fights` | `1` |
 | `modes.target_dummy.fight_seconds` | `30` |

@@ -2582,6 +2582,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
           layouts={builds}
           layoutAsBuild={layoutAsBuild}
           setup={tab === 'optimize' ? buildPanel : null}
+          section={modeSection}
+          onBattlePage={() => setTab('battle')}
           onForceSkin={(id, on) => {
             const p = structuredClone(playerLoadout.profile);
             const list = (p.skin_quests_forced ?? []).filter((x) => x !== id);

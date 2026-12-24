@@ -37,7 +37,7 @@ describe('opponent preview', () => {
     lastBuild.set('mine');
     render(<App store={store} />);
     await screen.findByLabelText('Hero for this build', {}, { timeout: 25000 });
-    goTo('Optimize');
+    goTo('Optimize', 'Arena'); // only the Arena's Optimize plays against builds
     const eye = await screen.findByRole('button', { name: 'Preview rival' }, { timeout: 10000 });
     await vi.waitFor(() => expect((eye as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(eye);

@@ -779,14 +779,15 @@ type MonsterLike = {
   boss: boolean;
 };
 
-export function MonsterSummary({ enemy, data }: { enemy: MonsterLike; data?: GameData }) {
+/** `picture`: the monster's own picture (an item image), when nothing beside it shows it already. */
+export function MonsterSummary({ enemy, data, picture }: { enemy: MonsterLike; data?: GameData; picture?: string }) {
   const dmg = (a: MonsterLike['attacks'][number]) =>
     [a.pct_max_hp ? `${a.pct_max_hp}% of your max HP` : '', a.damage && String(a.damage) !== '0' ? String(a.damage) : ''].filter(Boolean).join(' + ') || '0';
   return (
     <div className="side-summary-cards" style={{ marginTop: 8 }}>
       <div className="side-heroes">
         <div className="hero-mini">
-          <Thumb src={statusIcon('Attack')} size={40} />
+          <Thumb src={picture ? imageUrl(picture) : statusIcon('Attack')} size={40} />
           <div>
             <div>
               <b>{enemy.name}</b> {enemy.boss && <span className="badge bad">boss</span>}

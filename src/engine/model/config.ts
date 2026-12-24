@@ -232,6 +232,8 @@ export const ConfigSchema = z
           timeout_kills: z.boolean().default(false),
           /** What the result is about: winning, or the damage dealt (raids, the target dummy). */
           score: z.enum(['win', 'damage']).default('win'),
+          /** Shop items can be in the bag (raids: only gear and starting equipment); the optimizer goes by it. */
+          shop_items: z.boolean().default(true),
         })
         .strict(),
     ),
