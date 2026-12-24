@@ -31,8 +31,13 @@ describe('artifact and relic pictures', () => {
     ...[...data.gear.values()].filter((g) => g.artifact).map((g) => [g.artifact!.name, g.artifact!.icon] as [string, string | undefined]),
     ...[...data.relics.values()].map((r) => [r.name, r.icon] as [string, string | undefined]),
   ];
-  it('there are 5 artifacts and 6 relics', () => expect(pics).toHaveLength(11));
-  for (const [name, icon] of pics) {
+  /** Added from the official notes; waiting for the owner's in-game screenshot. */
+  const NO_PICTURE_YET = ["Banshee's Hairpin"];
+  it('there are 6 artifacts and 6 relics, all with a picture except the ones waiting for it', () => {
+    expect(pics).toHaveLength(12);
+    expect(pics.filter(([, icon]) => !icon).map(([name]) => name)).toEqual(NO_PICTURE_YET);
+  });
+  for (const [name, icon] of pics.filter(([n]) => !NO_PICTURE_YET.includes(n))) {
     it(`${name} has its own see-through PNG at the game's pixel size`, () => {
       expect(icon).toMatch(/^images\/(artifacts|relics)\/[a-z_]+\.png$/);
       const png = readFileSync(join(ROOT, 'data', icon!));

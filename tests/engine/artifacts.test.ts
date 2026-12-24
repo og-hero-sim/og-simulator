@@ -194,9 +194,9 @@ describe('the real artifacts and relics', () => {
   const at = (id: string, stars: number) => gearWithArtifact(real.config!, real.gear.get(id)!, stars, (problems ??= []));
   let problems: string[] | undefined;
 
-  it('load, with 5 artifacts and 6 relics, every mod finding its target', () => {
+  it('load, with 6 artifacts and 6 relics, every mod finding its target', () => {
     expect(res.errors.map(formatIssue)).toEqual([]);
-    expect([...real.gear.values()].filter((g) => g.artifact).map((g) => g.artifact!.name).sort()).toEqual(["Belladonna's Tear", 'Flameheart', 'Lifespring', 'Shattered Skyshard', 'Spine of Hatred']);
+    expect([...real.gear.values()].filter((g) => g.artifact).map((g) => g.artifact!.name).sort()).toEqual(["Banshee's Hairpin", "Belladonna's Tear", 'Flameheart', 'Lifespring', 'Shattered Skyshard', 'Spine of Hatred']);
     expect(real.relics.size).toBe(6);
     problems = [];
     for (const g of real.gear.values()) if (g.artifact) for (const s of [0, 4, 10]) gearWithArtifact(real.config!, g, s, problems);

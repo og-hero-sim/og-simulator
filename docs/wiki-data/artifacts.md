@@ -35,6 +35,14 @@ Stars are raised with shards of the artifact: an unowned artifact shows `0/50` a
 - **4★:** "Flame Surge's Activation interval is reduced by 2s."
 - **Ownership:** Total ATK +2% (0★).
 
+### Banshee's Hairpin
+
+Not from screenshots: official notes 1.46.0 (https://overgearedhero.com/en/notice/update-notice-version-1-46-0/, 2026-12-22), not checked in game.
+
+- **Exclusive to:** Deathrattle
+- **Special Ability:** "you gain [Echo] equal to a portion of the [Scream] charged in the previous round at the start of battle, and the [Deathrattle] skill [Echoing Pain] no longer consumes [Scream]." "[Echo] deals additional DMG equal to the amount accumulated whenever [Deathrattle] activates its skill."
+- **Not in the notes:** the main stat, the portion and the 4★ upgrade. The Japanese wiki (https://overgearedhero.wasuku.jp/) says All DMG Reduction, 30%, and 30% more at 4★. Only the main stat is used in the simulator; Echo isn't simulated yet.
+
 ### Shattered Skyshard
 
 - **Exclusive to:** Meteor Hammer

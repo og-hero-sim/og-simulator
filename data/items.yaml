@@ -2179,19 +2179,19 @@
   class_restriction: [ranger]
   footprint: "# / # / #"
   stats: {damage: {ratio: 2.8, scales_with: atk}, cooldown: 1.9, accuracy: 55}
-  effect_text: "Start of Battle: Gain 15 Focus for 15s. Crit Rate increases by 0.25% per Focus stack."
+  effect_text: "Start of Battle: Gain 15 Focus for 15s. Crit Rate increases by 0.5% per Focus stack."
   value: 14
   value_unknown: false
   merges_into: [true_sight]
   components: [hunters_bow, hawks_claw]
   effects:
     - {text: "Start of Battle: Gain 15 Focus for 15s.", trigger: battle_start, target: player, action: apply_status, status: focus, stacks: 15, duration_s: 15}
-    - text: Crit Rate increases by 0.25% per Focus stack.
+    - text: Crit Rate increases by 0.5% per Focus stack.
       trigger: passive
       target: self_item
       action: add_stat_pct
       stat: crit_chance_pct
-      amount: 0.25
+      amount: 0.5
       per_status: {status: focus, on: self}
   effects_status: complete
   image: items/trackers_bow.png
@@ -2199,7 +2199,9 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
-  notes: Effects batch 3 (awaiting review).
+  notes: Effects batch 3 (awaiting review). Crit Rate per Focus from the official notes 1.32.0 (https://overgearedhero.com/en/notice/update-notice-version-1-32-0/).
+  corrections:
+    - {field: effect_text, wiki: "Start of Battle: Gain 15 Focus for 15s. Crit Rate increases by 0.25% per Focus stack.", source: wiki, verified: false}
 
 - id: true_sight
   name: True Sight

@@ -198,6 +198,20 @@ Looked at `https://roguebag.com/en/placement/new` (a similar fan site) for how i
 - Files changed: data/blessings.yaml (ice_mage_snowball_fight, old text in `corrections`), data/stats.yaml (snowman_dmg_increase).
 - Same day, no web data: the owner had the blessings renamed to what the game writes in their screenshots (Healing Power Enhance: Healing Effect, [X] Weapon DMG: [X] DMG, [Rock] & [Trap] Weapon DMG: [Stone], [Trap] DMG). The wiki's names are in `corrections`.
 
+## 2026-12-24: Japanese wiki and official patch notes compared with our data (nothing changed)
+- URLs: https://overgearedhero.wasuku.jp/ (all 406 pages in its sitemap); https://overgearedhero.com/en/notice/ (all 30 English notices, 0.29.0 to 1.46.0); https://overgearedhero.fandom.com/wiki/ Items, Gear, Pets, Heroes, Stats_and_Effects, Dragon's_Blessing, Clan, Enemies (through the wiki's API).
+- Extracted: item stats, values, rarities and recipes; gear, hero, pet, blessing, skin and artifact text; boss traits per chapter; combat rules; official balance changes.
+- Unclear or conflicting: rarity labels on the Japanese wiki disagree with in-game supply costs; its Burn amounts include a +50% Burn Inflict bonus; it says raids last 30 s (in game 15 s).
+- Files changed: none.
+
+## 2026-12-24: official patch notes added to the data
+- URLs: https://overgearedhero.com/en/notice/update-notice-version-1-31-0/ to 1-46-0 (the 30 English notices, listed in https://overgearedhero.com/sitemap.xml).
+- Extracted and changed: Tracker's Bow Crit Rate per Focus 0.25% to 0.5% (1.32.0); Echoing Pain also when the time limit kills (1.33.0); additional damage is multiplied by Final DMG, now confirmed (1.34.0); Nature's Ring mythic 2x to 2.5x (1.35.0); order of effects on lethal DMG (1.39.0); Elderwood Bow skill text (1.40.0); Sunspot Sphere 20s to 15s, no round 4 limit for Focus anywhere! and Change of Sides (1.41.0); Flowing Blade mythic Crit Rate to Crit DMG (1.45.0); 6 Christmas skins, Banshee's Hairpin, Echoing Pain last and once (1.46.0).
+- From the Japanese wiki (https://overgearedhero.wasuku.jp/): only Banshee's Hairpin's main stat, All DMG Reduction.
+- Not changed because it conflicts with the owner's in-game values: Supply Ability with two heroes (1.42.0 says the average), Raven's dodge after the other saves (1.39.0), Focus anywhere! for every Ranger (1.37.0), Spine of Hatred for every item (1.44.0).
+- Unclear: the notes call it "Shard of the Shattered Sky" (1.43.0), ours is "Shattered Skyshard"; "Divine Protection" (1.45.0), ours is "Divine Grace". Names left as they are.
+- Files changed: data/items.yaml, data/gear.yaml, data/skins.yaml, data/config.yaml, docs/wiki-data/artifacts.md.
+
 ## 2026-12-24 — default starting equipment (the owner's in-game screenshots, not the web)
 - Source: 3 in-game screenshots from the owner, the starting equipment tab of a Ranger, a Warrior and a Wizard, with every item grouped by Supply cost (2 and 3 visible, 4 and up cut off). Icons matched against our item pictures.
 - Defaults (shown unlocked, no hero unlocks them): Buckler, HP Potion, Friendly Dog, Leather Armor (any class); Training Sword, Smithing Stone (Warrior); Training Bow, Monocle (Ranger); Training Staff, Beginner Magic: Energy Bolt (Wizard).

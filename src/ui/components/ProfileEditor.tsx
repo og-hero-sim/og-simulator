@@ -210,7 +210,7 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
                     <Pic icon={skin.icon} size={40} />
                   </span>
                   <span className="name">
-                    {skin.name} <span className="muted">({skinHeroes(skin) || '—'})</span>
+                    {skin.name} <span className="muted">({skin.skill ? skinHeroes(skin) || '—' : 'no skill'})</span>
                   </span>
                   <select
                     aria-label={`${skin.name} stars`}

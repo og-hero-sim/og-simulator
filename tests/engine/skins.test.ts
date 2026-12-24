@@ -187,6 +187,7 @@ describe('real skin data', () => {
       [
         'bjorn_little_valcan', 'rebecca_red_sun', 'erwen_romantic_date', 'venom_missha_karlstein', 'lua_summer_vacation', 'cecilia_arua_raven', 'meow_mage_cool_splash',
         'rose_summer', 'darkan_summer', 'talin_summer', 'trixie_summer', 'raven_apostle_of_death', 'rose_eternal_red_moon', 'trixie_dream_eater',
+        'darkan_holy_night_wolf', 'talin_merry_holiday', 'cecilia_cozy_reindeer', 'barbarian_little_santa', 'acrobat_holy_night_visitor', 'ice_mage_christmas_eve',
       ].sort(),
     );
     expect(d.items.get('blood_moon_familiar')!.kind).toBe('skin_spawn');
