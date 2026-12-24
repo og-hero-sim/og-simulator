@@ -70,7 +70,7 @@ export interface Settings {
   colorRules: ColorRule[];
   /** Item search also finds abbreviations ("hb") and community nicknames ("BBB") (user, 2026-12-12). */
   abbrevSearch: boolean;
-  /** Pictures per row in the compact (pictures-only) item list (user, 2026-12-13). */
+  /** Pictures per row in the compact (pictures-only) item list (user, 2026-12-13); COMPACT_FIT = as many as it takes to show every item. */
   compactCols: number;
   /** Wide screens: the left sidebar folded away for more room (tester's Discord suggestion, 2026-12-13). */
   sidebarHidden: boolean;
@@ -82,6 +82,8 @@ export interface Settings {
   showSelectedName: boolean;
 }
 export const COMPACT_MIN = 3;
+/** Pictures per row: whatever fits every item on one screen (fitCols.ts), the default (user, 2026-12-24). */
+export const COMPACT_FIT = 0;
 /** Up to 20 pictures per row (tester, 2026-12-14: 12 wasn't enough on wide screens). */
 export const COMPACT_MAX = 20;
 
@@ -149,7 +151,7 @@ export const DEFAULT_SETTINGS: Settings = { animateRotation: false, rotationMs: 
   warnColors: null,
   linkColor: null,
   abbrevSearch: true,
-  compactCols: 6,
+  compactCols: COMPACT_FIT,
   sidebarHidden: false,
   itemClick: 'place',
   itemDetails: 'hover',
@@ -170,7 +172,7 @@ const BACKUP_KEY = 'og-sim/settings-backup';
  * and a save changes only the settings you touched, so another tab, or a tab still running an older version,
  * can't put back its own copy of the rest.
  */
-export const SETTINGS_VERSION = 1;
+export const SETTINGS_VERSION = 2;
 const listeners = new Set<() => void>();
 
 type Stored = Record<string, unknown> & { v?: number };
@@ -204,6 +206,11 @@ export function migrateSettings(raw: Stored): Stored {
   const out: Stored = { ...raw };
   // v0 (no version) → v1: same keys; the version is just recorded from now on.
   if (!(typeof out.v === 'number' && out.v >= 1)) out.v = 1;
+  // v1 → v2: 6 per row was the default, and saving any setting stored it. It becomes the new default; other numbers stay.
+  if (out.v! < 2) {
+    if (out.compactCols === 6) out.compactCols = COMPACT_FIT;
+    out.v = 2;
+  }
   return out;
 }
 
@@ -261,7 +268,7 @@ function fromStored(stored: Stored | null): Settings {
             return !!x && typeof x.sel === 'string' && !/[{}]/.test(x.sel) && ['color', 'background-color', 'border-color'].includes(x.prop as string) && isHex(x.value);
           })
         : [],
-      compactCols: typeof raw.compactCols === 'number' && Number.isFinite(raw.compactCols) ? Math.max(COMPACT_MIN, Math.min(COMPACT_MAX, Math.round(raw.compactCols))) : DEFAULT_SETTINGS.compactCols,
+      compactCols: typeof raw.compactCols === 'number' && Number.isFinite(raw.compactCols) && raw.compactCols !== COMPACT_FIT ? Math.max(COMPACT_MIN, Math.min(COMPACT_MAX, Math.round(raw.compactCols))) : DEFAULT_SETTINGS.compactCols,
       themeColors: raw.themeColors && isHex(raw.themeColors.base) && isHex(raw.themeColors.accent) ? { base: raw.themeColors.base, accent: raw.themeColors.accent } : null,
     };
   } catch {
@@ -280,7 +287,8 @@ export function applyTheme(s: Settings = current) {
   root.style.setProperty('--fs-side', String(s.fontScale.sidebar / 100));
   root.style.setProperty('--fs-item', String(s.fontScale.item / 100));
   root.style.setProperty('--fs-battle', String(s.fontScale.battle / 100));
-  root.style.setProperty('--compact-cols', String(s.compactCols));
+  if (s.compactCols === COMPACT_FIT) root.style.removeProperty('--compact-cols');
+  else root.style.setProperty('--compact-cols', String(s.compactCols));
   if (s.linkColor) root.style.setProperty('--link-slot', s.linkColor);
   else root.style.removeProperty('--link-slot');
   // Warning colours: yours over the theme's, with the same faint background.

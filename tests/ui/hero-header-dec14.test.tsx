@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** The Hero box header (tester + user, 2026-12-14): no class or Supply, the stars beside the hero's name in the picker. */
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { HeroEditor, HeroInfo } from '../../src/ui/components/SetupEditors';
@@ -21,6 +21,17 @@ describe('Hero box header', () => {
   it('still says "Not in your Profile" for a hero I don\'t own', () => {
     const { container } = render(<HeroInfo data={data} profile={{ ...profile, heroes: [] }} heroId="alpha" />);
     expect(container.textContent).toBe('Not in your Profile');
+  });
+
+  it('with no heroes saved, the open list says so and leads to the Profile page (user, 2026-12-24)', () => {
+    const onProfile = vi.fn();
+    const { container, rerender } = render(<HeroEditor data={data} profile={{ ...profile, heroes: [] }} heroId="alpha" onHero={vi.fn()} update={vi.fn()} onProfile={onProfile} />);
+    fireEvent.click(container.querySelector('.hero-select .ps-button')!);
+    expect(screen.getByText(/haven't saved any heroes/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Open Profile' }));
+    expect(onProfile).toHaveBeenCalled();
+    rerender(<HeroEditor data={data} profile={profile} heroId="alpha" onHero={vi.fn()} update={vi.fn()} onProfile={onProfile} />);
+    expect(screen.queryByText(/haven't saved any heroes/)).toBeNull();
   });
 
   it('the closed hero picker shows the stars right after the name, with no class or Supply anywhere', () => {

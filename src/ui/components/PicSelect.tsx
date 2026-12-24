@@ -20,7 +20,7 @@ export interface PicOption {
   disabled?: boolean;
 }
 
-export function PicSelect({ label, value, options, placeholder, onChange, picSize = 24, className, onPicPointerDown }: { label: string; value: string; options: PicOption[]; placeholder?: string; onChange: (v: string) => void; picSize?: number; className?: string; /** The closed button pressed (its picture can be dragged out, e.g. gear into the bag). */ onPicPointerDown?: (e: React.PointerEvent) => void }) {
+export function PicSelect({ label, value, options, placeholder, onChange, picSize = 24, className, onPicPointerDown, note }: { /** Shown at the end of the open list, e.g. why there is nothing to pick. */ note?: ReactNode; label: string; value: string; options: PicOption[]; placeholder?: string; onChange: (v: string) => void; picSize?: number; className?: string; /** The closed button pressed (its picture can be dragged out, e.g. gear into the bag). */ onPicPointerDown?: (e: React.PointerEvent) => void }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const hover = useHoverClose(open, () => setOpen(false));
@@ -169,6 +169,7 @@ export function PicSelect({ label, value, options, placeholder, onChange, picSiz
             })}
             {shown.length === 0 && <div className="ps-empty">Nothing matches.</div>}
           </div>
+          {note && <div className="ps-note">{note}</div>}
         </div>
       )}
     </div>

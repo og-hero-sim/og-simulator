@@ -5,8 +5,9 @@
  */
 import { type ItemClick, clickAction, getSettings, otherClicks, useSettings } from '../settings';
 import { keysFor, matches, showCombo } from '../keybinds';
+import { mostPerClass, useFitCols } from '../fitCols';
 import { plainDots } from '../keywordIcons';
-import { type PointerEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type PointerEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { footprintOf, placeFootprint } from '../../engine/bag';
 import type { GameData, Item } from '../../engine/loader';
 import { CLASSES, RARITIES } from '../../engine/model';
@@ -326,6 +327,15 @@ function loadSearch(): SavedSearch | null {
   }
 }
 
+/** The box with the items: rows, or pictures sized so that `most` of them fit. */
+function ItemRows({ compact, most, label, children }: { compact: boolean; most: number; label?: string; children: ReactNode }) {
+  return (
+    <div className={`list${compact ? ' compact' : ''}`} aria-label={label} {...useFitCols(most, compact)}>
+      {children}
+    </div>
+  );
+}
+
 export function ItemBrowser({ data, supplyIds, onPick, onEdit, onHover, onShow, showEnemyItems = false, starting, heroClass = null, numberKeys = false, classLocked = false, heroOptions }: Props) {
   const saved = useMemo(loadSearch, []);
   const [tab, setTab] = useState<'items' | 'starting'>(saved?.tab ?? 'items');
@@ -380,6 +390,7 @@ export function ItemBrowser({ data, supplyIds, onPick, onEdit, onHover, onShow, 
     setF((x) => ({ ...x, ...patch }));
   };
   const heroName = (id: string) => data.heroes.get(id)?.name ?? id;
+  const most = useMemo(() => mostPerClass(entries.filter((e) => !data.items.get(e.id)?.enemy_item)), [data, entries]);
   const onStart = tab === 'starting' && !!starting;
   const shopRows = useRef<(DragItem | null)[]>([]);
   shopRows.current = shown.slice(0, 10).map((e) => (e.needsShape ? null : listItem(e.id)));
@@ -411,6 +422,7 @@ export function ItemBrowser({ data, supplyIds, onPick, onEdit, onHover, onShow, 
           data={data}
           numberKeys={numberKeys}
           compact={view === 'compact'}
+          most={most}
           onShow={onShow}
         />
       ) : (
@@ -425,7 +437,7 @@ export function ItemBrowser({ data, supplyIds, onPick, onEdit, onHover, onShow, 
               `Click one to put it in the bag, or drag it onto the bag or the storage${numberKeys ? '; or press its number, then click where it goes' : ''}.`
             )}
           </div>
-          <div className={`list${view === 'compact' ? ' compact' : ''}`}>
+          <ItemRows compact={view === 'compact'} most={most}>
             {shown.map((e, i) => (
               <div
                 key={`${e.kind}:${e.id}`}
@@ -454,7 +466,7 @@ export function ItemBrowser({ data, supplyIds, onPick, onEdit, onHover, onShow, 
                 {e.needsShape && <span className="badge err">needs shape</span>}
               </div>
             ))}
-          </div>
+          </ItemRows>
         </>
       )}
     </>
@@ -462,7 +474,7 @@ export function ItemBrowser({ data, supplyIds, onPick, onEdit, onHover, onShow, 
 }
 
 /** Starting equipment the hero can bring: one of each, within its Supply Ability. Same filters as the shop items. */
-function StartingList({ s, f, set, data, numberKeys = false, classLocked = false, compact = false, onShow }: { s: StartingEquipment; f: BrowserFilter & Order; set: (patch: Partial<BrowserFilter & Order> & { clsByHand?: boolean }) => void; data: GameData; numberKeys?: boolean; classLocked?: boolean; compact?: boolean; onShow?: (itemId: string) => void }) {
+function StartingList({ s, f, set, data, numberKeys = false, classLocked = false, compact = false, most, onShow }: { /** Sizes the pictures like the shop list. */ most: number; s: StartingEquipment; f: BrowserFilter & Order; set: (patch: Partial<BrowserFilter & Order> & { clsByHand?: boolean }) => void; data: GameData; numberKeys?: boolean; classLocked?: boolean; compact?: boolean; onShow?: (itemId: string) => void }) {
   const rows = useRef<(DragItem | null)[]>([]);
   useNumberKeys(numberKeys, rows);
   const entries = useMemo(
@@ -516,7 +528,7 @@ function StartingList({ s, f, set, data, numberKeys = false, classLocked = false
       <div className="small muted">
         {list.length} of {entries.length}. Click one to put it in the bag, or drag it.
       </div>
-      <div className={`list${compact ? " compact" : ""}`} aria-label="Starting equipment list">
+      <ItemRows compact={compact} most={most} label="Starting equipment list">
         {s.available.length === 0 && (
           <div className="muted small" style={{ padding: 6 }}>
             Nothing unlocked for this class yet (hero stars unlock starting equipment).
@@ -559,7 +571,7 @@ function StartingList({ s, f, set, data, numberKeys = false, classLocked = false
             </div>
           );
         })}
-      </div>
+      </ItemRows>
     </>
   );
 }

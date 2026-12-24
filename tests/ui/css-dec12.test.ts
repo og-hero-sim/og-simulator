@@ -61,8 +61,8 @@ describe('sidebar', () => {
 });
 
 describe('items list compact view', () => {
-  it('6 tiles a row by default (Settings can change it, user 2026-12-13), pictures filling most of each tile', () => {
-    expect(rule('.list.compact {')).toMatch(/repeat\(var\(--compact-cols, 6\), minmax\(0, 1fr\)\)/);
+  it('the list sets its tiles per row (fitCols.ts, or a number from Settings), pictures filling most of each tile', () => {
+    expect(rule('.list.compact {')).toMatch(/repeat\(var\(--compact-cols, 10\), minmax\(0, 1fr\)\)/);
     expect(rule('.list.compact .list-row .icon {')).toMatch(/width: 66%/);
   });
 });
