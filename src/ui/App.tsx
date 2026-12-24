@@ -20,6 +20,7 @@ import { FitBagPreview } from './components/BagPreview';
 import { type AccountImport, accountArchive, downloadBytes, looksLikeBuild, readAccountArchive } from './state/accountArchive';
 import { unzipFiles } from './state/zip';
 import { type CodeParts, decodeBuildCode, encodeBuildCode, mergeCodeParts } from '../engine/saves/buildCode';
+import { useMedia } from './useMedia';
 import { BASE_SIZE, BagGrid, marginFor, rarityColor, setCellSize, spriteOf, useCellSize } from './components/BagGrid';
 import { TrashIcon } from './components/BuildPicker';
 import { useDragState } from './drag';
@@ -129,19 +130,6 @@ const STEPS = [
 ] as const;
 type StepId = (typeof STEPS)[number]['id'];
 
-/** True while the screen is narrower than `query` says (phones). */
-function useMedia(query: string): boolean {
-  const get = () => (typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(query).matches : false);
-  const [on, setOn] = useState(get);
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return;
-    const m = window.matchMedia(query);
-    const f = () => setOn(m.matches);
-    m.addEventListener?.('change', f);
-    return () => m.removeEventListener?.('change', f);
-  }, [query]);
-  return on;
-}
 type Raw = Record<string, unknown>;
 
 /** The account-wide part of a profile, normalised: HP / ATK / Block, heroes with stars, links and blessings, owned pets and skins with stars, auras. */
@@ -1507,7 +1495,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   useLayoutEffect(() => {
     const el = bagBoxRef.current;
     if (!mobile || !el || !bagCellsAcross) {
-      setCellSize(BASE_SIZE);
+      setCellSize(null);
       return;
     }
     const fit = () => setCellSize(fitCellSize(el.clientWidth, bagCellsAcross));
@@ -2253,6 +2241,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
               <div className="bag-and-storage" onDragStart={(e) => e.preventDefault()} onPointerDownCapture={() => window.getSelection()?.removeAllRanges()}>
                 <div className="bag-column">
                   <BagGrid
+                    sized
                     flash={flash ?? undefined}
                     loadout={loadout}
                     issues={issues}

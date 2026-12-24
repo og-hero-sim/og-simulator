@@ -15,6 +15,7 @@ import { setPointerCell } from '../state/pointerCell';
 import { imageUrl } from '../staticData';
 import { type DragItem, beginDrag, cellUnder, dragJustEnded, heldCellPoint, playDrop, useDraggedId, useDragState, useDropTarget } from '../drag';
 import { type Settings, getSettings, useSettings } from '../settings';
+import { useMedia } from '../useMedia';
 
 /** Most cells drawn around the bag for out-of-bag item cells and dots (items can't go further out: layoutOps REACH). */
 export const MAX_MARGIN = 4;
@@ -26,8 +27,13 @@ export const BASE_SIZE = 40;
  */
 export let SIZE = BASE_SIZE;
 const sizeListeners = new Set<() => void>();
-export function setCellSize(px: number) {
-  const v = Math.max(16, Math.min(BASE_SIZE, Math.floor(px)));
+/** The size each bag on the page has room for (a battle shows two): all are drawn at the smallest. */
+const sizeWanted = new Map<unknown, number>();
+/** `owner`'s bag has room for cells of `px`; null when it's gone or has all the room it needs. */
+export function setCellSize(px: number | null, owner: unknown = 'build') {
+  if (px === null) sizeWanted.delete(owner);
+  else sizeWanted.set(owner, Math.max(16, Math.min(BASE_SIZE, Math.floor(px))));
+  const v = Math.min(BASE_SIZE, ...sizeWanted.values());
   if (v === SIZE) return;
   SIZE = v;
   sizeListeners.forEach((l) => l());
@@ -162,6 +168,8 @@ interface Props {
   selected: string | null;
   hovered: string | null;
   maskEdit: boolean;
+  /** The page around it sizes the cells (Build); otherwise the bag fits itself to a phone's width. */
+  sized?: boolean;
   onSelect: (id: string | null) => void;
   /** Clicked the selected item again: turn it. */
   onRotate?: (id: string) => void;
@@ -266,6 +274,23 @@ export function BagGrid(p: Props) {
   const previewKey = useRef('');
   // Only item cells outside the bag widen the border around it, not dots (turning an item mustn't shift the bag).
   const MARGIN = useMemo(() => marginFor(bag.width, bag.height, [...layout.items.values()].flatMap((i) => i.cells)), [bag, layout]);
+  // Phones: every bag shrinks to the width it has, on every page. The Build page measures its own box, storage included.
+  const wrap = useRef<HTMLDivElement>(null);
+  const phone = useMedia('(max-width: 820px)');
+  const across = bag.width + 2 * MARGIN;
+  useLayoutEffect(() => {
+    const el = wrap.current;
+    if (!phone || p.sized || !el) return;
+    const owner = {};
+    const fit = () => setCellSize(el.clientWidth > 0 ? el.clientWidth / across : null, owner);
+    fit();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
+    ro?.observe(el);
+    return () => {
+      ro?.disconnect();
+      setCellSize(null, owner);
+    };
+  }, [phone, p.sized, across]);
   const drawn = (c: Cell) => c.x >= -MARGIN && c.y >= -MARGIN && c.x < bag.width + MARGIN && c.y < bag.height + MARGIN;
   const px = (n: number) => (n + MARGIN) * SIZE;
 
@@ -527,7 +552,7 @@ export function BagGrid(p: Props) {
   }
 
   return (
-    <div className="bag-wrap">
+    <div ref={wrap} className="bag-wrap">
       <div
         ref={ref}
         className="bag"
