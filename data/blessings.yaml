@@ -41,6 +41,7 @@
   hero: rose
   buffs_skill: parting_rose
   effect_text: Spike Multiplier Requirement …
+  game_text: Spike Required Multiplier
   unit: flat
   values: {legendary: {value: -2}, mythic: {value: -4}}
   skill_mods:
@@ -323,6 +324,7 @@
   hero: venom
   buffs_skill: poison_coating
   effect_text: Enhanced Slot …
+  game_text: Number of Enhanced Slots
   unit: flat
   values: {legendary: {value: 1}, mythic: {value: 2}}
   manual_note: "Enhanced Slot +1 / +2: mark that many more enhanced cells in the bag (Venom's cells are picked by hand)."
@@ -385,6 +387,7 @@
   name: Healing Power Enhance
   kind: common
   effect_text: Healing Power Enhance
+  game_text: Healing Effect
   unit: pct
   values: {common: {min: 1, max: 2}, uncommon: {min: 2, max: 3}, rare: {min: 3, max: 5}, epic: {min: 5, max: 7}, legendary: {min: 7, max: 10}, mythic: {min: 10, max: 15}}
   stat: healing_power_enhance
@@ -484,6 +487,7 @@
   name: "[Creature] Weapon DMG"
   kind: common
   effect_text: "[Creature] Weapon DMG"
+  game_text: "[Creature] DMG"
   target_tags: [creature]
   unit: pct
   values: {uncommon: {min: 3, max: 6}, rare: {min: 6, max: 9}, epic: {min: 9, max: 15}, legendary: {min: 15, max: 20}, mythic: {min: 25, max: 30}}
@@ -498,6 +502,7 @@
   kind: class
   class: warrior
   effect_text: "[Sword] Weapon DMG"
+  game_text: "[Sword] DMG"
   target_tags: [sword]
   unit: pct
   values: {rare: {min: 6, max: 9}, epic: {min: 9, max: 15}, legendary: {min: 15, max: 25}, mythic: {min: 25, max: 30}}
@@ -563,6 +568,7 @@
   kind: class
   class: ranger
   effect_text: "[Rock] & [Trap] Weapon DMG"
+  game_text: "[Stone], [Trap] DMG"
   target_tags: [rock, trap]
   unit: pct
   values: {rare: {min: 6, max: 9}, epic: {min: 9, max: 15}, legendary: {min: 15, max: 25}, mythic: {min: 25, max: 30}}

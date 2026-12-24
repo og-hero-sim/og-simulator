@@ -2,6 +2,7 @@
  * data/config.yaml — tunable rules. Everything marked [UNVERIFIED] in SPEC lives here.
  */
 import { z } from 'zod';
+import { Rarity } from './common';
 
 const rarityList = z.array(z.enum(['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'])).min(1);
 const pos = z.number().positive();
@@ -59,6 +60,8 @@ export const ConfigSchema = z
         tag_bonuses_in_stat_details: z.boolean(),
         /** Dragon's Blessing level → slots. */
         slots_by_level: z.record(z.string().regex(/^\d+$/), int),
+        /** The percentage the game shows above a blessing, lowest and highest per rarity: how far the roll is along the rarity's range. */
+        roll_percent: z.record(Rarity, z.tuple([z.number(), z.number()])),
       })
       .strict(),
     pets: z

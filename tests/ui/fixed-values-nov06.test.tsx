@@ -33,7 +33,7 @@ function editable(p: Profile, view: (p: Profile, update: (fn: (p: Profile) => vo
 describe('unique blessings', () => {
   const kai = () => data.heroes.get('kai')!;
   const show = (p: Profile, update: (fn: (p: Profile) => void) => void) => (
-    <BlessingsEditor hero={kai()} owned={p.heroes[0]!} data={data} update={update} open />
+    <BlessingsEditor hero={kai()} owned={p.heroes[0]!} profile={p} data={data} update={update} open />
   );
 
   it("show the wiki's value, can't be typed over, and follow the rarity", () => {

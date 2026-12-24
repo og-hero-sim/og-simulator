@@ -15,6 +15,7 @@ import { ABBREV_RE, type BlessingValue, CLASSES, PetRarity, type Profile, type R
 import { petSkillText } from '../state/petText';
 import { GearIcon, rarityColor } from './BagGrid';
 import { imageUrl } from '../staticData';
+import { BlessingImport, BlessingImportButton } from './BlessingImport';
 import { NumInput } from './NumInput';
 import { LockPic, Pic } from './Pic';
 import { type PicOption, PicSelect } from './PicSelect';
@@ -76,11 +77,11 @@ export function HeroSelect({ data, owned, value, onChange, label, placeholder, e
 }
 
 /** One hero's stars line, blessings and skill links (the Build tab's Hero box shows it once per hero). */
-function HeroDetails({ data, hero, mine, update, account }: { data: GameData; profile: Profile; hero: Hero; mine: OwnedHero | undefined; update: Update; account: boolean; dualSlot?: 'main' | 'partner' }) {
+function HeroDetails({ data, profile, hero, mine, update, account }: { data: GameData; profile: Profile; hero: Hero; mine: OwnedHero | undefined; update: Update; account: boolean; dualSlot?: 'main' | 'partner' }) {
   if (!mine) return null;
   return (
     <>
-      <BlessingsEditor hero={hero} owned={mine} data={data} update={update} account={account} popout />
+      <BlessingsEditor hero={hero} owned={mine} profile={profile} data={data} update={update} account={account} popout />
     </>
   );
 }
@@ -216,15 +217,17 @@ function blessingHow(def: GameData['blessings'] extends Map<string, infer B> ? B
 }
 
 /** A hero's equipped blessings (up to 5), folded to one line until opened. */
-export function BlessingsEditor({ hero, owned, data, update, account = false, open, popout = false }: { hero: Hero; owned: OwnedHero; data: GameData; update: Update; account?: boolean; open?: boolean; popout?: boolean }) {
+export function BlessingsEditor({ hero, owned, data, update, account = false, open, popout = false, profile }: { hero: Hero; owned: OwnedHero; data: GameData; profile: Profile; update: Update; account?: boolean; open?: boolean; popout?: boolean }) {
   const cfg = data.config!;
+  const [importing, setImporting] = useState(false);
+  const closeImport = useCallback(() => setImporting(false), []);
   const edit = (fn: (h: OwnedHero) => void) => update((p) => fn(p.heroes.find((x) => x.id === hero.id)!));
   // Always 5 slots (user, 2026-10-20: no Dragon's Blessing level). The saved level is kept as it is.
   const level = owned.blessings?.level ?? cfg.blessings.default_level;
   const slots = cfg.blessings.max_per_hero;
   const equipped = owned.blessings?.equipped ?? [];
   const choices = [...data.blessings.values()].filter((b) => b.kind === 'common' || (b.kind === 'class' && b.class === hero.class) || (b.kind === 'unique' && b.hero === hero.id));
-  if (popout) return <BlessingsPopout hero={hero} owned={owned} data={data} update={update} account={account} choices={choices} level={level} slots={slots} />;
+  if (popout) return <BlessingsPopout hero={hero} owned={owned} profile={profile} data={data} update={update} account={account} choices={choices} level={level} slots={slots} />;
   return (
     <details className="blessings" style={{ marginTop: 6 }} open={open}>
       <summary className="small" title={account ? `${hero.name}'s blessings are your account's: the same in every build with ${hero.name} (also in the Profile tab)` : undefined}>
@@ -292,24 +295,27 @@ export function BlessingsEditor({ hero, owned, data, update, account = false, op
           </div>
         );
       })}
-      <button
-        className="small add-blessing"
-        aria-label="Add blessing"
-        style={{ marginTop: 6 }}
-        disabled={equipped.length >= slots}
-        onClick={() =>
-          edit((h) => {
-            // The first blessing not taken yet; when all are, another common one (they can repeat, user 2026-11-24).
-            const free = choices.find((c) => !(h.blessings?.equipped ?? []).some((x) => x.id === c.id)) ?? choices.find((c) => c.kind === 'common');
-            if (!free) return;
-            const r = (Object.keys(free.values)[0] ?? 'common') as Rarity;
-            const v = free.values[r]!;
-            h.blessings = { level, equipped: [...(h.blessings?.equipped ?? []), { id: free.id, rarity: r, value: 'value' in v ? v.value : v.min }] };
-          })
-        }
-      >
-        + Add blessing
-      </button>
+      <div className="blessing-actions">
+        <button
+          className="small add-blessing"
+          aria-label="Add blessing"
+          disabled={equipped.length >= slots}
+          onClick={() =>
+            edit((h) => {
+              // The first blessing not taken yet; when all are, another common one (they can repeat, user 2026-11-24).
+              const free = choices.find((c) => !(h.blessings?.equipped ?? []).some((x) => x.id === c.id)) ?? choices.find((c) => c.kind === 'common');
+              if (!free) return;
+              const r = (Object.keys(free.values)[0] ?? 'common') as Rarity;
+              const v = free.values[r]!;
+              h.blessings = { level, equipped: [...(h.blessings?.equipped ?? []), { id: free.id, rarity: r, value: 'value' in v ? v.value : v.min }] };
+            })
+          }
+        >
+          + Add blessing
+        </button>
+        <BlessingImportButton onClick={() => setImporting(true)} />
+      </div>
+      {importing && <BlessingImport hero={hero} profile={profile} data={data} update={update} onClose={closeImport} />}
     </details>
   );
 }
@@ -319,8 +325,10 @@ export function BlessingsEditor({ hero, owned, data, update, account = false, op
  * blessings' names; clicking it opens a box with the 5 slots on the left and the picked slot's blessing, rarity
  * and value on the right, all as clickable chips.
  */
-function BlessingsPopout({ hero, owned, data, update, account, choices, level, slots }: { hero: Hero; owned: OwnedHero; data: GameData; update: Update; account: boolean; choices: GameData['blessings'] extends Map<string, infer B> ? B[] : never; level: number; slots: number }) {
+function BlessingsPopout({ hero, owned, profile, data, update, account, choices, level, slots }: { hero: Hero; owned: OwnedHero; profile: Profile; data: GameData; update: Update; account: boolean; choices: GameData['blessings'] extends Map<string, infer B> ? B[] : never; level: number; slots: number }) {
   const [openAt, setOpenAt] = useState<number | null>(null);
+  const [importing, setImporting] = useState(false);
+  const closeImport = useCallback(() => setImporting(false), []);
   const close = useCallback(() => setOpenAt(null), []);
   const equipped = owned.blessings?.equipped ?? [];
   const edit = (fn: (h: OwnedHero) => void) => update((p) => fn(p.heroes.find((x) => x.id === hero.id)!));
@@ -348,129 +356,138 @@ function BlessingsPopout({ hero, owned, data, update, account, choices, level, s
   const unit = (d: typeof def) => (d?.unit === 'pct' ? '%' : d?.unit === 'seconds' ? 's' : '');
   const names = equipped.map((x) => `${data.blessings.get(x.id)?.kind === 'unique' ? '★ ' : ''}${data.blessings.get(x.id)?.name ?? x.id}`).join(' · ');
   return (
-    <SlotHost
-      className="blessing-host"
-      tiles={
-        <button
-          className={`blessing-line small${openAt !== null ? ' open' : ''}`}
-          aria-label="Blessings"
-          aria-expanded={openAt !== null}
-          title={account ? `${hero.name}'s blessings are your account's: the same in every build with ${hero.name} (also in the Profile tab)` : undefined}
-          onClick={() => setOpenAt(openAt === null ? 0 : null)}
-        >
-          <b>Blessings</b> {equipped.length} / {slots}
-          <span className="muted"> {names}</span>
-        </button>
-      }
-      open={openAt !== null}
-      title={`${hero.name}'s blessings ${equipped.length} / ${slots}`}
-      onClose={close}
-    >
-      <div className="blessing-pop">
-        <div className="blessing-slots" role="tablist" aria-label="Blessing slots">
-          {Array.from({ length: slots }, (_, i) => {
-            const x = equipped[i];
-            const d = x ? data.blessings.get(x.id) : undefined;
-            const isSel = openAt === i || (x === undefined && openAt !== null && openAt >= equipped.length && i === equipped.length);
-            return (
-              <button
-                key={i}
-                role="tab"
-                aria-selected={isSel}
-                disabled={!x && i > equipped.length}
-                className={`blessing-slot${isSel ? ' on' : ''}${x ? '' : ' empty'}`}
-                style={x ? ({ ['--rc' as string]: rarityColor(x.rarity) } as React.CSSProperties) : undefined}
-                onClick={() => setOpenAt(i)}
-              >
-                {x ? (
-                  <>
-                    <span className="blessing-slot-name">
-                      {d?.kind === 'unique' ? '★ ' : ''}
-                      {d?.name ?? x.id}
-                    </span>
-                    <span className="blessing-slot-val">
-                      {x.value}
-                      {unit(d)}
-                    </span>
-                  </>
-                ) : (
-                  <span className="muted">+ Empty slot</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-        <div className="blessing-edit">
-          {groups.map(([name, list]) =>
-            list.length ? (
-              <div key={name} className="blessing-group">
-                <div className="pic-group-name">{name}</div>
-                <Chips
-                  label={name}
-                  options={list.map((c) => ({ value: c.id, label: c.kind === 'unique' ? `★ ${c.name}` : c.name, disabled: c.kind === 'unique' && c.id !== b?.id && equipped.some((x) => x.id === c.id) }))}
-                  value={b?.id ?? ''}
-                  onPick={pickBlessing}
-                />
-              </div>
-            ) : null,
-          )}
-          {b && def && (
-            <div className="popout-details">
-              <div className="row small">
-                <Chips
-                  label="Blessing rarity"
-                  className="rarity-chips"
-                  options={Object.keys(def.values).map((r) => ({ value: r, label: cap(r), color: rarityColor(r) }))}
-                  value={b.rarity}
-                  onPick={(r) => {
-                    const val = def.values[r as Rarity];
-                    setB({ rarity: r as Rarity, ...(val && 'value' in val ? { value: val.value } : {}) });
-                  }}
-                />
-              </div>
-              <div className="row small">
-                {range && 'value' in range ? (
-                  <span>
-                    <b>
-                      {range.value}
-                      {unit(def)}
-                    </b>{' '}
-                    <span className="muted">(fixed)</span>
-                    {!inRange(range, b.value) && (
-                      <button className="small" onClick={() => setB({ value: range.value })} title={`Saved as ${b.value}`}>
-                        Use {range.value}
-                      </button>
-                    )}
-                  </span>
-                ) : (
-                  <label className={range && !inRange(range, b.value) ? 'field-warn' : undefined}>
-                    <NumInput step="any" value={b.value} aria-label="Blessing value" style={{ width: 70 }} onChange={(e) => setB({ value: Number(e.target.value) })} />
-                    {unit(def)}
-                    {range && <span className="muted blessing-range"> {showRange(range)}</span>}
-                  </label>
-                )}
-                {!blessingSimulated(def) && <span className="badge warn">not simulated</span>}
-                {def.manual_note && (
-                  <span className="badge" title={def.manual_note}>
-                    see note
-                  </span>
-                )}
+    <>
+      {importing && <BlessingImport hero={hero} profile={profile} data={data} update={update} onClose={closeImport} />}
+      <SlotHost
+        className="blessing-host"
+        tiles={
+          <button
+            className={`blessing-line small${openAt !== null ? ' open' : ''}`}
+            aria-label="Blessings"
+            aria-expanded={openAt !== null}
+            title={account ? `${hero.name}'s blessings are your account's: the same in every build with ${hero.name} (also in the Profile tab)` : undefined}
+            onClick={() => setOpenAt(openAt === null ? 0 : null)}
+          >
+            <b>Blessings</b> {equipped.length} / {slots}
+            <span className="muted"> {names}</span>
+          </button>
+        }
+        open={openAt !== null}
+        title={`${hero.name}'s blessings ${equipped.length} / ${slots}`}
+        onClose={close}
+      >
+        <div className="blessing-pop">
+          <div className="blessing-slots" role="tablist" aria-label="Blessing slots">
+            {Array.from({ length: slots }, (_, i) => {
+              const x = equipped[i];
+              const d = x ? data.blessings.get(x.id) : undefined;
+              const isSel = openAt === i || (x === undefined && openAt !== null && openAt >= equipped.length && i === equipped.length);
+              return (
                 <button
-                  className="small"
-                  onClick={() => {
-                    edit((h) => void h.blessings!.equipped.splice(sel!, 1));
-                    setOpenAt(Math.max(0, sel! - 1));
-                  }}
+                  key={i}
+                  role="tab"
+                  aria-selected={isSel}
+                  disabled={!x && i > equipped.length}
+                  className={`blessing-slot${isSel ? ' on' : ''}${x ? '' : ' empty'}`}
+                  style={x ? ({ ['--rc' as string]: rarityColor(x.rarity) } as React.CSSProperties) : undefined}
+                  onClick={() => setOpenAt(i)}
                 >
-                  Remove
+                  {x ? (
+                    <>
+                      <span className="blessing-slot-name">
+                        {d?.kind === 'unique' ? '★ ' : ''}
+                        {d?.name ?? x.id}
+                      </span>
+                      <span className="blessing-slot-val">
+                        {x.value}
+                        {unit(d)}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="muted">+ Empty slot</span>
+                  )}
                 </button>
+              );
+            })}
+            <BlessingImportButton
+              onClick={() => {
+                close();
+                setImporting(true);
+              }}
+            />
+          </div>
+          <div className="blessing-edit">
+            {groups.map(([name, list]) =>
+              list.length ? (
+                <div key={name} className="blessing-group">
+                  <div className="pic-group-name">{name}</div>
+                  <Chips
+                    label={name}
+                    options={list.map((c) => ({ value: c.id, label: c.kind === 'unique' ? `★ ${c.name}` : c.name, disabled: c.kind === 'unique' && c.id !== b?.id && equipped.some((x) => x.id === c.id) }))}
+                    value={b?.id ?? ''}
+                    onPick={pickBlessing}
+                  />
+                </div>
+              ) : null,
+            )}
+            {b && def && (
+              <div className="popout-details">
+                <div className="row small">
+                  <Chips
+                    label="Blessing rarity"
+                    className="rarity-chips"
+                    options={Object.keys(def.values).map((r) => ({ value: r, label: cap(r), color: rarityColor(r) }))}
+                    value={b.rarity}
+                    onPick={(r) => {
+                      const val = def.values[r as Rarity];
+                      setB({ rarity: r as Rarity, ...(val && 'value' in val ? { value: val.value } : {}) });
+                    }}
+                  />
+                </div>
+                <div className="row small">
+                  {range && 'value' in range ? (
+                    <span>
+                      <b>
+                        {range.value}
+                        {unit(def)}
+                      </b>{' '}
+                      <span className="muted">(fixed)</span>
+                      {!inRange(range, b.value) && (
+                        <button className="small" onClick={() => setB({ value: range.value })} title={`Saved as ${b.value}`}>
+                          Use {range.value}
+                        </button>
+                      )}
+                    </span>
+                  ) : (
+                    <label className={range && !inRange(range, b.value) ? 'field-warn' : undefined}>
+                      <NumInput step="any" value={b.value} aria-label="Blessing value" style={{ width: 70 }} onChange={(e) => setB({ value: Number(e.target.value) })} />
+                      {unit(def)}
+                      {range && <span className="muted blessing-range"> {showRange(range)}</span>}
+                    </label>
+                  )}
+                  {!blessingSimulated(def) && <span className="badge warn">not simulated</span>}
+                  {def.manual_note && (
+                    <span className="badge" title={def.manual_note}>
+                      see note
+                    </span>
+                  )}
+                  <button
+                    className="small"
+                    onClick={() => {
+                      edit((h) => void h.blessings!.equipped.splice(sel!, 1));
+                      setOpenAt(Math.max(0, sel! - 1));
+                    }}
+                  >
+                    Remove
+                  </button>
+                </div>
+                <div className="small muted">{blessingHow(def, data)}</div>
               </div>
-              <div className="small muted">{blessingHow(def, data)}</div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
-      </div>
-    </SlotHost>
+      </SlotHost>
+    </>
   );
 }
 

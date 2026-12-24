@@ -43,7 +43,7 @@ export function Guide({ empty, savedIn, onProfile, onTour, onClose }: Props) {
       <p className="small">It plays your backpack the way the game does, so you can try builds and enemies before you spend coins. New here? The tour shows you every part and lets you fill in your profile on the way.</p>
       <ol className="small">
         <li>
-          <b>Profile tab:</b> tick the heroes you own and set their stars and blessings, then the stars of your pets, skins and auras. You only do this once: it
+          <b>Profile tab:</b> tick the heroes you own and set their stars and blessings (<b>From screenshot</b> reads the blessings from the game's Dragon's Blessing screen), then the stars of your pets, skins and auras. You only do this once: it
           counts for every build.
         </li>
         <li>

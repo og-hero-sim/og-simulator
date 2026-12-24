@@ -420,7 +420,7 @@ function HeroPopup({ hero, owned, data, profile, update, onClose }: { hero: Hero
         </div>
         {owned ? (
           <>
-            <BlessingsEditor hero={hero} owned={owned} data={data} update={update} open />
+            <BlessingsEditor hero={hero} owned={owned} profile={profile} data={data} update={update} open />
             <h3>Skills</h3>
             {hero.skills.map((sk) => {
               const sim = hero.skill_effects[sk.id];

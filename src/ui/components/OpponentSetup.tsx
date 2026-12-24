@@ -136,7 +136,7 @@ export function OpponentSetup({ data, build, loadout, flags, stats, onEdit }: { 
         </div>
         {stats}
       </div>
-      {hero && <BlessingsEditor hero={hero} owned={owned ?? { id: hero.id, stars: 0, links: [], skin: null }} data={data} update={update} popout />}
+      {hero && <BlessingsEditor hero={hero} owned={owned ?? { id: hero.id, stars: 0, links: [], skin: null }} profile={profile} data={data} update={update} popout />}
       <div className="foe-groups">
         <Group label="Gear">
           <GearEditor data={data} profile={profile} update={update} loadout={loadout} stored={(build.storage ?? []).map((s) => s.item)} onSwap={(from, to) => onEdit((b) => swapGear(data, b, from, to))} compact />

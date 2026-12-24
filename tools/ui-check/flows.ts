@@ -2,6 +2,7 @@
  * The pages `npm run ui-check` opens, the way a player gets to them, and what it tries there with a real mouse.
  * A new page, box or popout gets a line here in the same change that adds it.
  */
+import { join } from 'node:path';
 import type { Page } from 'playwright-core';
 import { measure, type Problem } from './rules';
 
@@ -214,6 +215,13 @@ async function heroPopup(page: Page, take: Take) {
   await popup.locator('.blessing-row .ps-button').first().click();
   await take('profile-blessing-list');
   await page.locator('.hero-popup-head h2').click();
+  // The blessings from a screenshot: the empty window, then what was read.
+  await popup.getByRole('button', { name: 'From screenshot' }).click();
+  await take('profile-blessing-import');
+  await page.getByLabel('Screenshot file').setInputFiles(join(import.meta.dirname, '../../tests/fixtures/screenshots/blessings/bjorn.jpg'));
+  await page.locator('.blessing-shot-rows').waitFor();
+  await take('profile-blessing-import-read');
+  await page.getByRole('dialog', { name: /blessings from a screenshot/ }).getByRole('button', { name: 'Cancel' }).click();
   await popup.getByRole('button', { name: 'Close' }).click();
 }
 

@@ -1574,3 +1574,21 @@ button.idr-stat.on { border-color: var(--rc); background: color-mix(in srgb, var
 /* Rarity names as text: the rarity's colour pulled towards the text colour, or purple Epic can't be read on the panel. */
 .pic-group-name[style] { color: color-mix(in srgb, var(--rc) 65%, var(--text)); }
 .rarity-chips .chip:not(.on) { color: color-mix(in srgb, var(--rc, var(--muted)) 65%, var(--text)); }
+
+/* Blessings from a screenshot: each row's piece of the picture with what was read. */
+.dialog.blessing-shot { width: min(460px, 100%); }
+.blessing-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.blessing-import { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.blessing-slots .blessing-import { margin-top: 4px; }
+.blessing-shot-rows { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dialog .blessing-shot-rows { padding-left: 0; }
+.blessing-shot-strip { width: 100%; background-repeat: no-repeat; border-radius: 4px; }
+.blessing-shot-read { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 3px 8px; border-left: 3px solid var(--rc, var(--warn)); background: var(--panel-2); font-size: calc(13px * var(--fs, 1)); }
+.blessing-shot-name { font-weight: 600; }
+.blessing-shot-rarity { color: var(--muted); }
+/* Wide screens: side by side, so all five and the buttons fit a low window. */
+@media (min-width: 821px) {
+  .dialog.blessing-shot:has(.blessing-shot-rows) { width: min(640px, 100%); }
+  .blessing-shot-rows li { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 10px; align-items: end; }
+  .blessing-shot-read { min-height: 38px; align-items: center; align-content: center; }
+}
