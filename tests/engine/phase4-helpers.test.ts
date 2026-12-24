@@ -54,7 +54,7 @@ describe('findFirstFit', () => {
 
 describe('availableSupplies', () => {
   const data = makeData();
-  it('lists starting equipment unlocked by owned same-class heroes, with cost and source', () => {
+  it('lists starting equipment unlocked by owned heroes (class items only for the class), with cost and source', () => {
     const profile = makeProfile(
       data,
       'basic_stats: { hp: 1, atk: 1, initial_block: 0 }\nheroes: [{ id: alpha, stars: 3 }, { id: beta, stars: 1 }, { id: gamma, stars: 9 }]\nactive_hero: alpha\n',
@@ -63,8 +63,11 @@ describe('availableSupplies', () => {
     expect(list.map((s) => `${s.item.id}:${s.cost}:${s.unlockedBy.join('+')}`)).toEqual([
       'glove:4:Beta 1★',
       'legend:8:Alpha 3★',
+      // Gamma is a ranger: the class-free items count, not the bow.
+      'potion:2:Gamma 5★',
       'relic:6:Alpha 1★',
-      'rock:2:Alpha 0★',
+      'rock:2:Alpha 0★+Gamma 3★',
+      'scope:3:Gamma 7★',
       'sword:2:Alpha 0★',
     ]);
   });

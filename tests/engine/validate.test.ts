@@ -58,7 +58,7 @@ describe('loadout validation', () => {
   });
 
   describe('starting equipment', () => {
-    it("is unlocked by any owned same-class hero's stars", () => {
+    it("is unlocked by any owned hero's stars", () => {
       // Glove and Scope come from Beta (4★): Glove at 1★, Scope at 3★.
       expect(check(placements('item: glove, supply: true', 'item: scope, supply: true'))).toEqual([]);
     });
@@ -67,7 +67,7 @@ describe('loadout validation', () => {
       const issues = check(placements('item: stone, supply: true', 'item: potion, supply: true'));
       expect(issues.map((i) => i.message)).toEqual([
         "Stone isn't unlocked as starting equipment for warriors (unlocked by Alpha 7★).",
-        // Gamma unlocks the potion at 5★, but Gamma is a ranger.
+        // Beta is at 4★ and Gamma at 1★.
         "Potion isn't unlocked as starting equipment for warriors (unlocked by Beta 5★, Gamma 5★).",
       ]);
     });

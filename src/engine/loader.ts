@@ -823,6 +823,7 @@ function crossCheck(
     }
   }
   for (const [id, item] of data.items) {
+    if (item.default_supply && item.kind !== 'item') err('items', id, 'default_supply', `A ${item.kind} can't be starting equipment.`);
     if (item.hero_exclusive) {
       const hero = data.heroes.get(item.hero_exclusive);
       if (hero && !hero.exclusive_items.some((x) => x.item === id)) {

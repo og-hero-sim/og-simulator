@@ -54,7 +54,8 @@ heroes:
     legendary: [0, 0, 1, 3, 5, 7]
   skill_link_stars: [4, 8]
 
-# Supply Ability cost per starting-equipment item.
+# Supply Ability cost per starting-equipment item. Common, uncommon and rare match the owner's in-game screens
+# (2026-12-24); epic and legendary are [UNVERIFIED].
 supply_cost: { common: 2, uncommon: 3, rare: 4, epic: 6, legendary: 8 }
 
 blessings:
@@ -83,7 +84,7 @@ relics: { stat_base_pct: 1, stat_per_star_pct: 1, max_stars: 10 }
 # allowed and both heroes' blessings, skills and skill links count. All rules below are the user's (2026-12-12).
 dual_hero:
   supply_ability: max            # max = the bigger hero's Supply Ability | sum = both added up | main = the main hero's
-  supply_classes: both           # both = starting equipment unlocked for either class | main = main hero's class
+  supply_classes: both           # both = class items of either class | main = main hero's class
   pet_activation_points: 5       # pet points for the run
   skins_per_hero: 1              # each hero wears 1 skin (one it fits); the skin's skill works for the build
   exclusive_items_in_shop: either  # either = both heroes' exclusive items can be in the shop | main
