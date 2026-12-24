@@ -16,20 +16,6 @@ export const LOCAL_KEY = 'og-sim:monster-draft';
 /** The draft that was open when a monster link replaced it (so it can be brought back). */
 export const BEFORE_LINK_KEY = 'og-sim:monster-draft:before-link';
 
-/**
- * A monster test link (the Discord bot posts these, 2026-12-12): `…#monster=<code>`, the code URL-escaped.
- * Returns the code, or null when the address isn't one.
- */
-export function monsterCodeFromHash(hash: string): string | null {
-  const m = /^#monster=(.+)$/.exec(hash);
-  if (!m) return null;
-  try {
-    return decodeURIComponent(m[1]!);
-  } catch {
-    return null;
-  }
-}
-
 /** A fresh custom item: one cell, a weapon until the player says otherwise. */
 export const blankCustomItem = (n: number): CustomMonsterItem => ({ name: `Item ${n}`, rarity: 'common', shape: [{ x: 0, y: 0 }], dots: [], tags: ['weapon'], cooldown: 2, accuracy: 85 });
 

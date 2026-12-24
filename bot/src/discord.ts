@@ -11,6 +11,7 @@ import {
   type Message,
   MessageFlags,
   type ModalSubmitInteraction,
+  type StringSelectMenuInteraction,
   PermissionFlagsBits,
   type TextChannel,
   ThreadAutoArchiveDuration,
@@ -24,6 +25,7 @@ import type { Deps } from './pipeline';
 import { finishTicket, keepPictures, readTicket } from './pipeline';
 import { type Input, type Picture, type Ticket, advance, afterReading, handle, newRun, newTicket, runPlan } from './session';
 import { type SuggestionDeps, type SuggestionForum, exportSuggestions } from './suggestions-discord';
+import { CLEAR, type ClearList, clearTicked, clearView, isDoneReply, newClearList, setTicks } from './suggestions-done';
 import { type CheckMode, ID, checkChapter, closeRow, redoRow, checkChapterWave, checkModal, listingView, modNote, parseTicketButton, ticketView } from './ui';
 
 export interface BotContext extends Deps {
@@ -50,6 +52,14 @@ const BOT_NEEDS: [bigint, string][] = [
   [PermissionFlagsBits.CreatePrivateThreads, 'Create Private Threads'],
   [PermissionFlagsBits.SendMessagesInThreads, 'Send Messages in Threads'],
   [PermissionFlagsBits.ManageThreads, 'Manage Threads'],
+];
+
+/** What the bot needs in the suggestions forum. */
+const FORUM_NEEDS: [bigint, string][] = [
+  [PermissionFlagsBits.ViewChannel, 'View Channel'],
+  [PermissionFlagsBits.ReadMessageHistory, 'Read Message History'],
+  [PermissionFlagsBits.AddReactions, 'Add Reactions'],
+  [PermissionFlagsBits.ManageThreads, 'Manage Posts'],
 ];
 
 /** What a player needs there to answer in their thread (a thread takes its permissions from its channel). */
@@ -163,6 +173,7 @@ export class Bot {
   // ------------------------------------------------------------------ entry points
 
   async onButton(i: ButtonInteraction): Promise<void> {
+    if (i.customId === CLEAR.delete || i.customId === CLEAR.cancel) return this.onClear(i);
     // Both submit buttons ask for the chapter (and wave) first; pictures only once it's known to be wanted.
     if (i.customId === ID.steps || i.customId === ID.chapter) {
       if (this.tooMany(i.user.id)) return void (await i.reply({ content: this.tooManyText(), flags: MessageFlags.Ephemeral }));
@@ -216,12 +227,18 @@ export class Bot {
   }
 
   async onMessage(m: Message): Promise<void> {
+    // A shipped suggestion's "Done!" reply (it comes from a webhook, which counts as a bot).
+    const forum = this.ctx.suggestionsForum;
+    if (forum && isDoneReply(m) && forum.has(m.channel as { parentId?: string | null })) {
+      return forum.markFinished(m).catch((e) => this.error('marking a finished suggestion', e));
+    }
     if (m.author.bot) return;
     if (this.ctx.modChannelId && m.channelId === this.ctx.modChannelId) {
       if (/^!suggestions\s*$/i.test(m.content.trim())) {
         await exportSuggestions(this.suggestionDeps(m.channel as TextChannel));
         return;
       }
+      if (/^!clear-suggestions\s*$/i.test(m.content.trim())) return this.listFinished(m);
       const answer = await runCommand(m.content, { store: this.ctx.store, cfg: this.ctx.cfg, exportNow: this.exportNow(), who: m.author.username, retry: (n, who) => this.retry(n, who) });
       if (!answer) return;
       const parts = Array.isArray(answer) ? answer : [answer];
@@ -326,7 +343,7 @@ export class Bot {
     if (out.reply !== null) {
       this.save(out.ticket);
       this.ctx.store.logTicket(id, 'bot', out.reply);
-      const components = out.ask === 'close' ? [closeRow(id)] : out.ticket.pending.length && out.ticket.pending.length !== t.pending.length ? [redoRow(id)] : [];
+      const components = out.ask === 'close' ? closeRow(id) : out.ticket.pending.length && out.ticket.pending.length !== t.pending.length ? redoRow(id) : [];
       await thread.send({ content: out.reply, components, allowedMentions: { parse: [] } });
       return;
     }
@@ -500,10 +517,20 @@ export class Bot {
     return listing && me ? lacking(listing.permissionsFor(me), BOT_NEEDS) : [];
   }
 
+  /** The same for the suggestions forum (marking and deleting finished posts). */
+  private async missingInForum(): Promise<string[]> {
+    const id = this.ctx.suggestionsForum?.id;
+    const forum = id ? ((await this.ctx.client.channels.fetch(id).catch(() => null)) as TextChannel | null) : null;
+    const me = this.ctx.client.user;
+    return forum && me ? lacking(forum.permissionsFor(me), FORUM_NEEDS) : [];
+  }
+
   /** Says hello in #mod-channel after a start or an update, so it's easy to see that the channel works. */
   async announceStart(): Promise<void> {
     const cant = await this.missingPermissions();
     if (cant.length) await this.mod(`⚠️ Submissions won't work until I have these permissions in <#${this.ctx.listingChannelId}>: **${cant.join(', ')}**`);
+    const forumCant = await this.missingInForum();
+    if (forumCant.length) await this.mod(`⚠️ I can't mark or clear finished suggestions until I have these permissions in <#${this.ctx.suggestionsForum!.id}>: **${forumCant.join(', ')}**`);
     await this.mod(`🟢 Bot started on \`${this.ctx.cfg.claude.model}\`${this.ctx.github ? '' : ' (no GitHub token: data PRs are off)'}. Type \`!help\` for commands, \`!usage\` for cost.`);
   }
 
@@ -555,6 +582,49 @@ export class Bot {
   }
 
   // ------------------------------------------------------------------ suggestions file (!suggestions)
+
+  /** Open `!clear-suggestions` lists, by the message showing them. A restart forgets them, and then nothing is deleted. */
+  private clearLists = new Map<string, ClearList>();
+
+  /** Marks posts whose "Done!" reply came before this feature or while the bot was off. */
+  async catchUpSuggestions(): Promise<void> {
+    const r = await this.ctx.suggestionsForum?.catchUp();
+    if (r?.marked) await this.mod(`${this.ctx.cfg.suggestions.done_emoji} Marked ${r.marked} finished suggestion${r.marked === 1 ? '' : 's'} in the forum.`);
+    for (const f of r?.failed ?? []) await this.error('marking finished suggestions', f);
+  }
+
+  /** `!clear-suggestions`: shows the finished posts; nothing is deleted before the button is pressed. */
+  private async listFinished(m: Message): Promise<void> {
+    const ch = m.channel as TextChannel;
+    const say = (content: string) => ch.send({ content, allowedMentions: { parse: [] } });
+    const forum = this.ctx.suggestionsForum;
+    if (!forum) return void (await say("The suggestions forum isn't set up yet (SUGGESTIONS_FORUM_ID in /etc/og-bot/env)."));
+    await this.catchUpSuggestions();
+    const found = await forum.finished();
+    if (!found.length) return void (await say(`No finished suggestions: no post has my ${this.ctx.cfg.suggestions.done_emoji}.`));
+    const list = newClearList(m.author.id, found);
+    const sent = await ch.send({ ...clearView(list), allowedMentions: { parse: [] } } as never);
+    this.clearLists.set((sent as Message).id, list);
+  }
+
+  /** The menus and buttons under a `!clear-suggestions` list. */
+  async onClear(i: ButtonInteraction | StringSelectMenuInteraction): Promise<void> {
+    if (!this.ctx.modChannelId || i.channelId !== this.ctx.modChannelId) return;
+    const list = this.clearLists.get(i.message.id);
+    const forum = this.ctx.suggestionsForum;
+    if (!list || !forum) return void (await i.update({ content: 'This list is out of date and nothing was deleted. Type `!clear-suggestions` again.', components: [] }));
+    if (i.user.id !== list.userId) return void (await i.reply({ content: 'Only the person who typed the command can use this list.', flags: MessageFlags.Ephemeral }));
+    if (i.isStringSelectMenu()) {
+      setTicks(list, Number(i.customId.split(':').at(-1)), i.values);
+      return void (await i.update({ ...clearView(list), allowedMentions: { parse: [] } } as never));
+    }
+    // Gone from here on, so a second press can't start again.
+    this.clearLists.delete(i.message.id);
+    if (i.customId === CLEAR.cancel) return void (await i.update({ content: 'Cancelled, nothing was deleted.', components: [] }));
+    await i.update({ content: `Deleting ${list.ticked.size}…`, components: [] });
+    const content = await clearTicked(list, (id) => forum.remove(id));
+    await i.message.edit({ content, allowedMentions: { parse: [] } });
+  }
 
   private suggestionDeps(ch: TextChannel): SuggestionDeps {
     return {

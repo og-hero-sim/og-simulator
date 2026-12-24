@@ -1,7 +1,8 @@
 /**
  * `!suggestions` in #mod-channel (owner, 2026-12-24): the bot copies every post, message and picture of the
  * suggestions forum into a ZIP, with who sent what, and the owner hands that file to the Claude project. The bot itself
- * never asks Claude about suggestions (no API tokens) and changes nothing in the forum.
+ * never asks Claude about suggestions (no API tokens). Finished posts (the bot's own 👍, see suggestions-done.ts) are
+ * left out.
  *
  * This file is the Discord-free part (what goes in the file); suggestions-discord.ts reads the forum and sends it.
  */
@@ -13,6 +14,8 @@ export interface SuggestionsConfig {
   reviewer_ids: string[];
   /** Largest ZIP sent to Discord, in MB; more pictures go into a second, third… file. */
   max_file_mb: number;
+  /** The bot's own reaction on a finished post. */
+  done_emoji: string;
 }
 
 /** A picture, or another file (a video, a save), on a message. */
@@ -82,9 +85,15 @@ export function handledBefore(post: ForumPost, ownerIds: readonly string[], botI
   return out;
 }
 
+/** The bot itself marked this post as finished. Anyone else's thumbs-up doesn't count (owner, 2026-12-24). */
+export const isFinished = (post: ForumPost, doneEmoji: string, botId: string): boolean =>
+  (post.messages[0]?.reactions ?? []).some((r) => r.emoji === doneEmoji && r.userIds.includes(botId));
+
 export interface ExportResult {
   files: { name: string; data: Buffer }[];
   posts: number;
+  /** Finished posts left out. */
+  finished: number;
   messages: number;
   pictures: number;
   /** Messages written by the owner. */
@@ -97,11 +106,12 @@ export interface ExportOptions {
   ownerIds: readonly string[];
   botId: string;
   maxFileMb: number;
+  doneEmoji: string;
   now: number;
   fetchBytes: (url: string) => Promise<Uint8Array>;
 }
 
-/** The whole forum as ZIP files: `suggestions.md` and the pictures it names, split when Discord would refuse the size. */
+/** Every unfinished post as ZIP files: `suggestions.md` and the pictures it names, split when Discord would refuse the size. */
 export async function buildExport(forum: Forum, o: ExportOptions): Promise<ExportResult> {
   const limit = o.maxFileMb * MB;
   const isOwner = (id: string) => o.ownerIds.includes(id);
@@ -146,7 +156,8 @@ export async function buildExport(forum: Forum, o: ExportOptions): Promise<Expor
     return out;
   };
 
-  const posts = [...forum.posts].sort((a, b) => a.createdAt - b.createdAt);
+  const posts = forum.posts.filter((p) => !isFinished(p, o.doneEmoji, o.botId)).sort((a, b) => a.createdAt - b.createdAt);
+  const finished = forum.posts.length - posts.length;
   const isHandled = (p: ForumPost) => handledBefore(p, o.ownerIds, o.botId).length > 0;
   const fresh = posts.filter((p) => !isHandled(p));
   const old = posts.filter(isHandled);
@@ -161,7 +172,7 @@ export async function buildExport(forum: Forum, o: ExportOptions): Promise<Expor
   const head = [
     `# Suggestions forum, ${day}`,
     '',
-    `${plural(posts.length, 'post')}, ${plural(messages, 'message')}, ${plural(pictures.length, 'picture')}. Copied from Discord as written, nothing summed up or left out.`,
+    `${plural(posts.length, 'post')}, ${plural(messages, 'message')}, ${plural(pictures.length, 'picture')}. Copied from Discord as written, nothing summed up.${finished ? ` Left out: ${plural(finished, 'finished post')} (${o.doneEmoji} by the bot).` : ''}`,
     '',
     `- Messages marked ${OWNER} are the simulator's owner's. They have the final say over what anyone else in the post asks for.`,
     '- "Posts marked before" have a reaction from the owner or the bot on the first message: probably done or handed off already.',
@@ -184,14 +195,14 @@ export async function buildExport(forum: Forum, o: ExportOptions): Promise<Expor
     used += size(pic);
   }
   const files = parts.map((entries, i) => ({ name: `suggestions-${day}${parts.length > 1 ? `-part${i + 1}` : ''}.zip`, data: zip(entries) }));
-  return { files, posts: posts.length, messages, pictures: pictures.length, ownerMessages, problems };
+  return { files, posts: posts.length, finished, messages, pictures: pictures.length, ownerMessages, problems };
 }
 
 /** The message sent with the file. */
 export function exportMessage(r: ExportResult, ownerKnown: boolean): string {
   const many = r.files.length > 1;
   const lines = [
-    `📄 **Suggestions file ready:** ${plural(r.posts, 'post')}, ${plural(r.messages, 'message')} (${r.ownerMessages} from the owner), ${plural(r.pictures, 'picture')}.`,
+    `📄 **Suggestions file ready:** ${plural(r.posts, 'post')}, ${plural(r.messages, 'message')} (${r.ownerMessages} from the owner), ${plural(r.pictures, 'picture')}.${r.finished ? ` I left out ${plural(r.finished, 'finished post')}.` : ''}`,
     many ? `It's in ${r.files.length} parts because of Discord's size limit. Download all of them and send them to the Claude project together.` : 'Download it and send it to the Claude project.',
   ];
   if (!ownerKnown) lines.push("⚠️ I don't know which messages are the owner's: set SUGGESTIONS_REVIEWER_IDS in /etc/og-bot/env.");

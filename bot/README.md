@@ -40,14 +40,15 @@ the bot keeps adding to it. Rejecting frees the chapter-wave for a new submissio
 - `!pending`: monsters waiting for a call, and approved ones not in a PR yet
 - `!pr`: make or update the data PR now
 - `!approve 12` / `!reject 12`: the buttons, by submission number
+- `!approve all`: every waiting monster at once
 - `!texts`, `!text <name>`, `!text <name> = <new text>`, `!text <name> reset`: view and change every popup and question
   text (kept in the bot's database, so updates don't undo them)
 
 ## Suggestions forum (`!suggestions`)
 
-Type `!suggestions` in #mod-channel. The bot copies the whole suggestions forum into `suggestions-<date>.zip`: every
+Type `!suggestions` in #mod-channel. The bot copies the suggestions forum into `suggestions-<date>.zip`: every unfinished
 post, every message with who sent it, and every picture. Download it and send it to the Claude project, which does the
-reading. The bot uses no Claude tokens for this and changes nothing in the forum.
+reading. The bot uses no Claude tokens for this.
 
 - The owner's messages (`SUGGESTIONS_REVIEWER_IDS`) are marked `[OWNER]`.
 - Posts the owner or the bot already reacted to come last, under "Posts marked before".
@@ -56,6 +57,14 @@ reading. The bot uses no Claude tokens for this and changes nothing in the forum
 
 When a PR ships a suggestion, its description lists the post under `## Suggestions` and a
 GitHub Action replies in that post on merge (`.github/workflows/discord-suggestion-replies.yml`).
+
+**Finished posts.** When that "Done!" reply arrives, the bot reacts 👍 to the post (`suggestions.done_emoji`). Only the
+bot's own 👍 means finished: anyone else's doesn't count. The bot catches up on replies it missed when it starts and before
+each command. Took its 👍 off a post? It stays off until the suggestion ships again.
+
+- `!suggestions` leaves finished posts out.
+- `!clear-suggestions` lists them, all ticked. Untick the ones to keep, then **Delete**. Nothing is deleted before that,
+  only the person who typed the command can press it, and deleted posts can't be brought back.
 
 ## Rules and settings
 
@@ -83,7 +92,7 @@ journalctl -u og-bot -f        # "Logged in as …" means it works
 | `ANTHROPIC_API_KEY` | Claude API key (console.anthropic.com → API keys); set a spend limit there too |
 | `LISTING_CHANNEL_ID` | The channel for the listing (right-click → Copy Channel ID, with Developer Mode on) |
 | `MOD_CHANNEL_ID` | Optional: a private channel for saved submissions and flags |
-| `SUGGESTIONS_FORUM_ID` | Optional: the suggestions forum channel, for `!suggestions`. The bot needs View Channel and Read Message History there. |
+| `SUGGESTIONS_FORUM_ID` | Optional: the suggestions forum channel, for `!suggestions`. The bot needs View Channel, Read Message History, Add Reactions and Manage Posts there; it says in #mod-channel as it starts when one is missing. |
 | `SUGGESTIONS_REVIEWER_IDS` | Optional: Discord user ids (comma-separated) whose reaction on a suggestion means it's already handled |
 | `GITHUB_TOKEN` | Optional: a fine-grained token for this repo only, with Contents and Pull requests read/write. Lets the bot open data PRs. |
 
@@ -98,9 +107,9 @@ What install.sh sets up:
 ## Discord setup
 
 - Developer portal → Bot: turn on **Message Content Intent** (the bot reads answers in its threads).
-- Invite link (Manage Channels, View Channel, Send Messages, Embed Links, Attach Files, Read Message History,
+- Invite link (Manage Channels, View Channel, Add Reactions, Send Messages, Embed Links, Attach Files, Read Message History,
   Create Private Threads, Send Messages in Threads, Manage Threads):
-  `https://discord.com/oauth2/authorize?client_id=1581451420878635168&scope=bot&permissions=360777370640`
+  `https://discord.com/oauth2/authorize?client_id=1581451420878635168&scope=bot&permissions=360777370704`
   Manage Threads lets it delete finished threads. Manage Channels is only for submissions opened as channels before
   2026-12-24; it can go once those are finished. When a permission is missing in the listing channel, the bot says
   which one in #mod-channel as it starts.

@@ -13,7 +13,7 @@ export type ShotKind = 'enemy' | 'card' | 'battle' | 'result' | 'unknown';
 export interface Crop {
   /** What the crop shows, as told to Claude ("enemy screen 2: traits, HP and bag"). */
   label: string;
-  role: 'enemy' | 'name' | 'card' | 'header' | 'power' | 'whole';
+  role: 'enemy' | 'name' | 'card' | 'bag' | 'header' | 'power' | 'whole';
   png: Buffer;
   width: number;
   height: number;
@@ -29,6 +29,8 @@ export interface Shot {
   crops: Crop[];
   /** Enemy and item screenshots: outline pixels per bag cell (see `outlineCounts`). */
   outline?: number[];
+  /** Enemy and item screenshots: how white each spot of the bag is (see `bagWhiteness`). */
+  white?: Uint8Array;
   /** Item screenshots, after `markTapped`: the tapped item's bag cells, like "B2". Empty when none was found. */
   tapped?: string[];
 }
@@ -156,6 +158,120 @@ export function outlineCounts(img: RgbaImage, g: FoundGrid): number[] {
   return counts;
 }
 
+/** The bag is looked at on a fixed raster, whatever the phone's size: samples per cell, and a margin round the bag. */
+const CELL = 32;
+const EDGE = 8;
+
+/** How white the bag is, spot by spot (the lowest colour value of the whitest pixel in each spot, so thin lines survive). */
+export function bagWhiteness(img: RgbaImage, g: FoundGrid): Uint8Array {
+  const w = g.cols * CELL + 2 * EDGE, h = g.rows * CELL + 2 * EDGE;
+  const step = g.pitch / CELL;
+  const out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, Math.floor(g.y + (y - EDGE) * step)), y1 = Math.min(img.height, Math.ceil(g.y + (y + 1 - EDGE) * step));
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, Math.floor(g.x + (x - EDGE) * step)), x1 = Math.min(img.width, Math.ceil(g.x + (x + 1 - EDGE) * step));
+      let best = 0;
+      for (let py = y0; py < y1; py++) {
+        for (let px = x0; px < x1; px++) {
+          const i = (py * img.width + px) * 4;
+          best = Math.max(best, Math.min(img.data[i]!, img.data[i + 1]!, img.data[i + 2]!));
+        }
+      }
+      out[y * w + x] = best;
+    }
+  }
+  return out;
+}
+
+/** What counts as the outline's white; the lower ones are for screenshots an app squeezed or blurred. */
+const WHITES = [235, 210, 180, 155, 130];
+/** The smallest part of a cell's middle (its rim left out: outlines spill over it) that makes an item cover the cell. */
+const COVERS = 0.05;
+
+/** The spots that can't be reached from the edge without crossing `wall`: the wall itself and all it encloses. */
+function enclosed(wall: Uint8Array, w: number, h: number): Uint8Array {
+  const inside = new Uint8Array(w * h).fill(1);
+  const todo: number[] = [];
+  const visit = (i: number) => {
+    if (inside[i] && !wall[i]) {
+      inside[i] = 0;
+      todo.push(i);
+    }
+  };
+  for (let x = 0; x < w; x++) visit(x), visit((h - 1) * w + x);
+  for (let y = 0; y < h; y++) visit(y * w), visit(y * w + w - 1);
+  while (todo.length) {
+    const i = todo.pop()!;
+    const x = i % w;
+    if (x > 0) visit(i - 1);
+    if (x < w - 1) visit(i + 1);
+    if (i >= w) visit(i - w);
+    if (i < (h - 1) * w) visit(i + w);
+  }
+  return inside;
+}
+
+/**
+ * The tapped item's exact cells, whatever its shape: the white outline that isn't on the other screenshots, filled
+ * in like a mask. Empty when no closed outline is found: better no answer than half an item.
+ */
+export function outlinedCells(own: Uint8Array, others: readonly Uint8Array[], cols: number, rows: number): number[] {
+  const w = cols * CELL + 2 * EDGE, h = rows * CELL + 2 * EDGE;
+  for (const white of WHITES) {
+    const line = own.map((v) => (v >= white ? 1 : 0));
+    // Just as white on every other screenshot: part of an item (a Snowball, an axe's shiny edge), not the outline.
+    const always = own.map((_, i) => (line[i] && others.every((o) => o[i]! >= white - 25) ? 1 : 0));
+    const filled = enclosed(line, w, h);
+    // One tap outlines one item: the connected piece (lines and what they enclose) with the most new white.
+    const seen = new Uint8Array(w * h);
+    let best: { fresh: number; spots: number[] } = { fresh: 0, spots: [] };
+    for (let s = 0; s < w * h; s++) {
+      if (!filled[s] || seen[s] || always[s]) continue;
+      const spots = [s];
+      seen[s] = 1;
+      let fresh = 0;
+      for (let k = 0; k < spots.length; k++) {
+        const i = spots[k]!;
+        if (line[i] && others.some((o) => o[i]! < white - 40)) fresh++;
+        // An item's own white can close a gap in the line, but isn't followed further: it can be the next item's.
+        if (always[i]) continue;
+        const x = i % w, y = Math.floor(i / w);
+        for (let ny = Math.max(0, y - 1); ny <= Math.min(h - 1, y + 1); ny++) {
+          for (let nx = Math.max(0, x - 1); nx <= Math.min(w - 1, x + 1); nx++) {
+            const n = ny * w + nx;
+            if (filled[n] && !seen[n]) {
+              seen[n] = 1;
+              spots.push(n);
+            }
+          }
+        }
+      }
+      if (fresh > best.fresh) best = { fresh, spots };
+    }
+    // An outline round even one cell is about 4 × 20 spots long.
+    if (best.fresh < CELL) continue;
+    const wall = new Uint8Array(w * h);
+    for (const i of best.spots) wall[i] = 1;
+    const item = enclosed(wall, w, h);
+    // A line with gaps encloses next to nothing: try a softer white.
+    let size = 0, lines = 0;
+    for (let i = 0; i < item.length; i++) if (item[i]) size++, (lines += line[i]! && !always[i] ? 1 : 0);
+    if (size - lines < size * 0.25) continue;
+    const rim = 5;
+    const inCell = new Array<number>(cols * rows).fill(0);
+    for (let i = 0; i < item.length; i++) {
+      const x = (i % w) - EDGE, y = Math.floor(i / w) - EDGE;
+      if (!item[i] || x < 0 || y < 0 || x >= cols * CELL || y >= rows * CELL) continue;
+      const cx = x % CELL, cy = y % CELL;
+      if (cx >= rim && cx < CELL - rim && cy >= rim && cy < CELL - rim) inCell[Math.floor(y / CELL) * cols + Math.floor(x / CELL)]!++;
+    }
+    const cells = inCell.flatMap((n, i) => (n >= COVERS * (CELL - 2 * rim) ** 2 ? [i] : []));
+    if (cells.length) return cells;
+  }
+  return [];
+}
+
 /** "B2": column letter A.., row number 1.. (the names Claude is told to use). */
 export const cellName = (col: number, row: number) => `${String.fromCharCode(65 + col)}${row + 1}`;
 
@@ -163,22 +279,19 @@ const sameGrid = (a: FoundGrid, b: FoundGrid) =>
   a.cols === b.cols && a.rows === b.rows && Math.abs(a.pitch - b.pitch) <= a.pitch * 0.03 && Math.abs(a.x - b.x) <= a.pitch * 0.1 && Math.abs(a.y - b.y) <= a.pitch * 0.1;
 
 /**
- * Finds the tapped item on each item screenshot and writes its cells into the crop label for Claude. A cell is
- * tapped when it shows far more outline than the same cell on the submission's other bag screenshots (the enemy bag
- * and the other items), where that item wasn't selected.
+ * Finds the tapped item on each item screenshot and writes its cells into the crop label for Claude. The cells
+ * are found by filling in the outline that isn't on the submission's other bag screenshots (the enemy bag and the other
+ * items), where that item wasn't selected.
  */
 export function markTapped(shots: Shot[]): void {
-  const bags = shots.filter((s) => (s.kind === 'card' || s.kind === 'enemy') && s.grid && s.outline);
+  const bags = shots.filter((s) => (s.kind === 'card' || s.kind === 'enemy') && s.grid && s.outline && s.white);
   for (const s of bags) {
     if (s.kind !== 'card') continue;
     const others = bags.filter((o) => o !== s && sameGrid(o.grid!, s.grid!));
     const own = s.outline!;
     let cells: number[];
     if (others.length) {
-      const base = own.map((_, i) => Math.min(...others.map((o) => o.outline![i] ?? 0)));
-      const gain = own.map((v, i) => v - base[i]!);
-      const max = Math.max(0, ...gain);
-      cells = max >= s.grid!.pitch ? gain.flatMap((v, i) => (v >= max * 0.4 ? [i] : [])) : [];
+      cells = outlinedCells(s.white!, others.map((o) => o.white!), s.grid!.cols, s.grid!.rows);
     } else {
       // Nothing to compare with: trust only a cell that clearly stands out.
       const order = own.map((v, i) => [v, i] as const).sort((a, b) => b[0] - a[0]);
@@ -201,6 +314,7 @@ export function prepareShot(img: RgbaImage, n: number, cfg: BotConfig): Shot {
     if (nameVisible) crops.push(cut(img, regionBox(img, grid, k.name), `screenshot ${n}: monster name banner`, 'name'));
   } else if (kind === 'card') {
     crops.push(cut(img, regionBox(img, grid, k.card), `screenshot ${n}: item card`, 'card'));
+    crops.push(cut(img, regionBox(img, grid, { x: [-0.2, grid.cols + 0.2], y: [-0.2, grid.rows + 0.2] }), `screenshot ${n}: the bag while that item is tapped (white outline)`, 'bag'));
     if (nameVisible) crops.push(cut(img, regionBox(img, grid, k.name), `screenshot ${n}: monster name banner`, 'name'));
   } else if (kind === 'battle') {
     crops.push(cut(img, regionBox(img, grid, k.battle_header), `screenshot ${n}: chapter and wave header`, 'header'));
@@ -208,8 +322,8 @@ export function prepareShot(img: RgbaImage, n: number, cfg: BotConfig): Shot {
     crops.push(cut(img, regionBox(img, grid, k.result_header), `screenshot ${n}: chapter and wave header`, 'header'));
     crops.push(cut(img, regionBox(img, grid, k.result_power), `screenshot ${n}: names and combat power`, 'power'));
   }
-  const outline = grid && (kind === 'card' || kind === 'enemy') ? outlineCounts(img, grid) : undefined;
-  return { n, kind, grid, nameVisible, crops, ...(outline ? { outline } : {}) };
+  const bag = grid && (kind === 'card' || kind === 'enemy') ? { outline: outlineCounts(img, grid), white: bagWhiteness(img, grid) } : {};
+  return { n, kind, grid, nameVisible, crops, ...bag };
 }
 
 /** The trait icons on an enemy screen, left to right (`count` of them, as Claude read them). */

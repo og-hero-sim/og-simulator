@@ -16,6 +16,7 @@ import {
   coveredCells,
   emptyMonster,
   encodeMonsterCode,
+  monsterHash,
   turnCells,
 } from '../../src/engine/saves/monsterCode';
 import type { Reading } from './extract';
@@ -88,6 +89,44 @@ export function fitShape(shape: readonly MonsterCell[], cells: readonly MonsterC
   return null;
 }
 
+/** An item screenshot whose tapped item the bot found in the bag itself. */
+export interface TappedItem {
+  screenshot: number;
+  /** Bag cells like "B2". */
+  cells: string[];
+}
+
+/**
+ * Puts the tapped items where their white outline is, instead of where Claude thought they were: each item screenshot
+ * says what the item is, its outline says which cells it covers. Items nobody tapped stay as Claude read them, minus
+ * the cells that turned out to belong to a tapped one.
+ */
+export function placeTapped(reading: Reading, tapped: readonly TappedItem[]): Reading {
+  const cardNames = [...new Set(reading.items.map((i) => i.name))];
+  const monsters = reading.monsters.map((m) => {
+    let bag = m.bag;
+    const placed = new Map<string, { item: string; cells: string[] }>();
+    for (const t of tapped) {
+      if (reading.monsters.length > 1 && !m.screenshots.includes(t.screenshot)) continue;
+      const overlap = (b: { cells: string[] }) => b.cells.filter((c) => t.cells.includes(c.trim().toUpperCase())).length;
+      const there = [...m.bag].sort((a, b) => overlap(b) - overlap(a))[0];
+      // Its own card's name; for a second copy Claude didn't list again, the known item it saw there.
+      const seen = there && overlap(there) && cardNames.some((n) => norm(n) === norm(there.item)) ? there.item : undefined;
+      const item = reading.items.find((i) => i.screenshot === t.screenshot)?.name ?? seen ?? (cardNames.length === 1 ? cardNames[0] : undefined);
+      if (!item) continue;
+      placed.set([...t.cells].sort().join(), { item, cells: t.cells });
+      bag = bag.flatMap((b) => {
+        if (!overlap(b)) return [b];
+        if (b.item.trim() === '?' || norm(b.item) === norm(item)) return [];
+        const cells = b.cells.filter((c) => !t.cells.includes(c.trim().toUpperCase()));
+        return cells.length ? [{ ...b, cells }] : [];
+      });
+    }
+    return { ...m, bag: [...placed.values(), ...bag] };
+  });
+  return { ...reading, monsters };
+}
+
 export interface BuiltMonster {
   monster: MonsterSubmission;
   code: string;
@@ -109,10 +148,9 @@ export interface BuildOptions {
   junk: number | null;
 }
 
-/** Link to the simulator's Monster builder with the code loaded. Characters a Discord link would cut are escaped. */
+/** Link to the simulator's Monster builder with the code loaded. */
 export function monsterLink(site: string, code: string): string {
-  const enc = encodeURIComponent(code).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
-  return `${site.replace(/#.*$/, '')}#monster=${enc}`;
+  return `${site.replace(/#.*$/, '')}${monsterHash(code)}`;
 }
 
 export function buildMonster(data: GameData, reading: Reading, index: number, opts: BuildOptions): BuiltMonster {

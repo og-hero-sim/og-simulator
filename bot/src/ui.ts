@@ -60,7 +60,25 @@ export const SAMPLES: Partial<Record<string, string[]>> = {
 export const samplePath = (name: string) => fileURLToPath(new URL(`../samples/${name}`, import.meta.url));
 
 const button = (label: string, custom_id: string, style = Style.Secondary): Button => ({ type: 2, style, label, custom_id });
-const row = (...b: Button[]): Row => ({ type: 1, components: b });
+/** About how wide a button is on a phone, in units of one letter: its text, plus 4 for the space around it. */
+const buttonWidth = (b: { label: string }) => b.label.length + 4;
+/** What fits next to each other on a phone (owner's screenshot, 2026-12-16: wider rows get cut to "D..." and "I ..."). */
+export const PHONE_ROW = 38;
+
+/** Buttons in as many rows as a phone needs to show their whole text (Discord allows 5 rows of 5). */
+export function buttonRows<B extends { label: string }>(...buttons: B[]): { type: 1; components: B[] }[] {
+  const out: { type: 1; components: B[] }[] = [];
+  let width = Infinity;
+  for (const b of buttons) {
+    if (width + buttonWidth(b) > PHONE_ROW || out.at(-1)!.components.length === 5) {
+      out.push({ type: 1, components: [] });
+      width = 0;
+    }
+    out.at(-1)!.components.push(b);
+    width += buttonWidth(b);
+  }
+  return out;
+}
 
 /** Discord's message limit. */
 export const MAX_MESSAGE = 2000;
@@ -103,7 +121,7 @@ export function listingView(cfg: BotConfig, documented: ReadonlySet<string>, inR
   return {
     content: '',
     embeds: embeds.slice(0, 10),
-    components: [row(button(cfg.discord.step_label, ID.steps, Style.Primary), button('Submit a full chapter', ID.chapter), button('Check a chapter', ID.check))],
+    components: buttonRows(button(cfg.discord.step_label, ID.steps, Style.Primary), button('Submit a full chapter', ID.chapter), button('Check a chapter', ID.check)),
   };
 }
 
@@ -196,11 +214,11 @@ export function ticketView(t: Ticket, cfg: BotConfig): View {
       if (t.parent) return { content: `Not saved (${wave}): ${s.reason}`, components: [] };
       return { content: `Closed: ${s.reason} This thread will be deleted in a moment.`, components: [] };
     case 'confirm':
-      return { content: summary(t), components: [row(b('confirm', 'Looks right', Style.Success), b('wrong', 'Something is wrong'), cancel)] };
+      return { content: summary(t), components: buttonRows(b('confirm', 'Looks right', Style.Success), b('wrong', 'Something is wrong'), cancel) };
     case 'ask': {
       if (t.mode === 'chapter' && (s.q === 'batch' || s.q === 'extra')) return runView(t, cfg, b, cancel);
       if (t.mode === 'chapter' && s.q === 'gauntlet') {
-        return { content: `📍 **Chapter ${t.run!.chapter}** (full chapter)\n${txt('ask.gauntlet')}`, components: [row(b('yes', 'Yes'), b('no', 'No', Style.Primary), cancel)] };
+        return { content: `📍 **Chapter ${t.run!.chapter}** (full chapter)\n${txt('ask.gauntlet')}`, components: buttonRows(b('yes', 'Yes'), b('no', 'No', Style.Primary), cancel) };
       }
       // Every question shows the chapter-wave picked, so the player knows which one they're sending (owner).
       const asked = askView(s, b, cancel, s.q === 'gauntlet' || s.q === 'enemy' ? quick : [], t.gauntlet === true);
@@ -216,23 +234,23 @@ export function ticketView(t: Ticket, cfg: BotConfig): View {
 type Btn = ReturnType<typeof button>;
 
 /** A Redo button under "Got 2 screenshots", so a wrong one can go right away. */
-export const redoRow = (id: number): Row => row(button('Redo', ID.ticket(id, 'redo')));
+export const redoRow = (id: number): Row[] => buttonRows(button('Redo', ID.ticket(id, 'redo')));
 
 /** Under "Close this submission?". */
-export const closeRow = (id: number): Row => row(button('Yes, close it', ID.ticket(id, 'close'), Style.Danger), button('No, keep going', ID.ticket(id, 'keep'), Style.Primary));
+export const closeRow = (id: number): Row[] => buttonRows(button('Yes, close it', ID.ticket(id, 'close'), Style.Danger), button('No, keep going', ID.ticket(id, 'keep'), Style.Primary));
 
 function askView(s: Extract<Ticket['step'], { kind: 'ask' }>, b: (action: string, label: string, style?: Style) => Btn, cancel: Btn, extra: Btn[], gauntlet: boolean): View {
   if (s.q === 'more') {
     const list = (s.detail ?? []).map((d) => `- ${d}`).join('\n');
-    return { content: `I still need:\n${list}\nSend them, then press **Done** (or **Skip** to go on without them).`, components: [row(b('done', 'Done', Style.Primary), b('skip', 'Skip'), ...extra, b('redo', 'Redo'), cancel)] };
+    return { content: `I still need:\n${list}\nSend them, then press **Done** (or **Skip** to go on without them).`, components: buttonRows(b('done', 'Done', Style.Primary), b('skip', 'Skip'), ...extra, b('redo', 'Redo'), cancel) };
   }
   const text = forGauntlet(txt(QUESTION_TEXT[s.q as keyof typeof QUESTION_TEXT]), gauntlet);
-  if (s.q === 'gauntlet') return { content: text, components: [row(b('yes', 'Yes'), b('no', 'No', Style.Primary), ...extra, cancel)] };
-  if (s.q === 'junk') return { content: text, components: [row(b('skip', 'None (0)'), b('redo', 'Redo'), cancel)] };
-  if (s.q === 'chapter_wave') return { content: text, components: [row(cancel)] };
-  if (s.q === 'all') return { content: text, components: [row(b('done', 'Done', Style.Primary), b('redo', 'Redo'), cancel)] };
+  if (s.q === 'gauntlet') return { content: text, components: buttonRows(b('yes', 'Yes'), b('no', 'No', Style.Primary), ...extra, cancel) };
+  if (s.q === 'junk') return { content: text, components: buttonRows(b('skip', 'None (0)'), b('redo', 'Redo'), cancel) };
+  if (s.q === 'chapter_wave') return { content: text, components: buttonRows(cancel) };
+  if (s.q === 'all') return { content: text, components: buttonRows(b('done', 'Done', Style.Primary), b('redo', 'Redo'), cancel) };
   const skip = s.q === 'cards' ? [b('skip', 'No items')] : [];
-  return { content: text, components: [row(b('done', 'Done', Style.Primary), ...skip, ...extra, b('redo', 'Redo'), cancel)] };
+  return { content: text, components: buttonRows(b('done', 'Done', Style.Primary), ...skip, ...extra, b('redo', 'Redo'), cancel) };
 }
 
 const wavesText = (waves: number[]) => (waves.length === 1 ? `wave ${waves[0]}` : `waves ${compactRanges(waves)}`);
@@ -252,7 +270,7 @@ function runView(t: Ticket, cfg: BotConfig, b: (action: string, label: string, s
   if (s.q === 'batch' && s.detail?.[0] === 'extra') {
     return {
       content: `📍 **Chapter ${run.chapter} · extra wave**\nSend every screenshot of the wave you missed. I read its wave number from the victory screen.\n${forGauntlet(txt('ask.batch'), g)}${junkNote}`,
-      components: [row(b('done', 'Next', Style.Primary), b('skip', 'Back'), b('redo', 'Redo'), cancel)],
+      components: buttonRows(b('done', 'Next', Style.Primary), b('skip', 'Back'), b('redo', 'Redo'), cancel),
     };
   }
   if (s.q === 'batch') {
@@ -269,7 +287,7 @@ function runView(t: Ticket, cfg: BotConfig, b: (action: string, label: string, s
       );
     }
     lines.push(forGauntlet(txt('ask.batch'), g) + junkNote);
-    return { content: lines.join('\n'), components: [row(b('done', 'Next', Style.Primary), b('skip', 'Skip this wave'), b('redo', 'Redo'), cancel)] };
+    return { content: lines.join('\n'), components: buttonRows(b('done', 'Next', Style.Primary), b('skip', 'Skip this wave'), b('redo', 'Redo'), cancel) };
   }
   // The last check (owner: make clear what was already known, in case a known wave went into another wave's slot).
   const sent = run.batches.filter((x) => x.wave !== null && x.pictures.length).map((x) => x.wave!);
@@ -285,7 +303,7 @@ function runView(t: Ticket, cfg: BotConfig, b: (action: string, label: string, s
     );
   } else lines.push('Missed one? Press **Add another wave**.');
   lines.push('All good? Press **Send all**.');
-  return { content: lines.join('\n'), components: [row(b('confirm', 'Send all', Style.Success), b('more', 'Add another wave'), b('redo', 'Redo last wave'), cancel)] };
+  return { content: lines.join('\n'), components: buttonRows(b('confirm', 'Send all', Style.Success), b('more', 'Add another wave'), b('redo', 'Redo last wave'), cancel) };
 }
 
 /** The reading, for the player to check. */

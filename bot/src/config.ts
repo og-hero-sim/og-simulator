@@ -65,6 +65,7 @@ export const ConfigSchema = z.object({
   suggestions: z.object({
     reviewer_ids: z.array(z.string().regex(/^\d{5,25}$/)),
     max_file_mb: z.number().positive(),
+    done_emoji: z.string().min(1),
   }),
 });
 export type BotConfig = z.infer<typeof ConfigSchema>;
