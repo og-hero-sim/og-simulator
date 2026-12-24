@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config';
 import { type Ticket, newTicket } from '../src/session';
 import { existsSync } from 'node:fs';
-import { ID, MAX_EMBED, checkChapter, checkChapterWave, checkModal, listingView, modNote, parseTicketButton, ticketView } from '../src/ui';
+import { reviewButtons } from '../src/mod';
+import { ID, MAX_EMBED, PHONE_ROW, buttonRows, checkChapter, checkChapterWave, checkModal, listingView, modNote, parseTicketButton, ticketView } from '../src/ui';
 import { newRun, runPlan } from '../src/session';
 
 const cfg = loadConfig();
@@ -17,7 +18,7 @@ describe('Discord views', () => {
     expect(text).toMatch(/\*\*1\*\*: 3-6 · \*\*61\*\*: 2-12/);
     expect(text).not.toMatch(/more/);
     expect(v.embeds!.every((e) => e.description.length <= MAX_EMBED)).toBe(true);
-    expect(v.components[0]!.components.map((b) => b.custom_id)).toEqual([ID.steps, ID.chapter, ID.check]);
+    expect(v.components.flatMap((r) => r.components).map((b) => b.custom_id)).toEqual([ID.steps, ID.chapter, ID.check]);
   });
 
   it('only merged waves count as documented; sent ones show as waiting for review', () => {
@@ -70,7 +71,7 @@ describe('Discord views', () => {
     const first = ticketView(t, cfg);
     expect(first.content).toMatch(/Chapter 66 · wave 2\*\* \(1 of 6\)/);
     expect(first.content).toMatch(/We start at wave 2\.\*\* Wave 1 is already documented/);
-    expect(first.components[0]!.components.map((c) => c.label)).toEqual(['Next', 'Skip this wave', 'Redo', 'Cancel']);
+    expect(first.components.flatMap((r) => r.components).map((c) => c.label)).toEqual(['Next', 'Skip this wave', 'Redo', 'Cancel']);
     const batch = (wave: number) => ({ wave, pictures: [{ url: 'u', name: 'n', from: 'batch' }], junk: null });
     t = { ...t, run: { ...t.run!, batches: [2, 3, 4, 5].map(batch) } };
     const jump = ticketView(t, cfg).content;
@@ -80,7 +81,7 @@ describe('Discord views', () => {
     expect(end.content).toMatch(/You sent: wave 2, wave 3, wave 4, wave 5, wave 7\./);
     expect(end.content).toMatch(/You skipped: wave 8\./);
     expect(end.content).toMatch(/Already documented, so I did not ask for them: waves 1, 6\.\*\*/);
-    expect(end.components[0]!.components.map((c) => c.label)).toEqual(['Send all', 'Add another wave', 'Redo last wave', 'Cancel']);
+    expect(end.components.flatMap((r) => r.components).map((c) => c.label)).toEqual(['Send all', 'Add another wave', 'Redo last wave', 'Cancel']);
   });
 
   it('step by step shows an example screenshot with each picture question; quick mode does not', () => {
@@ -104,6 +105,29 @@ describe('Discord views', () => {
     expect(v.components[0]!.components.map((c) => c.label)).toEqual(['Done', 'Redo', 'Cancel']);
   });
 
+  it('no row of buttons is wider than a phone, so none is cut to "D..."', () => {
+    const t = { ...newTicket(3, 'u', 'questions'), cw: { chapter: 66, wave: 1 } };
+    const enemy = ticketView({ ...t, step: { kind: 'ask', q: 'enemy' } }, cfg).components;
+    // The row on the owner's screenshot.
+    expect(enemy.map((r) => r.components.map((b) => b.label))).toEqual([['Done', "I know what I'm doing"], ['Redo', 'Cancel']]);
+    const run = { ...newRun(t, 66, { normal: runPlan(66, 12, false, 4, () => false), gauntlet: runPlan(66, 12, true, 4, () => false) }), gauntlet: false };
+    run.run = { ...run.run!, ...run.run!.plans.normal, planned: true };
+    const steps = (['gauntlet', 'enemy', 'cards', 'power', 'junk', 'more', 'chapter_wave', 'fix', 'all'] as const).map((q) => ({ ...t, step: { kind: 'ask' as const, q } }));
+    const views = [
+      listingView(cfg, new Set()).components,
+      ...steps.map((x) => ticketView(x, cfg).components),
+      ...(['batch', 'extra'] as const).map((q) => ticketView({ ...run, step: { kind: 'ask', q } }, cfg).components),
+      ticketView({ ...t, step: { kind: 'confirm' } }, cfg).components,
+      reviewButtons(3, 'pending', 2),
+      reviewButtons(3, 'approved', 2),
+    ];
+    for (const rows of views) {
+      expect(rows.length).toBeLessThanOrEqual(5);
+      for (const r of rows) expect(r.components.reduce((n, b) => n + b.label.length + 4, 0), r.components.map((b) => b.label).join(' | ')).toBeLessThanOrEqual(PHONE_ROW);
+    }
+    expect(buttonRows(...Array.from({ length: 6 }, () => ({ label: 'A' }))).map((r) => r.components.length)).toEqual([5, 1]);
+  });
+
   it('ticket buttons carry the ticket id', () => {
     expect(parseTicketButton(ID.ticket(12, 'done'))).toEqual({ id: 12, action: 'done' });
     expect(parseTicketButton('other')).toBeNull();
@@ -111,9 +135,9 @@ describe('Discord views', () => {
 
   it('each step shows its question and buttons; step by step offers quick mode', () => {
     const t = newTicket(3, 'u', 'questions');
-    expect(ticketView({ ...t, step: { kind: 'ask', q: 'gauntlet' } }, cfg).components[0]!.components.map((b) => b.label)).toEqual(['Yes', 'No', "I know what I'm doing", 'Cancel']);
+    expect(ticketView({ ...t, step: { kind: 'ask', q: 'gauntlet' } }, cfg).components.flatMap((r) => r.components).map((b) => b.label)).toEqual(['Yes', 'No', "I know what I'm doing", 'Cancel']);
     const cards = ticketView({ ...t, step: { kind: 'ask', q: 'cards' } }, cfg);
-    expect(cards.components[0]!.components.map((b) => b.label)).toEqual(['Done', 'No items', 'Redo', 'Cancel']);
+    expect(cards.components.flatMap((r) => r.components).map((b) => b.label)).toEqual(['Done', 'No items', 'Redo', 'Cancel']);
     const more = ticketView({ ...t, step: { kind: 'ask', q: 'more', detail: ['Send the card for Snowball.'] } }, cfg);
     expect(more.content).toMatch(/- Send the card for Snowball/);
   });
@@ -129,7 +153,7 @@ describe('Discord views', () => {
     const v = ticketView(t, cfg);
     expect(v.content).toMatch(/Wave 1: \*\*Young Frostfang\*\* · HP 45\.8\d?M · Power 5\.14M \(estimated\)/);
     expect(v.content).toMatch(/<https:\/\/x\.test\/#monster=Mx>/);
-    expect(v.components[0]!.components.map((b) => b.label)).toEqual(['Looks right', 'Something is wrong', 'Cancel']);
+    expect(v.components.flatMap((r) => r.components).map((b) => b.label)).toEqual(['Looks right', 'Something is wrong', 'Cancel']);
     expect(modNote(t, 'someone', ['maybe "Snowball"?'])).toMatch(/🔎 maybe/);
   });
 });

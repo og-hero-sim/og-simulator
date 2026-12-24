@@ -414,6 +414,26 @@ function readCells(r: In): MonsterCell[] {
   return Array.from({ length: r.varint() }, () => ({ x: r.zigzag(), y: r.zigzag() }));
 }
 
+/**
+ * The end of a monster test link (the Discord bot posts these): `#monster=` and the code as base64url, so only letters,
+ * digits, - and _. Codes have characters like # % < { that some phones and apps change or cut inside a link.
+ */
+export const monsterHash = (code: string): string => `#monster=${btoa(code).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+
+/**
+ * The code in a monster test link, or null when the address isn't one. Links made before 2026-12-24 have the code itself,
+ * URL-escaped: those start with M, and base64url of a code always starts with T.
+ */
+export function monsterCodeFromHash(hash: string): string | null {
+  const text = /^#monster=(.+)$/.exec(hash)?.[1];
+  if (!text) return null;
+  try {
+    return text.startsWith(MONSTER_CODE_PREFIX) ? decodeURIComponent(text) : atob(text.replace(/-/g, '+').replace(/_/g, '/'));
+  } catch {
+    return null;
+  }
+}
+
 /** Looks like a monster code (one word of code characters starting with M). */
 export const looksLikeMonsterCode = (text: string) => /^M[0-9A-Za-z!"#$%&'()+,\-./;<=?[\]^{}]{6,}$/.test(text.replace(/\s+/g, ''));
 

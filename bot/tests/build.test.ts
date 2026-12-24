@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
-import { decodeMonsterCode } from '../../src/engine/saves/monsterCode';
-import { buildMonster, fitShape, matchItem, monsterLink, parseCell, shownNumber } from '../src/build';
+import { CODE_ALPHABET } from '../../src/engine/saves/buildCode';
+import { decodeMonsterCode, monsterCodeFromHash } from '../../src/engine/saves/monsterCode';
+import { buildMonster, fitShape, matchItem, monsterLink, parseCell, placeTapped, shownNumber } from '../src/build';
 import type { Reading } from '../src/extract';
 
 const data = loadGameDataFromDir('data').data;
@@ -65,7 +66,7 @@ describe('building a monster from a reading', () => {
     expect(back.notes).toMatch(/66-1/);
     // No card for Resonance Ring: the submitter is asked for it.
     expect(b.problems.join(' ')).toMatch(/screenshot of Resonance Ring/);
-    expect(b.link.startsWith('https://example.test/og-sim/#monster=M')).toBe(true);
+    expect(b.link.startsWith('https://example.test/og-sim/#monster=T')).toBe(true);
   });
 
   it('junk: only the count, placed in random free cells (the same each time); junk read from the bag is ignored', () => {
@@ -110,7 +111,34 @@ describe('building a monster from a reading', () => {
     expect(buildMonster(data, r, 0, opts).problems.join(' ')).not.toMatch(/Unclear/);
   });
 
-  it('escapes characters Discord would cut out of a link', () => {
-    expect(monsterLink('https://x.test/a/', "M(a)'!")).toBe('https://x.test/a/#monster=M%28a%29%27%21');
+  it('puts tapped items where their outline is, not where Claude guessed (submission 49: two axes read as 2x2 "?")', () => {
+    const axe = { ...frostfang.items[0]!, name: 'Pulverizing Hand Axe' };
+    const read = (items: Reading['items'], bag: { item: string; cells: string[] }[]): Reading => ({ ...frostfang, monsters: [{ ...frostfang.monsters[0]!, bag }], items });
+    const tapped = [{ screenshot: 4, cells: ['C2', 'D2', 'C3'] }, { screenshot: 5, cells: ['B4', 'B5', 'C5'] }];
+    const wrong = [{ item: '?', cells: ['C2', 'D2', 'C3', 'D3'] }, { item: '?', cells: ['B4', 'C4', 'B5', 'C5'] }, { item: 'Ring', cells: ['F1'] }];
+    const right = [{ item: 'Pulverizing Hand Axe', cells: ['C2', 'D2', 'C3'] }, { item: 'Pulverizing Hand Axe', cells: ['B4', 'B5', 'C5'] }, { item: 'Ring', cells: ['F1'] }];
+    expect(placeTapped(read([{ ...axe, screenshot: 4 }, { ...axe, screenshot: 5 }], wrong), tapped).monsters[0]!.bag).toEqual(right);
+    // Claude listed the second copy's screenshot under the first one: still the same axe.
+    const once = placeTapped(read([{ ...axe, screenshot: 4 }], wrong), tapped);
+    expect(once.monsters[0]!.bag).toEqual(right);
+    // Both copies are one item, turned.
+    const m = buildMonster(data, once, 0, opts).monster;
+    expect(m.custom_items.map((c) => c.name)).toEqual(['Pulverizing Hand Axe', 'Ring']);
+    expect(m.placements.slice(0, 2).map((p) => [...p.cells].sort((a, b) => a - b))).toEqual([[8, 9, 14], [19, 25, 26]]);
+    // A neighbour Claude drew too big loses only the tapped item's cells; a gauntlet's other monsters are left alone.
+    expect(placeTapped(read([{ ...axe, screenshot: 4 }], [{ item: 'Ring', cells: ['D2', 'E2'] }]), tapped.slice(0, 1)).monsters[0]!.bag[1]).toEqual({ item: 'Ring', cells: ['E2'] });
+    const two = read([{ ...axe, screenshot: 4 }], []);
+    two.monsters = [{ ...two.monsters[0]!, screenshots: [1] }, { ...two.monsters[0]!, screenshots: [4] }];
+    expect(placeTapped(two, tapped.slice(0, 1)).monsters.map((x) => x.bag.length)).toEqual([0, 1]);
+  });
+
+  it('test links hold only characters no phone or app changes', () => {
+    // Every character codes use, and only letters, digits, - and _ in the link (some phones change or cut the rest).
+    const code = `M${CODE_ALPHABET}`;
+    const link = monsterLink('https://x.test/a/', code);
+    expect(link).toMatch(/^https:\/\/x\.test\/a\/#monster=[\w-]+$/);
+    expect(monsterCodeFromHash(new URL(link).hash)).toBe(code);
+    // Links already posted keep working.
+    expect(monsterCodeFromHash(`#monster=${encodeURIComponent(code)}`)).toBe(code);
   });
 });

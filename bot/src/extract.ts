@@ -132,6 +132,7 @@ The pictures are crops the bot cut from players' phone screenshots, each labelle
 - enemy screen: the enemy's trait icons (top left, left to right), its HP on the heart badge (top right) and its 6 wide × 5 tall bag. A tooltip may cover the name banner; read its text as the description of the trait icon it points at.
 - monster name banner: the monster's name and HP badge.
 - item card: one item of the enemy's bag. Read every number and line exactly as shown. Several cards can be the same item (players tap every copy).
+- the bag while that item is tapped: comes with every item card; the outlined item is the one the card describes.
 - names and combat power: after a battle; the player is on the left, the enemy on the right. Use only the enemy's (right) power.
 Rules:
 - Copy names and text exactly, including odd spelling. Never correct or translate. If item text is confusing or looks mistranslated, say why in "unclear" (a person checks it). Icons in front of words (trigger words, stats, statuses) are the game's normal style: leave those out of "unclear" and copy the text without them.
@@ -150,7 +151,9 @@ export function buildRequest(cfg: BotConfig, shots: readonly Shot[], ctx: ReadCo
       content.push({ type: 'image', source: { type: 'base64', media_type: 'image/png', data: c.png.toString('base64') } });
     }
   }
+  const cards = shots.filter((s) => s.kind === 'card').map((s) => s.n);
   const notes = [
+    ...(cards.length ? [`Item cards were sent (screenshot${cards.length > 1 ? 's' : ''} ${cards.join(', ')}): give one "items" entry per card, also when two cards show the same item, and name the bag items from them.`] : []),
     ctx.gauntlet ? 'This is a gauntlet (1-minute stage): 4 monsters per line (a row of 4 waves on the wave map), the 4th is a boss.' : 'This is one monster.',
     ...(ctx.notes?.length ? [`The player says an earlier reading was wrong: ${ctx.notes.map((n) => JSON.stringify(n)).join(' ')}`] : []),
   ];

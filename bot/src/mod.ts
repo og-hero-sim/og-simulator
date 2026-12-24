@@ -6,6 +6,7 @@ import { toEntry } from './export';
 import { type ExportResult, KEY_LAST } from './exporter';
 import type { Ticket } from './session';
 import { dayOf, type ItemNote, monthOf, type Store, type StoredMonster, type UsageTotals } from './store';
+import { buttonRows } from './ui';
 import { DEFAULT_TEXTS, TEXT_KEYS, checkText, getOverrides, isTextKey, setOverrides, txt } from './texts';
 
 export type ModAction = 'approve' | 'reject' | 'undo' | 'explain';
@@ -39,8 +40,8 @@ const btn = (label: string, custom_id: string, style: number) => ({ type: 2, sty
 export function reviewButtons(submission: number, state: 'pending' | 'approved' | 'rejected' | 'exported', unclear = 0) {
   if (state === 'exported') return [];
   const explain = unclear ? [btn(`Explain unclear text (${unclear})`, MOD_ID(submission, 'explain'), 1)] : [];
-  if (state === 'pending') return [{ type: 1, components: [btn('Approve', MOD_ID(submission, 'approve'), 3), btn('Reject', MOD_ID(submission, 'reject'), 4), ...explain] }];
-  return [{ type: 1, components: [btn('Undo', MOD_ID(submission, 'undo'), 2), ...(state === 'approved' ? explain : [])] }];
+  if (state === 'pending') return buttonRows(btn('Approve', MOD_ID(submission, 'approve'), 3), btn('Reject', MOD_ID(submission, 'reject'), 4), ...explain);
+  return buttonRows(btn('Undo', MOD_ID(submission, 'undo'), 2), ...(state === 'approved' ? explain : []));
 }
 
 /** The line added under the note after a moderator's call. */
@@ -69,6 +70,7 @@ export const HELP = [
   '**Monster bot commands** (this channel only)',
   '`!pending`: monsters waiting for Approve, and approved ones not in a PR yet',
   '`!approve <#>` / `!reject <#>`: same as the buttons, by submission number (e.g. `!approve 12`)',
+  '`!approve all`: approve every waiting monster at once',
   '`!pr`: put the approved monsters into a GitHub PR now',
   '`!texts`: every popup and question text, with its name',
   '`!text <name>`: show one text',
@@ -78,7 +80,8 @@ export const HELP = [
   '`!retry <#> [<#> …]`: read submissions again from their saved screenshots (costs a reading each) and post the result here',
   '`!usage` (or `!model`): which Claude model reads the screenshots, and usage per month',
   '`!usage-day` / `!usage-week`: usage for each of the last 30 days / 4 weeks',
-  '`!suggestions`: copy every post, message and picture from the suggestions forum into a file for the Claude project (uses no Claude tokens)',
+  '`!suggestions`: copy every unfinished post, message and picture from the suggestions forum into a file for the Claude project (uses no Claude tokens)',
+  '`!clear-suggestions`: list the finished suggestions (the ones I reacted 👍 to), untick any to keep, then delete the rest',
 ].join('\n');
 
 const fmt = (x: number) => x.toLocaleString('en-US');
@@ -175,6 +178,7 @@ export async function runCommand(text: string, d: CommandDeps): Promise<CommandA
       return pending(d);
     case 'approve':
     case 'reject': {
+      if (cmd.toLowerCase() === 'approve' && /^all$/i.test(rest.trim())) return approveAll(d);
       const n = Number(/^#?(\d+)$/.exec(rest.trim())?.[1]);
       if (!n) return `Use \`!${cmd.toLowerCase()} 12\` (the submission number from the note, or from \`!pending\`).`;
       const action = cmd.toLowerCase() as 'approve' | 'reject';
@@ -221,6 +225,17 @@ export async function runCommand(text: string, d: CommandDeps): Promise<CommandA
     default:
       return `I don't know \`!${cmd}\`.\n${HELP}`;
   }
+}
+
+/** `!approve all`: every monster still waiting for a call. */
+function approveAll(d: CommandDeps): string[] {
+  const waiting = d.store.byReview('pending');
+  if (!waiting.length) return ['Nothing is waiting for Approve.'];
+  for (const n of new Set(waiting.map((m) => m.submission_id))) d.store.review(n, 'approved', d.who ?? 'a moderator');
+  return pack([
+    `✅ ${d.who ?? 'a moderator'} approved ${waiting.length} monster${waiting.length === 1 ? '' : 's'}. They go into the next data PR (\`!pr\` to send it now). Not one of these? \`!reject <#>\`.`,
+    ...waiting.map((m) => `- #${m.submission_id} ${m.chapter}-${m.wave} ${m.name || '?'}`),
+  ]);
 }
 
 /** Splits blocks of text into Discord messages (2000 characters each), never cutting a block unless it alone is too long. */

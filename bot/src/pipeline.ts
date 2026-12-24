@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import type Anthropic from '@anthropic-ai/sdk';
 import type { GameData } from '../../src/engine/loader';
 import { type MonsterGrade, decodeMonsterCode } from '../../src/engine/saves/monsterCode';
-import { buildMonster, norm, type BuiltMonster } from './build';
+import { buildMonster, norm, placeTapped, type BuiltMonster } from './build';
 import { estimatePower, ratios, relativeError, samplesFrom, type WeaponSample } from './catalogue';
 import { type ChapterWave, checkDuplicate, isBossWave, keyOf, validChapterWave, wavesIn } from './chapters';
 import type { BotConfig } from './config';
@@ -114,7 +114,9 @@ export async function readTicket(deps: Deps, t: Ticket, rereadOf?: number): Prom
   const res = await readShots(deps.claude, cfg, shots, { gauntlet: t.gauntlet === true, junk: t.junk, traitNames, notes: t.notes });
   store.addUsage(month, res.usage, costUsd(cfg, res.usage));
   if (!res.reading) return fail(res.error ?? 'No reading came back.');
-  const reading: Reading = { ...res.reading, problems: [...res.reading.problems] };
+  // The bot's own measurement of the tapped items beats Claude's guess at their cells.
+  const tapped = shots.flatMap((s) => (s.tapped?.length ? [{ screenshot: s.n, cells: s.tapped }] : []));
+  const reading: Reading = placeTapped({ ...res.reading, problems: [...res.reading.problems] }, tapped);
 
   // 4. Chapter and wave.
   const read: ChapterWave | null = reading.chapter && reading.wave ? { chapter: reading.chapter, wave: reading.wave } : null;

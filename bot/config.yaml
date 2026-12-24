@@ -28,8 +28,9 @@ chapters:
 # Crops, in bag cells measured from the found bag grid (so they work on any phone or PC size).
 # x/y: [from, to]; `to: bottom` runs to the bottom of the screenshot.
 crops:
-  # Enemy screen: trait icons, heart (HP) badge and the 6x5 bag.
-  enemy: { x: [-3, 9], y: [-4.2, 6] }
+  # Enemy screen: trait icons, heart (HP) badge and the 6x5 bag. A trait's tooltip starts at the left edge of the
+  # screen, 3 to 3.5 cells left of the bag depending on the phone, so this reaches past it (it stops at the picture's edge).
+  enemy: { x: [-4.5, 9.5], y: [-4.2, 6] }
   # Name banner above the bag (hidden while a trait tooltip is open).
   name: { x: [-3, 9], y: [-3.6, -0.5] }
   # Item card under the bag.
@@ -95,10 +96,12 @@ export:
   assignee: ogsimulator
 
 # `!suggestions` in #mod-channel (owner, 2026-12-24): copies every post, message and picture of the suggestions forum
-# into a ZIP for the Claude project. It uses no Claude tokens and changes nothing in the forum.
+# into a ZIP for the Claude project, except the finished ones. It uses no Claude tokens.
 suggestions:
   # The owner's Discord user ids: their messages are marked [OWNER], and their reaction means "seen before".
   # Keep people's ids out of this public file: put them in SUGGESTIONS_REVIEWER_IDS in the server's env file.
   reviewer_ids: []
   # Discord refuses bigger uploads from bots (10 MB without server boosts), so more pictures go into a second file.
   max_file_mb: 9
+  # The bot's own reaction on a finished post. `!suggestions` leaves those out, `!clear-suggestions` offers to delete them.
+  done_emoji: "👍"

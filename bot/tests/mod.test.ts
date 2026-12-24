@@ -90,7 +90,7 @@ describe('mod channel commands', () => {
     store.finish(a, [{ chapter: 66, wave: 1, name: 'Young Frostfang', hp: 45_840_000, power: 5_140_000, power_estimated: 0, code: frostfang() }], []);
     store.addUnclear(a, 'Snowball', 'On Hit: …', 'which enemy?');
     const out = all(await run('!pending', store));
-    expect(out).toMatch(/\*\*66-1 Young Frostfang\*\* \(normal\) · HP 45.84M · Power 5.14M · #1 by <@u7> · \[test\]\(<https:\/\/og-hero-sim\.github\.io\/og-simulator\/#monster=M/);
+    expect(out).toMatch(/\*\*66-1 Young Frostfang\*\* \(normal\) · HP 45.84M · Power 5.14M · #1 by <@u7> · \[test\]\(<https:\/\/og-hero-sim\.github\.io\/og-simulator\/#monster=T/);
     expect(out).toMatch(/Traits: Frost Aura/);
     expect(out).toMatch(/Bag: D2 Snowball · A5 junk/);
     expect(out).toMatch(/- Snowball \(rare, weapon\): 85.4K dmg · 1.7 s · 85% acc\. On Hit: Inflict 7 Freeze Freeze: slower\./);
@@ -142,6 +142,21 @@ describe('mod channel commands', () => {
     expect(await run('!reject #1', store)).toMatch(/Rejected by mod1/);
     expect(store.documented().size).toBe(0);
     expect(await run('!approve 9', store)).toMatch(/no monsters that can change/);
+  });
+
+  it('!approve all approves every waiting monster and nothing else', async () => {
+    const store = new Store();
+    const add = (wave: number) => {
+      const id = store.createSubmission('u', false, 0);
+      store.finish(id, [{ chapter: 66, wave, name: `M${wave}`, hp: null, power: null, power_estimated: 0, code: 'Mabcdefg' }], []);
+      return id;
+    };
+    const [a, b, rejected] = [add(1), add(2), add(3)];
+    store.review(rejected, 'rejected', 'mod2');
+    const said = await run('!approve all', store);
+    expect([said].flat().join('\n')).toMatch(/mod1 approved 2 monsters[\s\S]*#1 66-1 M1\n- #2 66-2 M2$/);
+    expect([a, b, rejected].map((id) => store.reviewOf(id))).toEqual(['approved', 'approved', 'rejected']);
+    expect([await run('!approve all', store)].flat()).toEqual(['Nothing is waiting for Approve.']);
   });
 
   it('!pr forces a PR, or says GitHub is not set up', async () => {
@@ -238,8 +253,8 @@ describe('explaining unclear item text', () => {
     store.addUnclear(id, 'Resonance Ring', 'Start of Battle: Refunds 25% of cooldown.', 'Which cooldown is refunded?');
 
     const notes = store.itemNotes(id);
-    expect(reviewButtons(id, 'pending', notes.length)[0]!.components.map((c) => c.label)).toEqual(['Approve', 'Reject', 'Explain unclear text (1)']);
-    expect(reviewButtons(id, 'rejected', notes.length)[0]!.components.map((c) => c.label)).toEqual(['Undo']);
+    expect(reviewButtons(id, 'pending', notes.length).flatMap((r) => r.components).map((c) => c.label)).toEqual(['Approve', 'Reject', 'Explain unclear text (1)']);
+    expect(reviewButtons(id, 'rejected', notes.length).flatMap((r) => r.components).map((c) => c.label)).toEqual(['Undo']);
     expect(explainLine(notes)).toBe('📝 Unclear item text explained: 0/1 (press Explain; it goes into the data PR)');
     const modal = explainModal(id, notes);
     expect(parseExplainModal(modal.custom_id)).toBe(id);

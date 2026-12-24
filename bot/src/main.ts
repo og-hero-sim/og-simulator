@@ -36,7 +36,7 @@ async function main() {
     listingChannelId: env.listingChannelId,
     modChannelId: env.modChannelId,
     log,
-    suggestionsForum: env.suggestionsForumId ? discordForum(client, env.suggestionsForumId) : null,
+    suggestionsForum: env.suggestionsForumId ? discordForum(client, env.suggestionsForumId, cfg.suggestions.done_emoji, store) : null,
     github: env.githubToken ? new GitHub({ token: env.githubToken, repo: cfg.export.repo, base: cfg.export.base }) : null,
     fetchBytes: async (url) => {
       const res = await fetch(url);
@@ -53,6 +53,7 @@ async function main() {
     const beat = () => writeFileSync(join(env.dataDir, 'heartbeat'), String(Date.now()));
     beat();
     setInterval(beat, 30_000);
+    void bot.catchUpSuggestions().catch((e) => bot.error('marking finished suggestions', e));
     setInterval(() => void bot.sweepIdle().catch((e) => bot.error('closing idle submissions', e)), 30 * 60_000);
     const closing = () => void bot.closeDue().catch((e) => bot.error('deleting finished threads', e));
     closing();
@@ -61,7 +62,7 @@ async function main() {
     setInterval(() => void bot.exportIfDue().catch((e) => bot.error('making the data PR', e)), 60 * 60_000);
   });
   client.on(Events.InteractionCreate, (i) => {
-    const work = i.isButton() ? bot.onButton(i) : i.isModalSubmit() ? bot.onModal(i) : null;
+    const work = i.isButton() ? bot.onButton(i) : i.isStringSelectMenu() ? bot.onClear(i) : i.isModalSubmit() ? bot.onModal(i) : null;
     work?.catch((e) => bot.error('handling a button or popup', e));
   });
   client.on(Events.MessageCreate, (m) => void bot.onMessage(m).catch((e) => bot.error('handling a message', e)));

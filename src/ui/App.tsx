@@ -44,7 +44,7 @@ import type { Section } from './components/BattleTab';
 import { DataPanel } from './components/DataPanel';
 import { EnemyItemEditor } from './components/EnemyItemEditor';
 import { MonsterMaker } from './components/MonsterMaker';
-import { monsterCodeFromHash } from './state/monsterOps';
+import { monsterCodeFromHash } from '../engine/saves/monsterCode';
 import { ItemBrowser, ViewToggle } from './components/ItemBrowser';
 import { type EditTarget, ItemEditor } from './components/ItemEditor';
 import { BuildPicker } from './components/BuildPicker';

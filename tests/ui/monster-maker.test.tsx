@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
-import { decodeMonsterCode, emptyMonster, encodeMonsterCode } from '../../src/engine/saves/monsterCode';
+import { decodeMonsterCode, emptyMonster, encodeMonsterCode, monsterCodeFromHash } from '../../src/engine/saves/monsterCode';
 import { MonsterMaker } from '../../src/ui/components/MonsterMaker';
-import { blankCustomItem, customFromGame, monsterCodeFromHash, monsterIssues, movePlacement, place, removeCustomItem, updateCustomItem } from '../../src/ui/state/monsterOps';
+import { blankCustomItem, customFromGame, monsterIssues, movePlacement, place, removeCustomItem, updateCustomItem } from '../../src/ui/state/monsterOps';
 
 const data = loadGameDataFromDir(join(__dirname, '..', '..', 'data')).data;
 afterEach(cleanup);

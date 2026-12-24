@@ -46,7 +46,7 @@ function unzip(b: Buffer): Map<string, Buffer> {
 }
 
 const build = (posts: ForumPost[], extra: Partial<Parameters<typeof buildExport>[1]> = {}, failed: string[] = []) =>
-  buildExport({ posts, failed }, { ownerIds: [OWNER], botId: BOT, maxFileMb: 9, now: NOW, fetchBytes: async (url) => Buffer.from(`bytes of ${url}`), ...extra });
+  buildExport({ posts, failed }, { ownerIds: [OWNER], botId: BOT, maxFileMb: 9, doneEmoji: '👍', now: NOW, fetchBytes: async (url) => Buffer.from(`bytes of ${url}`), ...extra });
 const textOf = (r: { files: { data: Buffer }[] }) => unzip(r.files[0]!.data).get('suggestions.md')!.toString('utf8');
 
 describe('the suggestions file', () => {
@@ -98,6 +98,15 @@ describe('the suggestions file', () => {
     expect(md).toMatch(/# New posts \(1\)\n\n## Post 1: Idea 3[\s\S]*# Posts marked before \(2\)\n\n## Post 2: Idea 1[\s\S]*Marked before: 📥 by the bot[\s\S]*> old one[\s\S]*## Post 3: Idea 2[\s\S]*📥 by the owner/);
   });
 
+  it("leaves out finished posts (the bot's own 👍), but not ones only the owner gave a 👍", async () => {
+    const thumb = (id: string) => ({ reactions: [{ emoji: '👍', count: 1, userIds: [id] }] });
+    const r = await build([post('1', [message('shipped', thumb(BOT))]), post('2', [message('still open', thumb(OWNER))])]);
+    expect(textOf(r)).not.toContain('shipped');
+    expect(textOf(r)).toContain('> still open');
+    expect(textOf(r)).toContain('Left out: 1 finished post (👍 by the bot).');
+    expect(r).toMatchObject({ posts: 1, finished: 1 });
+  });
+
   it('knows pictures by type or by name', () => {
     expect(imageExt({ name: 'a.JPEG', url: '', contentType: null })).toBe('jpg');
     expect(imageExt({ name: 'blob', url: '', contentType: 'image/webp' })).toBe('webp');
@@ -111,7 +120,7 @@ describe('!suggestions', () => {
     await exportSuggestions({ cfg: { ...cfg.suggestions, reviewer_ids }, forum, mod: { send: async (m) => void sent.push(m) }, botId: BOT, fetchBytes: async () => new Uint8Array([1]), now: () => NOW });
     return sent;
   };
-  const forumOf = (posts: ForumPost[]): SuggestionForum => ({ read: async (): Promise<Forum> => ({ posts, failed: [] }) });
+  const forumOf = (posts: ForumPost[]): SuggestionForum => ({ id: 'forum', has: () => false, markFinished: async () => {}, catchUp: async () => ({ marked: 0, failed: [] }), finished: async () => [], remove: async () => 'deleted', read: async (): Promise<Forum> => ({ posts, failed: [] }) });
 
   it('says it started, then sends the file with a count', async () => {
     const sent = await run(forumOf([post('1', [message('a', { files: [pic('x.png')] }), ownerSays('b')])]));
@@ -145,7 +154,7 @@ describe('!suggestions', () => {
   });
 
   it('has no Claude settings of its own; monster reading keeps its model', () => {
-    expect(Object.keys(cfg.suggestions).sort()).toEqual(['max_file_mb', 'reviewer_ids']);
+    expect(Object.keys(cfg.suggestions).sort()).toEqual(['done_emoji', 'max_file_mb', 'reviewer_ids']);
     expect(cfg.claude.model).toBe('claude-sonnet-5-5');
   });
 
@@ -176,7 +185,7 @@ describe('reading the forum from Discord', () => {
 
   it('gets messages past the first 100 and every page of archived posts', async () => {
     const long = thread('a', Array.from({ length: 250 }, (_, i) => discordMessage(i + 1)));
-    const r = await discordForum(client([long], [[thread('b', [discordMessage(1)])], [thread('c', [discordMessage(1)])]]), 'forum').read();
+    const r = await discordForum(client([long], [[thread('b', [discordMessage(1)])], [thread('c', [discordMessage(1)])]]), 'forum', '👍', new Store()).read();
     expect(r.posts.map((p) => p.id)).toEqual(['a', 'b', 'c']);
     expect(r.posts[0]!.messages.map((m) => m.text)).toEqual(Array.from({ length: 250 }, (_, i) => `message ${i + 1}`));
     expect(r.posts[0]!.tags).toEqual(['UI']);
@@ -190,7 +199,7 @@ describe('reading the forum from Discord', () => {
       discordMessage(3, { reference: { messageId: '1' }, member: { displayName: 'Nick' }, embeds: [{ data: { type: 'image' }, image: null, thumbnail: { url: 'https://i/pic', proxyURL: 'https://proxy/pic' } }] }),
       discordMessage(4, { cleanContent: '', messageSnapshots: new Collection([['s', { content: 'from elsewhere', attachments: new Collection([['f', file]]), embeds: [] }]]) }),
     ];
-    const [a, b, c] = (await discordForum(client([thread('a', messages)], []), 'forum').read()).posts[0]!.messages;
+    const [a, b, c] = (await discordForum(client([thread('a', messages)], []), 'forum', '👍', new Store()).read()).posts[0]!.messages;
     expect(a).toMatchObject({ author: 'Tocorn', files: [file], reactions: [{ emoji: '👍', count: 1, userIds: [OWNER] }] });
     expect(b).toMatchObject({ author: 'Nick', username: 'tocorn', replyTo: { author: 'Tocorn', text: 'message 1' }, files: [{ url: 'https://proxy/pic' }] });
     expect(c).toMatchObject({ text: '(forwarded message) from elsewhere', files: [file] });
@@ -198,7 +207,7 @@ describe('reading the forum from Discord', () => {
 
   it('reports a post it cannot read and carries on with the rest', async () => {
     const broken = { ...thread('a', []), messages: { fetch: async () => { throw new Error('Missing Access'); } } };
-    const r = await discordForum(client([broken, thread('b', [discordMessage(1)])], []), 'forum').read();
+    const r = await discordForum(client([broken, thread('b', [discordMessage(1)])], []), 'forum', '👍', new Store()).read();
     expect(r.posts.map((p) => p.id)).toEqual(['b']);
     expect(r.failed).toEqual(['Could not read the post "Post a": Missing Access']);
   });

@@ -51,7 +51,7 @@ describe('reading a submission', () => {
     expect(req.betas).toEqual(['server-side-fallback-2026-07-01']);
     expect(req.fallbacks).toBe('default');
     const content = req.messages[0]!.content;
-    expect(content.filter((c) => c.type === 'image')).toHaveLength(4);
+    expect(content.filter((c) => c.type === 'image')).toHaveLength(5);
     expect(content.some((c) => c.type === 'text' && /item card/.test(c.text))).toBe(true);
     // The API refuses schemas with more than 16 nullable / union fields (it did: 18, every reading failed).
     const schema = JSON.stringify(req.output_config.format);
@@ -95,7 +95,7 @@ describe('reading a submission', () => {
     expect(out.stop).toBeUndefined();
     expect(out.cw).toEqual({ chapter: 66, wave: 1 });
     expect(out.built[0]).toMatchObject({ wave: 1, name: 'Young Frostfang', hp: 45_840_000, power: 5_140_000, powerEstimated: false });
-    expect(out.built[0]!.link).toMatch(/#monster=M/);
+    expect(out.built[0]!.link).toMatch(/#monster=T/);
     expect(out.missing).toEqual([]);
     expect(existsSync(join(dir, 'submissions', '1', '2-ch66-bag-tooltip.jpg'))).toBe(true);
     expect(existsSync(join(dir, 'traits', 'freeze.png'))).toBe(true);
