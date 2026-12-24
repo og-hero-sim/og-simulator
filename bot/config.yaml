@@ -1,0 +1,115 @@
+# Monster-data bot rules (owner, 2026-12-12). Edit here, not in code: the bot reads this file when it starts,
+# and the auto-updater restarts it after every change on main.
+# Anything marked [UNVERIFIED] is a guess the bot checks against what players send.
+
+chapters:
+  first: 1
+  last: 225
+  normal_waves: 12
+  # Chapter 1 is a short intro chapter.
+  tutorial: { chapters: [1], waves: 6 }
+  # [UNVERIFIED] Boss rush: every monster is a boss, 5 waves. Chapter 6, then every multiple of 5 from 10
+  # (chapter 5 is a normal chapter).
+  boss_rush: { chapters: [6], every: 5, from: 10, waves: 5 }
+  # Gauntlet (1-minute stage): 12 waves in bursts of 4, the 4th of each burst is a boss. Which chapters are
+  # gauntlets is learned from the tick box; `chapters` seeds it. [UNVERIFIED] The wiki lists 9, 13, 18, 23.
+  gauntlet: { chapters: [], burst: 4 }
+  # Boss waves (owner 2026-12-13): every `every`-th wave of a normal or gauntlet chapter (4, 8, 12) and every wave of a
+  # boss rush. The monster's grade comes from this, never from a pick. Other waves get no grade: monsters are told
+  # apart by name, labels (normal / elite) come later. [UNVERIFIED] The wiki calls waves 4 and 8 "elite", not boss,
+  # and says the intro chapter's bosses are waves 3 and 6 (`tutorial`).
+  boss_waves: { every: 4, tutorial: [3, 6] }
+  # Chapters in a block repeat every `length` chapters with the same monsters (stronger). Chapters outside every
+  # block (1-9) have no twin. 151-225 is a new cycle of new monsters, never matched against 1-150.
+  cycles:
+    - { from: 10, to: 150, length: 25 }
+    - { from: 151, to: 225, length: 25 }
+
+# Crops, in bag cells measured from the found bag grid (so they work on any phone or PC size).
+# x/y: [from, to]; `to: bottom` runs to the bottom of the screenshot.
+crops:
+  # Enemy screen: trait icons, heart (HP) badge and the 6x5 bag.
+  enemy: { x: [-3, 9], y: [-4.2, 6] }
+  # Name banner above the bag (hidden while a trait tooltip is open).
+  name: { x: [-3, 9], y: [-3.6, -0.5] }
+  # Item card under the bag.
+  card: { x: [-3, 9], y: [8.3, bottom] }
+  # Trait icons: a row left to right, first icon's centre, the gap between centres, icon size.
+  trait_icons: { first: [-1.41, -2.55], step: 1.2, size: 1.05, max: 6 }
+  # Battle screen (only the player's bag found): chapter name and wave header, from the player's bag.
+  battle_header: { x: [-1, 11], y: [-10.1, -8.2] }
+  # After-battle screen (enemy bag at the top, player bag below), from the enemy bag.
+  result_header: { x: [-3, 10.5], y: [-3.9, -2.0] }
+  result_power: { x: [-3, 10.5], y: [6.0, 8.2] }
+
+# Telling screens apart (colour checks inside the crops above).
+classify:
+  # A card is open under the bag when this region is bright and busy.
+  card_region: { x: [-2.5, 8.5], y: [9.5, 11] }
+  card_min_std: 45
+  # The name banner is visible (no tooltip over it) when this region is bright.
+  banner_region: { x: [1, 5], y: [-1.6, -1.1] }
+  banner_min_mean: 95
+
+claude:
+  model: claude-sonnet-5-5
+  max_tokens: 8000
+  # Server-side fallback when the model declines (beta). Set false to turn off.
+  fallbacks: true
+  # No spending stop in the bot: the cap is in the Anthropic dashboard.
+  # Dollars per million tokens, for the usage estimate in !usage (Sonnet 5.5). The instructions are cached:
+  # writing them to the cache costs 1.25x input, reading them back 0.05x.
+  price_in: 2
+  price_out: 10
+  price_cache_write: 2.5
+  price_cache_read: 0.1
+
+# [UNVERIFIED] The game shows enemy power, never ATK. The simulator models enemy ATK as power x this factor.
+enemy_atk_per_power: 1
+
+discord:
+  # Words players see.
+  listing_title: Undocumented chapters
+  step_label: Submit step by step
+  # What happens to a submission's private channel once the submitter confirms (owner: delete it), and after how long (minutes).
+  # The pictures stay on the server either way.
+  after_done: delete
+  close_after_min: 10
+  # A cancelled or timed-out submission's channel is deleted this soon (seconds; owner: closed ones go).
+  cancel_close_sec: 15
+  # Most open submissions one player can have at once.
+  max_open_per_player: 3
+  # A ticket with no answer is closed after this many hours.
+  idle_close_hours: 24
+
+# Monster test links (Developer → Monster builder).
+site: https://og-hero-sim.github.io/og-simulator/
+
+# Approved monsters go to the simulator's data in a pull request (needs GITHUB_TOKEN in the server's env file).
+# The bot adds to its open PR until that one is merged, then starts a new one. `!pr` in #mod-channel does it now.
+export:
+  repo: og-hero-sim/og-simulator
+  base: main
+  path: data/chapter_monsters.yaml
+  every_hours: 24
+  assignee: ogsimulator
+
+# `!suggestions` in #mod-channel (owner, 2026-12-14): lists the suggestions-forum posts that neither you nor the bot
+# reacted to; per post Add to handoff (default) / Skip this time / Delete post; Make handoff posts a file for the
+# Claude project. Needs SUGGESTIONS_FORUM_ID in the server's env file.
+suggestions:
+  # Discord user ids whose reaction on a post means "already handled" (whoever types !suggestions always counts).
+  # Keep people's ids out of this public file: put them in SUGGESTIONS_REVIEWER_IDS in the server's env file.
+  reviewer_ids: []
+  # The bot reacts with this on posts that went into a handoff, so the next run skips them.
+  handled_emoji: "📥"
+  max_per_run: 20
+  # Owner: Opus for this, not Sonnet (it takes critical thinking). Monster reading keeps `claude.model`.
+  model: claude-opus-5-5
+  effort: high
+  max_tokens: 16000
+  # Dollars per million tokens (Opus 5.5), for !usage.
+  price_in: 4
+  price_out: 20
+  # Most pictures from the posts sent to Claude per run.
+  max_images: 12

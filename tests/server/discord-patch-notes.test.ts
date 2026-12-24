@@ -1,0 +1,119 @@
+/** Posting merged PRs' patch notes to Discord (tools/discord-patch-notes.ts, 2026-12-12). */
+import { describe, expect, it, vi } from 'vitest';
+import {
+  allowedMentions,
+  buildMessages,
+  extractPatchNotes,
+  messagesForPullRequest,
+  postToDiscord,
+} from '../../tools/discord-patch-notes';
+
+const FENCE = '```';
+
+describe('extractPatchNotes', () => {
+  it('takes the code block from the Patch notes section', () => {
+    const body = [
+      '## What',
+      '- Engine change',
+      '',
+      '## Patch notes',
+      `${FENCE}text`,
+      '**New:** Build codes',
+      '- Paste a code to load a build',
+      FENCE,
+      '',
+      '## Tests',
+      '- all green',
+    ].join('\n');
+    expect(extractPatchNotes(body)).toBe('**New:** Build codes\n- Paste a code to load a build');
+  });
+
+  it('uses the plain section text when there is no code block, and stops at the next heading', () => {
+    const body = '### Patch Notes\n\n- Faster battles\n- New pets\n\n### Tests\n- ok';
+    expect(extractPatchNotes(body)).toBe('- Faster battles\n- New pets');
+  });
+
+  it('keeps # lines inside the code block', () => {
+    const body = `## Patch notes\n${FENCE}\n# Big update\n- one\n${FENCE}`;
+    expect(extractPatchNotes(body)).toBe('# Big update\n- one');
+  });
+
+  it('returns null with no section, an empty block, or only the template comment', () => {
+    expect(extractPatchNotes(null)).toBeNull();
+    expect(extractPatchNotes('## What\n- stuff')).toBeNull();
+    expect(extractPatchNotes(`## Patch notes\n<!-- write notes here -->\n${FENCE}text\n${FENCE}\n`)).toBeNull();
+    expect(extractPatchNotes('## Patch notes\n\n## Tests')).toBeNull();
+  });
+
+  it('handles Windows line endings', () => {
+    expect(extractPatchNotes('## Patch notes\r\n- a\r\n- b\r\n')).toBe('- a\n- b');
+  });
+});
+
+describe('buildMessages', () => {
+  it('fits short notes in one message under the header', () => {
+    expect(buildMessages('- a\n- b', 'HEADER')).toEqual(['HEADER\n- a\n- b']);
+  });
+
+  it('splits long notes between lines, every message within the limit', () => {
+    const notes = Array.from({ length: 300 }, (_, i) => `- change number ${i}`).join('\n');
+    const messages = buildMessages(notes, 'HEADER');
+    expect(messages.length).toBeGreaterThan(1);
+    for (const m of messages) expect(m.length).toBeLessThanOrEqual(2000);
+    expect(messages.join('\n')).toBe(`HEADER\n${notes}`);
+  });
+
+  it('cuts a single line longer than the limit', () => {
+    const messages = buildMessages('x'.repeat(25), 'H', 10);
+    for (const m of messages) expect(m.length).toBeLessThanOrEqual(10);
+    expect(messages.join('')).toBe(`H${'x'.repeat(25)}`);
+  });
+});
+
+describe('messagesForPullRequest', () => {
+  it('adds a dated header', () => {
+    const msgs = messagesForPullRequest({
+      number: 3,
+      title: 't',
+      body: '## Patch notes\n- New footer',
+      merged_at: '2026-12-12T03:00:00Z',
+    });
+    expect(msgs).toEqual(['## 📢 Patch notes · 12 Dec 2026\n- New footer']);
+  });
+
+  it('posts nothing for a PR without notes', () => {
+    expect(messagesForPullRequest({ number: 4, title: 't', body: 'no notes' })).toEqual([]);
+  });
+});
+
+describe('postToDiscord', () => {
+  it('posts each message in order with mentions disabled', async () => {
+    const fetchFn = vi.fn(async () => new Response(null, { status: 204 }));
+    await postToDiscord('https://discord.test/hook', ['one', 'two'], fetchFn as unknown as typeof fetch);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    const calls = fetchFn.mock.calls as unknown as [string, RequestInit][];
+    const bodies = calls.map(([, init]) => JSON.parse(String(init.body)));
+    expect(bodies).toEqual([
+      { content: 'one', allowed_mentions: { parse: [] } },
+      { content: 'two', allowed_mentions: { parse: [] } },
+    ]);
+  });
+
+  it('waits and retries when rate limited, and throws on other errors', async () => {
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ retry_after: 0.01 }), { status: 429 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(new Response('bad', { status: 400, statusText: 'Bad Request' }));
+    await postToDiscord('https://discord.test/hook', ['one'], fetchFn as unknown as typeof fetch);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    await expect(postToDiscord('https://discord.test/hook', ['two'], fetchFn as unknown as typeof fetch)).rejects.toThrow(/400/);
+  });
+});
+
+describe('allowedMentions', () => {
+  it('lets the notes ping users written as <@id>, never everyone or roles', () => {
+    expect(allowedMentions('thanks <@226667891414663168> and <@!226667891414663168>! @everyone <@&123456789>')).toEqual({ parse: [], users: ['226667891414663168'] });
+    expect(allowedMentions('no pings @here')).toEqual({ parse: [] });
+  });
+});

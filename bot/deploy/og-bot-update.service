@@ -1,0 +1,8 @@
+# Pulls main, tests it, restarts the bot, rolls back if it doesn't come up. Run by og-bot-update.timer.
+[Unit]
+Description=Update the OG-Sim monster bot from GitHub
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/og-bot/repo/bot/deploy/update.sh

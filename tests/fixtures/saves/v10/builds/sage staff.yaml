@@ -1,0 +1,30 @@
+version: 10
+name: Sage staff
+hero: mage
+gear:
+  weapon: null
+  shield: null
+  rings: []
+  gloves: []
+pets: []
+skins: []
+placements:
+  - id: up
+    item: staff_of_the_sage
+    x: 1
+    y: 1
+  - id: right
+    item: staff_of_the_sage
+    x: 2
+    y: 0
+    rotation: 90
+  - id: down
+    item: staff_of_the_sage
+    x: 7
+    y: 1
+    rotation: 180
+  - id: left
+    item: staff_of_the_sage
+    x: 3
+    y: 5
+    rotation: 270

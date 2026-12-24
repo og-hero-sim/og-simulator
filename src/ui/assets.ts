@@ -1,0 +1,47 @@
+/**
+ * Pictures from the official Overgeared Hero fan kit (data/assets/, © 5minlab, credited in the footer).
+ * Only the folders the UI shows are bundled: hero portraits, class emblems, pets, skins, auras and status icons.
+ * Entries name their picture with `icon:` (path relative to data/assets/, or images/… under data/ for wiki pictures).
+ */
+const files = import.meta.glob(
+  [
+    '../../data/assets/01_Character/Job/JobIcon/*_Icon.png',
+    '../../data/assets/01_Character/SkinItem/Middle/*.png',
+    '../../data/assets/02_Pet/Middle/*.png',
+    '../../data/assets/07_UI/Icon/AuraItem/T_UI_Icon_AuraItem_0?.png',
+    '../../data/assets/07_UI/Icon/Job/*.png',
+    // Status and stat icons (statuses' icon:, the Battle page's HP / ATK / Block, breakdown tabs).
+    '../../data/assets/07_UI/Icon/TMPSpriteAssetMisc/T_UI_Icon_Status_*.png',
+    '../../data/assets/07_UI/Icon/Aspect/*.png',
+    '../../data/assets/07_UI/Icon/Star/T_UI_Icon_Star_12px.png',
+    // The game's blue pet-cost gem (compact Pets box, user 2026-12-13).
+    '../../data/assets/07_UI/Icon/T_UI_Icon_PetCost_7px.png',
+    // Portraits the fan kit lacks, from the wiki (Bjorn, Erwen); their `icon:` starts with images/.
+    '../../data/images/heroes/*.png',
+    '../../data/images/skins/*.png',
+    // Artifacts and relics, cut from the user's in-game screenshots (2026-12-12).
+    '../../data/images/artifacts/*.png',
+    '../../data/images/relics/*.png',
+    // Stat, effect and enemy trait icons from the wiki's Stats and Effects page (2026-12-12).
+    '../../data/images/stats/*.png',
+    // Empty-slot glyphs (gear, pet, skin, skill link) cut from the user's in-game screenshots (2026-12-13).
+    '../../data/images/slots/*.png',
+  ],
+  { query: '?url', import: 'default', eager: true },
+) as Record<string, string>;
+
+/** URL of a fan kit picture ('' when it isn't bundled). */
+export function assetUrl(rel: string | undefined): string {
+  if (!rel) return '';
+  if (rel.startsWith('images/')) return files[`../../data/${rel}`] ?? '';
+  return files[`../../data/assets/${rel.replace(/^data\/assets\//, '')}`] ?? '';
+}
+
+/** The class emblem: a stand-in for a hero with no portrait yet. */
+export const classIcon = (cls: string): string => assetUrl(`07_UI/Icon/Job/T_UI_Icon_Job_${cls[0]!.toUpperCase()}${cls.slice(1)}.png`);
+
+/** A status / stat icon from the fan kit's battle icons (T_UI_Icon_Status_<name>.png). */
+export const statusIcon = (name: string): string => assetUrl(`07_UI/Icon/TMPSpriteAssetMisc/T_UI_Icon_Status_${name}.png`);
+
+/** The game's blue pet-cost gem: one per activation point. */
+export const petCostIcon = (): string => assetUrl('07_UI/Icon/T_UI_Icon_PetCost_7px.png');

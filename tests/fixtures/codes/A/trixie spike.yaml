@@ -1,0 +1,113 @@
+version: 8
+name: Rose example
+hero: trixie
+placements:
+  - item: celestial_shield
+    x: 0
+    y: 2
+    rotation: 180
+  - item: spiral_spear
+    x: 7
+    y: 2
+    rotation: 0
+  - item: ring_of_chaotic_spikes
+    x: 6
+    y: 4
+    rotation: 180
+  - item: ring_of_chaotic_spikes
+    x: 6
+    y: 5
+    rotation: 90
+  - item: forest_keepers_gloves
+    x: 5
+    y: 4
+    rotation: 0
+  - item: forest_keepers_gloves
+    x: 5
+    y: 5
+    rotation: 180
+  - item: witchs_mirror
+    x: 5
+    y: 2
+    rotation: 0
+  - item: transformation_magic_charm
+    x: 4
+    y: 1
+    rotation: 90
+  - item: transformation_magic_charm
+    x: 2
+    y: 3
+    rotation: 0
+  - item: lightning_rod_wand
+    x: 1
+    y: 2
+    rotation: 90
+    supply: true
+  - item: hat_thief
+    x: 2
+    y: 4
+    rotation: 270
+  - item: wyrdwood_staff
+    x: 4
+    y: 3
+    rotation: 0
+  - item: combat_hammer
+    x: 0
+    y: 4
+    rotation: 180
+    supply: true
+  - item: wizards_hat
+    x: 1
+    y: 3
+    rotation: 270
+    supply: true
+  - item: absorbing_necklace
+    x: 7
+    y: 0
+    rotation: 0
+  - item: hat_thief
+    x: 5
+    y: 0
+    rotation: 180
+  - item: alchemy_magic_ice_shield
+    x: 2
+    y: 0
+    rotation: 0
+gear:
+  weapon:
+    id: spiral_spear
+    rarity: legendary
+    tier: 3
+    level: 40
+    bonus_value: 40
+  shield:
+    id: celestial_shield
+    rarity: legendary
+    tier: 0
+    level: 40
+  rings:
+    - id: ring_of_chaotic_spikes
+      rarity: legendary
+      tier: 0
+      level: 1
+    - id: ring_of_chaotic_spikes
+      rarity: legendary
+      tier: 0
+      level: 1
+  gloves:
+    - id: forest_keepers_gloves
+      rarity: legendary
+      tier: 0
+      level: 1
+    - id: forest_keepers_gloves
+      rarity: legendary
+      tier: 0
+      level: 1
+pets:
+  - id: flora
+    active: true
+  - id: jellyfish_princess
+    active: true
+skins:
+  - id: trixie_dream_eater
+    quest_done: true

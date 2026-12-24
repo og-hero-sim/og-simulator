@@ -1,0 +1,222 @@
+# Tunable rules (SPEC). Anything marked [UNVERIFIED] in SPEC lives here so it can change without code changes.
+
+rarities:
+  item: [common, uncommon, rare, epic, legendary]
+  gear: [common, uncommon, rare, epic, legendary, mythic]
+  blessing: [common, uncommon, rare, epic, legendary, mythic]
+  pet: [rare, epic, legendary, mythic]
+  hero: [rare, epic, legendary]
+
+bag:
+  width: 8
+  full_height: 6
+  # Every class has 3 bags besides the full one, named by their cell count (user, 2026-10-19). Rows top to
+  # bottom, # = a cell; a row narrower than 8 is centred.
+  sizes:
+    ranger:
+      x26: [".#####", ".####.", ".####.", ".####.", ".####.", "#####."]
+      x32: [".#####", ".#####", "######", "######", "#####.", "#####."]
+      x38: ["..######", ".#######", ".######.", ".######.", "#######.", "######.."]
+    warrior:
+      x26: ["..##..", "######", "######", "######", "######"]
+      x32: [".####.", "######", "######", "######", "######", ".####."]
+      x38: ["..####..", ".######.", ".######.", ".######.", "########", "########"]
+    wizard:
+      x26: [".##...", "#####.", "######", "######", ".#####", "...##."]
+      x32: ["..##....", ".######.", "########", "########", ".######.", "....##.."]
+      x38: [".####...", "#######.", "########", "########", ".#######", "...####."]
+
+gear:
+  slots: { weapon: 1, shield: 1, ring: 2, glove: 2 }
+  # Highest tier per rarity: Epic +0..+2, Legendary +0..+3, Mythic +0..+4.
+  max_tier: { epic: 2, legendary: 3, mythic: 4 }
+  # Weapon bonus stat (Primal Flame "Crit Rate +12.5%" on the wiki) by rarity + tier, the same for EVERY weapon
+  # (user, 2026-12-13; it was S-rank only before). In-game values from the user (2026-10-16: epic+0 12.5,
+  # mythic+0 50; 2026-10-18: the rest; 2026-12-13: mythic +2 60, +3 65, +4 70).
+  # Not listed (common, uncommon, rare): type the in-game value on the weapon in the Gear box (gear bonus_value);
+  # until then the bonus is NOT applied and a red warning says so.
+  bonus_stat_known:
+    { "epic+0": 12.5, "epic+1": 15, "epic+2": 17.5, "legendary+0": 25, "legendary+1": 30, "legendary+2": 35, "legendary+3": 40, "mythic+0": 50, "mythic+1": 55, "mythic+2": 60, "mythic+3": 65, "mythic+4": 70 }
+  # S-rank gear starts at epic (user, from the start of the project; enforced 2026-12-13).
+  s_rank_min_rarity: epic
+  # Weapon artifacts (user, 2026-12-12, the same for every artifact): main stat 25% at 0★, +3% per star, up to 10★ (55%).
+  artifact: { main_stat_base_pct: 25, main_stat_per_star_pct: 3, max_stars: 10 }
+
+heroes:
+  max_stars: 9
+  # Supply Ability = base by hero rarity + 1 per star.
+  supply_ability_base: { rare: 5, epic: 8, legendary: 10 }
+  supply_ability_per_star: 1
+  # Star levels at which a hero's supplies unlock.
+  supply_unlock_stars:
+    rare: [1, 3, 5, 7]
+    epic: [0, 1, 3, 5, 7]
+    legendary: [0, 0, 1, 3, 5, 7]
+  skill_link_stars: [4, 8]
+
+# Supply Ability cost per starting-equipment item.
+supply_cost: { common: 2, uncommon: 3, rare: 4, epic: 6, legendary: 8 }
+
+blessings:
+  max_per_hero: 5
+  default_level: 9                               # my account's Dragon's Blessing level (new heroes start here)
+  # [UNVERIFIED] Tag blessings ([Sword] Weapon DMG, …) aren't on Stat Details, so they're added per item.
+  # Stat blessings (All DMG, Crit DMG, [Creature] DMG, …) are already in Stat Details and never added.
+  tag_bonuses_in_stat_details: false
+  # From the wiki's Dragon's Blessing page (https://overgearedhero.fandom.com/wiki/Dragon's_Blessing), unverified.
+  # The simulator only enforces max_per_hero.
+  slots_by_level: { "1": 2, "2": 2, "3": 3, "4": 4, "5": 5, "6": 5, "7": 5, "8": 5, "9": 5 }
+
+pets:
+  max_equipped: 3
+  activation_points: 5
+  max_stars: 6
+
+# Relics (user, 2026-12-12): their stat is 1% at 0★, +1% per star, up to 10★.
+relics: { stat_base_pct: 1, stat_per_star_pct: 1, max_stars: 10 }
+
+# Double-up builds: two heroes at once in some event modes (user, 2026-12-12). Items of both classes are
+# allowed and both heroes' blessings, skills and skill links count. All rules below are the user's (2026-12-12).
+dual_hero:
+  supply_ability: max            # max = the bigger hero's Supply Ability | sum = both added up | main = the main hero's
+  supply_classes: both           # both = starting equipment unlocked for either class | main = main hero's class
+  pet_activation_points: 5       # pet points for the run
+  skins_per_hero: 1              # each hero wears 1 skin (one it fits); the skin's skill works for the build
+  exclusive_items_in_shop: either  # either = both heroes' exclusive items can be in the shop | main
+  # Each hero gets one skill link slot: the first hero picked at 4 stars, the second at 8 stars.
+  link_slot_stars: { main: 4, partner: 8 }
+
+stats:
+  # Stat Details already include gear / blessing / hero-star / pet / aura passives (confirmed).
+  passives_included_in_stat_details: true
+
+observations:
+  # The game rounds displayed numbers (1.34M = 1.335M–1.345M). Truncation kept just in case.
+  display_rounding: round
+
+timing:
+  # User, 2026-11-06 (one in-game test with Primal Flame): hits that come at once go out of a queue 0.02 s apart,
+  # so the fight runs in 0.02 s ticks (was 0.1 s). [UNVERIFIED] for every other item: needs data-mining.
+  tick_seconds: 0.02
+  min_cooldown_seconds: null       # user, 2026-11-06: no minimum cooldown (was 0.1 s); an item still acts at most once a tick, and a cooldown can't go below one tick
+  # The hit queue (user, 2026-11-06): the steps of one sequence (hits of a multi-hit attack or gear skill,
+  # "Activates Burn N times", the repeats of a crit Burn) and a weapon activated several times at once (by
+  # several items, or recast by hats) go out one every this many seconds. 0 = all in the same tick.
+  # [UNVERIFIED] measured only on Primal Flame's 9 Burns.
+  hit_queue_seconds: 0.02
+  status_timer_seconds: 2          # Poison / Regen global timer from battle start
+  trigger_rate_limits:             # max fires per tick; triggers not listed are unlimited
+    on_dodge: 1
+  side_order: player_first         # order of processing only: actions in one tick happen together; deaths are settled at the end of the tick
+
+combat:
+  hit_chance_floor_pct: 25
+  hit_chance_cap_pct: 100
+  crit_rate_cap_pct: null                        # user, 2026-10-22: no cap; at or over 100% every hit crits (once), but what scales with Crit Rate keeps growing
+  default_crit_damage_pct: 100
+  status_crit_rate_cap_pct: null                 # user, 2026-10-22: no cap on Burn Crit Rate & co. (Archwizard's Ring mythic scales with all of it)
+  status_crit_dmg_per_rate_from: bonus           # [UNVERIFIED] Archwizard's Ring mythic "2 times the Burn Crit Rate": bonus = only the Burn Crit Rate gained; total = Crit Rate + Burn Crit Rate
+  status_crit_dmg_per_rate_cap_pct: null          # user, 2026-12-14: no cap, "Crit DMG per Crit Rate" (Archwizard's Ring mythic) grows with the uncapped Burn Crit Rate (a 100 cap, +200% per ring, was tried and dropped the same day)
+  damage_taken_floor_pct: 25
+  all_dmg_mode: separate                         # [UNVERIFIED] separate: (1+type%)×(1+all%); additive: (1+type%+all%)
+  additional_damage_gets_final_multiplier: true  # [UNVERIFIED]
+  self_hp_loss_floor: 1                          # [UNVERIFIED] "Lose HP" from my own items can't kill me
+  death_timing: immediate                        # user, 2026-10-17: whoever lands the killing blow first wins; the dead fighter doesn't act for the rest of the tick (end_of_tick = both finish the tick)
+  mutual_kill_winner: random                     # [UNVERIFIED] both die in the same tick (not the Spike case): player | enemy | random (seeded coin flip; user, 2026-10-17)
+  max_chain_depth: 400                          # NOT a game rule (user, 2026-10-17: chains never stop in game): only a guard so a simulator bug can't hang the app; hitting it is reported as a bug
+  recast:                                        # "activate again" (Wizard's / Mage's Hats); user 2026-10-20: each hat rolls on its own (2 hats = 2 separate rolls)
+    chain: true                                  # confirmed (user, 2026-10-20): a recast is a spell activation too, so the hats roll on it again
+    # Weapon spells' recasts go in the weapon's hit queue (timing.hit_queue_seconds apart; tool spells act again in the same tick).
+    status_reading_once_per_tick: true           # user 2026-10-20: a spell that reads statuses (Instant Freeze, Charm) acts once per tick; extra activations that tick are wasted (Witch's Mirror still sees them)
+    status_reading_actions: [remove_status, steal_status, cleanse, trigger_status, multiply_status]
+    max_per_tick: 50                             # NOT a game rule: most recasts of one item in one tick, so hat spam can't hang the app (reported when hit)
+  stun_resistance_mode: multiply                 # confirmed: 80% Stun Resistance = only 20% of stun attempts stun
+  stun_reapply: longest                          # confirmed: stunned while stunned refreshes to the longer duration
+  stun_pauses_gear_skills: false                 # confirmed: Stun doesn't pause gear skill timers
+  hp_below_waits_for_unseal: true                # confirmed (user, 2026-12-12): a Sealed item's "When HP <= x%" (Black Feather) isn't used up while Sealed: it fires once the Seal ends if HP is still that low (true) | the chance is lost until HP goes back above x% (false). User, 2026-12-12: fully Sealed feathers never fire; an unsealed one counts every feather, Sealed ones too
+  refill_rounding: ceil                          # [UNVERIFIED] Waterdrop Cushion: missing 2.3% HP uses 3 stacks (ceil) | 2.3 (exact)
+  removal_unit: stacks                           # confirmed: "Cleanse 5 debuffs" = 5 random stacks over all my removable debuffs
+  skill_hits_are_weapon_hits: true               # confirmed: gear skill hits roll accuracy and trigger Burn / Spike / on-hit
+  skill_damage_gets_attack_dmg: true             # confirmed: Attack DMG Increase applies to gear skills
+
+# Start of battle: lower goes first; ties go in bag order. Torch's Burn (apply_status) lands before
+# anything that hits. gear_basic_attack = gear weapons hit at the start (normal items start on cooldown).
+battle_start_priority:
+  add_stat_pct: 10
+  add_combatant_stat: 10
+  add_inflict_pct: 10                            # "items inflict x% more" before any Start of Battle status
+  apply_status: 20
+  cleanse: 25
+  remove_status: 25
+  steal_status: 25
+  gain_block: 30
+  heal: 30
+  lose_hp: 30
+  seal_item: 35
+  remove_block: 40
+  deal_damage: 50
+  attack: 50
+  activate_item: 50
+  gear_basic_attack: 50
+  default: 45
+
+multi_fight:                                     # Gauntlet / Boss Rush
+  carry_cooldowns: true                          # confirmed: nothing changes between Gauntlet fights
+  berserk_per_fight: false                       # confirmed: Gauntlet Berserk runs on the battle clock (an enemy entering after 10 s gets stack 1 at once, then +1 every whole second)
+
+pvp:                                             # fights where the enemy is a player (Enemy is: Player)
+  hp_block_multiplier: 20                        # user, 2026-10-17: base HP and Block x20 for both players in PvP
+  # User, 2026-11-24: when a PvP fight (Arena, or a chapter fight against a player) times out, these checks decide
+  # in order: the higher remaining HP % (of max HP), then the higher Block as a ratio of max HP. Still equal → mutual_kill_winner.
+  timeout_checks: [hp_pct, block_ratio]
+
+berserk:                                         # my observations, not on the wiki
+  start_seconds: 10
+  interval_seconds: 1
+  first_stack: { dmg_pct: 25, haste_pct: 25, accuracy_pct: 0 }
+  per_stack: { dmg_pct: 5, haste_pct: 5, accuracy_pct: 5 }
+  sides: { chapter: enemy, pvp: both }
+
+modes:
+  stage: { fight_seconds: 30, fights: 1 }
+  gauntlet: { total_seconds: 60, fights: 4, boss_fights: [4] }
+  boss_rush: { fight_seconds: 30, fights: 1, boss_fights: [1], fixed_time: true }   # like a stage (shop breaks between bosses), every enemy a boss, always 30 s
+  arena: { fight_seconds: 30, fights: 1, fixed_time: true, pvp: true, timeout_winner: hp_pct, berserk_start_seconds: 15 }   # user, 2026-10-17: 30 s, death or the higher remaining HP % at the time limit wins; always PvP. User, 2026-12-14: Berserk starts at 15 s in Arena (was 10 s like stages)
+  # Raids (user, 2026-10-20): 15 s against a fixed boss; when time is up you're defeated, past Invincible.
+  # The result that matters is the damage dealt.
+  raid: { fight_seconds: 15, fights: 1, fixed_time: true, timeout_kills: true, score: damage }
+  # Testing (user, 2026-12-12). Sandbox: a single fight where anything can be set (time limit, enemy, its items …).
+  # Target dummy: an HP sponge that never attacks, to measure damage per second over the time limit.
+  sandbox: { fight_seconds: 30, fights: 1 }
+  target_dummy: { fight_seconds: 30, fights: 1, score: damage }
+  # Not simulated yet: their monsters aren't entered (see endless_tower and double_up below).
+  endless_tower: { fight_seconds: 30, fights: 1, later: true }
+  double_up: { fight_seconds: 30, fights: 1, later: true }
+
+# Chapter mode (owner, 2026-10-20; updated 2026-12-13): 225 chapters of 12 waves. On the in-game wave map the
+# waves sit in rows of 4 that the owner calls "lines"; the boss is at the end of each line (waves 4, 8, 12). Boss Rush
+# (5 bosses): chapter 6 is the first, then 10, 15, 20 … (owner 2026-12-14; chapter 5 is a normal chapter).
+# Owner: the first ~25 chapters are irregular and don't matter for the sim.
+# Chapter 1 is a short intro: 6 waves, bosses on waves 3 and 6 (lines of 3).
+# Cycles: from chapter 10 to 150 a chapter has the same monsters and items as the chapter 25 before it (35 = 10,
+# 112 = 12); 151-225 is a new cycle with new monsters. Only raw power and some item values scale between cycles
+# (Suspicious Claw: Spike 6 on 12-4, 13 on 112-4). Scaling isn't simulated yet: the owner is checking for a cap.
+# Which enemies a chapter has isn't entered yet.
+chapters:
+  count: 225
+  enemies: 12
+  line_length: 4
+  boss_rush: { chapters: [6], every: 5, from: 10 }
+  boss_enemies: 5
+  intro: { chapters: [1], enemies: 6, line_length: 3 }
+  cycles:
+    - { from: 10, to: 150, length: 25 }
+    - { from: 151, to: 225, length: 25 }
+
+# Endless Tower (user, 2026-12-12): 100 waves, 30 s each; the same monster for 4 waves in a row (a line), 7 lines
+# (28 waves), then it starts again from line 1 at wave 29. Monster stats +30% every wave. Two heroes.
+# stat_growth: compounding, ×1.3 a wave (user, 2026-12-12); flat = +30% of base a wave.
+endless_tower: { waves: 100, line_length: 4, lines: 7, stat_growth_pct: 30, stat_growth: compound, heroes: 2 }
+# Double Up chapters (user, 2026-12-12): like a normal chapter in 3 lines; lines 1 and 3 have the same monster.
+# [UNVERIFIED] line_length 4 (a normal chapter's 12 enemies in 3 lines). Two heroes.
+double_up: { lines: 3, line_length: 4, line_monsters: [1, 2, 1], heroes: 2 }

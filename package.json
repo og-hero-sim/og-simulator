@@ -1,0 +1,46 @@
+{
+  "name": "og-simulator",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Overgeared Hero backpack simulator",
+  "type": "module",
+  "scripts": {
+    "prepare": "node tools/hooks/install.mjs",
+    "test": "vitest run",
+    "privacy": "node tools/privacy-check.mjs --files && node tools/privacy-check.mjs --history",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "check-data": "tsx tools/check-data.ts",
+    "code-table": "tsx tools/code-table.ts",
+    "sim": "tsx src/cli.ts",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "site": "vite build && vite preview",
+    "bench": "tsx tools/bench/bench.ts",
+    "build:wasm": "cargo build --release --manifest-path rust/Cargo.toml --target wasm32-unknown-unknown && node -e \"require('fs').copyFileSync('rust/target/wasm32-unknown-unknown/release/og_screenshot.wasm','src/engine/screenshot/og_screenshot.wasm')\""
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^22.20.5",
+    "@types/pngjs": "^6.0.5",
+    "@types/react": "^18.3.31",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^6.1.2",
+    "jpeg-js": "^0.4.4",
+    "jsdom": "^26.1.0",
+    "pngjs": "^7.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^8.3.4",
+    "vitest": "^5.0.4"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "yaml": "^2.9.1",
+    "zod": "^3.25.76"
+  }
+}

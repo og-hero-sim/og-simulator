@@ -1,0 +1,22 @@
+/** A small pixel-art picture beside a name (heroes, pets, skins, auras). Nothing when there's no picture. */
+import { assetUrl } from '../assets';
+
+export function Pic({ icon, src, size = 22, alt = '' }: { icon?: string; src?: string; size?: number; alt?: string }) {
+  const url = src ?? assetUrl(icon);
+  if (!url) return null;
+  return <img className="pic" src={url} alt={alt} width={size} height={size} draggable={false} />;
+}
+
+/** A picture greyed with a faded lock when `locked` (not owned; the same look as locked choices in the pickers). */
+export function LockPic({ locked, ...p }: { locked: boolean; icon?: string; src?: string; size?: number; alt?: string }) {
+  if (!locked) return <Pic {...p} />;
+  return (
+    <span className="lock-pic" title={p.alt ? `${p.alt}: not owned` : 'Not owned'}>
+      <Pic {...p} />
+      <svg className="pic-lock" viewBox="0 0 16 16" aria-hidden="true">
+        <rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor" />
+        <path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      </svg>
+    </span>
+  );
+}

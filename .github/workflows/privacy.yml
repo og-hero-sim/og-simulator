@@ -1,0 +1,30 @@
+# Checks every push and pull request for private words: files, commit messages, commit people, branch names and the
+# pull request's text. The list is the repository secret PRIVATE_WORDS (Settings → Secrets and variables → Actions),
+# one word per line. Without it this fails on purpose. The git hooks (tools/hooks) catch the same things before a push.
+name: Privacy
+
+on:
+  push:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  privacy:
+    runs-on: ubuntu-latest
+    env:
+      PRIVATE_WORDS: ${{ secrets.PRIVATE_WORDS }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/privacy-check.mjs --files
+      - run: node tools/privacy-check.mjs --history
+      - if: github.event_name == 'pull_request'
+        run: node tools/privacy-check.mjs --pr "$GITHUB_EVENT_PATH"

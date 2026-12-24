@@ -1,0 +1,5 @@
+{
+  "about": "Only these identities may author or commit here. Used by tools/privacy-check.mjs.",
+  "emails": ["^(\\d+\\+)?ogsimulator@users\\.noreply\\.github\\.com$", "^noreply@anthropic\\.com$", "^noreply@github\\.com$"],
+  "names": ["^ogsimulator$", "^Claude$", "^GitHub$"]
+}

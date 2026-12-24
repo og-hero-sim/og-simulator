@@ -1,0 +1,58 @@
+# Posts a merged PR's patch notes to the Discord patch-notes channel.
+# The notes are the "## Patch notes" section of the PR description (see .github/pull_request_template.md).
+# A PR without that section posts nothing.
+#
+# One-time setup: create a webhook on the Discord channel (Channel settings → Integrations → Webhooks)
+# and save its URL as the repository secret DISCORD_PATCH_WEBHOOK
+# (GitHub: Settings → Secrets and variables → Actions → New repository secret).
+#
+# To post (or re-post) an older PR's notes by hand: Actions → "Post patch notes to Discord" → Run workflow,
+# and give the PR number. Tick "dry run" to only print the message in the log.
+name: Post patch notes to Discord
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Number of the merged PR whose notes to post
+        required: true
+      dry_run:
+        description: Only print the message in the log, don't post it
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  post:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch the PR (manual run)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+        run: gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" > "$RUNNER_TEMP/pr.json"
+      - name: Privacy check on the PR text
+        env:
+          PRIVATE_WORDS: ${{ secrets.PRIVATE_WORDS }}
+          PR_FILE: ${{ github.event_name == 'workflow_dispatch' && format('{0}/pr.json', runner.temp) || github.event_path }}
+        run: node tools/privacy-check.mjs --pr "$PR_FILE"
+      - name: Post to Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_PATCH_WEBHOOK }}
+          PR_JSON: ${{ github.event_name == 'workflow_dispatch' && format('{0}/pr.json', runner.temp) || '' }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+        run: node --experimental-strip-types tools/discord-patch-notes.ts

@@ -1,0 +1,66 @@
+# Builds the simulator as a static site and publishes it on GitHub Pages.
+# One-time setup in the repository: Settings → Pages → Build and deployment → Source: "GitHub Actions".
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; a newer push waits for the running one instead of cancelling it.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+# The private word list (tools/privacy-check.mjs). Without this secret the tests fail on purpose.
+env:
+  PRIVATE_WORDS: ${{ secrets.PRIVATE_WORDS }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The Discord bot (bot/) has its own packages; its tests run with npm test.
+      - run: npm ci --prefix bot
+      # The Rust screenshot reader (rust/screenshot): tested, then built fresh into the site.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.97.0
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - run: cargo test --release --manifest-path rust/Cargo.toml
+      - run: npm run build:wasm
+      - name: Warn if the committed .wasm is out of date
+        run: git diff --quiet -- src/engine/screenshot/og_screenshot.wasm || echo "::warning::src/engine/screenshot/og_screenshot.wasm differs from a fresh build of rust/ (run npm run build:wasm and commit it). The deploy uses the fresh build."
+      # Includes the saved-file tests: a site that can't load older saves is never published.
+      - run: npm test
+      - run: npm run build
+      - name: Privacy check on the built site
+        run: node tools/privacy-check.mjs --dir dist
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
