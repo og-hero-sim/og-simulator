@@ -4,7 +4,7 @@ import { type Cell, type Layout, type Rotation, buildLayout, findFirstFit, footp
 import { activeEffects } from '../effects/resolve';
 import type { GameData, Gear, Item, Pet, Skin } from '../loader';
 import { type Loadout, activeLinks, buildBlessings, buildHeroNames, buildHeroes, buildLoadout, copyName, copyNumbers, skinAvailable, skinWearers } from '../loadout';
-import { type EnemyData, ItemEffectSchema, type LayoutData } from '../model';
+import { type EnemyData, ItemEffectSchema, type LayoutData, statBoostsItem } from '../model';
 import { parseAbbrev, resolveRatio } from '../numbers';
 import { checkSkinQuest } from '../skinQuests';
 import { aggregateStats, blessingTagBonus } from '../stats';
@@ -588,7 +588,7 @@ export function combatItemFromDef(loadout: Loadout, player: Combatant, def: Item
   const s = def.stats;
   const ratio = s.damage ? resolveRatio(s.damage, loadout.data.config!.observations.display_rounding).ratio : null;
   const typePct =
-    (def.tags.includes('weapon') ? (st.attack_dmg_increase ?? 0) : 0) + [...loadout.data.stats.values()].filter((d) => d.item_tags?.some((t) => def.tags.includes(t))).reduce((a, d) => a + (st[d.id] ?? 0), 0) + blessingTagBonus(loadout, def.tags);
+    (def.tags.includes('weapon') ? (st.attack_dmg_increase ?? 0) : 0) + [...loadout.data.stats.values()].filter((d) => statBoostsItem(d, def)).reduce((a, d) => a + (st[d.id] ?? 0), 0) + blessingTagBonus(loadout, def.tags);
   const fp = footprintOf(def);
   const dots = fp ? placeFootprint(fp, { x: origin.x, y: origin.y, rotation: origin.rotation as Rotation }).dots : [];
   const dotTargets = [...new Set(dots.map(occupantAt).filter((x): x is string => !!x && x !== id))];

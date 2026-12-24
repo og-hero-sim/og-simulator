@@ -16,11 +16,17 @@ export const StatDefSchema = z
     in_stat_details: z.boolean().default(true),
     /** Type DMG % for items with any of these tags ("[Creature] DMG Increase" → creature). */
     item_tags: z.array(Id).optional(),
+    /** The same for named items ("Snowman DMG" → mr_snowman). */
+    item_ids: z.array(Id).optional(),
     /** [LATER] */
     later: z.boolean().default(false),
     notes: z.string().optional(),
   })
   .strict();
 export type StatDef = z.infer<typeof StatDefSchema>;
+
+/** Is this stat a damage bonus for this item, by one of its tags or by its id? */
+export const statBoostsItem = (stat: StatDef, item: { id: string; tags: readonly string[] }): boolean =>
+  !!stat.item_tags?.some((t) => item.tags.includes(t)) || !!stat.item_ids?.includes(item.id);
 
 export const StatRegistrySchema = z.object({ stats: z.array(StatDefSchema) }).strict();

@@ -28,7 +28,7 @@ This is my whole model of a battle: every mechanic, what order things happen in,
 ### 1.2 Each item's numbers
 
 - **Damage per hit** = the item's ratio × your ATK.
-- **Its damage bonus (type %)** = Attack DMG Increase (weapons only) + any matching tag stats (e.g. [Creature] DMG) + tag blessings, which are added per item because they aren't on Stat Details. [config: `tag_bonuses_in_stat_details: false`]
+- **Its damage bonus (type %)** = Attack DMG Increase (weapons only) + any matching tag stats (e.g. [Creature] DMG, or Snowman DMG for Mr. Snowman) + tag blessings, which are added per item because they aren't on Stat Details. [config: `tag_bonuses_in_stat_details: false`]
 - **Cooldown**: the item's base cooldown, with Item Haste and haste from passive effects.
 - **Accuracy**: the item's accuracy + Accuracy Bonus.
 - **Crit chance**: the item's crit + Crit Rate.

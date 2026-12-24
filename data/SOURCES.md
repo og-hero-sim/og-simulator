@@ -189,3 +189,10 @@ Looked at `https://roguebag.com/en/placement/new` (a similar fan site) for how i
 - Tried https://overgearedhero.fandom.com/wiki/Gear and https://overgearedhero.fandom.com/wiki/Stats_and_Effects from the cloud container (failed, client error; the device's browser was offline) and read the front page of https://overgeared-hero-hub.com (no keyword definitions). Nothing was taken from the web.
 - Everything came from the owner's 7 in-game screenshots: the Wish, Scream and Charge keyword popups, and the Meteor Hammer, Deathrattle, Omnicleaver and Thunderbolt Spike skill names and text (Armageddon, Echoing Pain, World Split, Raining Lightning). Meteor DMG 37.60M beside a 1.2x basic attack of 9.02M = 5.0x ATK (wiki: 1.2x).
 - Files changed: data/statuses.yaml (wish, scream, charge descriptions, old text in `corrections`), data/gear.yaml (those 4 weapons' skill names and text, Meteor Hammer ratio, `corrections`).
+
+## 2026-12-24 — official update notices and wiki (Ice Mage's unique blessing)
+- URL: https://overgearedhero.com/en/notice/update-notice-version-1-46-0/ (official site).
+- Extracted: "The effect of the [Ice Mage]-exclusive [Dragon's Blessing] is changed. Before: Chance to not consume [Freeze] increased by 25% / 50% (Legendary / Mythic). After: Snowman DMG increased by 25% / 50% (Legendary / Mythic)." The mythic +50% matches the owner's in-game screenshot.
+- Unclear: "Snowman" is taken to mean the item Mr. Snowman. The notice also adds a [Mr. Chubby Snowman] through a skin of Cecilia, which isn't in our data. It says nothing about Ice Mage's skill Snowball Fight itself.
+- Also read, nothing taken: the notices for versions 1.42.0 to 1.45.0 (nothing on Ice Mage), https://overgearedhero.fandom.com/wiki/Ice_Mage (last edited 2026-09-18, still the old blessing) and the wiki's search for "snowman".
+- Files changed: data/blessings.yaml (ice_mage_snowball_fight, old text in `corrections`), data/stats.yaml (snowman_dmg_increase).

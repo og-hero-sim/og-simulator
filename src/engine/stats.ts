@@ -13,7 +13,7 @@ import type { Gear, Item } from './loader';
 import type { Loadout, LoadoutIssue, PlacedEntry } from './loadout';
 import { buildBlessings, buildHeroIds, copyName, copyNumbers } from './loadout';
 import { perDotCount, resolveApplications, isStaticStatEffect } from './effects/resolve';
-import type { ItemStatPct, ScaledValue } from './model';
+import { type ItemStatPct, type ScaledValue, statBoostsItem } from './model';
 import { type ResolvedRatio, parseAbbrev, resolveRatio } from './numbers';
 
 export interface Contribution {
@@ -218,7 +218,7 @@ export function aggregateStats(loadout: Loadout): StatsResult {
       for (const w of ratio.warnings) issues.push({ level: 'warning', code: 'ratio_check', message: `${entry.def.name} damage: ${w}`, instanceIds: [id] });
       const typeParts: Contribution[] = [];
       if (tags.includes('weapon')) typeParts.push(...global('attack_dmg_increase'));
-      for (const s of data.stats.values()) if (s.item_tags?.some((t) => tags.includes(t))) typeParts.push(...global(s.id));
+      for (const s of data.stats.values()) if (statBoostsItem(s, entry.def)) typeParts.push(...global(s.id));
       typeParts.push(...got.damage_pct);
       for (const b of tagBonuses) if (b.tags.some((t) => tags.includes(t))) typeParts.push({ amount: b.amount, source: 'global', label: b.label });
       const typePct = pct(typeParts);

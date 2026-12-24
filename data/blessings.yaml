@@ -264,18 +264,20 @@
   verified: false
 
 - id: ice_mage_snowball_fight
-  name: Snowball Fight
+  name: Snowman DMG
   kind: unique
   hero: ice_mage
-  buffs_skill: snowball_fight
-  effect_text: Chance to not consume Freeze …
+  effect_text: Snowman DMG …
   unit: pct
   values: {legendary: {value: 25}, mythic: {value: 50}}
-  skill_mods:
-    - {effect: 2, path: amount, op: add}
-  source: wiki
-  url: https://overgearedhero.fandom.com/wiki/Dragon's_Blessing
+  stat: snowman_dmg_increase
+  source: observed
+  url: https://overgearedhero.com/en/notice/update-notice-version-1-46-0/
   verified: false
+  notes: "Changed by the devs in version 1.46.0. Mythic +50% seen in game (the owner's screenshot, 2026-12-24); Legendary +25% is from the notice only. The id is still the old blessing's, so saved heroes and build codes keep working."
+  corrections:
+    - {field: name, wiki: Snowball Fight, source: observed, verified: true}
+    - {field: effect_text, wiki: Chance to not consume Freeze …, source: observed, verified: true}
 
 - id: bjorn_gigantization
   name: Gigantization

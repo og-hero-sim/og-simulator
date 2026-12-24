@@ -835,6 +835,7 @@ function crossCheck(
   }
   for (const [id, b] of data.blessings) {
     if (b.stat && data.stats.size > 0 && !data.stats.has(b.stat)) err('blessings', id, 'stat', `Unknown stat "${b.stat}" (not in data/stats.yaml).`);
+    for (const i of (b.stat && data.stats.get(b.stat)?.item_ids) || []) if (!data.items.has(i)) err('blessings', id, 'stat', `Stat "${b.stat}" boosts an unknown item "${i}".`);
   }
   for (const [id, p] of data.pets) {
     p.spawns.forEach((s, i) => {
