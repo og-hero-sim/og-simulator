@@ -249,6 +249,19 @@ async function tryOpponent(page: Page, screen: Screen, take: Take) {
   await take('opponent-build-page', { extra: (await page.locator('.bag:visible').count()) ? [] : [{ rule: 'page-error', what: 'opponent build page', detail: 'the page is empty' }] });
 }
 
+/** The Raid page after a run: the damage with its lowest and highest run. */
+export async function raidResult(page: Page, screen: Screen, take: Take) {
+  await page.waitForSelector('.bag', { state: 'attached' });
+  await goTo(page, 'Raid', 'Battle');
+  if (screen.name === 'phone') await page.locator('nav.steps button', { hasText: 'Fight' }).click();
+  await page.locator('input[aria-label="Runs"]:visible').fill('100');
+  await page.getByRole('button', { name: 'Run 100 battles' }).click();
+  const range = page.locator('.stat-range:visible');
+  await range.waitFor({ timeout: 60000 });
+  await range.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await take('raid-result');
+}
+
 /** Phones go through the pages step by step, with the buttons at the top. */
 async function phoneTour(page: Page, take: Take) {
   const steps = page.locator('nav.steps button');
