@@ -1,6 +1,6 @@
 import { cleanKeybinds } from './keybindsCore';
 /**
- * App settings (the gear in the top bar, user 2026-10-20), kept in this browser: whether items visibly turn
+ * App settings (Settings in the sidebar, user 2026-10-20), kept in this browser: whether items visibly turn
  * when rotated and slide into place when dropped (and how long each takes), what an item turns around (in the bag, and while held; square items
  * and the others each have their own choice), and how the rarity colour shows behind items and gear.
  */
@@ -58,8 +58,6 @@ export interface Settings {
   warnColors: WarnColors | null;
   /** Third colour: the skill-link slot's background (null = the game's blue; user, 2026-12-13). */
   linkColor: string | null;
-  /** Wide screens: the top bar is folded away (user, 2026-12-13). */
-  topbarHidden: boolean;
   /** Your changed keyboard shortcuts, by action (keybinds.ts); the rest keep their defaults (user, 2026-12-13). */
   keybinds: Record<string, string[]>;
   /** Which items a selection box takes: any with a tile in it, or only those fully in it. Ctrl+Shift does the other. */
@@ -156,7 +154,6 @@ export const DEFAULT_SETTINGS: Settings = { animateRotation: false, rotationMs: 
   itemClick: 'place',
   itemDetails: 'hover',
   showSelectedName: true,
-  topbarHidden: false,
   keybinds: {},
   boxSelect: 'touch',
   maxEverything: false,
@@ -254,7 +251,6 @@ function fromStored(stored: Stored | null): Settings {
       itemClick: ITEM_CLICKS.includes(raw.itemClick as ItemClick) ? (raw.itemClick as ItemClick) : 'place',
       itemDetails: raw.itemDetails === 'click' ? 'click' : 'hover',
       showSelectedName: raw.showSelectedName !== false,
-      topbarHidden: raw.topbarHidden === true,
       keybinds: cleanKeybinds(raw.keybinds),
       boxSelect: raw.boxSelect === 'inside' ? 'inside' : 'touch',
       maxEverything: raw.maxEverything === true,

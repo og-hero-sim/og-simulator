@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Compact Gear / Pets / Skins boxes with the game's empty slots, the skill-link colour, and folding the top bar (user, 2026-12-13). */
+/** Compact Gear / Pets / Skins boxes with the game's empty slots, the skill-link colour, and folding the sidebar (user, 2026-12-13). */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -118,20 +118,19 @@ describe('skill-link colour', () => {
   });
 });
 
-describe('top bar', () => {
-  it('folds away into a corner dock (no row of its own) and comes back', async () => {
+describe('sidebar folded away', () => {
+  it('a thin strip keeps the menu button and the tools, and brings the sidebar back', async () => {
     const { App } = await import('../../src/ui/App');
     const { browserStore } = await import('../../src/ui/saves');
     render(<App store={browserStore(localStorage)} />);
-    const s = await import('../../src/ui/settings');
-    fireEvent.click(await screen.findByRole('button', { name: 'Hide top bar' }, { timeout: 10000 }));
     expect(document.querySelector('.topbar')).toBeNull();
-    expect(s.getSettings().topbarHidden).toBe(true);
-    const dock = screen.getByRole('toolbar', { name: 'Quick controls' });
-    expect(within(dock).getByRole('button', { name: 'Settings' })).toBeTruthy();
-    expect(within(dock).getByRole('button', { name: 'Hide sidebar' })).toBeTruthy();
-    fireEvent.click(within(dock).getByRole('button', { name: 'Show top bar' }));
-    expect(document.querySelector('.topbar')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Hide sidebar' }, { timeout: 10000 }));
+    const strip = within(screen.getByRole('toolbar', { name: 'Quick controls' }));
+    expect(strip.getByRole('button', { name: 'Settings' })).toBeTruthy();
+    expect(strip.getByRole('button', { name: 'Export account' })).toBeTruthy();
+    expect(strip.getByLabelText('Import account')).toBeTruthy();
+    fireEvent.click(strip.getByRole('button', { name: 'Show sidebar' }));
+    expect(document.querySelector('.sidebar')).toBeTruthy();
     expect(screen.queryByRole('toolbar', { name: 'Quick controls' })).toBeNull();
   }, 30000);
 });

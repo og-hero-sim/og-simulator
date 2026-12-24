@@ -224,11 +224,14 @@ describe('the Build tab', () => {
     expect(hovered.textContent).toContain(rowName);
     expect(hovered.textContent).toMatch(/Not in the bag/);
     // Recipes under a chevron: what it makes, with the other parts and pictures (user, 2026-12-12).
+    // Products opens on a click (tester, 2026-12-15).
+    expect(within(hovered).queryByRole('list', { name: 'Makes' })).toBeNull();
+    fireEvent.click(within(hovered).getByRole('button', { name: /^Products/ }));
     const makes = within(hovered).getByRole('list', { name: 'Makes' });
     expect(makes.textContent).toMatch(/Boulder/);
     expect(makes.querySelectorAll('.recipe-chip').length).toBeGreaterThan(5);
     // Headed "Products"; each row's arrow and product are kept together (user, 2026-12-12).
-    expect(makes.previousElementSibling?.textContent).toBe('Products');
+    expect(makes.previousElementSibling?.textContent).toMatch(/^Products \d+/);
     expect(makes.querySelectorAll('.recipe-product').length).toBe(makes.querySelectorAll('li').length);
     expect(hovered.querySelector('details.idr-recipes')!.hasAttribute('open')).toBe(true);
     fireEvent.click(within(box()).getByRole('button', { name: "Unpin Hunter's Bow" }));

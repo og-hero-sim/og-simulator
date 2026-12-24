@@ -1,5 +1,8 @@
-/** A modal dialog: confirmations (overwrite, delete, import) and short questions. Escape or the backdrop cancels. */
-import { type ReactNode, useEffect, useRef } from 'react';
+/**
+ * A modal dialog: confirmations (overwrite, delete, import) and short questions. Escape or the backdrop cancels.
+ * With `anchor` it opens right at the button that asked, its main button next to it (tester, 2026-12-14).
+ */
+import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 
 interface Props {
   title: string;
@@ -11,9 +14,26 @@ interface Props {
   className?: string;
   /** The close button's text (Settings apply at once, so it says Close). */
   cancelLabel?: string;
+  /** The button that asked: the question opens right under it (over it with no room below), without dimming the page. */
+  anchor?: HTMLElement | null;
 }
 
-export function Dialog({ title, children, actions, onCancel, className, cancelLabel = 'Cancel' }: Props) {
+/** Room between the button and its question, and kept to the window's edges. */
+const GAP = 6;
+
+/** Puts an anchored question under its button, or over it when it doesn't fit there. */
+export function placeAt(box: HTMLElement, anchor: HTMLElement, viewportW: number, viewportH: number): void {
+  const a = anchor.getBoundingClientRect();
+  const b = box.getBoundingClientRect();
+  // A bar that stays at the bottom of the window (phones) isn't free room.
+  const floor = Math.min(viewportH, document.querySelector('.step-nav')?.getBoundingClientRect().top || viewportH);
+  const above = a.bottom + GAP + b.height > floor - GAP;
+  box.classList.toggle('above', above);
+  box.style.left = `${Math.max(GAP, Math.min(a.left, viewportW - GAP - b.width))}px`;
+  box.style.top = `${above ? Math.max(GAP, a.top - GAP - b.height) : a.bottom + GAP}px`;
+}
+
+export function Dialog({ title, children, actions, onCancel, className, cancelLabel = 'Cancel', anchor }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const cancel = useRef(onCancel);
   cancel.current = onCancel;
@@ -23,12 +43,23 @@ export function Dialog({ title, children, actions, onCancel, className, cancelLa
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+  useLayoutEffect(() => {
+    if (!anchor) return;
+    const place = () => box.current && placeAt(box.current, anchor, document.documentElement.clientWidth || window.innerWidth, window.innerHeight);
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [anchor]);
   return (
-    <div className="dialog-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
+    <div className={`dialog-backdrop${anchor ? ' at-button' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
       <div ref={box} className={`dialog panel${className ? ` ${className}` : ''}`} role="dialog" aria-modal="true" aria-label={title}>
-        <h2>{title}</h2>
+        {!anchor && <h2>{title}</h2>}
         {children}
-        <div className="row" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
+        <div className="row dialog-actions">
           <button onClick={onCancel}>{cancelLabel}</button>
           {actions.map((a) => (
             <button key={a.label} className={a.kind ?? ''} disabled={a.disabled} onClick={a.onClick}>

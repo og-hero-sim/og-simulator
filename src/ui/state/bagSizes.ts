@@ -55,6 +55,15 @@ export interface Enhancer {
   label: string;
 }
 
+/**
+ * Marks or unmarks an enhanced slot. A skill enhances only so many (Cecilia's Instant Casting 1, Venom's Poison Coating
+ * 2 and more with its blessing): at that many, a new mark is refused and the same list comes back.
+ */
+export function toggleEnhancedCell(cells: { x: number; y: number }[], x: number, y: number, max: number): { x: number; y: number }[] {
+  if (cells.some((c) => c.x === x && c.y === y)) return cells.filter((c) => c.x !== x || c.y !== y);
+  return cells.length >= max ? cells : [...cells, { x, y }];
+}
+
 /** The skill of this hero (its own or a linked one; either hero's in a double-up build, the main hero's first) that enhances bag slots, if any. */
 export function enhancerOf(data: GameData, profile: Profile, heroId: string | null | undefined | readonly (string | null | undefined)[], linksOverride?: readonly string[]): Enhancer | null {
   if (Array.isArray(heroId)) {

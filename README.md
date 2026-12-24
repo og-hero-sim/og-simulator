@@ -9,7 +9,7 @@ monsters or your other builds before you spend coins in the game. The Tutorial b
 ## Your saves
 
 - Everything you enter (your account and your saved builds) is kept **in your browser** on this site. Nothing is uploaded.
-- **Export account** (top right) downloads one `.zip` with your account and every build. **Import account** brings it back
+- **Export account** (in the sidebar) downloads one `.zip` with your account and every build. **Import account** brings it back
   on any browser or computer. Export now and then: clearing your browser data would delete your saves.
 - The site always runs the latest version, and newer versions always load older saves.
 

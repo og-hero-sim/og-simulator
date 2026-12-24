@@ -95,11 +95,21 @@ interface Props {
 
 /** Recipes open or closed, the same for every item card and kept in this browser. */
 const RECIPES_KEY = 'og-sim/item-recipes-open';
-const recipesOpen = () => {
+/** The Products list in it: closed until asked for, an item can make a lot (tester, 2026-12-15). */
+const PRODUCTS_KEY = 'og-sim/item-products-open';
+const readOpen = (key: string, byDefault: boolean) => {
   try {
-    return localStorage.getItem(RECIPES_KEY) !== '0';
+    const v = localStorage.getItem(key);
+    return v === null ? byDefault : v === '1';
   } catch {
-    return true;
+    return byDefault;
+  }
+};
+const writeOpen = (key: string, open: boolean) => {
+  try {
+    localStorage.setItem(key, open ? '1' : '0');
+  } catch {
+    /* a convenience only */
   }
 };
 
@@ -118,7 +128,8 @@ function RecipeChip({ item }: { item: Item | undefined; id: string }) {
  * folded under a chevron.
  */
 function Recipes({ id, items }: { id: string; items: ReadonlyMap<string, Item> }) {
-  const [open, setOpen] = useState(recipesOpen);
+  const [open, setOpen] = useState(() => readOpen(RECIPES_KEY, true));
+  const [products, setProducts] = useState(() => readOpen(PRODUCTS_KEY, false));
   const me = items.get(id);
   if (!me) return null;
   const from = me.components;
@@ -138,11 +149,7 @@ function Recipes({ id, items }: { id: string; items: ReadonlyMap<string, Item> }
         const now = e.currentTarget.open;
         if (now === open) return;
         setOpen(now);
-        try {
-          localStorage.setItem(RECIPES_KEY, now ? '1' : '0');
-        } catch {
-          /* a convenience only */
-        }
+        writeOpen(RECIPES_KEY, now);
       }}
     >
       <summary>
@@ -167,9 +174,21 @@ function Recipes({ id, items }: { id: string; items: ReadonlyMap<string, Item> }
       )}
       {makes.length > 0 && (
         // A heading so the "+ part → product" rows read as what this item makes (user, 2026-12-12).
-        <div className="recipe-label recipe-products">Products</div>
+        <button
+          type="button"
+          className="recipe-label recipe-products"
+          aria-expanded={products}
+          title={products ? 'Hide what it makes' : 'Show what it makes'}
+          onClick={() => {
+            writeOpen(PRODUCTS_KEY, !products);
+            setProducts(!products);
+          }}
+        >
+          Products <span className="recipe-count">{makes.length}</span>
+          <span className="chev" aria-hidden="true">▾</span>
+        </button>
       )}
-      {makes.length > 0 && (
+      {makes.length > 0 && products && (
         <ul className="recipe-makes" aria-label="Makes">
           {makes.map((p) => (
             <li key={p} className="recipe-line">

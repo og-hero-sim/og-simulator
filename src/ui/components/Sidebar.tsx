@@ -2,8 +2,10 @@
  * The sidebar (user, 2026-12-12), in place of the old top tabs: Profile, then one entry per game mode, each
  * opening into its own Build, Battle and Optimize pages, and a Developer entry (Item editor, Data) at the bottom.
  * The chevron on a mode turns when it's open; clicking anywhere on the row opens or closes it.
+ * It also has what the top bar had (tester, 2026-12-15): the name, Tutorial, Export / Import account and Settings.
  */
 import { useEffect, useState } from 'react';
+import { menuIcon } from '../assets';
 import type { Section } from './BattleTab';
 
 export type Page = 'bag' | 'battle' | 'optimize' | 'profile' | 'editor' | 'data' | 'monster';
@@ -36,6 +38,73 @@ interface Props {
   onGo: (section: NavSection, page: Page) => void;
   /** Shown next to Data (problems in the game data). */
   dataErrors?: number;
+  tools: SideTools;
+  /** Folds the sidebar away (phones: closes the menu). */
+  onHide: () => void;
+}
+
+export interface SideTools {
+  /** Left out while the welcome box offers the tour itself. */
+  onTutorial?: () => void;
+  onExport: () => void;
+  exportTitle: string;
+  onImport: (file: File) => void;
+  onSettings: () => void;
+}
+
+const ToolIcon = ({ name }: { name: Parameters<typeof menuIcon>[0] }) => <img className="side-icon" src={menuIcon(name)} alt="" aria-hidden="true" />;
+
+/** Tutorial, Export / Import account and Settings: with their names in the sidebar, pictures only in the thin strip. */
+export function SideToolButtons({ tools: t, small = false }: { tools: SideTools; small?: boolean }) {
+  const label = (text: string) => (small ? null : <span className="side-label">{text}</span>);
+  return (
+    <div className={`side-tools${small ? ' small' : ''}`}>
+      {t.onTutorial && (
+        <button className="side-item side-tool" data-tour="sidebar.tutorial" aria-label="Tutorial" title="A guided tour of every part of the simulator" onClick={t.onTutorial}>
+          <ToolIcon name="Collection" />
+          {label('Tutorial')}
+        </button>
+      )}
+      <div className="side-account" data-tour="sidebar.account">
+        <button className="side-item side-tool" aria-label="Export account" title={t.exportTitle} onClick={t.onExport}>
+          <ToolIcon name="MailBig(Close)" />
+          {label('Export account')}
+        </button>
+        <label className="side-item side-tool" title="Import account: load an account export (.zip) or a profile.yaml">
+          <input
+            type="file"
+            accept=".zip,.yaml,.yml"
+            aria-label="Import account"
+            className="sr-only"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) t.onImport(f);
+              e.target.value = '';
+            }}
+          />
+          <ToolIcon name="MailBig(Open)" />
+          {label('Import account')}
+        </label>
+      </div>
+      {/* The tour's settings step looks for this name. */}
+      <button className="side-item side-tool" data-tour="topbar.settings" aria-label="Settings" title="Settings" onClick={t.onSettings}>
+        <ToolIcon name="Setting" />
+        {label('Settings')}
+      </button>
+    </div>
+  );
+}
+
+/** The sidebar folded away: a thin strip of its own that covers nothing, with ☰ to bring it back and the same tools. */
+export function SideRail({ tools, onShow }: { tools: SideTools; onShow: () => void }) {
+  return (
+    <div className="side-rail" role="toolbar" aria-label="Quick controls" aria-orientation="vertical">
+      <button className="menu-button" aria-label="Show sidebar" title="Show sidebar" aria-expanded={false} onClick={onShow}>
+        ☰
+      </button>
+      <SideToolButtons tools={tools} small />
+    </div>
+  );
 }
 
 const Chevron = ({ open }: { open: boolean }) => (
@@ -44,7 +113,7 @@ const Chevron = ({ open }: { open: boolean }) => (
   </svg>
 );
 
-export function Sidebar({ section, page, onGo, dataErrors = 0 }: Props) {
+export function Sidebar({ section, page, onGo, dataErrors = 0, tools, onHide }: Props) {
   // Open groups: the current one starts open; each row toggles its own.
   const [open, setOpen] = useState<Set<NavSection>>(() => new Set([section]));
   // A page opened some other way (the tour, a link to the Data page) opens its group.
@@ -84,7 +153,13 @@ export function Sidebar({ section, page, onGo, dataErrors = 0 }: Props) {
   };
   return (
     <nav className="sidebar" aria-label="Sections" data-tour="sidebar">
-      <ul>
+      <div className="side-head">
+        <h1>OG Backpack Simulator</h1>
+        <button className="menu-button" aria-label="Hide sidebar" title="Hide sidebar" aria-expanded onClick={onHide}>
+          ☰
+        </button>
+      </div>
+      <ul className="side-main">
         <li>
           <button className={`side-item side-profile${section === 'profile' ? ' current active' : ''}`} aria-current={section === 'profile' ? 'page' : undefined} onClick={() => onGo('profile', 'profile')}>
             <span className="side-label">Profile</span>
@@ -92,7 +167,10 @@ export function Sidebar({ section, page, onGo, dataErrors = 0 }: Props) {
         </li>
         {MODES.map((m) => group(m.id, m.label, MODE_PAGES))}
       </ul>
-      <ul className="side-bottom">{group('dev', 'Developer', DEV_PAGES)}</ul>
+      <div className="side-bottom">
+        <ul>{group('dev', 'Developer', DEV_PAGES)}</ul>
+        <SideToolButtons tools={tools} />
+      </div>
     </nav>
   );
 }

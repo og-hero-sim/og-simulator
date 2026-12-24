@@ -71,7 +71,6 @@ describe('settings persist across updates', () => {
       themeColors: { base: '#101820', accent: '#33ccff' }, peekLingerMs: 500, fontScale: { app: 120, sidebar: 90, item: 110, battle: 80 },
       warnColors: { warn: '#ffee00', error: '#ff3300' },
       linkColor: "#123456",
-      topbarHidden: true,
       keybinds: { "bag.rotate": ["R"] } as Record<string, string[]>,
       maxEverything: true,
       colorEdit: true,
