@@ -7,6 +7,7 @@
  * enemies a chapter has isn't entered yet, so every chapter is "unknown" for now.
  */
 import type { GameData } from './loader';
+import type { LayoutData } from './model';
 
 export interface ChapterInfo {
   number: number;
@@ -42,4 +43,18 @@ export function chapterInfo(data: GameData, n: number): ChapterInfo {
 /** Whether wave `wave` of chapter `info` is a boss: the last wave of a line, and every wave of a Boss Rush. */
 export function isBossWave(info: ChapterInfo, wave: number): boolean {
   return info.bossChapter || info.lines.some((l) => l[l.length - 1] === wave);
+}
+
+/** The battle modes that are played in a chapter. */
+const CHAPTER_MODES: readonly string[] = ['stage', 'boss_rush', 'gauntlet'];
+
+/**
+ * The round a battle is in, for limits that grow with it (config pets.lasting_spawns.round: the wave or the
+ * chapter). Null when there's no telling: outside chapters, or a full playthrough (every wave).
+ */
+export function roundOf(data: GameData, battle: LayoutData['battle'] | null): { kind: 'wave' | 'chapter'; number: number } | null {
+  const kind = data.config!.pets.lasting_spawns.round;
+  if (kind === 'none' || !battle || !CHAPTER_MODES.includes(battle.mode)) return null;
+  if (kind === 'chapter') return { kind, number: battle.chapter?.number ?? 1 };
+  return battle.chapter?.play === 'playthrough' ? null : { kind, number: battle.chapter?.fight ?? 1 };
 }

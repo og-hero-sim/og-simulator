@@ -3,10 +3,12 @@
  * equipment capacity, gear slots and tiers, pets, blessings and skill links. Every failure
  * has a clear message; rules that the game only warns about are warnings.
  */
+import { roundOf } from './chapters';
+import { lastingSpawns } from './combat/setup';
 import { checkSkinQuest } from './skinQuests';
 import type { Item } from './loader';
 import { type Loadout, type LoadoutIssue, activeLinks, buildClasses, buildHeroes, isDualHero, petActivationPoints, skinAvailable, skinWearers } from './loadout';
-import type { BlessingValue, Rarity } from './model';
+import type { BlessingValue, LayoutData, Rarity } from './model';
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
@@ -89,7 +91,8 @@ function inRange(v: BlessingValue, x: number): boolean {
 }
 const showValue = (v: BlessingValue) => ('value' in v ? `${v.value}` : `${v.min} ~ ${v.max}`);
 
-export function validateLoadout(loadout: Loadout): LoadoutIssue[] {
+/** `battle`: the battle whose round the limits go by (null = not in one); the build's own unless given. */
+export function validateLoadout(loadout: Loadout, battle: LayoutData['battle'] | null = loadout.layoutData.battle): LoadoutIssue[] {
   const { data, profile, hero, heroId } = loadout;
   const cfg = data.config!;
   const issues: LoadoutIssue[] = [...loadout.issues];
@@ -237,6 +240,21 @@ export function validateLoadout(loadout: Loadout): LoadoutIssue[] {
     if (!p.active) continue;
     cost += petCost(loadout, p.id, p.stars) ?? 0;
     if (pet.ignored) warn('pet_ignored', `${pet.name} is active but isn't simulated.`);
+  }
+  // Lasting spawns (big spiders) add up over a run, at most one use of the pet per round (user, 2026-12-24): only a warning.
+  const { max: lastingMax } = cfg.pets.lasting_spawns;
+  const round = roundOf(data, battle);
+  for (const p of profile.pets) {
+    const pet = data.pets.get(p.id);
+    if (!pet || pet.ignored) continue;
+    for (const s of lastingSpawns(pet, p)) {
+      const n = s.kept + s.count;
+      const limit = Math.min(lastingMax, round?.number ?? lastingMax);
+      if (n <= limit) continue;
+      const name = data.items.get(s.stays_as)?.name ?? s.stays_as;
+      const why = round && limit < lastingMax ? `by ${round.kind} ${round.number} you can have ${limit}` : `you can have up to ${lastingMax}`;
+      warn('pet_lasting_spawns', `${n} ${name}s${s.count ? `, counting this round's ${data.items.get(s.item)?.name ?? s.item}` : ''}: ${why} (${pet.name} works once per round).`, undefined, p.id);
+    }
   }
   const petPoints = petActivationPoints(loadout);
   if (cost > petPoints)

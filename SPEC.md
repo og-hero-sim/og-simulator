@@ -340,6 +340,7 @@ bag:
 - Many pet skills only affect the shop or merging (e.g. Geezer's Special Shop, Mimic's auto-merge). Those are [LATER] economy effects.
 - Every pet that acts in battle or puts items in the bag is simulated, with its effects per star level in `data/pets.yaml`. They use the same generic effects as items: **no pet-specific code in the engine**.
 - There's one of each pet. A pet can be switched on or off from its picture.
+- **Big spiders add up** (owner, 2026-12-24): the Hefty Egg Sack's Large Venomous Spider lasts across chapters and stays hatched. In the pet's box I pick how many are **already hatched** from earlier rounds; they start the fight hatched, and this round's sack comes on top. With the pet switched off they stay (with its star bonuses) and there's no sack. A pet is used once per round, so there's a **warning, never a block**, above the round number or above 8 (`pets.lasting_spawns` in `data/config.yaml`). [UNVERIFIED] the round number is the wave picked on the Battle page; outside chapters only the 8 count. In data it's `stays_as` on a pet's spawn.
 
 ### 4.8 Player profile
 
@@ -380,7 +381,7 @@ aura: aura_of_vitality
 
 Everything saved is editable from the GUI (§8.1).
 
-**The current saved-file version is 11** (`SAVE_VERSION` in `src/engine/saves/files.ts`).
+**The current saved-file version is 12** (`SAVE_VERSION` in `src/engine/saves/files.ts`).
 
 **Version 2 (user, 2026-10-18).** Since version 2 the account and the builds are split:
 
@@ -390,6 +391,7 @@ Everything saved is editable from the GUI (§8.1).
 - **Version 9** (2026-12-12): a build can name a second hero (`partner_hero`) for double-up builds; build codes of version 9 carry it. Left out = one hero, so older files and codes load unchanged. Fixtures: `tests/fixtures/saves/v9/`.
 - **Version 10** (2026-12-12): item shape corrections (`RESHAPED_ITEMS_V10` in `src/engine/saves/migrate.ts`: Staff of the Sage, Harpoon and Golden Harpoon are 4 cells long, not 3). A placed copy keeps the cells it had and grows at the end away from its dots, whatever its rotation (user, 2026-12-12); if the new cell is outside the bag, closed or taken, the item goes to the storage box with a note. Fixtures: `tests/fixtures/saves/v10/`, `tests/fixtures/saves/v9/edge/sage staff.yaml`.
 - **Version 11** (2026-12-13): an artifact can be not owned ("-"). Accounts saved before it keep every artifact at 0★, as they played before. Fixtures: `tests/fixtures/saves/v11/`.
+- **Version 12** (2026-12-24): a build's pet can have lasting spawns from earlier rounds (`kept`: Large Venomous Spiders, §4.7); build codes of version 12 carry it. Left out = none, so older files and codes load unchanged. Fixtures: `tests/fixtures/saves/v12/`.
 - **Account export / import**: one `.zip` with `profile.yaml` and `builds/*.yaml` (the full backup; kept, user 2026-11-24).
 - **Build codes** (user, 2026-11-24) replace build files: Export shows a build as one line of text (format letter + base-85 bit stream with a check value; 85 keyboard characters, none that Discord formats: no asterisk, underscore, tilde, backtick, pipe, `>`, backslash, `:` or `@`, and no spaces). By default it holds the build (name, hero, bag, items, storage, enhanced cells), gear, pets and skins; the battle settings and the full profile are options. Import takes a pasted code (into the temp build; parts not in the code keep what's open; a code with a profile can replace mine if I tick it); the Arena opponent can be a code too (with its own profile if it has one). Ids and field names are numbers in an append-only table (`src/engine/saves/codeTable.ts`, `npm run code-table`); a code records its save version and opens through the same migrations as saved files. Frozen codes: `tests/fixtures/codes/A/`.
 

@@ -110,7 +110,7 @@ describe('the code table', () => {
 
   it('frozen codes (format A) still open as the same builds', () => {
     const files = readdirSync(CODES);
-    expect(files.filter((x) => x.endsWith('.txt')).length).toBe(3);
+    expect(files.filter((x) => x.endsWith('.txt')).length).toBe(4);
     for (const f of files.filter((x) => x.endsWith('.txt'))) {
       const code = readFileSync(join(CODES, f), 'utf8').trim();
       const d = decodeBuildCode(code);

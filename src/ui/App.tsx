@@ -621,7 +621,10 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   }, [playerLoadout, settings.hideSpawns]); // eslint-disable-line react-hooks/exhaustive-deps
   // Whether any pet or skin on this build puts items in the bag (the Pet spawns switch only shows then).
   const hasSpawns = useMemo(() => (playerLoadout ? wantedSpawns(playerLoadout).size > 0 : false), [playerLoadout]);
-  const issues = useMemo(() => (loadout ? validateLoadout(loadout) : []), [loadout]);
+  // The chapter's wave counts on the Chapters pages only: the saved battle can still be another mode's until its Battle page opens.
+  const chapter = layout.battle?.chapter;
+  const roundBattle = useMemo(() => (modeSection === 'chapter' && !editingEnemy ? { mode: 'stage', seed: 1, runs: 1, chapter } : null), [modeSection, editingEnemy, chapter]);
+  const issues = useMemo(() => (loadout ? validateLoadout(loadout, roundBattle) : []), [loadout, roundBattle]);
   // Where pets' (and skins') spawned items land at the start of battle, to show over the bag.
   const spawned = useMemo(() => {
     if (!loadout) return [];

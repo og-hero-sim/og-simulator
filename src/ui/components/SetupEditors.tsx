@@ -8,6 +8,7 @@ import { artifactMainStat, artifactStarsOf, setArtifactStars } from '../../engin
 import { useCallback, useEffect, useState } from 'react';
 import { Chips, PicGrid, PicGroups, SlotHost, StarChips, ToggleChip } from './SlotPopout';
 import { computeAccountStats, weaponBonusValue } from '../../engine/accountStats';
+import { lastingSpawns } from '../../engine/combat/setup';
 import type { GameData, Gear, Hero, Skin } from '../../engine/loader';
 import type { Loadout } from '../../engine/loadout';
 import { ABBREV_RE, type BlessingValue, CLASSES, PetRarity, type Profile, type Rarity } from '../../engine/model';
@@ -799,6 +800,27 @@ export function petPoints(data: GameData, profile: Profile, dual = false): { use
   return { used: profile.pets.filter((p) => p.active).reduce((a, p) => a + petCost(data, p.id, p.stars), 0), max: dual ? cfg.dual_hero.pet_activation_points : cfg.pets.activation_points };
 }
 
+/**
+ * How many of a pet's lasting spawns (Large Venomous Spiders) this build has from earlier rounds; they start the fight
+ * hatched, also with the pet switched off (user, 2026-12-24). Any number can be picked: too many for the round only gets a warning (validate.ts).
+ */
+function KeptSpawns({ data, pet, onPick }: { data: GameData; pet: Profile['pets'][number]; onPick: (n: number) => void }) {
+  const def = data.pets.get(pet.id);
+  const lasting = def ? lastingSpawns(def, pet)[0] : undefined;
+  if (!lasting) return null;
+  const spawn = data.items.get(lasting.stays_as);
+  const name = spawn?.name ?? lasting.stays_as;
+  const from = data.items.get(lasting.item)?.name ?? lasting.item;
+  const top = Math.max(data.config!.pets.lasting_spawns.max, lasting.kept);
+  return (
+    <div className="row small kept-spawns" title={`${name}s from earlier rounds: they start the fight hatched, also with the pet off. With it on, this round's ${from} comes on top.`}>
+      {spawn?.image && <img src={imageUrl(spawn.image)} alt="" />}
+      <span>Already hatched</span>
+      <Chips label={`${name}s already hatched`} options={Array.from({ length: top + 1 }, (_, n) => ({ value: n, label: String(n) }))} value={lasting.kept} onPick={onPick} />
+    </div>
+  );
+}
+
 export function PetsEditor({ data, profile, update, account = false, dual = false, compact = false }: { data: GameData; profile: Profile; update: Update; account?: boolean; dual?: boolean; compact?: boolean }) {
   const cfg = data.config!;
   const { used, max } = petPoints(data, profile, dual);
@@ -831,7 +853,7 @@ export function PetsEditor({ data, profile, update, account = false, dual = fals
     const pick = (v: string) =>
       update((p) => {
         const stars = p.owned_pets.find((o) => o.id === v)?.stars ?? 0;
-        if (i >= 0 && p.pets[i]) p.pets[i] = { ...p.pets[i]!, id: v, stars };
+        if (i >= 0 && p.pets[i]) p.pets[i] = { id: v, stars, active: p.pets[i]!.active };
         else if (p.pets.length < cfg.pets.max_equipped) p.pets.push({ id: v, stars, active: true });
       });
     const rarities = [...new Set(sorted.map((d) => d.rarity))];
@@ -888,6 +910,7 @@ export function PetsEditor({ data, profile, update, account = false, dual = fals
                 {petCost(data, pet.id, pet.stars)}
               </span>
             </div>
+            <KeptSpawns data={data} pet={pet} onPick={(n) => update((p) => void (p.pets[i]!.kept = n || undefined))} />
             {def && shown && (
               <div className="small muted pet-text">
                 {def.skill.name}: <IconText text={shown.text} />
@@ -944,7 +967,7 @@ export function PetsEditor({ data, profile, update, account = false, dual = fals
                   // One of each pet (user, 2026-11-06).
                   disabled: d.id !== pet.id && profile.pets.some((x) => x.id === d.id),
                 }))}
-                onChange={(v) => update((p) => void (p.pets[i] = { ...pet, id: v, stars: p.owned_pets.find((o) => o.id === v)?.stars ?? 0 }))}
+                onChange={(v) => update((p) => void (p.pets[i] = { active: pet.active, id: v, stars: p.owned_pets.find((o) => o.id === v)?.stars ?? 0 }))}
               />
               <select value={pet.stars} aria-label="Pet stars" title="Your account's stars for this pet (the same in every build)" onChange={(e) => update((p) => void (p.pets[i]!.stars = Number(e.target.value)))}>
                 {Array.from({ length: cfg.pets.max_stars + 1 }, (_, s) => (
@@ -963,6 +986,7 @@ export function PetsEditor({ data, profile, update, account = false, dual = fals
                 ✕
               </button>
             </div>
+            <KeptSpawns data={data} pet={pet} onPick={(n) => update((p) => void (p.pets[i]!.kept = n || undefined))} />
             {def && shown && (
               <div className="small muted pet-text" title={[shown.text, ...shown.extra].join('\n')}>
                 {def.skill.name}: <IconText text={shown.text} />

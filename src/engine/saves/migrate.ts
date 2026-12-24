@@ -26,6 +26,8 @@
  * Version 11 (2026-12-13): an artifact can be not owned ("-", user 2026-12-13). In the account, a weapon not
  * listed in `artifacts` now means not owned; before, it meant 0★. So an older account gets every artifact it
  * didn't list (ARTIFACT_WEAPONS_V10) at 0★, and plays exactly as before. Builds don't change.
+ * Version 12 (2026-12-24): a build's pet can have lasting spawns from earlier rounds (kept: Large Venomous Spiders).
+ * Left out = none, so nothing older changes.
  */
 import { DEFAULT_BASIC_STATS } from './files';
 import { type Cell, type Rotation, rotateCell } from '../bag';
@@ -312,4 +314,11 @@ export function accountV10toV11(raw: Raw): Raw {
 /** v10 → v11 (build): nothing changes but the number. */
 export function buildV10toV11(raw: Raw): Raw {
   return { ...raw, version: 11 };
+}
+
+// ------------------------------------------------------------------ v11 → v12
+
+/** v11 → v12 (account or build): one new optional setting on a build's pets (kept), so nothing to change but the number. */
+export function v11toV12(raw: Raw): Raw {
+  return { ...raw, version: 12 };
 }

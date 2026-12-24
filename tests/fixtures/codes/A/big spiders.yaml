@@ -1,0 +1,28 @@
+version: 12
+name: big spiders
+hero: raven
+placements:
+  - item: dagger
+    x: 7
+    y: 5
+    rotation: 0
+gear:
+  weapon: null
+  shield: null
+  rings: []
+  gloves: []
+pets:
+  - id: venomous_spider
+    active: true
+    kept: 3
+  - id: seiren
+    active: true
+skins: []
+battle:
+  mode: stage
+  seed: 1
+  runs: 1
+  chapter:
+    number: 30
+    play: sandbox
+    fight: 2
