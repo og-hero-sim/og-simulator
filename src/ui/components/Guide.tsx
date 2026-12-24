@@ -50,8 +50,8 @@ export function Guide({ empty, savedIn, onProfile, onTour, onClose }: Props) {
           <b>Build, left:</b> pick this build's hero, gear, pets and skins.
         </li>
         <li>
-          <b>Build, right:</b> click an item to put it in the bag, or drag it. Click it in the bag to select it, and click again to turn it. <b>Item details</b> shows
-          what it does and what it's worth. The <b>Starting equipment</b> tab lists what your hero can bring.
+          <b>Build, right:</b> click an item to put it in the bag, or drag it. Click it in the bag to select it, and click again to turn it. Hover over it to
+          see what it does and what it's worth. The <b>Starting equipment</b> tab lists what your hero can bring.
         </li>
         <li>
           <b>Battle</b> (under a mode in the sidebar): type your HP, ATK and Block from the game's Stat Details screen (once; they count for every build), pick an opponent and press{' '}

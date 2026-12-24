@@ -107,7 +107,7 @@ timing:
   status_timer_seconds: 2          # Poison / Regen global timer from battle start
   trigger_rate_limits:             # max fires per tick; triggers not listed are unlimited
     on_dodge: 1
-  side_order: player_first         # order of processing only: actions in one tick happen together; deaths are settled at the end of the tick
+  side_order: player_first         # order of processing only: when a fighter dies is death_timing below
 
 combat:
   hit_chance_floor_pct: 25

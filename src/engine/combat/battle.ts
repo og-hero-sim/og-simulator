@@ -1,5 +1,5 @@
 /**
- * Tick-based battle (SPEC §7): 0.1 s ticks, cooldowns with haste and Freeze, accuracy, crits,
+ * Tick-based battle (SPEC §7): 0.02 s ticks (config timing.tick_seconds), cooldowns with haste and Freeze, accuracy, crits,
  * damage reduction / vulnerability with the 25% floor, immunities, block, statuses (permanent or
  * timed; Stun, Seal, Invincible, Heal Amount Reduction), cleanse / remove / steal, gear skills,
  * pet-spawned items, spell activation, battle-start order, Berserk, and the Stage, Gauntlet and
@@ -1501,7 +1501,7 @@ class Battle implements EffectApi {
     const allPct = this.stat(dealer, 'all_dmg_increase') + this.berserk(dealer).dmgPct;
     // Status crits: the dealer's Crit Rate + the status's own Crit Rate (Archwizard's Ring: Burn Crit
     // Rate; no cap unless config says so); anything at or over 100% always crits, once. "Crit DMG per Crit
-    // Rate" only counts the rate up to config status_crit_dmg_per_rate_cap_pct (user, 2026-12-14: 100).
+    // Rate" only counts the rate up to config status_crit_dmg_per_rate_cap_pct (user, 2026-12-14: no cap).
     const statusRate = Math.min(this.cfg.combat.status_crit_rate_cap_pct ?? Infinity, this.stat(dealer, `${status}_crit_rate`));
     const rawChance = this.stat(dealer, 'crit_rate') + (def.crit_chance_pct ?? 0) + statusRate - this.stat(dealer, 'crit_rate_reduction');
     const crit = this.rolled(Math.min(this.cfg.combat.crit_rate_cap_pct ?? Infinity, rawChance), dealer.side, `status:${status}`, this.statusName(status), `status:${status}`, 'crit');

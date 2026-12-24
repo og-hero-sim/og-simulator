@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "check-data": "tsx tools/check-data.ts",
     "code-table": "tsx tools/code-table.ts",
+    "docs-rules": "tsx tools/docs-rules.ts",
     "sim": "tsx src/cli.ts",
     "dev": "vite",
     "build": "vite build",
