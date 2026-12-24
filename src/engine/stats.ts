@@ -71,7 +71,7 @@ export interface PlayerStats {
 }
 
 /**
- * Tag blessings of the active hero ([Sword] Weapon DMG, [Bow] DMG, …) as type-% bonuses for an
+ * Tag blessings of the active hero ([Sword] DMG, [Bow] DMG, …) as type-% bonuses for an
  * item with these tags. Blessings that raise a Stat Details stat are never added (already there).
  * Returns 0 when config says tag bonuses are already in Stat Details.
  */

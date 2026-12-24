@@ -56,7 +56,7 @@ export const ConfigSchema = z
         max_per_hero: int,
         /** My account's Dragon's Blessing level: used for heroes added in the editor and heroes without one. */
         default_level: int.default(1),
-        /** [UNVERIFIED] Tag blessings ([Sword] Weapon DMG …) are already in Stat Details. If false they're added per item. */
+        /** [UNVERIFIED] Tag blessings ([Sword] DMG …) are already in Stat Details. If false they're added per item. */
         tag_bonuses_in_stat_details: z.boolean(),
         /** Dragon's Blessing level → slots. */
         slots_by_level: z.record(z.string().regex(/^\d+$/), int),

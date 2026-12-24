@@ -193,6 +193,7 @@ Looked at `https://roguebag.com/en/placement/new` (a similar fan site) for how i
 ## 2026-12-24 — official update notices and wiki (Ice Mage's unique blessing)
 - URL: https://overgearedhero.com/en/notice/update-notice-version-1-46-0/ (official site).
 - Extracted: "The effect of the [Ice Mage]-exclusive [Dragon's Blessing] is changed. Before: Chance to not consume [Freeze] increased by 25% / 50% (Legendary / Mythic). After: Snowman DMG increased by 25% / 50% (Legendary / Mythic)." The mythic +50% matches the owner's in-game screenshot.
-- Unclear: "Snowman" is taken to mean the item Mr. Snowman. The notice also adds a [Mr. Chubby Snowman] through a skin of Cecilia, which isn't in our data. It says nothing about Ice Mage's skill Snowball Fight itself.
+- Unclear: "Snowman" means only the item Mr. Snowman (confirmed by the owner). The notice also adds a [Mr. Chubby Snowman] through a skin of Cecilia, which isn't in our data. It says nothing about Ice Mage's skill Snowball Fight itself.
 - Also read, nothing taken: the notices for versions 1.42.0 to 1.45.0 (nothing on Ice Mage), https://overgearedhero.fandom.com/wiki/Ice_Mage (last edited 2026-09-18, still the old blessing) and the wiki's search for "snowman".
 - Files changed: data/blessings.yaml (ice_mage_snowball_fight, old text in `corrections`), data/stats.yaml (snowman_dmg_increase).
+- Same day, no web data: the owner had the blessings renamed to what the game writes in their screenshots (Healing Power Enhance: Healing Effect, [X] Weapon DMG: [X] DMG, [Rock] & [Trap] Weapon DMG: [Stone], [Trap] DMG). The wiki's names are in `corrections`.

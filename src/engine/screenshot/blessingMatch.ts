@@ -32,7 +32,7 @@ const plain = (s: string) =>
     .replace(/0/g, 'o')
     .replace(/[^a-z]/g, '');
 
-/** The simulator says "[Sword] Weapon DMG" and "[Fire] Magic DMG" where the game says "[Sword] DMG". */
+/** The game leaves out "Weapon" ("[Sword] DMG"), and maybe "Magic" too: "[Fire] Magic DMG" hasn't been seen in game yet. */
 const label = (s: string) => plain(s.replace(/\b(Weapon|Magic) DMG/g, 'DMG').replace('…', ''));
 
 function editDistance(a: string, b: string): number {
@@ -102,12 +102,9 @@ export function matchBlessingShot(shot: BlessingShot, data: GameData, heroId?: s
   const heroes = [...data.heroes.values()];
   const named = shot.heroName ? closest(plain(shot.heroName), heroes.map((h) => ({ of: h, label: plain(h.name) })), 0.3) : null;
   const defs = [...data.blessings.values()];
-  // Blessings that raise the same stat are written alike (Lua's own Healing Power Enhance: "Healing Effect").
   const written = (d: BlessingData): string[] => {
     const skill = d.buffs_skill ? `${data.skills.get(d.buffs_skill)?.name ?? ''} ` : '';
-    const own = [d.game_text, d.effect_text, d.name].filter((t): t is string => !!t).map((t) => skill + t);
-    const alike = d.stat ? defs.filter((x) => x.stat === d.stat && x.game_text).map((x) => x.game_text!) : [];
-    return [...new Set([...own, ...alike].map(label))];
+    return [d.game_text, d.effect_text, d.name].filter((t): t is string => !!t).map((t) => skill + t).map(label);
   };
   const match = (forHero: string | undefined) =>
     shot.rows.map((row): { row: BlessingText; def: BlessingData | null; value: number | null } => {

@@ -324,7 +324,7 @@ bag:
   - Each hero has their own set of **up to 5 blessings**. (The wiki ties the slot count to Dragon's Blessing level; I just enter the blessings I have, so the simulator always offers 5 slots and doesn't ask for a level: user, 2026-10-20.)
   - **At most one of each unique blessing** per hero, at any rarity. Common and class blessings can be taken several times (user, 2026-11-24: e.g. two Item Haste).
   - **Common blessings**: any hero. Each has a value range per rarity, Common to Mythic (e.g. All DMG: Common 1–2%, Mythic 15–20%). Some start at Uncommon.
-  - **Class blessings**: tag-based (e.g. `[Sword] Weapon DMG`), Rare to Mythic, one value range for all of them. Only on heroes of that class.
+  - **Class blessings**: tag-based (e.g. `[Sword] DMG`), Rare to Mythic, one value range for all of them. Only on heroes of that class.
   - **Unique blessings**: only on their own hero. Every hero has them except Fighter, Archer, and Mage. They have a **fixed value per rarity** (not a range), mostly Epic to Mythic. Many buff a hero skill; the rest are plain stat bonuses. All of them are simulated.
   - **Linking a skill does not unlock its blessing.** A unique blessing that buffs a skill only applies to its own hero, even if another hero links that skill.
   - I enter the **exact value** of each blessing I own. The GUI shows the valid range for its rarity and warns (doesn't block) if the value is outside it.

@@ -33,7 +33,7 @@ stats:
   - { id: fire_dmg_increase, name: "[Fire] Magic DMG Increase", unit: pct, group: detailed, item_tags: [fire], notes: "Name guessed from \"[Creature] DMG Increase\"; appears in Stat Details once a blessing unlocks it." }
   - { id: ice_dmg_increase, name: "[Ice] Magic DMG Increase", unit: pct, group: detailed, item_tags: [ice], notes: "Name guessed from \"[Creature] DMG Increase\"; appears in Stat Details once a blessing unlocks it." }
   - { id: lightning_dmg_increase, name: "[Lightning] Magic DMG Increase", unit: pct, group: detailed, item_tags: [lightning], notes: "Name guessed from \"[Creature] DMG Increase\"; appears in Stat Details once a blessing unlocks it." }
-  - { id: snowman_dmg_increase, name: "Snowman DMG Increase", unit: pct, group: detailed, item_ids: [mr_snowman], notes: "Name guessed from \"[Creature] DMG Increase\"; appears in Stat Details once a blessing unlocks it. Assumed to be Mr. Snowman's damage." }
+  - { id: snowman_dmg_increase, name: "Snowman DMG Increase", unit: pct, group: detailed, item_ids: [mr_snowman], notes: "Name guessed from \"[Creature] DMG Increase\"; appears in Stat Details once a blessing unlocks it. Only Mr. Snowman (owner)." }
   - { id: burn_crit_rate, name: Burn Crit Rate, unit: pct, group: combat, notes: "In battle only. Added to Crit Rate for Burn damage." }
   - { id: burn_crit_dmg, name: Burn Crit DMG, unit: pct, group: combat, notes: "In battle only. Added to Crit DMG for Burn damage." }
   - { id: burn_crit_dmg_per_crit_rate, name: Burn Crit DMG per Burn Crit Rate, unit: pct, group: combat, notes: "In battle only. Burn Crit DMG + this % of the total Burn Crit Rate (Archwizard's Ring mythic: 200)." }

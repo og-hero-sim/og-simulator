@@ -60,7 +60,7 @@ supply_cost: { common: 2, uncommon: 3, rare: 4, epic: 6, legendary: 8 }
 blessings:
   max_per_hero: 5
   default_level: 9                               # my account's Dragon's Blessing level (new heroes start here)
-  # [UNVERIFIED] Tag blessings ([Sword] Weapon DMG, …) aren't on Stat Details, so they're added per item.
+  # [UNVERIFIED] Tag blessings ([Sword] DMG, …) aren't on Stat Details, so they're added per item.
   # Stat blessings (All DMG, Crit DMG, [Creature] DMG, …) are already in Stat Details and never added.
   tag_bonuses_in_stat_details: false
   # From the wiki's Dragon's Blessing page (https://overgearedhero.fandom.com/wiki/Dragon's_Blessing), unverified.
