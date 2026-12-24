@@ -899,3 +899,350 @@
   submission: 48
   verified: false
   notes: Approved on Discord.
+
+- id: ch152_w01
+  chapter: 152
+  wave: 1
+  name: Stitched Flesh
+  hp: 87.34B
+  power: 5.16B
+  bag:
+    - item: Pulverizing Hand Axe
+      cells:
+        - C2
+        - C3
+    - item: Pulverizing Hand Axe
+      cells:
+        - B5
+        - C5
+    - item: junk
+      cells:
+        - F1
+    - item: junk
+      cells:
+        - C1
+  custom_items:
+    - name: Pulverizing Hand Axe
+      rarity: uncommon
+      damage: 26.16M
+      cooldown: 1.2
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: "On Hit: Remove 15% of the opponent's current Block."
+  code: M0RawEbZK,BXk{y^Mr/tsXafcSfav-TCIklnfQ-FsiUkK9F(PzRF&AUXAXIW,X/<ZsAVO;!V]0HpVQpb%We9Bn6i]?)c4cyDdTDNFAV=?uWFSF!WdZ/K0^f"A000671pt7q[4^QQ0T/4Z0IC590ssIC0/$mpGf!;HNNIFBAW}%(Z)2xMF(PM1Z'PBLXk]R8aBy"KWo}pQb0A{Na%l"EbRa<&Z'0mN2<V1Q00RL81OWmD1Au{72<&PU00RL61OW%I0RaXCfPjE72<L<PiVFh'3IqWF1?2+m4FLj(3j)ZJ1OWgB0R#=rbhZ
+  source: discord_submission
+  submission: 49
+  verified: false
+  notes: Approved on Discord.
+- id: ch050_w01
+  chapter: 50
+  wave: 1
+  name: Pale Ghost Spearman
+  grade: boss
+  hp: 7.87M
+  power: 1.05M
+  bag:
+    - item: Shoddy Dagger
+      cells:
+        - A2
+        - A3
+    - item: Leaked Specter
+      cells:
+        - B1
+        - B2
+    - item: Flickering Helmet
+      cells:
+        - C2
+        - D2
+        - C3
+        - D3
+    - item: Haunted Glaive
+      cells:
+        - E1
+        - E2
+        - E3
+    - item: Chipped Kitchen Knife
+      cells:
+        - B4
+        - C4
+    - item: Leaked Specter
+      cells:
+        - D4
+        - D5
+  custom_items:
+    - name: Shoddy Dagger
+      rarity: common
+      damage: 8.878K
+      cooldown: 1
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+    - name: Leaked Specter
+      rarity: epic
+      tags:
+        - tool
+      effect_text: "Start of Battle: Gain 15 Dodge"
+    - name: Flickering Helmet
+      rarity: epic
+      tags:
+        - armor
+      effect_text: During combat, Immune to Stun.
+    - name: Haunted Glaive
+      rarity: epic
+      damage: 16.9K
+      cooldown: 1.7
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+    - name: Chipped Kitchen Knife
+      rarity: common
+      damage: 14.7K
+      cooldown: 2.3
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+  code: M0Ra-GVQgg{M[%)zbRbi3Wnpq]VQvBe0s]pApq79E1O''"(uVz^BsDNCF&AUXAXIW,X/<ZsAVhCuXJsrPQ(;E1AW3a'b"7=Nc;d884O3[uWMp^DL{6!VWpV+m00RXA000021q1+xiU9<!00IXC0IC590ssIC0/$mmK/+d+WnpV%WFS(,Wn()<asmMZ0^f"A0006C1qpO+Z'='5Q(/c)bRchLAVOhubZlihAV(-oZXhu.AVhCuXJrUU0TD'QX.7?,a$pa7AV?6wZDn'-0RsaG1ONa6000640tyBTVRCJ6atj?rb"iHLXCPy5ZDL?[EFej3ZFO"CAarjaQ(;E1E&kLL4oG2jZggd2AV)LrX;A4+0RsaE0]]R30ssUB1OSML0tNyBA?oHissRWB000UC"tH}H0Tn{NX/f35WFSjvbYo}[ZXio,X.Y=t0RRI90ssI400jg9(yRBR0s#<u0^2T42m#}A3IfIo2<L[P00RL41OWmD0/B=$4FUlH0^5dA0RRR9f%mE(0s"U80R"jA0tN#sh64!/0s"X90SE(E00sk'hy'1=0s"aA0RjX81?lFwfM5v=0s"R70R]vC1?lIxfPg[v&CO=
+  source: discord_submission
+  submission: 52
+  verified: false
+  notes: Approved on Discord.
+- id: ch050_w02
+  chapter: 50
+  wave: 2
+  name: Wraithbird Hunter
+  grade: boss
+  hp: 14.18M
+  power: 1.5M
+  bag:
+    - item: Fragile Spear
+      cells:
+        - A1
+        - A2
+        - A3
+    - item: Rough Bow
+      cells:
+        - B2
+        - B3
+    - item: Small Spear
+      cells:
+        - C1
+        - D1
+    - item: Faded Necklace
+      cells:
+        - C2
+        - C3
+  custom_items:
+    - name: Fragile Spear
+      rarity: common
+      damage: 25.9K
+      cooldown: 2.1
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: One or two more swings, and it probably won't work as a weapon anymore.
+    - name: Rough Bow
+      rarity: common
+      damage: 18.3K
+      cooldown: 1.5
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: The bowstring is surprisingly tight.
+    - name: Small Spear
+      rarity: common
+      damage: 9.512K
+      cooldown: 0.9
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: Getting poked by this will probably hurt.
+    - name: Faded Necklace
+      rarity: rare
+      tags:
+        - tool
+      effect_text: "Start of Battle: Inflict 73.1% Reduction to enemy Healing."
+  code: M0Ra&La#"w7Xkuw]WFSa%ZggdG0s"U81pvT{w(dqN0Kodf4F<GPFfB45!nYt'a#"w7b2.bMWnpX{L2Yk!Zge10Wn=?<bZKvH2zvnyMsi?iX/4U6Q(dQrasmMW0^x=D000621O'=D(pveX0s#$q0^2T42m#}A3IfIo3rA0GWgu=IAar)cAZ/4QWgv5RX/Mn8EFfWSWFTpDAaHVTVqs!zc?4RhZYOjgcW+iQAYpSLVIX%9VQ?D5AYpEKZEtdAE&lTq2}ux#XJ]ZoZ)8L"00RXA000021q1,2odN}^0Uief0IC590ssIC0/$mpBvfc)AYyNKb98cPZf78Ab0Bkda%U5Kb7=j8Y-VDbX.iA3E&lox3sY<jY+{J;aAjd}0s"O61p'v70ssXB0ML]H1?A(R2Lk{A0SE"B015'e3JWPmWps3DZf78HZ',=?AYyqSbZBXFAa[kOY";xQZ&;C#Y-VDPb"inr2wedVMqy+SWFSsuV]2;+V[TyX0s]pC000023Iz"tZ(Oc1I"YCEa%"bXW(^agbaZTGIv[1IW=8F.bRah}E+<t?Qe^XyV]}b6ZXk4TAZ2c4ZFwL?WnpY+Zf7nD4FUlG0^5X80RRR9!5^3<0s"R70RjX80tNzrK;w]30RjU71Ox"91?2BS4gvuK0^5jC0RjdCfPw(0;c6Z
+  source: discord_submission
+  submission: 53
+  verified: false
+  notes: Approved on Discord.
+- id: ch050_w03
+  chapter: 50
+  wave: 3
+  name: Corrupted Sniper
+  grade: boss
+  hp: 29.54M
+  power: 2.16M
+  bag:
+    - item: Skeleton Hawk
+      cells:
+        - A1
+        - A2
+        - B2
+    - item: Resonance Ring
+      cells:
+        - D1
+    - item: Sharpshooter's Bone Bow
+      cells:
+        - E1
+        - E2
+        - E3
+    - item: Resonance Ring
+      cells:
+        - A3
+    - item: Sharpshooter's Bone Bow
+      cells:
+        - B3
+        - C3
+        - D3
+    - item: Sharpshooter's Bone Bow
+      cells:
+        - A5
+        - B5
+        - C5
+  custom_items:
+    - name: Skeleton Hawk
+      rarity: common
+      tags:
+        - creature
+      effect_text: "Start of Battle: Gain 300 Focus"
+    - name: Resonance Ring
+      rarity: rare
+      tags:
+        - tool
+      effect_text: "Start of Battle: Refunds 50% of Weapon cooldown."
+    - name: Sharpshooter's Bone Bow
+      rarity: common
+      damage: 19K
+      cooldown: 1.4
+      accuracy: 100
+      crit_chance: 40
+      tags:
+        - weapon
+      effect_text: It looks pretty old, but it's still usable.
+  code: M0Ra#0Z(p/VaCBv4AX9E/aAk4.0RjUB0D"tq0t5vB!1^RO2P+u%Ei'j&w,'t-VQF+8Iv?'GX/<60VQe5sX/.;gNNHziAVFheb"h=2c;d<V4O44nY+MzBZXifucWVLx00RdD000020s,yN5o2,;VRUtJWeXoubYXIIAa7-MLSb{tY+KtiM[3AhATuy9AVzOvb"n)%0S,1Sb8l]8ZewL2QfY2y0s"U80^5X43Iz"tZ(Oc1FjI74a%"bXW(^agbaZTGIv[SIW?504b09S=B?MBRAXjB!aBprPV]dP4WN%wFE&mD/7gK0qa%U8KZ(O"Eawl=jLT?#mAVP0-0s"O62Lk]A00IC61q1+?r}&E80UQSd0LTFd0sv470/$mpD<k+9Y,SLCb0BbXWps3TAa87BEFfZabRcPTCvzZkbZKmCAa!#LVr(qD2<L[P00RL41OWgB0/J;Z3-3cG0^5pE0RRR82nh{X0RjU72m{ED1?O^Y1PKiS0RaO600aR91?FQ{2<wJT0s]d81OWsE0RaXBfWQL<5%]7N0^5X80SE,F0R]wsfPgsiXjSY
+  source: discord_submission
+  submission: 54
+  verified: false
+  notes: Approved on Discord.
+- id: ch050_w04
+  chapter: 50
+  wave: 4
+  name: Goblin Shaman
+  grade: boss
+  hp: 50.43M
+  power: 3.06M
+  bag:
+    - item: Toxic Powder
+      cells:
+        - B2
+    - item: Advanced Hex Wand
+      cells:
+        - C2
+        - C3
+        - C4
+    - item: Toxic Powder
+      cells:
+        - D3
+    - item: Toxic Mushroom
+      cells:
+        - A4
+        - A5
+        - B5
+    - item: Toxic Mushroom
+      cells:
+        - D4
+        - E4
+        - D5
+  custom_items:
+    - name: Toxic Powder
+      rarity: rare
+      tags:
+        - tool
+      effect_text: "Start of Battle: Inflict 9 Poison"
+    - name: Advanced Hex Wand
+      rarity: rare
+      damage: 12K
+      cooldown: 0.7
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: Cannot be inflicted with Poison during battle.
+    - name: Toxic Mushroom
+      rarity: rare
+      tags:
+        - tool
+      effect_text: "Every 3.2s: Inflict 9 Poison"
+  code: M0Rat1Z&;j^ZXi..VQpb-0s"U81pvUr="TM10N]X&Fb6L)FfBA7!nYt'a#"w7b2.bUZ'tOHZXiK'bYWv?b1WcGZ'tOHZXii(ZFO"Gba<Cs0Sr[ccxhuGP,Yl)WpV+m0s]j9000UF33P97YzrY$bYXIIAa7-MLSb{tY+KtiNp5CrX.8LCIUrDPX/'IG2xb8hL1cDeZewL)AV?6)AXi}+WC8%K0^x=D000621O'=Dz[Fqk0s"%O0^2T42m#}A3IfIo3ob'pZf-XMAYx<8X/Mk0X.8L]WFU8GbZ8&<Z'tOHZXjfJa$pa7AYx%3bZliV2tff3RBw1[V-1g)b7(pJZ(2kr0s]vF000020s,yJ33P97YzrJkc4cyTATus9b2.bNZf0z0V]]+nAW%}-b8l[54FUlG0^5dA0RjdBfB=]&0s"R70R"jA0tN#sf-Xxm0s"O60R]vC1O<^ufC32(0s"U80RRL61?lIxfRGpo5%]7N0^5pE0R]yD0R]wsfPh004/SD
+  source: discord_submission
+  submission: 55
+  verified: false
+  notes: Approved on Discord.
+- id: ch050_w05
+  chapter: 50
+  wave: 5
+  name: Danse Macabre
+  grade: boss
+  hp: 113.9M
+  power: 4.45M
+  bag:
+    - item: Elegant Scimitar
+      cells:
+        - A1
+        - A2
+        - A3
+    - item: Light Feather
+      cells:
+        - B1
+        - B2
+    - item: Resonance Ring
+      cells:
+        - D2
+    - item: Elegant Scimitar
+      cells:
+        - E2
+        - E3
+        - E4
+    - item: Soft Feather
+      cells:
+        - D3
+        - D4
+  custom_items:
+    - name: Elegant Scimitar
+      rarity: rare
+      damage: 39.9K
+      cooldown: 1
+      accuracy: 85
+      crit_chance: 0
+      tags:
+        - weapon
+      effect_text: Its blade has a certain charm to it.
+    - name: Light Feather
+      rarity: rare
+      tags:
+        - tool
+      effect_text: "Every 2.3s: Gain 9 Swift"
+    - name: Resonance Ring
+      rarity: rare
+      tags:
+        - tool
+      effect_text: "Start of Battle: Refunds 25% of Weapon cooldown."
+    - name: Soft Feather
+      rarity: rare
+      tags:
+        - tool
+      effect_text: "Start of Battle: Gain 5 Swift"
+  code: M0Ras{VQzC{AWdOoVPbM)0s"U81puI$p9BO20Kn&ZYzHJYFfBD8!nYt'a#"w7b2.bFV[F7&WpZJ3X/MmAL3DIsV]3B.TLBP7Y+ML(Zge11V[(&=bYXG.0RjUD0]]R30ssUB1OT{21O<=C0tW(CssRWB000UC"tI80Npy1]Vr(e"Wguu?b0A;LV[Xx5VQFq4V[yP.Z6I[SAZc?i2s!{[OlfCmbRb4#VRUF=asmMY0^f"A0006C1qpO+Z'=&}MRsL!c?1-?Gjlp1M[3AhAUPmYcWGvH2vGqJQe^=(Zeea;Wgt/$Zf61k0s]j9000UF33P97Yzr?[bYXIIAa7-MLSb{tY+KtiQe^d!Ze&(HGBqV2Z'PA<Wnpk]ZXjcCZ']^5cWy2SJ=/6-Z'S8LMrC1iXk}H%0RjUB0ssI20ty8QbZ/8L3msE(VRCdJZ'PAuVRUqCWjY]7VQFq4H6T+WX.Zc<4FUlG0^5X80RRR9!5^3<0s"R70RjX800shr0SOHP0RjU71?S]D1?FQt2<e7R00RLC1OWmD1b}Qy0tpWS0Rsa81?S]F1?XeBf%oN[$LM
+  source: discord_submission
+  submission: 56
+  verified: false
+  notes: Approved on Discord.
