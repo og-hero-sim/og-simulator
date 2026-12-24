@@ -94,22 +94,11 @@ export:
   every_hours: 24
   assignee: ogsimulator
 
-# `!suggestions` in #mod-channel (owner, 2026-12-14): lists the suggestions-forum posts that neither you nor the bot
-# reacted to; per post Add to handoff (default) / Skip this time / Delete post; Make handoff posts a file for the
-# Claude project. Needs SUGGESTIONS_FORUM_ID in the server's env file.
+# `!suggestions` in #mod-channel (owner, 2026-12-24): copies every post, message and picture of the suggestions forum
+# into a ZIP for the Claude project. It uses no Claude tokens and changes nothing in the forum.
 suggestions:
-  # Discord user ids whose reaction on a post means "already handled" (whoever types !suggestions always counts).
+  # The owner's Discord user ids: their messages are marked [OWNER], and their reaction means "seen before".
   # Keep people's ids out of this public file: put them in SUGGESTIONS_REVIEWER_IDS in the server's env file.
   reviewer_ids: []
-  # The bot reacts with this on posts that went into a handoff, so the next run skips them.
-  handled_emoji: "📥"
-  max_per_run: 20
-  # Owner: Opus for this, not Sonnet (it takes critical thinking). Monster reading keeps `claude.model`.
-  model: claude-opus-5-5
-  effort: high
-  max_tokens: 16000
-  # Dollars per million tokens (Opus 5.5), for !usage.
-  price_in: 4
-  price_out: 20
-  # Most pictures from the posts sent to Claude per run.
-  max_images: 12
+  # Discord refuses bigger uploads from bots (10 MB without server boosts), so more pictures go into a second file.
+  max_file_mb: 9

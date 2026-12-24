@@ -46,17 +46,16 @@ the bot keeps adding to it. Rejecting frees the chapter-wave for a new submissio
 
 ## Suggestions forum (`!suggestions`)
 
-Type `!suggestions` in #mod-channel. The bot lists every post in the suggestions forum that neither you nor the bot
-has reacted to, one message per post (20 at most per run), each with **Add to handoff** (the default), **Skip this
-time** and **Delete post**. **Make handoff** then:
+Type `!suggestions` in #mod-channel. The bot copies the whole suggestions forum into `suggestions-<date>.zip`: every
+post, every message with who sent it, and every picture. Download it and send it to the Claude project, which does the
+reading. The bot uses no Claude tokens for this and changes nothing in the forum.
 
-- deletes the posts marked Delete (for good),
-- reacts 📥 on the added posts, so the next run skips them (skipped posts come back next run),
-- has Claude **Opus** (`suggestions.model` in config.yaml; monster reading keeps `claude.model`) read the added posts
-  and their pictures and write notes (what's asked, open questions, size, duplicates, an order),
-- posts `suggestions-handoff-<date>.md`: upload it to the Claude project (or paste it) and say "build these".
+- The owner's messages (`SUGGESTIONS_REVIEWER_IDS`) are marked `[OWNER]`.
+- Posts the owner or the bot already reacted to come last, under "Posts marked before".
+- Pictures over Discord's size limit for one file go into `-part2.zip` and so on (`suggestions.max_file_mb`).
+- Anything that could not be copied is listed in the bot's message and at the top of `suggestions.md`.
 
-**Cancel** changes nothing. When a PR ships a suggestion, its description lists the post under `## Suggestions` and a
+When a PR ships a suggestion, its description lists the post under `## Suggestions` and a
 GitHub Action replies in that post on merge (`.github/workflows/discord-suggestion-replies.yml`).
 
 ## Rules and settings
@@ -85,7 +84,7 @@ journalctl -u og-bot -f        # "Logged in as …" means it works
 | `ANTHROPIC_API_KEY` | Claude API key (console.anthropic.com → API keys); set a spend limit there too |
 | `LISTING_CHANNEL_ID` | The channel for the listing (right-click → Copy Channel ID, with Developer Mode on) |
 | `MOD_CHANNEL_ID` | Optional: a private channel for saved submissions and flags |
-| `SUGGESTIONS_FORUM_ID` | Optional: the suggestions forum channel, for `!suggestions`. The bot needs View Channel, Read Message History, Add Reactions and Manage Threads (to delete posts) there. |
+| `SUGGESTIONS_FORUM_ID` | Optional: the suggestions forum channel, for `!suggestions`. The bot needs View Channel and Read Message History there. |
 | `SUGGESTIONS_REVIEWER_IDS` | Optional: Discord user ids (comma-separated) whose reaction on a suggestion means it's already handled |
 | `GITHUB_TOKEN` | Optional: a fine-grained token for this repo only, with Contents and Pull requests read/write. Lets the bot open data PRs. |
 
