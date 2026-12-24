@@ -39,7 +39,7 @@ export function supplySummary(loadout: Loadout): SupplySummary | null {
 export interface AvailableSupply {
   item: Item;
   cost: number;
-  /** "Beta 3★" — the owned same-class heroes whose stars unlock it. "every warrior" for default starting equipment. */
+  /** "Beta 3★" — the owned heroes whose stars unlock it. "every warrior" for default starting equipment. */
   unlockedBy: string[];
 }
 
@@ -48,6 +48,9 @@ export function supplyClasses(loadout: Loadout): string[] {
   if (!loadout.hero) return [];
   return loadout.data.config?.dual_hero.supply_classes === 'main' ? [loadout.hero.class] : buildClasses(loadout);
 }
+
+/** A class item can only be brought by that class; an item without a class by everyone, whichever class's hero unlocked it. */
+const classCanBring = (item: Item, classes: readonly string[]): boolean => item.class_restriction.length === 0 || item.class_restriction.some((c) => classes.includes(c));
 
 /** Who a default starting item (data `default_supply`) is free for among these classes: "every warrior", or null if it isn't one. */
 function defaultFor(item: Item, classes: readonly string[]): string | null {
@@ -58,8 +61,8 @@ function defaultFor(item: Item, classes: readonly string[]): string | null {
 }
 
 /**
- * Starting equipment the active hero can bring: the class's default items, plus those unlocked by any owned hero of
- * the same class with enough stars, allowed for the class, and not pet-spawned. A double-up build can bring either class's.
+ * Starting equipment the active hero can bring: the class's default items, plus those any owned hero unlocks with
+ * enough stars, allowed for the class (class-free items: whatever the unlocking hero's class), and not pet-spawned. A double-up build can bring either class's.
  */
 export function availableSupplies(loadout: Loadout): AvailableSupply[] {
   const { hero, data, profile } = loadout;
@@ -72,14 +75,13 @@ export function availableSupplies(loadout: Loadout): AvailableSupply[] {
     if (who) out.set(item.id, { item, cost: data.config.supply_cost[item.rarity], unlockedBy: [who] });
   }
   for (const h of data.heroes.values()) {
-    if (!classes.includes(h.class)) continue;
     const have = stars.get(h.id);
     if (have === undefined) continue;
     for (const s of h.supplies) {
       if (s.stars > have) continue;
       const item = data.items.get(s.item);
       if (!item || item.kind !== 'item') continue;
-      if (item.class_restriction.length > 0 && !item.class_restriction.includes(h.class)) continue;
+      if (!classCanBring(item, classes)) continue;
       const entry = out.get(item.id) ?? { item, cost: data.config.supply_cost[item.rarity], unlockedBy: [] };
       entry.unlockedBy.push(`${h.name} ${s.stars}★`);
       out.set(item.id, entry);
@@ -165,10 +167,10 @@ export function validateLoadout(loadout: Loadout, battle: LayoutData['battle'] |
         continue;
       }
       if (hero) {
-        // A default item of the class, or unlocked by any owned hero of the same class (either class in a double-up build) with enough stars.
+        // A default item of the class, or unlocked by any owned hero with enough stars. Class items need that class (either class in a double-up build).
         const sc = supplyClasses(loadout);
         const unlockers = [...data.heroes.values()].filter(
-          (h) => sc.includes(h.class) && (item.class_restriction.length === 0 || item.class_restriction.includes(h.class)) && h.supplies.some((s) => s.item === item.id && s.stars <= (ownedHeroes.get(h.id)?.stars ?? -1)),
+          (h) => classCanBring(item, sc) && h.supplies.some((s) => s.item === item.id && s.stars <= (ownedHeroes.get(h.id)?.stars ?? -1)),
         );
         if (unlockers.length === 0 && !defaultFor(item, sc)) {
           const where = [...data.heroes.values()]

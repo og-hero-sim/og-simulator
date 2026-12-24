@@ -190,10 +190,12 @@ Looked at `https://roguebag.com/en/placement/new` (a similar fan site) for how i
 - Everything came from the owner's 7 in-game screenshots: the Wish, Scream and Charge keyword popups, and the Meteor Hammer, Deathrattle, Omnicleaver and Thunderbolt Spike skill names and text (Armageddon, Echoing Pain, World Split, Raining Lightning). Meteor DMG 37.60M beside a 1.2x basic attack of 9.02M = 5.0x ATK (wiki: 1.2x).
 - Files changed: data/statuses.yaml (wish, scream, charge descriptions, old text in `corrections`), data/gear.yaml (those 4 weapons' skill names and text, Meteor Hammer ratio, `corrections`).
 
-## 2026-12-24 — default starting equipment: names of the three training weapons
-- URLs: https://overgearedhero.fandom.com/wiki/Items, /Heroes, /Gameplay_Overview, /Gear, /Shop, /Inventory, /Quests, /Contribution_Tasks, /Warrior, /Ranger, /Wizard (through the wiki's API); https://overgearedhero.wasuku.jp (Japanese wiki, all pages, through its API); https://overgeared-hero-hub.com and https://minimetaguides.com (guide lists, nothing on starting equipment); https://loadoutgg.com (refused).
-- Extracted: only the names, to check ours. Training Sword (トレーニング用剣), Training Bow (トレーニング用弓) and Training Staff (トレーニング用スタッフ), all Common (一般), one per class. That they are default starting equipment comes from the owner, not from a site.
-- No site lists default starting equipment. The Fandom Heroes page counts 0 supplies for a Rare hero at 0★, so it doesn't mention defaults.
-- The Japanese page for Beginner Magic: Fire Bolt (Common) calls it one of the "2コストの補給品" (2-cost supplies), which fits our cost of 2 for Common.
-- Conflict, not changed: the Japanese wiki gives Training Staff a 3.6 s cooldown; ours is 3.5 s (Fandom).
-- Files changed: data/items.yaml (`default_supply` on those three items).
+## 2026-12-24 — default starting equipment (the owner's in-game screenshots, not the web)
+- Source: 3 in-game screenshots from the owner, the starting equipment tab of a Ranger, a Warrior and a Wizard, with every item grouped by Supply cost (2 and 3 visible, 4 and up cut off). Icons matched against our item pictures.
+- Defaults (shown unlocked, no hero unlocks them): Buckler, HP Potion, Friendly Dog, Leather Armor (any class); Training Sword, Smithing Stone (Warrior); Training Bow, Monocle (Ranger); Training Staff, Beginner Magic: Energy Bolt (Wizard).
+- Not on the screens, so not defaults: Rock, Snow Powder, Junk, Shop VIP Card.
+- Costs: Common 2 and Uncommon 3 as shown. Rare 4 from the totals: the Ranger's Arbalest, Pile of Gold, Fairy Dust, Target and HP Potion make 15.
+- Rule: class-free items unlocked by a hero of another class can be brought (Golden Pig and Leather Helmet from Fighter, Spear from Spearman, on the Ranger and Wizard screens). The wiki's Heroes page says same class only; the screens win.
+- Unclear: Intermediate Magic: Ignite (Fire Mage 5★, Uncommon on the wiki) isn't visible in the Wizard's cost 3 group.
+- Web pages opened the same day: https://overgearedhero.fandom.com/wiki/Items, /Heroes, /Gameplay_Overview, /Gear, /Shop, /Inventory, /Quests, /Contribution_Tasks, /Warrior, /Ranger, /Wizard; https://overgeared-hero-hub.com; https://minimetaguides.com; https://loadoutgg.com (refused); https://overgearedhero.wasuku.jp. Nothing was taken from them. The last one is a translation, and the owner doesn't want its names used.
+- Files changed: data/items.yaml (`default_supply` on those ten items), data/config.yaml (comments).

@@ -31,6 +31,16 @@ describe('default starting equipment', () => {
     expect(codes(d, `partner_hero: gamma\n${bow}`)).toEqual([]);
   });
 
+  it("a class-free item can be brought by another class than the hero who unlocks it; a class item can't", () => {
+    const d = makeData();
+    const p = makeProfile(d, PROFILE.replace('gamma, stars: 0', 'gamma, stars: 9'));
+    const got = availableSupplies(makeLoadout(d, p, 'placements: []'));
+    // Beta is a warrior at 0★; Gamma, a ranger, unlocks the rock (class-free) and the bow (ranger).
+    expect(got.find((s) => s.item.id === 'rock')?.unlockedBy).toEqual(['Gamma 3★']);
+    expect(got.map((s) => s.item.id)).not.toContain('bow');
+    expect(validateLoadout(makeLoadout(d, p, 'placements: [{ item: rock, x: 0, y: 0, supply: true }]'))).toEqual([]);
+  });
+
   it('an item for every class is free for every hero', () => {
     const d = makeData();
     d.items.get('potion')!.default_supply = mark;
@@ -51,12 +61,40 @@ describe('default starting equipment', () => {
 
 describe('default starting equipment in the game data', () => {
   const { data } = loadGameDataFromDir(join(__dirname, '..', '..', 'data'));
-  it('is one training weapon per class, each costing 2', () => {
+  it('is what the owner\'s in-game screens show, at the cost shown there', () => {
     const list = [...data.items.values()].filter((i) => i.default_supply);
-    expect(list.map((i) => [i.name, i.class_restriction, data.config!.supply_cost[i.rarity]])).toEqual([
-      ['Training Sword', ['warrior'], 2],
-      ['Training Bow', ['ranger'], 2],
-      ['Training Staff', ['wizard'], 2],
+    expect(list.map((i) => `${i.class_restriction.join('/') || 'any'} ${data.config!.supply_cost[i.rarity]} ${i.name}`).sort()).toEqual([
+      'any 2 Buckler',
+      'any 2 HP Potion',
+      'any 3 Friendly Dog',
+      'any 3 Leather Armor',
+      'ranger 2 Monocle',
+      'ranger 2 Training Bow',
+      'warrior 2 Smithing Stone',
+      'warrior 2 Training Sword',
+      'wizard 2 Beginner Magic: Energy Bolt',
+      'wizard 2 Training Staff',
     ]);
+  });
+
+  // The three screens, 2026-12-24. Greyed-out items (locked: hero not owned) count, since every hero is owned here.
+  const ANY_2 = ['Buckler', 'Golden Pig', 'HP Potion', 'Leather Helmet'];
+  const ANY_3 = ['Combat Hammer', 'Dagger', 'Friendly Dog', 'Leather Armor', 'Spear', 'Whetstone', 'Wooden Shield'];
+  const SCREENS: Record<string, { 2: string[]; 3: string[] }> = {
+    fighter: { 2: ['Club', 'Smithing Stone', 'Training Sword'], 3: ['Anvil', 'Big Spike', 'Blood Demon Stone', 'Lithinum', 'Longsword', 'Red Dust', 'Throwing Axe', "Warrior's Helmet"] },
+    archer: { 2: ['Adrenaline', 'Monocle', 'Poison Powder', 'Target', 'Training Bow'], 3: ['Baby Hawk', 'Bear Trap', 'Crossbow', 'Fairy Dust', 'Glowstone', "Hunter's Bow", 'Leather Boots', 'Telescope'] },
+    mage: {
+      2: ['Beginner Magic: Energy Bolt', 'Beginner Magic: Fire Bolt', 'Beginner Magic: Ice Beat', 'Training Staff', 'Wyrd Branch'],
+      // Ignite isn't visible on the screen; it's Fire Mage's 5★ unlock on the wiki and the owner's hero screen.
+      3: ['Intermediate Magic: Fireball', 'Intermediate Magic: Icicle Summon', 'Intermediate Magic: Ignite', 'Intermediate Magic: Magic Missile', 'Intermediate Magic: Spark', 'Transformation Magic: Instant Freeze', 'Wyrdwood Staff'],
+    },
+  };
+  it.each(Object.keys(SCREENS))('with every hero, a %s gets the same cost 2 and cost 3 items as in game', (hero) => {
+    const heroes = [...data.heroes.keys()].map((id) => `{ id: ${id}, stars: 9 }`).join(', ');
+    const profile = makeProfile(data, `basic_stats: { hp: 1, atk: 1, initial_block: 0 }\nheroes: [${heroes}]\nactive_hero: ${hero}\n`);
+    const got = availableSupplies(makeLoadout(data, profile, 'placements: []'));
+    const names = (cost: number) => got.filter((s) => s.cost === cost).map((s) => s.item.name).sort();
+    expect(names(2)).toEqual([...ANY_2, ...SCREENS[hero]![2]].sort());
+    expect(names(3)).toEqual([...ANY_3, ...SCREENS[hero]![3]].sort());
   });
 });

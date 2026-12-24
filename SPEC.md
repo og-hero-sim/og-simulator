@@ -294,11 +294,11 @@ bag:
 **Starting equipment (supplies)**
 
 - Each hero unlocks specific supply items at certain star levels. Those are listed on each hero's wiki page (§4.6).
-- **Default starting equipment** needs no hero unlock: every hero of the item's class can bring it (user, 2026-12-24). Marked `default_supply` in `data/items.yaml`: Training Sword (Warrior), Training Bow (Ranger), Training Staff (Wizard). It costs Supply Ability like any other item, by rarity [UNVERIFIED]. The full list of defaults isn't known yet.
+- **Default starting equipment** needs no hero unlock: every hero of the item's class can bring it, or every hero for a class-free item. Marked `default_supply` in `data/items.yaml`, from my in-game screens (user, 2026-12-24): Buckler, HP Potion, Friendly Dog, Leather Armor (any class); Training Sword, Smithing Stone (Warrior); Training Bow, Monocle (Ranger); Training Staff, Beginner Magic: Energy Bolt (Wizard). Items costing 4 or more haven't been checked for defaults yet.
 - **Supply Ability** (capacity) = **base by hero rarity + 1 per star**. Base: **Rare 5, Epic 8, Legendary 10**. Stars go from 0 to 9, so a 9-star Legendary has 19.
-- Cost per item by rarity: Common 2, Uncommon 3, Rare 4, Epic 6, Legendary 8 (in config).
+- Cost per item by rarity: Common 2, Uncommon 3, Rare 4, Epic 6, Legendary 8 (in config). 2, 3 and 4 match my in-game screens (user, 2026-12-24); 6 and 8 are [UNVERIFIED].
 - **Capacity is a point budget:** the total cost of chosen starting equipment must be ≤ the hero's Supply Ability.
-- **Only heroes of the matching class can take an item as starting equipment**, regardless of which hero's stars unlocked it.
+- **Only heroes of the matching class can take a class item as starting equipment.** An item without a class can be taken by every class, whichever hero's stars unlocked it: a Ranger can bring the Golden Pig that Fighter, a Warrior, unlocks (user's screens, 2026-12-24; the wiki says same class only).
 - **Hero-exclusive items:**
   - Can be taken as starting equipment by **any hero of the same class**.
   - Cannot be used in merges.
