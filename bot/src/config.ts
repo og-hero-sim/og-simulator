@@ -64,14 +64,7 @@ export const ConfigSchema = z.object({
   }),
   suggestions: z.object({
     reviewer_ids: z.array(z.string().regex(/^\d{5,25}$/)),
-    handled_emoji: z.string().min(1),
-    max_per_run: z.number().int().min(1).max(40),
-    model: z.string().min(1),
-    effort: z.enum(['low', 'medium', 'high', 'xhigh', 'max']),
-    max_tokens: z.number().int().positive(),
-    price_in: z.number().nonnegative(),
-    price_out: z.number().nonnegative(),
-    max_images: z.number().int().nonnegative(),
+    max_file_mb: z.number().positive(),
   }),
 });
 export type BotConfig = z.infer<typeof ConfigSchema>;

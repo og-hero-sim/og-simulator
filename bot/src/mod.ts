@@ -78,7 +78,7 @@ export const HELP = [
   '`!retry <#> [<#> …]`: read submissions again from their saved screenshots (costs a reading each) and post the result here',
   '`!usage` (or `!model`): which Claude model reads the screenshots, and usage per month',
   '`!usage-day` / `!usage-week`: usage for each of the last 30 days / 4 weeks',
-  '`!suggestions`: list suggestion posts nobody handled yet; per post Add to handoff / Skip this time / Delete post, then **Make handoff** (Claude Opus reads them and the bot posts a file for the Claude project)',
+  '`!suggestions`: copy every post, message and picture from the suggestions forum into a file for the Claude project (uses no Claude tokens)',
 ].join('\n');
 
 const fmt = (x: number) => x.toLocaleString('en-US');

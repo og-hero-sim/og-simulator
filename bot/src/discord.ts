@@ -22,8 +22,7 @@ import { explainLine, explainModal, loadTexts, type ModAction, parseExplainModal
 import type { Deps } from './pipeline';
 import { finishTicket, keepPictures, readTicket } from './pipeline';
 import { type Input, type Picture, type Ticket, advance, afterReading, handle, newRun, newTicket, runPlan } from './session';
-import { type ModChannel, type SuggestionForum, onReviewButton, startReview } from './suggestions-discord';
-import { parseSuggestionButton } from './suggestions';
+import { type SuggestionDeps, type SuggestionForum, exportSuggestions } from './suggestions-discord';
 import { type CheckMode, ID, checkChapter, closeRow, redoRow, checkChapterWave, checkModal, listingView, modNote, parseTicketButton, ticketView } from './ui';
 
 export interface BotContext extends Deps {
@@ -144,7 +143,6 @@ export class Bot {
       return void (await i.showModal(checkModal(i.customId === ID.steps ? 'steps' : 'chapter') as never));
     }
     if (i.customId === ID.check) return void (await i.showModal(checkModal('check') as never));
-    if (parseSuggestionButton(i.customId)) return this.onSuggestionButton(i);
     const mb = parseModButton(i.customId);
     if (mb) return this.onModButton(i, mb);
     const b = parseTicketButton(i.customId);
@@ -191,8 +189,7 @@ export class Bot {
     if (m.author.bot) return;
     if (this.ctx.modChannelId && m.channelId === this.ctx.modChannelId) {
       if (/^!suggestions\s*$/i.test(m.content.trim())) {
-        const say = await startReview(this.suggestionDeps(m.channel as TextChannel), m.author.id, m.author.username);
-        if (say) await m.reply({ content: say, allowedMentions: { parse: [] } });
+        await exportSuggestions(this.suggestionDeps(m.channel as TextChannel));
         return;
       }
       const answer = await runCommand(m.content, { store: this.ctx.store, cfg: this.ctx.cfg, exportNow: this.exportNow(), who: m.author.username, retry: (n, who) => this.retry(n, who) });
@@ -516,35 +513,16 @@ export class Bot {
     }
   }
 
-  // ------------------------------------------------------------------ suggestions review (!suggestions)
+  // ------------------------------------------------------------------ suggestions file (!suggestions)
 
-  private suggestionDeps(ch: TextChannel) {
-    const mod: ModChannel = {
-      send: async (msg) =>
-        ch.send({ content: msg.content, components: msg.components ?? [], files: (msg.files ?? []).map((f) => ({ attachment: f.data, name: f.name })), allowedMentions: { parse: [] } } as never),
-      edit: async (id, msg) => {
-        await (await ch.messages.fetch(id)).edit({ content: msg.content, components: msg.components ?? [], allowedMentions: { parse: [] } } as never);
-      },
-    };
+  private suggestionDeps(ch: TextChannel): SuggestionDeps {
     return {
       cfg: this.ctx.cfg.suggestions,
-      store: this.ctx.store,
       forum: this.ctx.suggestionsForum ?? null,
-      mod,
+      mod: { send: (msg) => ch.send({ content: msg.content, files: (msg.files ?? []).map((f) => ({ attachment: f.data, name: f.name })), allowedMentions: { parse: [] } }) },
       botId: this.ctx.client.user?.id ?? '',
-      claude: this.ctx.claude as never,
       fetchBytes: this.ctx.fetchBytes,
     };
-  }
-
-  private async onSuggestionButton(i: ButtonInteraction) {
-    // Only in the private mod channel, like the other moderator buttons.
-    if (!this.ctx.modChannelId || i.channelId !== this.ctx.modChannelId) return;
-    // Make handoff can take a minute (Claude reads the posts), so answer Discord first.
-    await i.deferUpdate();
-    const r = await onReviewButton(this.suggestionDeps(i.channel as TextChannel), i.customId);
-    if (r.view) await i.editReply({ ...r.view, allowedMentions: { parse: [] } } as never);
-    if (r.note) await i.followUp({ content: r.note, flags: MessageFlags.Ephemeral });
   }
 
   /** Puts approved monsters into a GitHub PR now; null when GitHub isn't set up. */
