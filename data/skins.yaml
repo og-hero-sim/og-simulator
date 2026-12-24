@@ -704,7 +704,7 @@
   source: wiki
   url: https://overgearedhero.com/en/notice/update-notice-version-1-46-0/
   verified: false
-  notes: "Coins only: no battle effect. The Gift Box's size and its value at each star aren't known yet."
+  notes: "Gives items, only economy, so it isn't simulated (user, 2026-12-24)."
 
 - id: cecilia_cozy_reindeer
   name: Cozy Reindeer Cecilia
