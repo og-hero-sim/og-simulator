@@ -170,6 +170,13 @@ async function tryCompare(page: Page, screen: Screen, name: string, take: Take) 
   await page.mouse.move(5, 5);
 }
 
+/** One class's items all show at once (the owner, 2026-12-24); two classes (Double Up) may scroll. */
+async function itemsFit(page: Page): Promise<Problem[]> {
+  await settle(page);
+  const { hidden, size } = await page.locator('.items-box .list.compact').evaluate((el) => ({ hidden: el.scrollHeight - el.clientHeight, size: el.querySelector('.list-row')!.clientWidth }));
+  return hidden > 1 ? [{ rule: 'items-scroll', what: 'Items', detail: `${hidden}px of the list is out of sight, pictures ${size}px` }] : [];
+}
+
 /** Select an item in the bag: the bag stays where it is and the details don't cover it. */
 async function tryBag(page: Page, screen: Screen, take: Take) {
   const extra: Problem[] = [];
@@ -257,6 +264,11 @@ async function phoneTour(page: Page, take: Take) {
     const label = (await steps.nth(i).innerText()).replace(/^\d+\. /, '');
     await steps.nth(i).click();
     await take(`step-${label.toLowerCase().replace(/\W+/g, '-')}`);
+    if (label.startsWith('Items')) {
+      const extra = await itemsFit(page);
+      await page.locator('.items-box .list').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await take('step-items-list', { extra });
+    }
   }
 }
 
@@ -277,7 +289,7 @@ export async function tour(page: Page, screen: Screen, take: Take) {
   const build = { locked: screen.locked };
   await page.waitForSelector('.bag .item-cell');
   await fillSlots(page);
-  await take('build', build);
+  await take('build', { ...build, extra: await itemsFit(page) });
   await tryPopouts(page, screen, (n, o) => take(n, { ...build, ...o }));
   await tryBag(page, screen, (n, o) => take(n, { ...build, ...o }));
   await tryClear(page, (n, o) => take(n, { ...build, ...o }));
