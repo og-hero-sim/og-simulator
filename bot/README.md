@@ -9,9 +9,8 @@ a monster code with a test link (Developer → Monster builder), and keeps a lis
    partly done ones with their missing waves), with three buttons: **Submit step by step**, **Submit a full chapter**
    and **Check a chapter**.
 2. Both submit buttons first ask for the chapter-wave (or just the chapter) and refuse one that's already documented
-   or waiting for review, so nobody adds pictures for nothing. Then the bot opens a **private channel** for the
-   submission (in the listing channel's category; only the player, the bot and the roles that can see #mod-channel
-   can see it).
+   or waiting for review, so nobody adds pictures for nothing. Then the bot opens a **private thread** for the
+   submission under the listing channel (only the player, the bot and moderators with Manage Threads there can see it).
 3. Step by step asks one question at a time, each picture question with an example screenshot (`samples/`; the
    player's name on the victory screen is blurred). Pictures go in as normal messages, then **Done**; **Redo** throws
    away a wrong one. The junk question asks only how many (the bot places junk in random free cells). **I know what I'm
@@ -25,7 +24,7 @@ a monster code with a test link (Developer → Monster builder), and keeps a lis
 5. It asks for what it couldn't read (at most twice), then shows the reading with a test link per monster:
    **Looks right** saves it; **Something is wrong** takes a note and new pictures and reads again.
 6. Saved chapter-waves drop off the listing, the moderators' channel gets a note (and any 🔎 flags, such as a
-   possible misspelling or a wave count that disagrees with `config.yaml`), and the channel is deleted after
+   possible misspelling or a wave count that disagrees with `config.yaml`), and the thread is deleted after
    10 minutes. Pictures and trait icons stay on the server.
 
 Gauntlets: tick the box and send the bags of all 4 monsters of the burst. Monsters 1-3 get an estimated power from
@@ -98,11 +97,15 @@ What install.sh sets up:
 
 ## Discord setup
 
-- Developer portal → Bot: turn on **Message Content Intent** (the bot reads answers in its channels).
-- Invite link (Manage Channels, View Channel, Send Messages, Embed Links, Attach Files, Read History):
-  `https://discord.com/oauth2/authorize?client_id=1581451420878635168&scope=bot&permissions=117776`
-  Manage Channels lets it create and delete one private channel per submission.
-- Listing channel: players should be able to see it and press buttons, but not post (so the listing stays put).
+- Developer portal → Bot: turn on **Message Content Intent** (the bot reads answers in its threads).
+- Invite link (Manage Channels, View Channel, Send Messages, Embed Links, Attach Files, Read Message History,
+  Create Private Threads, Send Messages in Threads, Manage Threads):
+  `https://discord.com/oauth2/authorize?client_id=1581451420878635168&scope=bot&permissions=360777370640`
+  Manage Threads lets it delete finished threads. Manage Channels is only for submissions opened as channels before
+  2026-12-24; it can go once those are finished. When a permission is missing in the listing channel, the bot says
+  which one in #mod-channel as it starts.
+- Listing channel: players should be able to see it and press buttons, but not post (so the listing stays put). They need
+  Send Messages in Threads, Attach Files and Read Message History there, to answer in their thread.
 
 ## Tests
 

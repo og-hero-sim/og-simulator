@@ -1,11 +1,12 @@
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { PermissionFlagsBits } from 'discord.js';
+import { ChannelType, PermissionFlagsBits } from 'discord.js';
 import { describe, expect, it } from 'vitest';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { loadConfig } from '../src/config';
 import { Bot, parseJunk, picturesFrom } from '../src/discord';
 import type { Reading } from '../src/extract';
+import { advance, newTicket } from '../src/session';
 import { Store } from '../src/store';
 import { ID } from '../src/ui';
 import { fakeClaude } from './helpers';
@@ -33,14 +34,25 @@ function fakeDiscord() {
     return { id };
   };
   const deleted: string[] = [];
-  const created: { name: string; parent?: string; permissionOverwrites: { id: string; allow?: bigint[]; deny?: bigint[] }[] }[] = [];
-  const edits: unknown[] = [];
-  // The private submission channel (one per submission).
-  const thread = { id: 'th1', deleted, toString: () => '<#th1>', send: sendTo('thread'), messages: { fetch: async (id: string) => messages.get(id) }, delete: async () => void deleted.push('th1'), permissionOverwrites: { edit: async (...x: unknown[]) => void edits.push(x) } };
-  const guild = { id: 'g1', channels: { create: async (o: (typeof created)[number]) => (created.push(o), thread) } };
-  const channel = { id: 'list', guild, parentId: 'cat1', send: sendTo('listing'), messages: { fetch: async (id: string) => messages.get(id) } };
-  const client = { user: { id: 'bot1' }, channels: { fetch: async (id: string) => (id === 'list' ? channel : id === 'th1' ? thread : null) } };
-  return { client, thread, sent, deleted, created };
+  const created: { name: string; type: ChannelType; invitable: boolean; autoArchiveDuration: number }[] = [];
+  const members: string[] = [];
+  // Permissions the bot is missing in the listing channel; creating a thread without one fails, as on Discord.
+  const missing = new Set<bigint>();
+  const roomOf = (id: string) => ({ id, toString: () => `<#${id}>`, send: sendTo('thread'), messages: { fetch: async (m: string) => messages.get(m) }, delete: async () => void deleted.push(id) });
+  // The private submission thread (one per submission), and a channel from before submissions were threads.
+  const thread = { ...roomOf('th1'), isThread: () => true, members: { add: async (u: string) => void members.push(u) } };
+  const oldChannel = { ...roomOf('old1'), isThread: () => false };
+  const threads = {
+    create: async (o: (typeof created)[number]) => {
+      if (missing.has(PermissionFlagsBits.CreatePrivateThreads)) throw new Error('Missing Permissions');
+      created.push(o);
+      return thread;
+    },
+  };
+  const channel = { id: 'list', threads, permissionsFor: () => ({ has: (p: bigint) => !missing.has(p) }), send: sendTo('listing'), messages: { fetch: async (id: string) => messages.get(id) } };
+  const rooms: Record<string, unknown> = { list: channel, th1: thread, old1: oldChannel };
+  const client = { user: { id: 'bot1' }, channels: { fetch: async (id: string) => rooms[id] ?? null } };
+  return { client, thread, oldChannel, sent, deleted, created, members, missing };
 }
 
 const button = (customId: string, userId = 'u1') => {
@@ -65,6 +77,7 @@ const cwModal = (mode: string, text: string, userId = 'u1') => {
   return {
     customId: `ogb:cw:${mode}`,
     user: { id: userId, username: 'player' },
+    memberPermissions: { has: (_: bigint) => true },
     fields: { getTextInputValue: () => text },
     replies,
     reply: async (x: { content: string; components?: unknown }) => void replies.push(x),
@@ -103,12 +116,10 @@ describe('Discord flow (fake Discord, fake Claude)', () => {
     await bot.onModal(cw as never);
     expect(cw.replies[0]!.content).toMatch(/<#th1>/);
     expect(d.sent.at(-1)!.content).toMatch(/gauntlet/);
-    // A private channel: hidden from everyone but the player (and the bot).
-    expect(d.created[0]).toMatchObject({ name: 'monster-1-66-1-player', parent: 'cat1' });
-    const ow = d.created[0]!.permissionOverwrites;
-    expect(ow.find((o) => o.id === 'g1')!.deny).toContain(PermissionFlagsBits.ViewChannel);
-    expect(ow.find((o) => o.id === 'u1')!.allow).toContain(PermissionFlagsBits.AttachFiles);
-    expect(ow.find((o) => o.id === 'bot1')!.allow).toContain(PermissionFlagsBits.ManageChannels);
+    // A private thread with only the player added; players can't add others, and it outlives the idle close.
+    expect(d.created).toEqual([{ name: 'Monster #1 · 66-1 · player', type: ChannelType.PrivateThread, invitable: false, autoArchiveDuration: 10080 }]);
+    expect(d.created[0]!.autoArchiveDuration).toBeGreaterThan(cfg.discord.idle_close_hours * 60);
+    expect(d.members).toEqual(['u1']);
 
     const press = async (action: string, userId = 'u1') => {
       const b = { ...button(`ogb:t:1:${action}`, userId), channel: d.thread };
@@ -154,13 +165,52 @@ describe('Discord flow (fake Discord, fake Claude)', () => {
     await mk().closeDue(Date.now() + 3600_000);
     expect(d.deleted).toEqual([]);
     await bot.onButton({ ...button('ogb:t:1:close'), channel: d.thread } as never);
-    expect(d.sent.at(-1)!.content).toMatch(/Closed: Cancelled by the player\. This channel will be deleted/);
+    expect(d.sent.at(-1)!.content).toMatch(/Closed: Cancelled by the player\. This thread will be deleted/);
     await mk().closeDue(Date.now()); // a fresh bot (as after a restart): not yet
     expect(d.deleted).toEqual([]);
     await mk().closeDue(Date.now() + cfg.discord.cancel_close_sec * 1000 + 1000);
     expect(d.deleted).toEqual(['th1']);
     await mk().closeDue(Date.now() + 3600_000);
     expect(d.deleted).toEqual(['th1']); // only once
+  });
+
+  it('a submission opened as a channel before the change goes on there, and that channel is deleted at the end', async () => {
+    const d = fakeDiscord();
+    const store = new Store();
+    const id = store.createSubmission('u1', false, null);
+    const t = advance({ ...newTicket(id, 'u1', 'questions'), cw: { chapter: 70, wave: 1 }, answered: ['chapter_wave'] });
+    store.update(id, { state_json: JSON.stringify(t), thread_id: 'old1' });
+    const bot = new Bot({ cfg, data, store, claude: fakeClaude(null).client, client: d.client as never, fetchBytes: async () => new Uint8Array(), dataDir: null, listingChannelId: 'list', modChannelId: null, log: () => {} });
+    await bot.onButton({ ...button(`ogb:t:${id}:no`), channel: d.oldChannel } as never);
+    expect(d.sent.at(-1)!.content).toMatch(/Step 1: the enemy bag/);
+    await bot.onMessage({ author: { id: 'u1', bot: false }, channel: d.oldChannel, content: '', attachments: new Map([['0', { url: 'f0', name: '0.jpg', contentType: 'image/jpeg', size: 1 }]]) } as never);
+    expect(d.sent.at(-1)!.content).toMatch(/Got 1 picture/);
+    await bot.onButton({ ...button(`ogb:t:${id}:close`), channel: d.oldChannel } as never);
+    await bot.closeDue(Date.now() + 3600_000);
+    expect(d.deleted).toEqual(['old1']);
+    expect(d.created).toEqual([]);
+  });
+
+  it('missing permissions: says which at the start, and a submission that cannot open is not left hanging', async () => {
+    const d = fakeDiscord();
+    const store = new Store();
+    const modSent: string[] = [];
+    const client = { ...d.client, channels: { fetch: async (id: string) => (id === 'mod' ? { send: async (x: { content: string }) => void modSent.push(x.content) } : d.client.channels.fetch(id)) } };
+    const bot = new Bot({ cfg, data, store, claude: fakeClaude(null).client, client: client as never, fetchBytes: async () => new Uint8Array(), dataDir: null, listingChannelId: 'list', modChannelId: 'mod', log: () => {} });
+    await bot.announceStart();
+    expect(modSent).toHaveLength(1); // nothing missing: only the hello
+    d.missing.add(PermissionFlagsBits.CreatePrivateThreads).add(PermissionFlagsBits.ManageThreads);
+    await bot.announceStart();
+    expect(modSent[1]).toMatch(/permissions in <#list>: \*\*Create Private Threads, Manage Threads\*\*/);
+    const cw = cwModal('steps', '70-1');
+    await bot.onModal(cw as never);
+    expect(cw.replies[0]!.content).toMatch(/could not be opened/);
+    expect(modSent.at(-1)).toMatch(/opening a thread for submission #1: Missing Permissions/);
+    expect(store.getSubmission(1)!.status).toBe('cancelled');
+    // Opened, but the player has no right to write in threads there: the moderators hear about it.
+    d.missing.clear();
+    await bot.onModal({ ...cwModal('steps', '70-1'), memberPermissions: { has: (p: bigint) => p !== PermissionFlagsBits.SendMessagesInThreads } } as never);
+    expect(modSent.at(-1)).toMatch(/players can't answer in it.*allow them: Send Messages in Threads$/);
   });
 
   it('both submit buttons check before any pictures', async () => {
@@ -174,7 +224,7 @@ describe('Discord flow (fake Discord, fake Claude)', () => {
     const dup = cwModal('steps', '66-1');
     await bot.onModal(dup as never);
     expect(dup.replies[0]!.content).toMatch(/66-1 was already sent and is waiting for review/);
-    expect(store.openFor('u1')).toHaveLength(0); // no channel, no ticket
+    expect(store.openFor('u1')).toHaveLength(0); // no thread, no ticket
     const c = button(ID.chapter);
     await bot.onButton(c as never);
     expect(c.replies).toEqual(['modal ogb:cw:chapter']);
@@ -187,7 +237,7 @@ describe('Discord flow (fake Discord, fake Claude)', () => {
     expect(check.replies[0]!.content).toMatch(/66-1 \(same monsters/);
   });
 
-  it('a full chapter: one channel, a batch per missing wave, then each wave read in turn (wave from the victory screen)', async () => {
+  it('a full chapter: one thread, a batch per missing wave, then each wave read in turn (wave from the victory screen)', async () => {
     const d = fakeDiscord();
     const store = new Store();
     // Wave 2 of chapter 66 is already sent: the run skips it and says so.
@@ -200,7 +250,7 @@ describe('Discord flow (fake Discord, fake Claude)', () => {
     const open = cwModal('chapter', '66');
     await bot.onModal(open as never);
     expect(open.replies[0]!.content).toMatch(/<#th1>/);
-    expect(d.created[0]!.name).toBe('monster-2-ch66-player');
+    expect(d.created[0]!.name).toBe('Monster #2 · chapter 66 · player');
     expect(d.sent.at(-1)!.content).toMatch(/Chapter 66\*\* \(full chapter\)/);
     const press = (action: string, id = 2) => bot.onButton({ ...button(`ogb:t:${id}:${action}`), channel: d.thread } as never);
     const msg = (content: string, files: number, url = 'f') => ({
