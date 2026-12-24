@@ -414,6 +414,8 @@ class Battle implements EffectApi {
       if (i === 0) this.start();
       else this.nextFight();
       while (!this.fightOver && this.fightTick < this.fightLimit && this.tick < this.totalLimit) this.step();
+      // Out of time in a fight that defeats me then (not PvP, where HP % decides): Echoing Pain still goes off.
+      if (!this.fightOver && !this.timeoutByHp() && this.releaseOnTimeout('player')) this.settleDeaths();
       if (!this.fightOver) {
         const t = this.timeoutWinner();
         this.fightWinner = t.winner;
@@ -545,13 +547,18 @@ class Battle implements EffectApi {
     this.order = this.rng.chance(50) ? ['player', 'enemy'] : ['enemy', 'player'];
   }
 
+  /** Out of time: HP % decides who wins (PvP and modes set so), instead of me being defeated. */
+  private timeoutByHp(): boolean {
+    return this.pvp || this.cfg.modes[this.mode]?.timeout_winner === 'hp_pct';
+  }
+
   /**
    * Time ran out: the enemy wins (stages). In PvP (Arena, or a chapter fight against a player; and any mode with
    * timeout_winner hp_pct) config pvp.timeout_checks decide in order (user, 2026-11-24): the higher remaining HP %,
    * then the higher Block / max HP. All equal: settled like a mutual kill. Returns the winner and why.
    */
   private timeoutWinner(): { winner: Side; why: string } {
-    if (!this.pvp && this.cfg.modes[this.mode]?.timeout_winner !== 'hp_pct') return { winner: 'enemy', why: '' };
+    if (!this.timeoutByHp()) return { winner: 'enemy', why: '' };
     const measure = { hp_pct: (c: Combatant) => Math.max(0, c.hp) / Math.max(1, c.maxHp), block_ratio: (c: Combatant) => Math.max(0, c.block) / Math.max(1, c.maxHp) };
     const label = { hp_pct: 'more HP % left', block_ratio: 'more Block for its max HP (HP % equal)' };
     for (const check of this.cfg.pvp.timeout_checks) {
@@ -1321,12 +1328,14 @@ class Battle implements EffectApi {
     this.logOn && this.emitLog({ type: 'status', side: owner.side, source: owner.id, detail: `${owner.name}: +${Math.round(n)} ${status} (now ${Math.round(stacksOf(this.sides[owner.side], status))})` });
   }
 
-  releaseCounter(owner: CombatItem, status: string) {
+  releaseCounter(owner: CombatItem, status: string, keep = false) {
     const own = this.sides[owner.side];
     const n = stacksOf(own, status);
     if (n <= 0) return;
-    removeStacks(own, status, n);
-    this.countSpent(owner, status, n);
+    if (!keep) {
+      removeStacks(own, status, n);
+      this.countSpent(owner, status, n);
+    }
     this.logOn && this.emitLog({ type: 'effect', side: owner.side, source: owner.id, detail: `${owner.name}: releases ${Math.round(n)} ${status}` });
     this.damage(own, this.sides[other(owner.side)], n, 'effect', owner);
   }
@@ -1713,11 +1722,25 @@ class Battle implements EffectApi {
     return list;
   }
 
-  /** on_lethal listeners, dodges first (user, 2026-12-14: a dodge takes priority over Celestial Shield). */
+  /**
+   * on_lethal listeners in order: dodges (user, 2026-12-14: a dodge takes priority over Celestial Shield), other saves
+   * (Celestial Shield), paying to survive on 1 HP (Spiral Spear; both official notes 1.39.0), then releasing a counter
+   * (Echoing Pain, last of all: official notes 1.46.0).
+   */
   private lethalListeners(side: Side): Listener[] {
-    const all = this.listenersFor('on_lethal', side);
-    const dodge = (l: Listener) => l.effect.action === 'prevent_lethal' && l.effect.avoid === true;
-    return [...all.filter(dodge), ...all.filter((l) => !dodge(l))];
+    const rank = ({ effect: e }: Listener) => (e.action === 'release_counter' ? 3 : e.action !== 'prevent_lethal' ? 1 : e.avoid ? 0 : 2);
+    return [...this.listenersFor('on_lethal', side)].sort((a, b) => rank(a) - rank(b));
+  }
+
+  /** Something already saved this side from the killing blow being worked out. */
+  private lethalSaved(side: Side): boolean {
+    return !!this.lethalCtx && (this.lethalCtx.toOne || this.lethalCtx.avoid || hasBehaviour(this.sides[side], this.defs, 'invincible'));
+  }
+
+  /** The time limit defeats `side`: its counters are released first (Echoing Pain, official notes 1.33.0). True if that killed the other side. */
+  private releaseOnTimeout(side: Side): boolean {
+    for (const { owner, effect, index } of this.lethalListeners(side)) if (effect.action === 'release_counter') this.runEffect(owner, effect, index, 0);
+    return this.dying.has(other(side));
   }
 
   private emitInner(trigger: ItemEffect['trigger'], side: Side, ev: CombatItem | undefined, depth: number, status: string | undefined, amount: number) {
@@ -1727,6 +1750,7 @@ class Battle implements EffectApi {
           // Saved already by a dodge: the rest (Celestial Shield) isn't used. Weapon-only effects skip other damage.
           if (this.lethalCtx.avoid) return;
           if (effect.lethal_from === 'weapon' && !this.lethalCtx.weapon) continue;
+          if (effect.action === 'release_counter' && this.lethalSaved(side)) continue;
         }
         if (!this.watches(owner, effect, trigger, ev, listening)) continue;
         if (trigger === 'on_activation') {
@@ -2061,7 +2085,7 @@ class Battle implements EffectApi {
     }
     const own = this.sides[owner.side];
     // Already saved by another on_lethal effect (e.g. Celestial Shield's Invincible): nothing to pay for.
-    if (this.lethalCtx.toOne || this.lethalCtx.avoid || hasBehaviour(own, this.defs, 'invincible')) return;
+    if (this.lethalSaved(owner.side)) return;
     const used = this.bumps.get(`lethal:${key}`) ?? 0;
     const cost = stacks + growth * used;
     if (status && cost > 0) {

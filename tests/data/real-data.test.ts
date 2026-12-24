@@ -22,7 +22,7 @@ describe('real game data', () => {
 
   it('has the expected number of entries', () => {
     expect(d.items.size).toBe(222 + 9 + 1 + 1); // wiki + items added in corrections.md §1 + Blood Moon Familiar (skin) + Junk (monster filler, user 2026-12-12)
-    expect(d.skins.size).toBe(7 + 4 + 3); // wiki skins with skills + Summer (enemy only) + upcoming from screenshots
+    expect(d.skins.size).toBe(7 + 4 + 3 + 6); // 6 Christmas skins (official notes 1.46.0); wiki skins with skills + Summer (enemy only) + upcoming from screenshots
     expect(d.gear.size).toBe(38);
     expect(d.heroes.size).toBe(23);
     expect(d.skills.size).toBe(46);

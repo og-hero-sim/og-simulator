@@ -52,7 +52,7 @@ export const ArtifactModSchema = z
     /** Dotted path in the effect or skill, e.g. `stacks`, `damage.ratio`, `interval_s`. */
     path: z.string().min(1),
     op: z.enum(['add', 'set']),
-    value: z.union([z.number(), z.string()]),
+    value: z.union([z.number(), z.string(), z.boolean()]),
     min_stars: z.number().int().min(0).default(0),
     max_stars: z.number().int().min(0).optional(),
     /** A reading or number not confirmed in game: shown as a warning in every battle where it's on. */

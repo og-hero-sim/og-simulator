@@ -79,7 +79,8 @@ export const ACTIONS = [
   'add_combatant_stat',
   /** Add `pct` % of the damage the event hit dealt to a counter status on me (Scream). */
   'charge_counter',
-  /** Deal damage equal to a counter status's stacks to the enemy, then clear it (Scream on death). */
+  /** Deal damage equal to a counter status's stacks to the enemy, then clear it (Scream on death). In on_lethal it runs
+   * last, only if no other effect saved the holder, and also when the time limit defeats the holder. */
   'release_counter',
   /** Make a status deal its effect `count` times right now (default 1), each × `amount` (default 1): "Activates Spike 6 times". */
   'trigger_status',
@@ -248,6 +249,8 @@ export const ItemEffectSchema = z
     ignore_inflict_bonus: z.boolean().optional(),
     /** prevent_lethal: evade the killing blow entirely instead of reducing it to 1. */
     avoid: z.boolean().optional(),
+    /** release_counter: the counter isn't used up by the release. */
+    keep_counter: z.boolean().optional(),
     /** on_lethal: only when the killing blow is a weapon attack or gear skill hit; status and effect damage can't
      * be dodged (user, 2026-12-14). A dodge (prevent_lethal with avoid) goes before the other on_lethal effects. */
     lethal_from: z.enum(['weapon']).optional(),
