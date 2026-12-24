@@ -1753,7 +1753,8 @@ class Battle implements EffectApi {
           if (!step || step <= 0) continue;
           // The count is stored before the effect runs: an effect that feeds its own count (Blazing Spirit's
           // attack inflicts Burn) must see the threshold already spent, or it fires forever.
-          this.everyAcc.set(key, (this.everyAcc.get(key) ?? 0) + amount);
+          // Attacks carry no amount: each one counts as 1.
+          this.everyAcc.set(key, (this.everyAcc.get(key) ?? 0) + (trigger === 'on_attack' ? 1 : amount));
           let reached = 0;
           while ((this.everyAcc.get(key) ?? 0) + 1e-9 >= step && !this.fightOver) {
             this.everyAcc.set(key, this.everyAcc.get(key)! - step);

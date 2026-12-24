@@ -1,6 +1,7 @@
 /** MVP enemies (SPEC §4.9). */
 import { z } from 'zod';
 import { Abbrev, Id, provenance } from './common';
+import { ItemEffects } from './effects';
 import { BagMaskSchema, EnhancedCellsSchema, LayoutPlacementSchema, StoredItemSchema } from './placement';
 import { ProfileSchema } from './profile';
 
@@ -43,6 +44,30 @@ export const EnemyAttack = z
   })
   .strict();
 
+/**
+ * An attack of an enemy in data/enemies.yaml: a weapon in its bag. On top of a typed-in attack it can have no
+ * cooldown of its own (only something else sets it off), and a Powerful Attack that a tool triggers.
+ */
+export const EnemyWeapon = EnemyAttack.extend({
+  /** Missing: it never attacks on its own. */
+  cooldown: z.number().positive().optional(),
+  /** Set off by a tool (`charge_skill` with pct 100). Rolls the weapon's own accuracy, once per hit. */
+  powerful_attack: z.object({ hits: z.number().int().positive().default(1), damage: Abbrev.default(0), pct_max_hp: z.number().nonnegative().optional() }).strict().optional(),
+  /** Its picture in data/images. */
+  image: z.string().optional(),
+}).strict();
+
+/** An item in an enemy's bag that isn't a weapon. Its effects are ordinary item effects. */
+export const EnemyTool = z
+  .object({
+    name: z.string().min(1),
+    /** Names of the attacks under its dots (items_under_dots, watch: dots). */
+    dots: z.array(z.string().min(1)).default([]),
+    effects: ItemEffects,
+    image: z.string().optional(),
+  })
+  .strict();
+
 const enemyFields = {
   id: Id,
   name: z.string().min(1),
@@ -76,7 +101,24 @@ const enemyFields = {
   image_item: Id.optional(),
 };
 
-export const EnemySchema = z.object({ ...enemyFields, ...provenance }).strict();
+export const EnemySchema = z
+  .object({
+    ...enemyFields,
+    attacks: z.array(EnemyWeapon).default([]),
+    /** The other items in its bag. */
+    tools: z.array(EnemyTool).optional(),
+    /** Its own picture in data/images. */
+    image: z.string().optional(),
+    ...provenance,
+  })
+  .strict()
+  .superRefine((e, ctx) => {
+    e.tools?.forEach((t, i) =>
+      t.dots.forEach((name, j) => {
+        if (!e.attacks.some((a) => a.name === name)) ctx.addIssue({ code: 'custom', path: ['tools', i, 'dots', j], message: `no attack named "${name}"` });
+      }),
+    );
+  });
 export type EnemyData = z.infer<typeof EnemySchema>;
 
 /** An enemy typed straight into a layout's battle settings (no provenance needed). */

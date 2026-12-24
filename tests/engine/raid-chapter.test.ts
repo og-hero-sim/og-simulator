@@ -1,4 +1,5 @@
 /** Raids (15 s, weak %-of-HP hits, defeated when time is up), typed-in attacks' on-hit statuses, and chapter rules. */
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { chapterInfo, isBossWave } from '../../src/engine/chapters';
@@ -7,7 +8,7 @@ import { resolveEnemies } from '../../src/engine/combat/montecarlo';
 import { loadProfile } from '../../src/engine/loader';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { buildLoadout } from '../../src/engine/loadout';
-import { LayoutSchema } from '../../src/engine/model';
+import { EnemySchema, LayoutSchema } from '../../src/engine/model';
 
 const data = loadGameDataFromDir(join(__dirname, '..', '..', 'data')).data;
 const profile = loadProfile({ path: 'p.yaml', text: 'basic_stats: { hp: 5M, atk: 1.5M, initial_block: 0 }\nheroes: [{ id: erwen, stars: 3 }]\nactive_hero: erwen\n' }, data).profile!;
@@ -25,18 +26,72 @@ describe('raids', () => {
     expect(r.log.some((e) => /Time is up: the raid boss defeats you/.test(e.detail ?? ''))).toBe(true);
   });
 
-  it("the boss's hits take no more than 5% of my HP over the fight, and the damage I deal is reported", () => {
-    expect(r.enemy.damageDealt).toBeGreaterThan(0);
-    expect(r.enemy.damageDealt).toBeLessThanOrEqual(0.05 * r.player.maxHp);
+  it("the boss's heart takes 6% of my max HP per hit and the claws next to nothing, and the damage I deal is reported", () => {
+    const heart = Object.values(r.items).find((i) => i.name === "Fiend's Heart")!;
+    expect(heart.hits).toBeGreaterThan(0);
+    expect(heart.damage / heart.hits).toBeCloseTo(0.06 * r.player.maxHp, 0);
+    expect(r.enemy.damageDealt - heart.damage).toBeLessThanOrEqual(0.05 * r.player.maxHp);
     expect(r.player.damageDealt).toBeGreaterThan(0);
     expect(Object.values(r.items).some((i) => i.side === 'player' && i.damage > 0)).toBe(true);
   });
 
-  it('the raid boss is a placeholder, fought in raids only', () => {
+  it('the raid boss is Sealed Manticore, with its pictures, fought in raids only', () => {
     const boss = data.enemies.get('raid_boss')!;
     expect(boss.raid).toBe(true);
-    expect(boss.name).toMatch(/placeholder/i);
-    expect(data.items.get(boss.image_item!)?.image).toBeTruthy();
+    expect(boss.name).toBe('Sealed Manticore');
+    for (const pic of [boss.image, ...boss.attacks.map((a) => a.image), ...boss.tools!.map((t) => t.image)]) {
+      expect(existsSync(join(__dirname, '..', '..', 'data', 'images', pic!)), pic).toBe(true);
+    }
+  });
+});
+
+describe("Sealed Manticore's attacks (in-game screenshots, 2026-12-20)", () => {
+  const b = battle({ mode: 'raid', enemy: 'raid_boss', seed: 3 });
+  const r = runBattle(lo, resolveEnemies(data, b), { mode: 'raid', seed: 3, log: true });
+  const report = (name: string) => Object.values(r.items).find((i) => i.name === name)!;
+  const attacksOf = (name: string) => r.log.filter((e) => e.type === 'attack' && e.detail === `${name} attacks`).map((e) => e.t);
+  const tries = (name: string) => report(name).hits + report(name).misses;
+
+  it('hits 51 times in 15 s, as counted in game', () => {
+    expect(tries('Rampaging Claw')).toBe(12 + 4 * 4);
+    expect(tries('Chilling Claw')).toBe(12 + 2 * 2);
+    expect(tries("Fiend's Heart")).toBe(7);
+  });
+
+  it('the Blue Torches give the claws a head start of 25% and 50% of their 1 s cooldown', () => {
+    expect(attacksOf('Rampaging Claw')[0]).toBeCloseTo(0.75, 1);
+    expect(attacksOf('Chilling Claw')[0]).toBeCloseTo(0.5, 1);
+  });
+
+  it("the wings set off a Powerful Attack on every 3rd and 5th attack of their claw", () => {
+    const at = (name: string) => r.log.filter((e) => e.detail === `${name}: skill activates`).map((e) => e.t);
+    const [left, right] = [attacksOf('Rampaging Claw'), attacksOf('Chilling Claw')];
+    expect(at('Rampaging Claw')).toEqual([2, 5, 8, 11].map((i) => left[i]));
+    expect(at('Chilling Claw')).toEqual([4, 9].map((i) => right[i]));
+  });
+
+  it('at 12 s the heart attacks and both claws are Sealed for the rest of the raid', () => {
+    expect(r.log.find((e) => e.detail === "Fiend's Heart: skill activates")!.t).toBeCloseTo(12, 5);
+    expect(Math.max(...attacksOf('Rampaging Claw'), ...attacksOf('Chilling Claw'))).toBeLessThan(12);
+  });
+
+  it("Raven's Shadow Hunter attacks on every hit the boss misses", () => {
+    const raven = loadProfile({ path: 'p.yaml', text: 'basic_stats: { hp: 5M, atk: 1.5M, initial_block: 0 }\nheroes: [{ id: raven, stars: 3 }]\nactive_hero: raven\n' }, data).profile!;
+    const rlo = buildLoadout(data, raven, LayoutSchema.parse({ placements: [{ item: 'shadow_hunter', x: 0, y: 0 }] }));
+    const rr = runBattle(rlo, resolveEnemies(data, b), { mode: 'raid', seed: 3 });
+    const dodged = Object.values(rr.items).filter((i) => i.side === 'enemy').reduce((n, i) => n + i.misses, 0);
+    const bow = Object.values(rr.items).find((i) => i.name === 'Shadow Hunter')!;
+    // The bow alone attacks about every 2 s (at most 8 times in 15 s); everything on top comes from dodges.
+    expect(dodged).toBeGreaterThan(10);
+    expect(bow.attacks).toBeGreaterThanOrEqual(dodged);
+    expect(bow.attacks).toBeLessThanOrEqual(dodged + 8);
+  });
+});
+
+describe('enemy tools', () => {
+  it('can only point at an attack the enemy has', () => {
+    const enemy = { id: 'x', name: 'X', hp: 1, attacks: [{ name: 'Claw', accuracy: 85 }], tools: [{ name: 'Wing', dots: ['Clow'] }], source: 'manual', verified: false };
+    expect(EnemySchema.safeParse(enemy).error?.issues[0]?.message).toBe('no attack named "Clow"');
   });
 });
 

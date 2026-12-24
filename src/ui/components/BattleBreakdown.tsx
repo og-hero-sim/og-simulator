@@ -12,6 +12,7 @@ import type { GameData } from '../../engine/loader';
 import { type BagMark, BattleBag, ItemIcon } from './BattleBag';
 import { Thumb } from './Chips';
 import { assetUrl, statusIcon } from '../assets';
+import { imageUrl } from '../staticData';
 
 /** Fan kit battle icons for the tabs that aren't statuses (statuses use their own icon from statuses.yaml). */
 const TAB_ICONS: Record<string, string> = {
@@ -87,6 +88,8 @@ interface Pics {
   itemIdOf: (id: string) => string | undefined;
   bagOf: (id: string) => BagSnapshot | undefined;
   nameOf: (id: string) => string;
+  /** The picture of a monster's own attack or tool (data/enemies.yaml). */
+  foePicOf: (id: string) => string | undefined;
   /** "Fight 2: X" for the enemy's bags in a several-fight battle. */
   bagLabel: (b: BagSnapshot) => string;
 }
@@ -100,6 +103,10 @@ function SourceName({ pics, r }: { pics: Pics; r: BreakdownRow }) {
         </span>
       ) : r.source.startsWith('status:') || r.source === 'reflect' ? (
         <span className="bd-icon bd-status" />
+      ) : pics.foePicOf(r.source) ? (
+        <span className="bd-icon" style={{ width: 20, height: 20 }}>
+          <Thumb src={imageUrl(pics.foePicOf(r.source)!)} size={20} />
+        </span>
       ) : (
         <ItemIcon data={pics.data} itemId={pics.itemIdOf(r.source)} />
       )}
@@ -161,12 +168,18 @@ export function BattleBreakdown({ single, names, enemyTitle, data }: { single: B
       bagById.set(it.id, b);
       itemIds.set(it.id, it.itemId);
     }
+    const foePics = new Map<string, string>();
+    for (const f of single.fights) {
+      const foe = [...data.enemies.values()].find((e) => e.name === f.enemy);
+      for (const x of [...(foe?.attacks ?? []), ...(foe?.tools ?? [])]) if (x.name && x.image) foePics.set(x.name, x.image);
+    }
     const several = single.fights.length > 1;
     return {
       data,
       itemIdOf: (id) => itemIds.get(id),
       bagOf: (id) => bagById.get(id),
       nameOf: (id) => single.items[id]?.name ?? id,
+      foePicOf: (id) => (single.items[id]?.side === 'enemy' && !itemIds.has(id) ? foePics.get(single.items[id]!.name) : undefined),
       bagLabel: (b) => (b.side === 'player' ? 'My bag' : `${several ? `Fight ${b.fight + 1}: ` : ''}${single.fights[b.fight]?.enemy ?? 'Enemy'}'s bag`),
     };
   }, [single, data]);

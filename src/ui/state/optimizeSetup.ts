@@ -69,7 +69,7 @@ export function optimizeSetup(data: GameData, section: Section, battle: Battle |
     const fights = resolveEnemies(data, picked);
     const known = typeof picked.enemy === 'string' ? data.enemies.get(picked.enemy) : undefined;
     const names = [...new Set(fights.map((f) => f.name))].join(', ');
-    return { ...setup, enemy: { name: kind === 'chapter' && battle?.chapter ? `${names} (chapter ${battle.chapter.number})` : names, fights, picture: known?.image_item ? data.items.get(known.image_item)?.image : undefined } };
+    return { ...setup, enemy: { name: kind === 'chapter' && battle?.chapter ? `${names} (chapter ${battle.chapter.number})` : names, fights, picture: known?.image ?? (known?.image_item ? data.items.get(known.image_item)?.image : undefined) } };
   } catch (e) {
     if (!(e instanceof BattleSetupError)) throw e;
     return { ...setup, problem: 'Pick who to fight on the Battle page first.', pickOnBattlePage: true };
