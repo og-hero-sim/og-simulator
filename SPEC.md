@@ -11,7 +11,7 @@ Checked against the code on 2026-12-24. How a battle runs, step by step, is in [
 - Terminology (keep it consistent in code and UI):
   - **Gear** — equipped in the main menu, brought into every battle automatically.
   - **Item** — bought in shops during a run.
-  - **Starting equipment** — items unlocked through hero stars that can be brought into a battle. The wiki calls these **supplies**, and the capacity **Supply Ability**.
+  - **Starting equipment** — items that can be brought into a battle: a few defaults per class, the rest unlocked through hero stars. The wiki calls these **supplies**, and the capacity **Supply Ability**.
   - **Item dot** — the marker in a slot near an item showing where that item's effect reaches. The wiki calls these **sockets**.
   - **Item effect** vs **status effect** — two different things (see §5).
   - **Tick** — 0.02 seconds of combat time (0.1 s until 2026-11-06).
@@ -294,10 +294,11 @@ bag:
 **Starting equipment (supplies)**
 
 - Each hero unlocks specific supply items at certain star levels. Those are listed on each hero's wiki page (§4.6).
+- **Default starting equipment** needs no hero unlock: every hero of the item's class can bring it, or every hero for a class-free item. Marked `default_supply` in `data/items.yaml`, from my in-game screens (user, 2026-12-24): Buckler, HP Potion, Friendly Dog, Leather Armor (any class); Training Sword, Smithing Stone (Warrior); Training Bow, Monocle (Ranger); Training Staff, Beginner Magic: Energy Bolt (Wizard). Items costing 4 or more haven't been checked for defaults yet.
 - **Supply Ability** (capacity) = **base by hero rarity + 1 per star**. Base: **Rare 5, Epic 8, Legendary 10**. Stars go from 0 to 9, so a 9-star Legendary has 19.
-- Cost per item by rarity: Common 2, Uncommon 3, Rare 4, Epic 6, Legendary 8 (in config).
+- Cost per item by rarity: Common 2, Uncommon 3, Rare 4, Epic 6, Legendary 8 (in config). 2, 3 and 4 match my in-game screens (user, 2026-12-24); 6 and 8 are [UNVERIFIED].
 - **Capacity is a point budget:** the total cost of chosen starting equipment must be ≤ the hero's Supply Ability.
-- **Only heroes of the matching class can take an item as starting equipment**, regardless of which hero's stars unlocked it.
+- **Only heroes of the matching class can take a class item as starting equipment.** An item without a class can be taken by every class, whichever hero's stars unlocked it: a Ranger can bring the Golden Pig that Fighter, a Warrior, unlocks (user's screens, 2026-12-24; the wiki says same class only).
 - **Hero-exclusive items:**
   - Can be taken as starting equipment by **any hero of the same class**.
   - Cannot be used in merges.
@@ -584,7 +585,7 @@ The maximum battle duration is set per mode in config and can be overridden in t
 | **Gauntlet** | 60 s total | 4 enemies in a row. My statuses carry over between fights. Battle-start effects trigger **only once**, at the start of the first fight. My HP and block carry over. **The 4th enemy is a boss.** |
 | **Boss Rush** | 30 s, fixed | One fight like a stage (there are shop breaks between the bosses), and every enemy is a boss. Which chapters: see below. |
 | **Arena** (built 2026-10-17) | 30 s, fixed | Against another player's build; always PvP (HP and Block ×20 for both, PvP Berserk at 15 s (user, 2026-12-14; it was 10 s), Final DMG in PvP). If nobody dies, the higher remaining HP % wins; if equal, the higher Block for its max HP (user, 2026-11-24; `pvp.timeout_checks`). The same goes for any fight against a player. |
-| **Raid** (built 2026-10-20) | 15 s, fixed | Against a fixed boss; the result is total damage dealt. Boss final multiplier applies. The raid boss can't die, ignores Execute effects, and is immune to damage based on HP (`immunities: [execute, hp_based]`). Its hits are based on % of my max HP (about 44% over the fight, nearly all of it at 12 s), and when time is up I'm defeated, whatever protects me (config `timeout_kills`). **The boss is Sealed Manticore** (`raid_boss` in `data/enemies.yaml`), entered from in-game screenshots: 2 claws that attack every 1 s, tools that set off their Powerful Attacks every 3 and 5 attacks, and at 12 s the heart's 7 hits while the claws get Sealed; 51 hits in all. The heart's 7 hits take about 6% of my max HP each (user, 2026-12-24); the claws' damage is made up (0.05% / 0.1%), its two traits aren't entered, and whether raids have Berserk isn't known, so it's off. A raid bag has no shop items in game (only gear and starting equipment): the Battle tab warns and Optimize leaves them out. |
+| **Raid** (built 2026-10-20) | 15 s, fixed | Against a fixed boss; the result is total damage dealt (over several runs: the average, with the lowest and highest run). Boss final multiplier applies. The raid boss can't die, ignores Execute effects, and is immune to damage based on HP (`immunities: [execute, hp_based]`). Its hits are based on % of my max HP (about 44% over the fight, nearly all of it at 12 s), and when time is up I'm defeated, whatever protects me (config `timeout_kills`). **The boss is Sealed Manticore** (`raid_boss` in `data/enemies.yaml`), entered from in-game screenshots: 2 claws that attack every 1 s, tools that set off their Powerful Attacks every 3 and 5 attacks, and at 12 s the heart's 7 hits while the claws get Sealed; 51 hits in all. The heart's 7 hits take about 6% of my max HP each (user, 2026-12-24); the claws' damage is made up (0.05% / 0.1%), its two traits aren't entered, and whether raids have Berserk isn't known, so it's off. A raid bag has no shop items in game (only gear and starting equipment): the Battle tab warns and Optimize leaves them out. |
 | **Sandbox** (Testing; user, 2026-12-12) | 30 s, can be changed | One fight where anything can be set. |
 | **Target dummy** (Testing; user, 2026-12-12) | 30 s, can be changed | Never attacks and can't be beaten; the result is damage and damage per second. |
 | **Endless Tower**, **Double Up** [LATER] | 30 s | Two heroes at once. Their layouts are in config (`endless_tower`, `double_up`); their monsters aren't entered, so they can't be fought yet. |

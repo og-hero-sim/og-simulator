@@ -99,6 +99,8 @@ interface Props {
   onCarriedAtk?: (atk: string) => void;
   /** Sets the build's second hero (Endless Tower and Double Up play two heroes at once). */
   onPartner?: (id: string | null) => void;
+  /** Opens the Profile page (the second hero's picker offers it while no heroes are saved). */
+  onProfile?: () => void;
   /** The sidebar mode this page belongs to: only that mode's battles are shown (none = the old Arena / Raid / Chapter tabs). */
   section?: Section;
   /** The battle switched to the mode's kind on opening the page (not an edit of the build). */
@@ -344,7 +346,7 @@ export function BattleTab(p: Props) {
   );
 
   const twoHeroes = (
-    <TwoHeroes data={data} profile={profile} heroId={layout.hero ?? null} partnerId={layout.partner_hero ?? null} onPartner={p.onPartner} />
+    <TwoHeroes data={data} profile={profile} heroId={layout.hero ?? null} partnerId={layout.partner_hero ?? null} onPartner={p.onPartner} onProfile={p.onProfile} />
   );
   const opponentBox =
     kind === 'arena' ? (
@@ -944,7 +946,7 @@ function TargetDummy({ data }: { data: GameData }) {
 
 /** Two heroes come with Double Up builds (being built separately). */
 /** Endless Tower and Double Up play two heroes: the build's hero and its second hero (a double-up build). */
-function TwoHeroes({ data, profile, heroId, partnerId, onPartner }: { data: GameData; profile: Profile; heroId: string | null; partnerId: string | null; onPartner?: (id: string | null) => void }) {
+function TwoHeroes({ data, profile, heroId, partnerId, onPartner, onProfile }: { onProfile?: () => void; data: GameData; profile: Profile; heroId: string | null; partnerId: string | null; onPartner?: (id: string | null) => void }) {
   const owned = new Map(profile.heroes.map((h) => [h.id, h]));
   const hero = heroId ? data.heroes.get(heroId) : undefined;
   const partner = partnerId ? data.heroes.get(partnerId) : undefined;
@@ -964,7 +966,7 @@ function TwoHeroes({ data, profile, heroId, partnerId, onPartner }: { data: Game
       <div className="row small">
         <span className="muted" style={{ width: 90 }}>Second hero</span>
         {onPartner ? (
-          <HeroSelect data={data} owned={owned} value={partnerId} onChange={onPartner} label="Second hero" placeholder="— pick a second hero —" exclude={heroId} />
+          <HeroSelect data={data} owned={owned} value={partnerId} onChange={onPartner} label="Second hero" placeholder="— pick a second hero —" exclude={heroId} onProfile={onProfile} />
         ) : partner ? (
           <b>{partner.name}</b>
         ) : (

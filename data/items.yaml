@@ -204,6 +204,7 @@
       target: self_item
       action: attack
   effects_status: complete
+  default_supply: {source: observed, verified: true, date: "2026-12-24", notes: "On the owner's in-game starting equipment screens; no hero unlocks it."}
   image: items/friendly_dog.png
   image_size: {w: 28, h: 27}
   source: wiki
@@ -318,6 +319,7 @@
   effects:
     - {text: "On Attacked: 30% chance to reduce DMG taken by 20%.", trigger: before_attacked, chance_pct: 30, target: player, action: reduce_hit_damage, pct: 20}
   effects_status: complete
+  default_supply: {source: observed, verified: true, date: "2026-12-24", notes: "On the owner's in-game starting equipment screens; no hero unlocks it."}
   image: items/buckler.png
   image_size: {w: 13, h: 13}
   source: wiki
@@ -384,6 +386,7 @@
   effects:
     - {text: "Start of Battle: Gain 0.35x Block.", trigger: battle_start, target: player, action: gain_block, value: {ratio: 0.35, scales_with: hp}}
   effects_status: complete
+  default_supply: {source: observed, verified: true, date: "2026-12-24", notes: "On the owner's in-game starting equipment screens; no hero unlocks it."}
   image: items/leather_armor.png
   image_size: {w: 29, h: 29}
   source: wiki
@@ -438,6 +441,7 @@
   effects:
     - {text: Every 5.5s Heal 0.10x Max HP., trigger: on_activation, target: player, action: heal, value: {ratio: 0.1, scales_with: hp}}
   effects_status: complete
+  default_supply: {source: observed, verified: true, date: "2026-12-24", notes: "On the owner's in-game starting equipment screens; no hero unlocks it."}
   image: items/hp_potion.png
   image_size: {w: 11, h: 13}
   turned_images: {90: items/turned/hp_potion_90.png, 180: items/turned/hp_potion_180.png, 270: items/turned/hp_potion_270.png}
@@ -671,6 +675,7 @@
   value_unknown: false
   merges_into: [longsword, gladius]
   components: []
+  default_supply: {source: observed, verified: true, date: "2026-12-24", notes: "On the owner's in-game starting equipment screens; no hero unlocks it."}
   image: items/training_sword.png
   image_size: {w: 11, h: 29}
   source: wiki
@@ -1937,6 +1942,7 @@
       amount: 10
       max_stacks: 6
   effects_status: complete
+  default_supply: {source: observed, verified: true, date: "2026-12-24", notes: "On the owner's in-game starting equipment screens; no hero unlocks it."}
   image: items/smithing_stone.png
   image_size: {w: 13, h: 13}
   source: wiki
@@ -2135,6 +2141,7 @@
   value_unknown: false
   merges_into: [hunters_bow, poison_bow, shiny_bow]
   components: []
+  default_supply: {source: observed, verified: true, date: "2026-12-24", notes: "On the owner's in-game starting equipment screens; no hero unlocks it."}
   image: items/training_bow.png
   image_size: {w: 11, h: 29}
   source: wiki
@@ -3742,6 +3749,7 @@
       amount: 45
       until_hit: true
   effects_status: complete
+  default_supply: {source: observed, verified: true, date: "2026-12-24", notes: "On the owner's in-game starting equipment screens; no hero unlocks it."}
   image: items/monocle.png
   image_size: {w: 29, h: 12}
   source: wiki
@@ -3929,6 +3937,7 @@
   effects:
     - {text: "Every 3.5s: Activate [dot] Spell.", trigger: on_activation, uses_dots: true, target: items_under_dots, filter: {tags_any: [spell]}, action: activate_item}
   effects_status: complete
+  default_supply: {source: observed, verified: true, date: "2026-12-24", notes: "On the owner's in-game starting equipment screens; no hero unlocks it."}
   image: items/training_staff.png
   image_size: {w: 13, h: 29}
   source: wiki
@@ -4773,6 +4782,7 @@
   value_unknown: false
   merges_into: [intermediate_magic_magic_missile]
   components: []
+  default_supply: {source: observed, verified: true, date: "2026-12-24", notes: "On the owner's in-game starting equipment screens; no hero unlocks it."}
   image: items/beginner_magic_energy_bolt.png
   image_size: {w: 29, h: 13}
   source: wiki

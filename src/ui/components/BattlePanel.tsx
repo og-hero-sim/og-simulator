@@ -409,7 +409,19 @@ export function BattlePanel({
         <div className="mc" style={{ marginTop: 10 }}>
           <div className="stat-tiles">
             {raid ? (
-              <StatTile icon={statusIcon('Attack')} label={`${MODE_NAMES[b.mode] ?? b.mode} damage`} value={fmt(mc.damage.mean)} sub={`average of ${mc.runs} runs`} />
+              <StatTile
+                icon={statusIcon('Attack')}
+                label={`${MODE_NAMES[b.mode] ?? b.mode} damage`}
+                value={fmt(mc.damage.mean)}
+                sub={
+                  <>
+                    <span className="stat-range">
+                      min {fmt(mc.damage.min)} – max {fmt(mc.damage.max)}
+                    </span>
+                    <span>average of {mc.runs} runs</span>
+                  </>
+                }
+              />
             ) : (
               <StatTile
                 label="Win rate"

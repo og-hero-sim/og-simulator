@@ -132,6 +132,18 @@ describe('the app', () => {
     expect(screen.queryByRole('dialog', { name: 'Back up your account?' })).toBeNull();
   }, 30000);
 
+  it('the tour ends with the settings, which open from that step (user, 2026-12-24)', async () => {
+    const { APP_TOUR } = await import('../../src/ui/components/Tour');
+    expect(APP_TOUR.at(-2)!.target).toBe('topbar.settings');
+    render(<App store={browserStore(localStorage)} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Take the tour' }, { timeout: 10000 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start the tour' }));
+    const tour = () => within(screen.getByRole('dialog', { name: 'Tutorial' }));
+    while (!tour().queryByText('Make it yours')) fireEvent.click(tour().getByRole('button', { name: 'Next' }));
+    fireEvent.click(document.querySelector('[data-tour="topbar.settings"]')!);
+    expect(screen.getByRole('dialog', { name: 'Settings' })).toBeTruthy();
+  }, 30000);
+
   it('the profile can be filled in during the tour, and the end offers to export the account', async () => {
     const store = browserStore(localStorage);
     render(<App store={store} />);

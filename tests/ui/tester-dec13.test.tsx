@@ -75,6 +75,7 @@ describe('Settings and the top bar', () => {
     expect([...placed.options].map((o) => o.textContent)).toContain('around the tile you click');
     fireEvent.change(placed, { target: { value: 'cursor' } });
     expect(getSettings().placedOtherPivot).toBe('cursor');
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: /fit every item on one screen/ }));
     const slider = within(dialog).getByRole('slider', { name: 'Pictures per row' });
     fireEvent.change(slider, { target: { value: '9' } });
     expect(getSettings().compactCols).toBe(9);
