@@ -47,6 +47,8 @@ export interface SlotTile {
   /** Pet activation cost: that many blue gems, like the game. */
   cost?: number;
   dim?: boolean;
+  /** Shown but can't be opened (pets in a raid). */
+  disabled?: boolean;
   /** Empty slot: which game glyph to show (weapon, shield, ring, glove, pet, skin, link). */
   glyph?: string;
   /** A one-click on / off switch in the tile's corner (a pet's Active, user 2026-12-14), so the slot needn't be opened. */
@@ -70,7 +72,8 @@ export function SlotTiles({ tiles, open, onOpen, label, className = '' }: { tile
               style={t.color ? { ['--rc' as string]: t.color } : undefined}
               aria-label={t.label}
               aria-expanded={open === t.key}
-              title={t.label}
+              title={t.disabled ? undefined : t.label}
+              disabled={t.disabled}
               onPointerDown={t.onPointerDown}
               onClick={() => !dragJustEnded() && onOpen(open === t.key ? null : t.key)}
             >

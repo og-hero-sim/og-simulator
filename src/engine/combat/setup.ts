@@ -194,6 +194,17 @@ export function syncSpawnPlacements(loadout: Loadout): LayoutData | null {
 }
 
 /**
+ * The build as a mode without pets plays it (config modes.<mode>.pets: false, raids; owner, 2026-12-25): no pet is on
+ * and nothing a pet put in the bag is there, hatched spiders included. Skins' items stay.
+ */
+export function withoutPets(loadout: Loadout): Loadout {
+  const { data, profile, layoutData } = loadout;
+  const placements = layoutData.placements.filter((p) => data.items.get(p.item)?.kind !== 'pet_spawn');
+  if (!profile.pets.length && placements.length === layoutData.placements.length) return loadout;
+  return buildLoadout(data, { ...profile, pets: [] }, { ...layoutData, placements });
+}
+
+/**
  * The bag as an item that isn't a spawn sees it: pet / skin spawns' cells count as free, since they're shadows
  * other items can be put over (user, 2026-12-14; syncSpawnPlacements then moves them out of the way).
  */

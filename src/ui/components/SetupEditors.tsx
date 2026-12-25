@@ -848,7 +848,7 @@ function KeptSpawns({ data, pet, onPick }: { data: GameData; pet: Profile['pets'
   );
 }
 
-export function PetsEditor({ data, profile, update, account = false, dual = false, compact = false }: { data: GameData; profile: Profile; update: Update; account?: boolean; dual?: boolean; compact?: boolean }) {
+export function PetsEditor({ data, profile, update, account = false, dual = false, compact = false, off = false }: { /** The mode has no pets (raids): greyed, nothing to click. */ off?: boolean; data: GameData; profile: Profile; update: Update; account?: boolean; dual?: boolean; compact?: boolean }) {
   const cfg = data.config!;
   const { used, max } = petPoints(data, profile, dual);
   const sorted = sortPets([...data.pets.values()]);
@@ -871,6 +871,13 @@ export function PetsEditor({ data, profile, update, account = false, dual = fals
     }),
     ...Array.from({ length: Math.max(0, cfg.pets.max_equipped - profile.pets.length) }, (_, k) => ({ key: `add${k}`, label: 'Add a pet', empty: true, glyph: 'pet' })),
   ];
+  if (off) {
+    return (
+      <div className="pets-off" title="Pets can't be on in raids">
+        <SlotTiles label="Pet slots" className="pet-slots" tiles={tiles.map(({ toggle: _t, ...t }) => ({ ...t, dim: true, disabled: true }))} open={null} onOpen={() => {}} />
+      </div>
+    );
+  }
   if (compact) {
     // A slot opens the picture picker beside it, pets split by rarity (user, 2026-12-13: never an automatic pick).
     const i = openSlot?.startsWith('pet') ? Number(openSlot.slice(3)) : -1;

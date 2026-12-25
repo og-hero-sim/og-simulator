@@ -356,6 +356,8 @@ These numbers are your observations; they aren't on the wiki.
 | **Sandbox** (Testing) | 1 | 30s, can be changed | Only if marked as one |
 | **Target dummy** (Testing) | 1 | 30s, can be changed | Never |
 
+Raids have no pets (config `modes.raid.pets`): an equipped pet does nothing there and its items aren't in the bag. [you]
+
 Gauntlet notes:
 
 - HP, cooldowns, statuses and everything else carry over between fights. [you]
@@ -555,6 +557,7 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `modes.raid.timeout_kills` | `true` |
 | `modes.raid.score` | `damage` |
 | `modes.raid.shop_items` | `false` |
+| `modes.raid.pets` | `false` |
 | `modes.sandbox.fight_seconds` | `30` |
 | `modes.sandbox.fights` | `1` |
 | `modes.target_dummy.fight_seconds` | `30` |
