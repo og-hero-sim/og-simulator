@@ -237,7 +237,7 @@ export function handle(
     }
     case 'chapter_wave': {
       const cw = input.kind === 'text' ? parseCw(input.text) : null;
-      if (!cw) return say(t, 'Type the chapter and wave like `66-1`.');
+      if (!cw) return say(t, 'Type the chapter and round like `66-1`.');
       const refused = refuseCw(cw);
       if (refused) return say(t, `${refused} Type another one, or press **Cancel**.`);
       return answer({ cw });
@@ -294,22 +294,22 @@ function handleRun(t: Ticket, q: 'batch' | 'extra', input: Input): Outcome {
       if (!run.batches.some((b) => b.pictures.length)) return say(t, 'No screenshots were sent, so there is nothing to send. Press **Cancel** to stop.');
       return ok({ ...t, step: { kind: 'reading' } });
     }
-    return say(t, 'Press **Add another wave** or **Send all**.');
+    return say(t, 'Press **Add another round** or **Send all**.');
   }
   const junkKey = 'junk' as const;
   const pendingJunk = t.answered.includes(junkKey) ? t.junk : null;
   if (input.kind === 'pictures') {
     const pics = input.pictures.map((p) => ({ ...p, from: 'batch' }));
-    return say({ ...t, pending: [...t.pending, ...pics] }, `Got ${t.pending.length + pics.length} screenshot(s) for this wave. Send the rest, then press **Next**. Wrong one? Press **Redo**.`);
+    return say({ ...t, pending: [...t.pending, ...pics] }, `Got ${t.pending.length + pics.length} screenshot(s) for this round. Send the rest, then press **Next**. Wrong one? Press **Redo**.`);
   }
   if (input.kind === 'text') {
     const n = junkFrom(input.text);
-    if (n !== null && n <= 30) return say({ ...t, junk: n, answered: [...new Set([...t.answered, junkKey])] }, `Noted: ${n} junk item(s) for this wave.`);
-    return say(t, 'Send this wave\'s screenshots as pictures (type the junk count like `junk 2`), then press **Next**.');
+    if (n !== null && n <= 30) return say({ ...t, junk: n, answered: [...new Set([...t.answered, junkKey])] }, `Noted: ${n} junk item(s) for this round.`);
+    return say(t, 'Send this round\'s screenshots as pictures (type the junk count like `junk 2`), then press **Next**.');
   }
   if (input.kind === 'button' && (input.id === 'done' || input.id === 'skip')) {
     const extra = t.step.kind === 'ask' && t.step.detail?.[0] === 'extra';
-    if (input.id === 'done' && !t.pending.length) return say(t, 'Send this wave\'s screenshots first, then press **Next**. Can\'t do this wave? Press **Skip this wave**.');
+    if (input.id === 'done' && !t.pending.length) return say(t, 'Send this round\'s screenshots first, then press **Next**. Can\'t do this round? Press **Skip this round**.');
     const wave = extra ? null : currentBatch(t).wave;
     const batch = { wave, pictures: input.id === 'skip' ? [] : t.pending, junk: input.id === 'skip' ? null : pendingJunk };
     // Extra batches that were skipped add nothing.
@@ -317,7 +317,7 @@ function handleRun(t: Ticket, q: 'batch' | 'extra', input: Input): Outcome {
     const next: Ticket = { ...t, run: { ...run, batches }, pending: [], junk: null, answered: t.answered.filter((a) => a !== junkKey) };
     return ok(extra ? { ...next, step: { kind: 'ask', q: 'extra' } } : advance(next));
   }
-  return say(t, 'Send this wave\'s screenshots, then press **Next**.');
+  return say(t, 'Send this round\'s screenshots, then press **Next**.');
 }
 
 /** After a reading: ask for more (at most MAX_ROUNDS times), or the chapter-wave, or show the summary. */

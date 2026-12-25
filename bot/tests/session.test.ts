@@ -7,7 +7,7 @@ const pic = (n: number) => ({ url: `https://cdn.test/${n}.png`, name: `${n}.png`
 const step = (t: Ticket, ...inputs: Input[]) => inputs.reduce((acc, i) => handle(acc, i, parseChapterWave).ticket, t);
 
 describe('a submission, question by question', () => {
-  it('asks chapter-wave → gauntlet → enemy → cards → power → junk, then reads', () => {
+  it('asks round → gauntlet → enemy → cards → power → junk, then reads', () => {
     let t = newTicket(1, 'u', 'questions');
     expect(t.step).toEqual({ kind: 'ask', q: 'chapter_wave' });
     // A documented chapter-wave is refused before any picture is asked for.
@@ -97,7 +97,7 @@ describe('a submission, question by question', () => {
     expect(q.pictures).toEqual([]);
   });
 
-  it('"Redo" in a full chapter run goes back one wave', () => {
+  it('"Redo" in a full chapter run goes back one round', () => {
     let t = newRun(newTicket(1, 'u', 'questions'), 66, { normal: { todo: [1, 2], known: [] }, gauntlet: { todo: [1], known: [] } });
     t = step(t, { kind: 'button', id: 'no' }, { kind: 'pictures', pictures: [pic(1)] }, { kind: 'text', text: 'junk 1' }, { kind: 'button', id: 'done' });
     expect(currentBatch(t).wave).toBe(2);
@@ -124,14 +124,14 @@ describe('a submission, question by question', () => {
     expect(handle({ ...t, step: { kind: 'done' } }, { kind: 'button', id: 'close' }, parseChapterWave).reply).toMatch(/already closed/);
   });
 
-  it('plans a full chapter: every wave not known; a gauntlet asks per burst', () => {
+  it('plans a full chapter: every round not known; a gauntlet asks per burst', () => {
     const known = new Set([3, 6]);
     expect(runPlan(66, 12, false, 4, (w) => known.has(w))).toEqual({ todo: [1, 2, 4, 5, 7, 8, 9, 10, 11, 12], known: [3, 6] });
     expect(runPlan(66, 12, true, 4, (w) => [1, 2, 3, 4].includes(w))).toEqual({ todo: [5, 9], known: [1, 2, 3, 4] });
     expect(runPlan(66, 12, true, 4, (w) => w === 2)).toEqual({ todo: [1, 5, 9], known: [2] });
   });
 
-  it('a full chapter run: gauntlet first, a batch per missing wave, skip, extra wave, then Send all', () => {
+  it('a full chapter run: gauntlet first, a batch per missing round, skip, extra round, then Send all', () => {
     const plans = { normal: runPlan(66, 8, false, 4, (w) => w === 6), gauntlet: runPlan(66, 8, true, 4, () => false) };
     let t = newRun(newTicket(1, 'u', 'questions'), 66, plans);
     expect(t.mode).toBe('chapter');
@@ -139,7 +139,7 @@ describe('a submission, question by question', () => {
     t = step(t, { kind: 'button', id: 'no' });
     expect(t.run!.todo).toEqual([1, 2, 3, 4, 5, 7, 8]);
     expect(currentBatch(t)).toMatchObject({ wave: 1, index: 1, of: 7 });
-    expect(handle(t, { kind: 'button', id: 'done' }, parseChapterWave).reply).toMatch(/Skip this wave/);
+    expect(handle(t, { kind: 'button', id: 'done' }, parseChapterWave).reply).toMatch(/Skip this round/);
     t = step(t, { kind: 'pictures', pictures: [pic(1)] }, { kind: 'text', text: '1 junk' }, { kind: 'button', id: 'done' });
     expect(t.run!.batches[0]).toEqual({ wave: 1, pictures: [{ ...pic(1), from: 'batch' }], junk: 1 });
     t = step(t, { kind: 'button', id: 'skip' }); // wave 2 skipped
@@ -165,14 +165,14 @@ describe('a submission, question by question', () => {
     expect(handle(t, { kind: 'button', id: 'confirm' }, parseChapterWave).reply).toMatch(/nothing to send/);
   });
 
-  it('a wave of a chapter run takes its wave from the victory screen', () => {
+  it('a round of a chapter run takes its round from the victory screen', () => {
     const t: Ticket = { ...newTicket(2, 'u', 'quick'), cw: { chapter: 66, wave: 6 }, waveFromScreenshot: true, step: { kind: 'reading' } };
     const res = { cw: { chapter: 66, wave: 7 }, missing: [], reading: EMPTY_READING, built: [], problems: [] };
     expect(afterReading(t, res).cw).toEqual({ chapter: 66, wave: 7 });
     expect(afterReading({ ...t, waveFromScreenshot: false }, res).cw).toEqual({ chapter: 66, wave: 6 });
   });
 
-  it('after a reading: asks for what is missing (twice at most), then the chapter-wave, then confirms', () => {
+  it('after a reading: asks for what is missing (twice at most), then the round, then confirms', () => {
     let t: Ticket = { ...newTicket(1, 'u', 'questions'), step: { kind: 'reading' } };
     const res = { cw: null, missing: ['Send a screenshot of Snowball.'], reading: EMPTY_READING, built: [], problems: [] };
     t = afterReading(t, res);
@@ -198,7 +198,7 @@ describe('a submission, question by question', () => {
     expect(t.step.kind).toBe('reading');
   });
 
-  it('a gauntlet covers the 4 waves of its burst', () => {
+  it('a gauntlet covers the 4 rounds of its burst', () => {
     expect(wavesCovered({ chapter: 38, wave: 6 }, 4, true, 4)).toEqual([5, 6, 7, 8]);
     expect(wavesCovered({ chapter: 38, wave: 6 }, 1, false, 4)).toEqual([6]);
   });

@@ -77,7 +77,7 @@ pets:
   max_stars: 6
   # Lasting pet spawns (the Hefty Egg Sack's Large Venomous Spider) stay hatched and add up. Owner, 2026-12-24: a pet
   # is used once per round, so more than the round number, or more than max, gets a warning (never blocked).
-  # round: which setting is the round number: wave (the wave picked on the Battle page) [UNVERIFIED] | chapter | none
+  # round: which setting is the round number: wave (the round picked on the Battle page; owner confirmed 2026-12-25) | chapter | none
   lasting_spawns: { max: 8, round: wave }
 
 # Relics (user, 2026-12-12): their stat is 1% at 0★, +1% per star, up to 10★.

@@ -50,7 +50,7 @@ export function validChapterWave(r: Rules, cw: ChapterWave): string | null {
   const n = wavesIn(r, chapter);
   if (!Number.isInteger(wave) || wave < 1 || wave > n) {
     const why = r.tutorial.chapters.includes(chapter) ? ' (a short intro chapter)' : isBossRush(r, chapter) ? ' (a boss rush chapter)' : '';
-    return `**${chapter}-${wave} does not exist.** Chapter ${chapter}${why} only has ${n} waves, 1 to ${n}.`;
+    return `**${chapter}-${wave} does not exist.** Chapter ${chapter}${why} only has ${n} rounds, 1 to ${n}.`;
   }
   return null;
 }

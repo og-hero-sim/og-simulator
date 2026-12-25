@@ -88,7 +88,7 @@ describe('building a monster from a reading', () => {
     expect(matchItem(data, 'snowball')).toEqual({ id: 'snowball' });
   });
 
-  it('asks for the name and HP when they are missing; a boss wave makes it a boss', () => {
+  it('asks for the name and HP when they are missing; a boss round makes it a boss', () => {
     const r: Reading = { ...frostfang, monsters: [{ ...frostfang.monsters[0]!, name: '', hp: null }] };
     const b = buildMonster(data, r, 0, { ...opts, grade: 'boss' });
     expect(b.problems.join(' ')).toMatch(/monster name/);

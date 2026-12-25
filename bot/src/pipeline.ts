@@ -124,7 +124,7 @@ export async function readTicket(deps: Deps, t: Ticket, rereadOf?: number): Prom
   const fromShot = t.waveFromScreenshot === true && read !== null && (!t.cw || read.chapter === t.cw.chapter);
   const cw = fromShot ? read : (t.cw ?? read);
   if (fromShot && t.cw && read && read.wave !== t.cw.wave) {
-    problems.push(`These screenshots were sent as wave ${t.cw.wave}, but the victory screen says wave ${read.wave}, so I saved them as wave ${read.wave}.`);
+    problems.push(`These screenshots were sent as round ${t.cw.wave}, but the victory screen says round ${read.wave}, so I saved them as round ${read.wave}.`);
   } else if (t.cw && read && (read.chapter !== t.cw.chapter || read.wave !== t.cw.wave)) {
     problems.push(`You said chapter ${keyOf(t.cw)}, but the screenshot shows ${keyOf(read)}. I kept ${keyOf(t.cw)}; press Something is wrong if that's not right.`);
   }
@@ -132,7 +132,7 @@ export async function readTicket(deps: Deps, t: Ticket, rereadOf?: number): Prom
     const bad = validChapterWave(cfg.chapters, cw);
     if (bad) problems.push(`Chapter ${keyOf(cw)}: ${bad}`);
     if (reading.wave_total && reading.chapter === cw.chapter && reading.wave_total !== wavesIn(cfg.chapters, cw.chapter)) {
-      flags.push(`Screenshot says chapter ${cw.chapter} has ${reading.wave_total} waves; config.yaml says ${wavesIn(cfg.chapters, cw.chapter)}.`);
+      flags.push(`Screenshot says chapter ${cw.chapter} has ${reading.wave_total} rounds; config.yaml says ${wavesIn(cfg.chapters, cw.chapter)}.`);
     }
   }
 
