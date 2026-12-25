@@ -185,6 +185,8 @@ export const ItemEffectSchema = z
     watch: Watch.optional(),
     watch_filter: ItemFilter.optional(),
     chance_pct: z.number().min(0).max(100).optional(),
+    /** Several copies of the item make one roll with their chances added up, instead of a roll each (two Rings of Chaotic Spikes: 100%). */
+    copies_add_chance: z.boolean().optional(),
     /** Free-form until conditions are structured (phase 5+). */
     condition: EffectCondition.optional(),
     /** Multiply the effect by the number of distinct items under this item's dots matching the filter ("per [dot] Armor"). */

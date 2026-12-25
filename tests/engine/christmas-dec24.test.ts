@@ -247,11 +247,6 @@ describe("the owner's gear screens (2026-12-24)", () => {
     expect(r.player.hp).toBe(450_000);
     expect(r.player.statuses.regen).toBe(10);
   });
-  it('Ring of Chaotic Spikes at Mythic: a 50% roll for one more activation, unconfirmed', () => {
-    const extra = real.gear.get('ring_of_chaotic_spikes')!.effects.find((e) => e.chance_pct === 50)!;
-    expect(extra).toMatchObject({ count: 1, gear_min_rarity: 'mythic' });
-    expect(extra.assumption).toMatch(/ring's own/);
-  });
   it('Divine Protection keeps its old id, so saves still read', () => {
     expect(real.statuses.get('divine_grace')!.name).toBe('Divine Protection');
   });
@@ -259,4 +254,66 @@ describe("the owner's gear screens (2026-12-24)", () => {
 
 it("the account's own 50% Crit Rate isn't in the Blood Moon Familiar", () => {
   expect(real.items.get('blood_moon_familiar')!.stats!.crit_chance ?? 0).toBe(0);
+});
+
+/** The owner, 2026-12-25: "Spike rings mythic is talking about any spike activation including the passive damage when we get hit. So literally any time the enemy takes spike damage". */
+describe('Ring of Chaotic Spikes at Mythic: 50% for one more activation whenever the enemy takes Spike damage', () => {
+  const item = (id: string, effects: string, stats = '') =>
+    ({ path: `items/${id}.yaml`, text: `- { id: ${id}, name: ${id}, rarity: common, value: 1, tags: [tool], footprint: "#", ${stats} effects: [${effects}], source: manual, verified: true }` });
+  const spike = '{ trigger: battle_start, target: player, action: apply_status, status: spike, stacks: 5 }';
+  // The ring's Mythic line, always rolling yes.
+  const more = '{ trigger: on_status_damage, params: { status: spike }, chance_pct: 100, copies_add_chance: true, target: player, action: trigger_status, status: spike, count: 1, no_extra_triggers: true }';
+  const data = combatData([
+    item('five_spikes', spike),
+    item('activator', '{ trigger: on_activation, target: player, action: trigger_status, status: spike }', 'stats: { cooldown: 1 },'),
+    item('again', more),
+    item('half', more.replace('chance_pct: 100', 'chance_pct: 50')),
+    item('crits', '{ trigger: passive, target: player, action: add_player_stat, player_stat: spike_crit_rate, amount: 100 }, { trigger: passive, target: player, action: add_player_stat, player_stat: spike_crit_repeat, amount: 1 }'),
+    item('on_spike_block', '{ trigger: on_status_damage, params: { status: spike }, target: player, action: gain_block, value: { ratio: 0.001, scales_with: hp } }'),
+  ]);
+  const damage = (items: string[], attacks: { damage: string; cooldown: number; accuracy: number; hits: number; crit_chance: number }[] = [], durationS = 1.5) =>
+    runBattle(combatLoadout(items, '', data), ENEMY({ hp: '900B', attacks }), { durationS, log: true });
+  const hits = (r: ReturnType<typeof damage>) => r.log.filter((e) => e.type === 'damage' && e.side === 'player').length;
+
+  it('counts an activation by another item, and the extra one rolls no more', () => {
+    expect(hits(damage(['five_spikes', 'activator']))).toBe(1);
+    expect(hits(damage(['five_spikes', 'activator', 'again']))).toBe(2);
+  });
+  /** The owner, 2026-12-25, about two rings: "I'd assume it becomes a perfect 100%". */
+  it('two rings add up to 100%: one sure extra activation, with a warning', () => {
+    const run = (items: string[]) => damage(['five_spikes', 'activator', ...items], [], 40.5);
+    const plain = hits(run([]));
+    const one = run(['half@4,0']);
+    const two = run(['half@4,0', 'half@5,0']);
+    expect(plain).toBe(40);
+    expect(hits(one)).toBeGreaterThan(48);
+    expect(hits(one)).toBeLessThan(72);
+    expect(hits(two)).toBe(80);
+    const warned = (r: typeof one) => r.warnings.some((w) => /two copies are added up/.test(w));
+    expect([warned(one), warned(two)]).toEqual([false, true]);
+  });
+  it('both hits of a doubled Spike crit get the chance', () => {
+    expect(hits(damage(['five_spikes', 'activator', 'crits']))).toBe(2);
+    // Each of the 2 hits sets off one more activation, itself a doubled crit.
+    expect(hits(damage(['five_spikes', 'activator', 'crits', 'again']))).toBe(6);
+  });
+  it('counts the passive damage when I get hit', () => {
+    const enemy = [{ damage: '1', cooldown: 1, accuracy: 1000, hits: 1, crit_chance: 0 }];
+    const plain = hits(damage(['five_spikes'], enemy, 40.5));
+    const ring = damage(['five_spikes', 'again'], enemy, 40.5);
+    const activated = ring.log.filter((e) => /again.*spike activates/.test(e.detail ?? '')).length;
+    expect(plain).toBeGreaterThan(5);
+    expect(activated).toBeGreaterThan(5);
+    expect(hits(ring)).toBe(activated * 2);
+  });
+  it('other effects still see the extra Spike damage', () => {
+    expect(damage(['five_spikes', 'activator', 'on_spike_block']).player.block).toBe(1000);
+    expect(damage(['five_spikes', 'activator', 'on_spike_block', 'again']).player.block).toBe(2000);
+  });
+  it('the ring in the data does that at Mythic, without a warning', () => {
+    const extra = real.gear.get('ring_of_chaotic_spikes')!.effects.filter((e) => e.gear_min_rarity === 'mythic');
+    expect(extra).toHaveLength(1);
+    expect(extra[0]).toMatchObject({ trigger: 'on_status_damage', params: { status: 'spike' }, chance_pct: 50, copies_add_chance: true, action: 'trigger_status', status: 'spike', count: 1, no_extra_triggers: true });
+    expect(extra[0]!.assumption).toBeUndefined();
+  });
 });

@@ -228,7 +228,7 @@ The same path for every kind of damage (weapon, skill, status, effect):
 |---|---|
 | **Burn** | When the holder is hit by a weapon (or skill), a **50% chance** (wiki, unconfirmed) to deal stacks × 0.1 × the **inflicter's** ATK. [you: 0.1×] One roll per hit for all stacks. Doesn't decay by itself; only timed stacks expire. |
 | **Poison** | Every 2s on the global timer, deals stacks × 0.1 × the inflicter's ATK. [you] |
-| **Spike** | When the holder is hit by a weapon, a **50% chance** to deal stacks × 0.1 × the **holder's** ATK to the attacker. [you: 0.1×] |
+| **Spike** | When the holder is hit by a weapon, a **50% chance** to deal stacks × 0.1 × the **holder's** ATK to the attacker. [you: 0.1×] Ring of Chaotic Spikes (Mythic): each time the enemy takes Spike damage, from any item or from being hit, 50% chance for one more activation. The extra activation doesn't roll again, and both hits of a Spike crit doubled by Spiral Spear's Mythic get the chance. [you] Two rings add up to 100%: one sure extra activation. [your assumption, not seen in game: the battle warns about it] |
 | **Vamp** | On the holder's weapon hits, a **50% chance** to heal stacks × 0.5% of the holder's max HP. [you] |
 | **Regen** | Every 2s on the global timer, heals stacks × 0.5% of max HP. [you] |
 | **Freeze** | Cooldown × (1 + stacks ÷ 100), items only, no cap. |

@@ -16,7 +16,7 @@ export interface EffectApi {
   value(owner: CombatItem, effect: ItemEffect): number | null;
   /** The amount of the event that fired the trigger (on_heal: the overheal). */
   eventAmount(): number;
-  triggerStatus(owner: CombatItem, holder: Combatant, status: string, count: number, mult: number, noExtra?: boolean): void;
+  triggerStatus(owner: CombatItem, holder: Combatant, status: string, count: number, mult: number, noExtra?: boolean, repeated?: boolean): void;
   multiplyStatus(owner: CombatItem, target: Combatant, status: string, pct: number): void;
   addPlayerStat(owner: CombatItem, target: Combatant, stat: string, amount: number, durationS?: number): void;
   preventLethal(owner: CombatItem, key: string, status: string | undefined, stacks: number, growth: number, avoid?: boolean): void;
@@ -215,7 +215,7 @@ export const HANDLERS: Partial<Record<ItemEffect['action'], Handler>> = {
     api.addCombatStat(who(api, owner, e, 'player'), e.combat_stat!, e.amount!, e.duration_s);
   },
   trigger_status(api, owner, e) {
-    api.triggerStatus(owner, who(api, owner, e, 'enemy'), e.status!, e.count ?? 1, e.amount ?? 1, e.no_extra_triggers ?? false);
+    api.triggerStatus(owner, who(api, owner, e, 'enemy'), e.status!, e.count ?? 1, e.amount ?? 1, e.no_extra_triggers ?? false, e.trigger === 'on_status_damage');
   },
   multiply_status(api, owner, e) {
     api.multiplyStatus(owner, who(api, owner, e, 'enemy'), e.status!, e.pct!);
