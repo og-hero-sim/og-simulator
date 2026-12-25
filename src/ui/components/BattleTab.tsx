@@ -59,7 +59,7 @@ const KIND_TEXT: Record<BattleKind, string> = {
   arena: 'Player against player: your build against another build (yours, a copy, or a build code someone shared). Both bags can be rearranged.',
   raid: 'A fixed raid boss for 15 s; when time is up you are defeated. What counts is the damage you deal.',
   chapter: 'Pick a chapter and which of its enemies to fight.',
-  endless: "100 waves with two heroes. The same monster for 4 waves in a row (a line), 7 lines, then it starts over; monsters get stronger every wave.",
+  endless: "100 rounds with two heroes. The same monster for 4 rounds in a row (a line), 7 lines, then it starts over; monsters get stronger every round.",
   double_up: 'A chapter in 3 lines with two heroes; lines 1 and 3 have the same monster.',
   sandbox: 'Set up anything: the time limit, the enemy, its stats, attacks and items, then fight.',
   dummy: 'An HP sponge that never attacks: see how much damage per second your build does over the time limit.',
@@ -678,7 +678,7 @@ function ChapterBox({ data, b, onChange }: { data: GameData; b: Battle; onChange
           +
         </button>
         <span className="muted">
-          of {count} · {info.enemies} waves
+          of {count} · {info.enemies} rounds
           {info.bossChapter ? ' (Boss Rush)' : info.lines.length > 1 ? ` in ${info.lines.length} lines` : ''}
           {info.sameAs ? ` · same enemies as chapter ${info.sameAs}, other base stats` : ''}
         </span>
@@ -694,7 +694,7 @@ function ChapterBox({ data, b, onChange }: { data: GameData; b: Battle; onChange
                   key={w}
                   type="button"
                   className={`chip${info.known ? '' : ' unknown'}${boss ? ' boss' : ''}${ch.fight === w ? ' on' : ''}`}
-                  title={`Wave ${w}${boss ? ' (boss)' : ''}${info.known ? '' : ': not known yet'}`}
+                  title={`Round ${w}${boss ? ' (boss)' : ''}${info.known ? '' : ': not known yet'}`}
                   aria-pressed={ch.fight === w}
                   onClick={() => set({ fight: w })}
                 >
@@ -727,7 +727,7 @@ function ChapterBox({ data, b, onChange }: { data: GameData; b: Battle; onChange
           <select aria-label="Chapter enemy" value={ch.fight} onChange={(e) => set({ fight: Number(e.target.value) })}>
             {Array.from({ length: info.enemies }, (_, i) => (
               <option key={i} value={i + 1}>
-                Wave {i + 1} of {info.enemies}
+                Round {i + 1} of {info.enemies}
                 {isBossWave(info, i + 1) ? ' (boss)' : ''}
                 {info.known ? '' : ' (unknown)'}
               </option>
@@ -1031,28 +1031,28 @@ function EndlessTowerStub({ data, children }: { data: GameData; children?: React
       {children}
       <h3>Monsters by line</h3>
       <div className="small muted">
-        {cfg.waves} waves, {data.config!.modes.endless_tower?.fight_seconds ?? 30} s each. Each line is {cfg.line_length} waves of the same monster; after line {cfg.lines} (wave {cfg.lines * cfg.line_length}) it starts again from monster 1.
+        {cfg.waves} rounds, {data.config!.modes.endless_tower?.fight_seconds ?? 30} s each. Each line is {cfg.line_length} rounds of the same monster; after line {cfg.lines} (round {cfg.lines * cfg.line_length}) it starts again from monster 1.
       </div>
       <div className="line-grid">
         {Array.from({ length: cfg.lines }, (_, i) => (
           <label key={i} className="row small">
-            <span className="muted" style={{ width: 120 }}>
-              Line {i + 1} (waves {i * cfg.line_length + 1}–{(i + 1) * cfg.line_length})
+            <span className="muted" style={{ width: 140 }}>
+              Line {i + 1} (rounds {i * cfg.line_length + 1}–{(i + 1) * cfg.line_length})
             </span>
             <NoMonsterData n={i + 1} />
           </label>
         ))}
       </div>
-      <h3>Wave</h3>
+      <h3>Round</h3>
       <label className="row small">
-        <span className="muted">Wave</span>
-        <input type="number" min={1} max={cfg.waves} value={wave} aria-label="Wave" onChange={(e) => setWave(Math.max(1, Math.min(cfg.waves, Math.round(Number(e.target.value)) || 1)))} />
+        <span className="muted">Round</span>
+        <input type="number" min={1} max={cfg.waves} value={wave} aria-label="Round" onChange={(e) => setWave(Math.max(1, Math.min(cfg.waves, Math.round(Number(e.target.value)) || 1)))} />
         <span>
           line {w.line} · monster {w.monster} · stats <b>{Math.round(w.statPct).toLocaleString()}%</b> of base
         </span>
       </label>
       <div className="small muted">
-        Stats grow {cfg.stat_growth_pct}% every wave ({cfg.stat_growth === 'compound' ? 'compounding' : 'flat, of the base'}).
+        Stats grow {cfg.stat_growth_pct}% every round ({cfg.stat_growth === 'compound' ? 'compounding' : 'flat, of the base'}).
       </div>
     </Panel>
   );

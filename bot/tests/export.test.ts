@@ -116,7 +116,7 @@ describe('approved monsters → data/chapter_monsters.yaml', () => {
 
 describe('reviews in the store', () => {
   afterEach(() => {});
-  it('a rejected submission frees its chapter-wave; undo brings it back', () => {
+  it('a rejected submission frees its round; undo brings it back', () => {
     const store = storeWith([66, 1]);
     expect(store.documented()).toEqual(new Set(['66-1']));
     expect(store.byReview('pending')).toHaveLength(1);

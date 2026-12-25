@@ -404,7 +404,7 @@ Other modes:
 - Pets ignore Haste and Freeze: their timers are fixed. [you]
 - Values shown in game include your unlocked stars. Star lines always **add** to the skill's numbers. [you]
 - Each pet's skill is entered per star tier in `data/pets.yaml` (each pet's `star_effects` and effects). Activation cost changes from stars are applied.
-- **Venomous Spider's big spiders add up** (owner, 2026-12-24): the Hefty Egg Sack's Large Venomous Spider lasts across chapters and stays hatched. The ones from earlier rounds start the fight hatched, with the pet's star bonuses; this round's sack comes on top. Switching the pet off only takes out this round's sacks. More than the wave number, or more than 8, only gets a warning.
+- **Venomous Spider's big spiders add up** (owner, 2026-12-24): the Hefty Egg Sack's Large Venomous Spider lasts across chapters and stays hatched. The ones from earlier rounds start the fight hatched, with the pet's star bonuses; this round's sack comes on top. Switching the pet off only takes out this round's sacks. More than the round number, or more than 8, only gets a warning.
 - **Open readings, each shown as a warning in battle:**
   - Pet attacks can crit. [you] Pet ATK hits (Raccoon, Golem, Polar Bear, Wolf Captain, Yeti's counter):
     - crit with **your Crit Rate** + the pet's own bonus (Raccoon / Polar Bear 4★: +50%) and **your Crit DMG**, like a normal weapon hit [you]

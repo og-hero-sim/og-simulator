@@ -63,20 +63,20 @@ describe('the big spider warning', () => {
     validateLoadout(build(1, kept, true, data), battle && { mode: 'stage', seed: 1, runs: 1, ...battle }).filter((i) => i.code === 'pet_lasting_spawns');
   const wave = (fight: number, play: 'sandbox' | 'playthrough' = 'sandbox') => ({ chapter: { number: 30, play, fight } });
 
-  it('shows above one per wave, counting the sack of this round, and never as an error', () => {
+  it('shows above one per round, counting the sack of this round, and never as an error', () => {
     expect(at(1, wave(2))).toEqual([]);
     const [w] = at(3, wave(2));
     expect(w).toMatchObject({ level: 'warning', ref: 'venomous_spider' });
-    expect(w!.message).toBe("4 Large Venomous Spiders, counting this round's Hefty Egg Sack: by wave 2 you can have 2 (Venomous Spider works once per round).");
+    expect(w!.message).toBe("4 Large Venomous Spiders, counting this round's Hefty Egg Sack: by round 2 you can have 2 (Venomous Spider works once per round).");
   });
 
   it('with the pet off, only the hatched ones count', () => {
     const off = (kept: number) => validateLoadout(build(1, kept, false), { mode: 'stage', seed: 1, runs: 1, ...wave(2) }).filter((i) => i.code === 'pet_lasting_spawns');
     expect(off(2)).toEqual([]);
-    expect(off(3)[0]!.message).toMatch(/^3 Large Venomous Spiders: by wave 2 you can have 2/);
+    expect(off(3)[0]!.message).toMatch(/^3 Large Venomous Spiders: by round 2 you can have 2/);
   });
 
-  it('stops growing at 8, whatever the wave', () => {
+  it('stops growing at 8, whatever the round', () => {
     expect(at(7, wave(12))).toEqual([]);
     expect(at(8, wave(12))[0]!.message).toContain('you can have up to 8');
   });

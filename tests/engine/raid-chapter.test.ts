@@ -127,7 +127,7 @@ describe("a typed-in enemy's attacks", () => {
 });
 
 describe('chapters', () => {
-  it('225 chapters; 12 waves in 3 lines of 4, 5 bosses in every 5th chapter, a short intro', () => {
+  it('225 chapters; 12 rounds in 3 lines of 4, 5 bosses in every 5th chapter, a short intro', () => {
     expect(chapterInfo(data, 1)).toMatchObject({ number: 1, enemies: 6, bossChapter: false, sameAs: null, known: false, lines: [[1, 2, 3], [4, 5, 6]] });
     expect(chapterInfo(data, 2).lines).toEqual([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]]);
     expect(chapterInfo(data, 15)).toMatchObject({ enemies: 5, bossChapter: true, sameAs: null, lines: [[1, 2, 3, 4, 5]] });
@@ -137,7 +137,7 @@ describe('chapters', () => {
     expect(chapterInfo(data, 999).number).toBe(225);
   });
 
-  it('the boss is at the end of each line (waves 4, 8, 12); every wave of a Boss Rush', () => {
+  it('the boss is at the end of each line (rounds 4, 8, 12); every round of a Boss Rush', () => {
     const two = chapterInfo(data, 2);
     expect([...Array(12).keys()].map((i) => i + 1).filter((w) => isBossWave(two, w))).toEqual([4, 8, 12]);
     expect([3, 6].every((w) => isBossWave(chapterInfo(data, 1), w))).toBe(true);

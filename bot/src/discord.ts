@@ -405,7 +405,7 @@ export class Bot {
         waveFromScreenshot: true,
       };
       this.save(child);
-      this.ctx.store.logTicket(id, 'bot', `[wave ${b.wave ?? 'extra'} of chapter ${run.chapter}, run #${parent.id}]`);
+      this.ctx.store.logTicket(id, 'bot', `[round ${b.wave ?? 'extra'} of chapter ${run.chapter}, run #${parent.id}]`);
       children.push(id);
     }
     this.save({ ...parent, run: { ...run, children } });

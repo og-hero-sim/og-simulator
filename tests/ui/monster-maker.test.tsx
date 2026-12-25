@@ -127,13 +127,13 @@ describe('the Monster builder page', () => {
     expect((screen.getByLabelText('Monster name') as HTMLInputElement).value).toBe('My draft');
   });
 
-  it('has no grade picker: a boss (from its wave) is shown, other monsters go by name', () => {
+  it('has no grade picker: a boss (from its round) is shown, other monsters go by name', () => {
     render(<MonsterMaker data={data} />);
     expect(screen.queryByRole('radiogroup', { name: 'Monster grade' })).toBeNull();
-    expect(screen.queryByText(/Boss \(boss wave\)/)).toBeNull();
+    expect(screen.queryByText(/Boss \(boss round\)/)).toBeNull();
     cleanup();
     render(<MonsterMaker data={data} linkCode={encodeMonsterCode({ ...emptyMonster(), name: 'Skeleton Bat Boss', grade: 'boss' })} />);
-    expect(screen.getByText('Boss (boss wave)')).toBeTruthy();
+    expect(screen.getByText('Boss (boss round)')).toBeTruthy();
   });
 
   it('a broken test link says so and keeps the draft', () => {

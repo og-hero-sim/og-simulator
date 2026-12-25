@@ -74,7 +74,7 @@ describe('already hatched big spiders', () => {
 });
 
 describe('on the Build page', () => {
-  it('puts them in the bag, and warns above the wave number in Chapters but not in the Arena', async () => {
+  it('puts them in the bag, and warns above the round number in Chapters but not in the Arena', async () => {
     const store = browserStore(localStorage);
     await store.writeAccount('version: 12\nheroes: [{ id: erwen, stars: 9 }]\npets: [{ id: venomous_spider, stars: 1 }]\n');
     await store.writeBuild('b', 'version: 12\nhero: erwen\npets: [{ id: venomous_spider, active: true, kept: 3 }]\nplacements: []\nbattle: { mode: stage, chapter: { number: 30, play: sandbox, fight: 3 } }\n');
@@ -82,7 +82,7 @@ describe('on the Build page', () => {
     render(<App store={store} />);
     await screen.findByLabelText('Hero for this build', {}, { timeout: 10000 });
     await waitFor(() => expect(document.querySelectorAll('.bag .item-cell[title^="Large Venomous Spider"]').length).toBeGreaterThan(0));
-    const text = /4 Large Venomous Spiders.*by wave 3 you can have 3/;
+    const text = /4 Large Venomous Spiders.*by round 3 you can have 3/;
     fireEvent.click(screen.getByRole('button', { name: 'Show Checks' }));
     await waitFor(() => expect(screen.queryByText(text)).toBeTruthy());
     goTo('Build', 'Arena');

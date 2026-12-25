@@ -118,7 +118,7 @@ describe('mod channel commands', () => {
     const out = (await run('!ticket 1', store)) as (string | CommandReply)[];
     const text = all(out);
     expect(text).toMatch(/\*\*Submission #1\*\* by <@u7> · cancelled \(thread closed\)/);
-    expect(text).toMatch(/Chapter-wave: 66-1 · gauntlet: no · junk: 2/);
+    expect(text).toMatch(/Chapter and round: 66-1 · gauntlet: no · junk: 2/);
     expect(text).toMatch(/Screenshots: 2 sent, 1 saved on the server · cancelled: the player cancelled/);
     expect(text).toMatch(/> \*\*player:\*\* 66-1\n> \*\*bot:\*\* Step 1: the enemy bag/);
     expect(text).toMatch(/`!retry 1`/);
@@ -186,8 +186,8 @@ describe('editing the texts', () => {
 
   it('changes popup texts, within Discord limits', async () => {
     const store = new Store();
-    expect(await run('!text popup.chapter.label = Which wave?', store)).toMatch(/Changed/);
-    expect(checkModal('check').components[0]!.label).toBe('Which wave?');
+    expect(await run('!text popup.chapter.label = Which round?', store)).toMatch(/Changed/);
+    expect(checkModal('check').components[0]!.label).toBe('Which round?');
     expect(await run(`!text popup.chapter.label = ${'x'.repeat(46)}`, store)).toMatch(/Not changed. Too long: 46 characters, Discord allows 45/);
     expect(await run('!text popup.chapter.hint = two\nlines', store)).toMatch(/one line/);
     expect(await run('!text popup.chapter.hint = Like 12-3', store)).toMatch(/Changed/);
@@ -216,12 +216,12 @@ describe('review buttons', () => {
   });
 });
 
-describe('questions show the chapter-wave, and gauntlet lines only for gauntlets', () => {
+describe('questions show the round, and gauntlet lines only for gauntlets', () => {
   const ask = (q: 'enemy' | 'power' | 'gauntlet' | 'chapter_wave', gauntlet: boolean | null) =>
     ticketView({ ...newTicket(1, 'u', 'questions'), cw: { chapter: 50, wave: 3 }, gauntlet, step: { kind: 'ask', q } }, cfg).content;
 
-  it('heads every question with the chapter and wave picked', () => {
-    expect(ask('gauntlet', null)).toMatch(/^📍 \*\*Chapter 50, wave 3\*\*\nIs this a \*\*gauntlet\*\*/);
+  it('heads every question with the chapter and round picked', () => {
+    expect(ask('gauntlet', null)).toMatch(/^📍 \*\*Chapter 50, round 3\*\*\nIs this a \*\*gauntlet\*\*/);
     expect(ask('chapter_wave', null)).not.toMatch(/📍/);
   });
 

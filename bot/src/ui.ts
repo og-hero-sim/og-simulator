@@ -102,10 +102,10 @@ export function listingView(cfg: BotConfig, documented: ReadonlySet<string>, inR
   const reviewing = missingList(cfg.chapters, new Set([...allChapterWaves(cfg.chapters).map(keyOf)].filter((k) => !inReview.has(k) || documented.has(k))), { countTwins: false });
   const whole = missing.filter((m) => m.waves.length === wavesOf(cfg, m.chapter)).map((m) => m.chapter);
   const part = missing.filter((m) => m.waves.length !== wavesOf(cfg, m.chapter));
-  const parts: string[] = [`**${done} of ${total}** chapter-waves documented. Pick one you can reach, then press a button below. Not sure? Press **Check a chapter**.`];
-  if (!missing.length && !reviewing.length) parts.push('Every chapter-wave is documented. Thank you all!');
-  if (whole.length) parts.push(`**No waves yet:** chapters ${compactRanges(whole)}`);
-  if (part.length) parts.push(`**Waves still missing:**\n${part.map((m) => `**${m.chapter}**: ${compactRanges(m.waves)}`).join(' · ')}`);
+  const parts: string[] = [`**${done} of ${total}** rounds documented. Pick one you can reach, then press a button below. Not sure? Press **Check a chapter**.`];
+  if (!missing.length && !reviewing.length) parts.push('Every round is documented. Thank you all!');
+  if (whole.length) parts.push(`**No rounds yet:** chapters ${compactRanges(whole)}`);
+  if (part.length) parts.push(`**Rounds still missing:**\n${part.map((m) => `**${m.chapter}**: ${compactRanges(m.waves)}`).join(' · ')}`);
   if (reviewing.length) parts.push(`**Sent, waiting for review** (don't send these):\n${reviewing.map((m) => `**${m.chapter}**: ${compactRanges(m.waves)}`).join(' · ')}`);
   const embeds: { title?: string; description: string; color: number }[] = [];
   let cur = '';
@@ -136,12 +136,12 @@ export function checkModal(mode: CheckMode = 'check') {
     return {
       custom_id: ID.checkModal(mode),
       title: 'Submit a full chapter',
-      components: [{ type: 18, label: 'Chapter', description: 'Just the chapter number, like 66. I ask for each missing wave in turn.', component: { type: 4, custom_id: 'cw', style: 1, required: true, max_length: 4, placeholder: '66' } }],
+      components: [{ type: 18, label: 'Chapter', description: 'Just the chapter number, like 66. I ask for each missing round in turn.', component: { type: 4, custom_id: 'cw', style: 1, required: true, max_length: 4, placeholder: '66' } }],
     } as const;
   }
   return {
     custom_id: ID.checkModal(mode),
-    title: mode === 'check' ? 'Check a chapter' : 'Which chapter and wave?',
+    title: mode === 'check' ? 'Check a chapter' : 'Which chapter and round?',
     components: [{ type: 18, label: txt('popup.chapter.label'), description: txt('popup.chapter.hint'), component: { type: 4, custom_id: 'cw', style: 1, required: true, max_length: 10, placeholder: '66-1' } }],
   } as const;
 }
@@ -156,23 +156,23 @@ export function checkChapter(cfg: BotConfig, text: string, taken: ReadonlySet<st
   if (n < cfg.chapters.first || n > cfg.chapters.last) return { ok: false, chapter: null, waves: 0, text: `**Chapter ${n} does not exist.** Chapters go from ${cfg.chapters.first} to ${cfg.chapters.last}.` };
   const waves = wavesIn(cfg.chapters, n);
   const open = Array.from({ length: waves }, (_, i) => i + 1).filter((w) => !taken.has(keyOf({ chapter: n, wave: w })));
-  if (!open.length) return { ok: false, chapter: n, waves, text: `Every wave of chapter ${n} is already documented or waiting for review. Thank you anyway! Pick another chapter.` };
-  return { ok: true, chapter: n, waves, text: `Chapter ${n}: ${open.length} of ${waves} waves still needed (${compactRanges(open)}).` };
+  if (!open.length) return { ok: false, chapter: n, waves, text: `Every round of chapter ${n} is already documented or waiting for review. Thank you anyway! Pick another chapter.` };
+  return { ok: true, chapter: n, waves, text: `Chapter ${n}: ${open.length} of ${waves} rounds still needed (${compactRanges(open)}).` };
 }
 
 /** The answer to "Check a chapter" (and the first step-by-step question): may this chapter-wave be sent? */
 export function checkChapterWave(cfg: BotConfig, text: string, documented: ReadonlySet<string>, inReview: ReadonlySet<string> = new Set()): { ok: boolean; text: string; cw: ChapterWave | null } {
   const cw = parseChapterWave(text);
-  if (!cw) return { ok: false, cw: null, text: 'Type the chapter and wave like `66-1`.' };
+  if (!cw) return { ok: false, cw: null, text: 'Type the chapter and round like `66-1`.' };
   const bad = validChapterWave(cfg.chapters, cw);
   if (bad) {
     const n = cw.chapter >= cfg.chapters.first && cw.chapter <= cfg.chapters.last ? wavesIn(cfg.chapters, cw.chapter) : 0;
     if (!n) return { ok: false, cw, text: bad };
     const open: number[] = [];
     for (let w = 1; w <= n; w++) if (!documented.has(keyOf({ chapter: cw.chapter, wave: w }))) open.push(w);
-    const status = open.length === n ? `None of its waves are documented yet, so any of them helps.`
-      : open.length === 0 ? `All its waves are already documented.`
-      : `Still missing: wave ${compactRanges(open)}.`;
+    const status = open.length === n ? `None of its rounds are documented yet, so any of them helps.`
+      : open.length === 0 ? `All its rounds are already documented.`
+      : `Still missing: round ${compactRanges(open)}.`;
     return { ok: false, cw, text: `${bad}\n${status}` };
   }
   if (inReview.has(keyOf(cw)) && !documented.has(keyOf(cw))) return { ok: false, cw, text: `Chapter ${keyOf(cw)} was already sent and is waiting for review. Thank you anyway! Pick another one.` };
@@ -201,14 +201,14 @@ export function ticketView(t: Ticket, cfg: BotConfig): View {
   const cancel = b('cancel', 'Cancel', Style.Danger);
   const quick = t.mode === 'questions' ? [b('quick', "I know what I'm doing")] : [];
   const s = t.step;
-  const wave = t.cw ? `wave ${t.cw.wave}` : 'this wave';
+  const wave = t.cw ? `round ${t.cw.wave}` : 'this round';
   switch (s.kind) {
     case 'reading':
-      if (t.mode === 'chapter') return { content: `Got it! I read the waves one by one (about a minute each) and show each one here to check.`, components: [] };
-      return { content: `Reading your screenshots${t.parent && t.cw ? ` for **wave ${t.cw.wave}**` : ''}… (about a minute)`, components: [] };
+      if (t.mode === 'chapter') return { content: `Got it! I read the rounds one by one (about a minute each) and show each one here to check.`, components: [] };
+      return { content: `Reading your screenshots${t.parent && t.cw ? ` for **round ${t.cw.wave}**` : ''}… (about a minute)`, components: [] };
     case 'done':
       if (t.parent) return { content: `Saved ${wave}, thank you!`, components: [] };
-      if (t.mode === 'chapter') return { content: `All waves are done, thank you! They count as documented once a moderator has checked them. This thread closes in ${cfg.discord.close_after_min} minutes.`, components: [] };
+      if (t.mode === 'chapter') return { content: `All rounds are done, thank you! They count as documented once a moderator has checked them. This thread closes in ${cfg.discord.close_after_min} minutes.`, components: [] };
       return { content: `Saved, thank you! ${t.cw ? `Chapter ${keyOf(t.cw)} counts as documented once a moderator has checked it.` : ''} This thread closes in ${cfg.discord.close_after_min} minutes.`, components: [] };
     case 'cancelled':
       if (t.parent) return { content: `Not saved (${wave}): ${s.reason}`, components: [] };
@@ -226,7 +226,7 @@ export function ticketView(t: Ticket, cfg: BotConfig): View {
       const samples = t.mode === 'questions' ? SAMPLES[s.q] : undefined;
       const caption = s.q === 'enemy' ? '*Examples below: one screenshot per modifier.*' : s.q === 'cards' ? '*Examples below: one screenshot per item.*' : '*Example below.*';
       const v: View = samples ? { ...asked, content: `${asked.content}\n${caption}`, files: samples.map((f) => ({ attachment: samplePath(f), name: `example-${f}` })) } : asked;
-      return t.cw && s.q !== 'chapter_wave' ? { ...v, content: `📍 **Chapter ${t.cw.chapter}, wave ${t.cw.wave}**${t.gauntlet ? ' (gauntlet)' : ''}\n${v.content}` } : v;
+      return t.cw && s.q !== 'chapter_wave' ? { ...v, content: `📍 **Chapter ${t.cw.chapter}, round ${t.cw.wave}**${t.gauntlet ? ' (gauntlet)' : ''}\n${v.content}` } : v;
     }
   }
 }
@@ -253,7 +253,7 @@ function askView(s: Extract<Ticket['step'], { kind: 'ask' }>, b: (action: string
   return { content: text, components: buttonRows(b('done', 'Done', Style.Primary), ...skip, ...extra, b('redo', 'Redo'), cancel) };
 }
 
-const wavesText = (waves: number[]) => (waves.length === 1 ? `wave ${waves[0]}` : `waves ${compactRanges(waves)}`);
+const wavesText = (waves: number[]) => (waves.length === 1 ? `round ${waves[0]}` : `rounds ${compactRanges(waves)}`);
 
 /**
  * Full chapter run: the wave to send now (with a loud warning when a known wave was jumped over, owner: players go
@@ -264,12 +264,12 @@ function runView(t: Ticket, cfg: BotConfig, b: (action: string, label: string, s
   const g = t.gauntlet === true;
   const burst = cfg.chapters.gauntlet.burst;
   const span = (w: number) => (g ? Array.from({ length: Math.min(burst, wavesIn(cfg.chapters, run.chapter) - w + 1) }, (_, i) => w + i) : [w]);
-  const label = (w: number) => (g ? `waves ${w}-${span(w).at(-1)}` : `wave ${w}`);
+  const label = (w: number) => (g ? `rounds ${w}-${span(w).at(-1)}` : `round ${w}`);
   const s = t.step as Extract<Ticket['step'], { kind: 'ask' }>;
   const junkNote = t.answered.includes('junk') ? `\nNoted: ${t.junk} junk item(s).` : '';
   if (s.q === 'batch' && s.detail?.[0] === 'extra') {
     return {
-      content: `📍 **Chapter ${run.chapter} · extra wave**\nSend every screenshot of the wave you missed. I read its wave number from the victory screen.\n${forGauntlet(txt('ask.batch'), g)}${junkNote}`,
+      content: `📍 **Chapter ${run.chapter} · extra round**\nSend every screenshot of the round you missed. I read its round number from the victory screen.\n${forGauntlet(txt('ask.batch'), g)}${junkNote}`,
       components: buttonRows(b('done', 'Next', Style.Primary), b('skip', 'Back'), b('redo', 'Redo'), cancel),
     };
   }
@@ -287,23 +287,23 @@ function runView(t: Ticket, cfg: BotConfig, b: (action: string, label: string, s
       );
     }
     lines.push(forGauntlet(txt('ask.batch'), g) + junkNote);
-    return { content: lines.join('\n'), components: buttonRows(b('done', 'Next', Style.Primary), b('skip', 'Skip this wave'), b('redo', 'Redo'), cancel) };
+    return { content: lines.join('\n'), components: buttonRows(b('done', 'Next', Style.Primary), b('skip', 'Skip this round'), b('redo', 'Redo'), cancel) };
   }
   // The last check (owner: make clear what was already known, in case a known wave went into another wave's slot).
   const sent = run.batches.filter((x) => x.wave !== null && x.pictures.length).map((x) => x.wave!);
   const skippedByPlayer = run.batches.filter((x) => x.wave !== null && !x.pictures.length).map((x) => x.wave!);
   const extras = run.batches.filter((x) => x.wave === null).length;
-  const lines = [`📍 **Chapter ${run.chapter}**: that was every wave I needed.`];
+  const lines = [`📍 **Chapter ${run.chapter}**: that was every round I needed.`];
   lines.push(`• You sent: ${sent.length ? sent.map(label).join(', ') : 'nothing yet'}${extras ? ` + ${extras} extra` : ''}.`);
   if (skippedByPlayer.length) lines.push(`• You skipped: ${skippedByPlayer.map(label).join(', ')}.`);
   if (run.known.length) {
     lines.push(
       `⚠️ **Already documented, so I did not ask for them: ${wavesText(run.known)}.**`,
-      `If you played one of those anyway and sent it in another wave's place (for example 5, then 6, then 7), no problem: I read the wave from each victory screen. If that pushed a wave out, press **Add another wave** and send it.`,
+      `If you played one of those anyway and sent it in another round's place (for example 5, then 6, then 7), no problem: I read the round from each victory screen. If that pushed a round out, press **Add another round** and send it.`,
     );
-  } else lines.push('Missed one? Press **Add another wave**.');
+  } else lines.push('Missed one? Press **Add another round**.');
   lines.push('All good? Press **Send all**.');
-  return { content: lines.join('\n'), components: buttonRows(b('confirm', 'Send all', Style.Success), b('more', 'Add another wave'), b('redo', 'Redo last wave'), cancel) };
+  return { content: lines.join('\n'), components: buttonRows(b('confirm', 'Send all', Style.Success), b('more', 'Add another round'), b('redo', 'Redo last round'), cancel) };
 }
 
 /** The reading, for the player to check. */
@@ -311,7 +311,7 @@ export function summary(t: Ticket): string {
   const lines = [`**Chapter ${t.cw ? keyOf(t.cw) : '?'}**${t.reading?.chapter_name ? ` · ${t.reading.chapter_name}` : ''}${t.gauntlet ? ' · gauntlet' : ''}`];
   for (const m of t.built ?? []) {
     const power = m.power === null ? '?' : `${fmt(m.power)}${m.powerEstimated ? ' (estimated)' : ''}`;
-    lines.push(`- Wave ${m.wave}: **${m.name || '?'}** · HP ${fmt(m.hp)} · Power ${power} · [Test it in the simulator](<${m.link}>)`);
+    lines.push(`- Round ${m.wave}: **${m.name || '?'}** · HP ${fmt(m.hp)} · Power ${power} · [Test it in the simulator](<${m.link}>)`);
   }
   if (t.problems?.length) lines.push('', ...t.problems.map((p) => `⚠️ ${p}`));
   lines.push('', 'Is this right? Open the test link to check the bag.');
