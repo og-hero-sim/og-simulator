@@ -79,13 +79,18 @@ describe('double-up builds: two heroes', () => {
 });
 
 describe('double-up builds: starting equipment', () => {
-  it("Supply Ability is the bigger of the two heroes' (config dual_hero.supply_ability)", () => {
+  it("Supply Ability is the average of the two heroes', rounded up (config dual_hero.supply_ability)", () => {
     // Alpha: legendary 10 + 6★ = 16; Gamma: rare 5 + 1★ = 6.
     expect(supplySummary(lo('placements: []'))?.capacity).toBe(16);
-    expect(supplySummary(lo('partner_hero: gamma\nplacements: []'))?.capacity).toBe(16);
-    expect(supplySummary(lo('hero: gamma\npartner_hero: alpha\nplacements: []'))?.capacity).toBe(16);
+    expect(supplySummary(lo('partner_hero: gamma\nplacements: []'))?.capacity).toBe(11);
+    expect(supplySummary(lo('hero: gamma\npartner_hero: alpha\nplacements: []'))?.capacity).toBe(11);
     const d = makeData();
     const p = makeProfile(d, PROFILE);
+    p.heroes.find((h) => h.id === 'gamma')!.stars = 2; // (16 + 7) / 2 = 11.5
+    expect(supplySummary(lo('partner_hero: gamma\nplacements: []', d, p))?.capacity).toBe(12);
+    p.heroes.find((h) => h.id === 'gamma')!.stars = 1;
+    d.config!.dual_hero.supply_ability = 'max';
+    expect(supplySummary(lo('partner_hero: gamma\nplacements: []', d, p))?.capacity).toBe(16);
     d.config!.dual_hero.supply_ability = 'sum';
     expect(supplySummary(lo('partner_hero: gamma\nplacements: []', d, p))?.capacity).toBe(22);
     d.config!.dual_hero.supply_ability = 'main';
@@ -96,10 +101,10 @@ describe('double-up builds: starting equipment', () => {
     const layout = 'partner_hero: gamma\nplacements: [{ item: bow, x: 0, y: 0, supply: true }]';
     expect(availableSupplies(lo('partner_hero: gamma\nplacements: []')).map((s) => s.item.id)).toContain('bow');
     expect(availableSupplies(lo('placements: []')).map((s) => s.item.id)).not.toContain('bow');
-    expect(codes(lo(layout))).toEqual([]);
+    expect(codes(lo(layout))).toEqual(['warning:supply_average']);
     const d = makeData();
     d.config!.dual_hero.supply_classes = 'main';
-    expect(codes(lo(layout, d, makeProfile(d, PROFILE)))).toEqual(['error:supply_locked']);
+    expect(codes(lo(layout, d, makeProfile(d, PROFILE)))).toEqual(['error:supply_locked', 'warning:supply_average']);
   });
 });
 

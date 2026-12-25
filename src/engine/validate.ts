@@ -19,16 +19,18 @@ export interface SupplySummary {
 
 /**
  * Supply Ability of the active hero and the points used by placed starting equipment. A double-up build has
- * the bigger of the two heroes' (config dual_hero.supply_ability: `max`, user 2026-12-12), both added up (`sum`)
- * or the main hero's only (`main`).
+ * the average of the two heroes', rounded up (config dual_hero.supply_ability: `average`), the bigger one (`max`),
+ * both added up (`sum`) or the main hero's only (`main`).
  */
 export function supplySummary(loadout: Loadout): SupplySummary | null {
   const { hero, data, profile } = loadout;
   if (!hero || !data.config) return null;
   const cfg = data.config;
-  const heroes = cfg.dual_hero.supply_ability === 'main' ? [hero] : buildHeroes(loadout);
+  const mode = cfg.dual_hero.supply_ability;
+  const heroes = mode === 'main' ? [hero] : buildHeroes(loadout);
   const each = heroes.map((h) => cfg.heroes.supply_ability_base[h.rarity] + cfg.heroes.supply_ability_per_star * (profile.heroes.find((o) => o.id === h.id)?.stars ?? 0));
-  const capacity = cfg.dual_hero.supply_ability === 'sum' ? each.reduce((a, b) => a + b, 0) : Math.max(...each);
+  const total = each.reduce((a, b) => a + b, 0);
+  const capacity = mode === 'sum' ? total : mode === 'average' ? Math.ceil(total / each.length) : Math.max(...each);
   let used = 0;
   for (const e of loadout.entries.values()) {
     if (e.supply && e.kind === 'item') used += cfg.supply_cost[(e.def as Item).rarity];
@@ -188,10 +190,19 @@ export function validateLoadout(loadout: Loadout, battle: LayoutData['battle'] |
       err('hero_exclusive_shop', `${item.name} is ${owner}'s exclusive item: only in the shop when playing ${owner} (or bring it as starting equipment).`, id);
     }
   }
+  for (const e of loadout.entries.values()) {
+    const skinId = e.kind === 'item' ? (e.def as Item).skin_exclusive : undefined;
+    if (!skinId || (profile.equipped_skins ?? []).includes(skinId)) continue;
+    const skin = data.skins.get(skinId);
+    warn('skin_exclusive', `${e.def.name} is only made by ${skin?.skill?.name ?? skinId} (${skin?.name ?? skinId}), which this build doesn't bring.`, [e.instanceId]);
+  }
   const supply = supplySummary(loadout);
   if (supply && supply.used > supply.capacity) {
     const ids = [...loadout.entries.values()].filter((e) => e.supply).map((e) => e.instanceId);
     err('supply_capacity', `Starting equipment uses ${supply.used} / ${supply.capacity} Supply Ability points.`, ids);
+  }
+  if (supply && supply.used > 0 && isDualHero(loadout) && cfg.dual_hero.supply_ability === 'average') {
+    warn('supply_average', `With two heroes, Supply Ability is taken as the average of both, rounded up (${supply.capacity}). This isn't confirmed in game.`);
   }
   const supplyCopies = new Map<string, string[]>();
   for (const e of loadout.entries.values()) if (e.supply) supplyCopies.set(e.def.id, [...(supplyCopies.get(e.def.id) ?? []), e.instanceId]);

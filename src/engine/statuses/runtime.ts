@@ -111,6 +111,18 @@ export function removeStacks(c: Combatant, status: string, n: number, taken?: { 
   return removed;
 }
 
+/** Take one status's timed stacks whose time is up. Returns how many. */
+export function takeDueStacks(c: Combatant, status: string, tick: number): number {
+  const s = c.statuses.get(status);
+  if (!s) return 0;
+  const due = s.timed.filter((t) => t.until <= tick).reduce((a, t) => a + t.stacks, 0);
+  if (due <= 0) return 0;
+  s.timed = s.timed.filter((t) => t.until > tick);
+  s.stacks -= Math.min(s.stacks, due);
+  if (s.stacks <= 1e-9) c.statuses.delete(status);
+  return due;
+}
+
 /** Drop timed stacks whose time is up. Returns the statuses that changed. */
 export function expireStacks(c: Combatant, tick: number): string[] {
   const changed: string[] = [];

@@ -37,11 +37,15 @@ Stars are raised with shards of the artifact: an unowned artifact shows `0/50` a
 
 ### Banshee's Hairpin
 
-Not from screenshots: official notes 1.46.0 (https://overgearedhero.com/en/notice/update-notice-version-1-46-0/, 2026-12-22), not checked in game.
+From the owner's screenshots (2026-12-24, unowned, so 0★).
 
 - **Exclusive to:** Deathrattle
-- **Special Ability:** "you gain [Echo] equal to a portion of the [Scream] charged in the previous round at the start of battle, and the [Deathrattle] skill [Echoing Pain] no longer consumes [Scream]." "[Echo] deals additional DMG equal to the amount accumulated whenever [Deathrattle] activates its skill."
-- **Not in the notes:** the main stat, the portion and the 4★ upgrade. The Japanese wiki (https://overgearedhero.wasuku.jp/) says All DMG Reduction, 30%, and 30% more at 4★. Only the main stat is used in the simulator; Echo isn't simulated yet.
+- **Main stat:** All DMG Reduction +25% at 0★ (the same steps per star as every artifact)
+- **Lore:** "When this ornate yet dangerously sharp hairpin is worn, the wails of a banshee heralding impending death faintly echo."
+- **Special Ability (0★):** "At Start of Battle, gain [Echo] equal to 30% of [Scream] charged in the previous round. Echoing Pain no longer consumes [Scream]."
+- **4★:** the same with 60%.
+- **Ownership effect:** [All] Increase Total ATK by 2%.
+- **Echo** counts as extra Scream for that battle (owner, 2026-12-24).
 
 ### Shattered Skyshard
 
@@ -77,8 +81,8 @@ Not from screenshots: official notes 1.46.0 (https://overgearedhero.com/en/notic
 - **Main stat:** All DMG Reduction (25% at 0★)
 - **Lore:** "An immortal thorny vine nourished by the grudge of an executed tyrant. Hatred buried in the past transcends time and breeds more hatred."
 - **Special Ability (0★):** "Spiral Spear [L] Grade effect consumes 1 fewer Spike, and the additional amount consumed by the next activation is reduced by 1."
-- **4★:** "My Item activates Spike an additional 1 times whenever it activates."
-  - Meaning (owner, 2026-12-12): **only** Spiral Spear's skill, "Activates Spike 6 times" → 7. Nothing else that gains or activates Spike changes.
+- **4★** (in-game text on 2026-12-24): "Whenever my Item triggers Spike, it triggers that effect an additional 1 times." (On 2026-12-12: "My Item activates Spike an additional 1 times whenever it activates.")
+  - Meaning (owner, 2026-12-24): every item that triggers Spike does it 1 more time; Spiral Spear's skill 6 → 7. Not Ring of Chaotic Spikes (official notes 1.44.0). Gaining Spike doesn't change.
 - **Ownership:** Total ATK +2% (0★).
 - The [L] grade effect is the spear's legendary line: "When taking lethal DMG, Consume 5 Spike to reduce that DMG to 1. Each activation increases the amount consumed by 5." With the artifact: consume 4, growing by 4.
 

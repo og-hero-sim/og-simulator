@@ -28,7 +28,7 @@ describe('default starting equipment', () => {
     const bow = 'placements: [{ item: bow, x: 0, y: 0, supply: true }]';
     expect(availableSupplies(lo(d, 'placements: []')).map((s) => s.item.id)).not.toContain('bow');
     expect(codes(d, bow)).toContain('supply_locked');
-    expect(codes(d, `partner_hero: gamma\n${bow}`)).toEqual([]);
+    expect(codes(d, `partner_hero: gamma\n${bow}`)).toEqual(['supply_average']);
   });
 
   it("a class-free item can be brought by another class than the hero who unlocks it; a class item can't", () => {

@@ -209,11 +209,14 @@ describe('the real artifacts and relics', () => {
     expect(at('primal_flame', 4).skill!.interval_s).toBe(6);
   });
 
-  it('Spine of Hatred: lethal save costs 4 (+4); 4★ skill activates Spike 7 times', () => {
+  it('Spine of Hatred: lethal save costs 4 (+4); 4★ adds a Spike trigger to every item but Ring of Chaotic Spikes', () => {
     const lethal = at('spiral_spear', 0).effects.find((e) => e.action === 'prevent_lethal')!;
     expect([lethal.stacks, lethal.stacks_growth]).toEqual([4, 4]);
     expect(at('spiral_spear', 3).effects.find((e) => e.action === 'trigger_status')!.count).toBe(6);
-    expect(at('spiral_spear', 4).effects.find((e) => e.action === 'trigger_status')!.count).toBe(7);
+    const extra = (s: number) => at('spiral_spear', s).effects.find((e) => e.player_stat === 'spike_extra_triggers')?.amount;
+    expect([extra(3), extra(4)]).toEqual([undefined, 1]);
+    const ring = real.gear.get('ring_of_chaotic_spikes')!.effects.filter((e) => e.action === 'trigger_status');
+    expect(ring.map((e) => e.no_extra_triggers)).toEqual([true, true]);
   });
 
   it('Lifespring: Block conversion 40%, 80% at 4★', () => {

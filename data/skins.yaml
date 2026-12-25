@@ -489,7 +489,7 @@
     reward: On [Bow] hit, 25% chance to fire a Beach Ball that deals extra DMG equal to 50% of Attack DMG. Enemies hit by Beach Ball take 5% increased Weapon Crit DMG.
     by_grade: Enemies hit by Beach Ball additionally take 5%/5%/5%/5%/5% increased Weapon Crit DMG.
   quest_check: {type: run, note: 300 Focus during a battle}
-  available: {heroes: [lua]}
+  available: {classes: [ranger]}
   status: complete
   effects:
     - text: On [Bow] hit, 25% chance to fire a Beach Ball that deals extra DMG equal to 50% of Attack DMG.
@@ -582,7 +582,7 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Lua
   verified: false
-  notes: "Lua only (user, 2026-10-17; the wiki says \"Available: Erwen\"). The Beach Ball is 50% of the bow hit's damage after reductions, as a separate hit that reductions don't cut again. \"Take increased Weapon Crit DMG\" is Critical Hit Vulnerability, once per battle (not per ball). No round 4 limit since the official notes 1.41.0 (https://overgearedhero.com/en/notice/update-notice-version-1-41-0/)."
+  notes: "Any Ranger can use it (the owner, 2026-12-24, and official notes 1.37.0; it was Lua only here before, and the wiki says \"Available: Erwen\"). The Beach Ball is 50% of the bow hit's damage after reductions, as a separate hit that reductions don't cut again. \"Take increased Weapon Crit DMG\" is Critical Hit Vulnerability, once per battle (not per ball). No round 4 limit since the official notes 1.41.0 (https://overgearedhero.com/en/notice/update-notice-version-1-41-0/)."
   corrections:
     - {field: skill.quest, wiki: Reach 300 stacks of Focus during battle before the end of round 4., source: wiki, verified: false}
 
@@ -681,13 +681,21 @@
     name: A Night That Never Heals
     quest: Must lose a total of 2000% HP.
     reward: You cannot recover HP beyond 30% of Max HP, but 80% of the HP you would lose is converted into [Bleed]. When you recover HP, remove [Bleed] equal to 1.5x the amount healed.
+    by_grade: Bleed removed 2x / 2.5x / 3x / 3.5x / 4x the amount healed.
   quest_check: {type: run, note: lose 2000% HP in total over the run}
   available: {classes: [warrior]}
-  status: needs_values
-  source: wiki
-  url: https://overgearedhero.com/en/notice/update-notice-version-1-46-0/
-  verified: false
-  notes: "how Bleed deals its damage and what each star adds aren't known yet."
+  status: complete
+  effects:
+    - {text: You cannot recover HP beyond 30% of Max HP., trigger: passive, target: player, action: cap_healing, pct: 30}
+    - {text: "80% of the HP you would lose is converted into Bleed; On HP Recovery, remove Bleed equal to 1.5x the amount healed (0★).", trigger: passive, target: player, action: delay_hp_loss, status: bleed, pct: 80, duration_s: 3, heal_clears_pct: 150, min_stars: 0, max_stars: 0}
+    - {text: "80% of the HP you would lose is converted into Bleed; On HP Recovery, remove Bleed equal to 2x the amount healed (1★).", trigger: passive, target: player, action: delay_hp_loss, status: bleed, pct: 80, duration_s: 3, heal_clears_pct: 200, min_stars: 1, max_stars: 1}
+    - {text: "80% of the HP you would lose is converted into Bleed; On HP Recovery, remove Bleed equal to 2.5x the amount healed (2★).", trigger: passive, target: player, action: delay_hp_loss, status: bleed, pct: 80, duration_s: 3, heal_clears_pct: 250, min_stars: 2, max_stars: 2}
+    - {text: "80% of the HP you would lose is converted into Bleed; On HP Recovery, remove Bleed equal to 3x the amount healed (3★).", trigger: passive, target: player, action: delay_hp_loss, status: bleed, pct: 80, duration_s: 3, heal_clears_pct: 300, min_stars: 3, max_stars: 3}
+    - {text: "80% of the HP you would lose is converted into Bleed; On HP Recovery, remove Bleed equal to 3.5x the amount healed (4★).", trigger: passive, target: player, action: delay_hp_loss, status: bleed, pct: 80, duration_s: 3, heal_clears_pct: 350, min_stars: 4, max_stars: 4}
+    - {text: "80% of the HP you would lose is converted into Bleed; On HP Recovery, remove Bleed equal to 4x the amount healed (5★).", trigger: passive, target: player, action: delay_hp_loss, status: bleed, pct: 80, duration_s: 3, heal_clears_pct: 400, min_stars: 5}
+  source: observed
+  verified: true
+  notes: "From the owner's in-game screens (2026-12-24). Bleed delays the hit by 3 seconds and stacks like Seiren's Waterdrop Cushion (owner, 2026-12-24). Read from the text: my own Lose HP is converted too, and only HP really recovered removes Bleed (config combat.heal_clears_delayed)."
 
 - id: talin_merry_holiday
   name: Merry Holiday Talin
@@ -715,19 +723,29 @@
     name: Mr. Snowman
     quest: Must have 3 [Mr. Snowman].
     reward: Pack together 3 [Mr. Snowman] to mold a [Mr. Chubby Snowman]. As the star rating increases, the DMG that [Mr. Chubby Snowman] gains from removing debuffs increases.
-  quest_check: {type: run, note: have 3 Mr. Snowman (they become 1 Mr. Chubby Snowman)}
+    by_grade: DMG gained by Mr. Chubby Snowman from removing Freeze increases by 50% / 100% / 150% / 200% / 300%.
+  quest_check: {type: bag_items, items: [{item: mr_chubby_snowman, count: 1}]}
   available: {classes: [wizard]}
-  status: needs_values
-  source: wiki
-  url: https://overgearedhero.com/en/notice/update-notice-version-1-46-0/
-  verified: false
-  notes: "Mr. Chubby Snowman's numbers aren't known yet."
+  status: complete
+  item_mods:
+    - item: mr_chubby_snowman
+      mods:
+        - {text: DMG gained by Mr. Chubby Snowman from removing Freeze increases by 50%., target: effect, match: {trigger: on_status_removed}, path: amount, op: set, value: 300, min_stars: 1, max_stars: 1}
+        - {text: DMG gained by Mr. Chubby Snowman from removing Freeze increases by 100%., target: effect, match: {trigger: on_status_removed}, path: amount, op: set, value: 400, min_stars: 2, max_stars: 2}
+        - {text: DMG gained by Mr. Chubby Snowman from removing Freeze increases by 150%., target: effect, match: {trigger: on_status_removed}, path: amount, op: set, value: 500, min_stars: 3, max_stars: 3}
+        - {text: DMG gained by Mr. Chubby Snowman from removing Freeze increases by 200%., target: effect, match: {trigger: on_status_removed}, path: amount, op: set, value: 600, min_stars: 4, max_stars: 4}
+        - {text: DMG gained by Mr. Chubby Snowman from removing Freeze increases by 300%., target: effect, match: {trigger: on_status_removed}, path: amount, op: set, value: 800, min_stars: 5}
+  source: observed
+  verified: true
+  notes: "From the owner's in-game screens (2026-12-24). The 3 Mr. Snowman become 1 Mr. Chubby Snowman, so a bag with one in it has done the quest."
 
 - id: barbarian_little_santa
   name: Little Santa Barbarian
+  icon: images/skins/barbarian_little_santa.png  # source: observed, cut from the owner's in-game skin screen (2026-12-24), background removed
   hero: barbarian
   rarity: rare
   obtainable: Holy Night Winter Festival
+  ownership_text: "[All] Increase Total HP by 1%"
   source: wiki
   url: https://overgearedhero.com/en/notice/update-notice-version-1-46-0/
   verified: false
@@ -735,9 +753,11 @@
 
 - id: acrobat_holy_night_visitor
   name: Holy Night Visitor Acrobat
+  icon: images/skins/acrobat_holy_night_visitor.png  # source: observed, cut from the owner's in-game skin screen (2026-12-24), background removed
   hero: acrobat
   rarity: rare
   obtainable: Holy Night Winter Festival
+  ownership_text: "[All] Increase Total HP by 1%"
   source: wiki
   url: https://overgearedhero.com/en/notice/update-notice-version-1-46-0/
   verified: false
@@ -745,6 +765,7 @@
 
 - id: ice_mage_christmas_eve
   name: Christmas Eve Ice Mage
+  icon: images/skins/ice_mage_christmas_eve.png  # source: observed, cut from the owner's in-game skin screen (2026-12-24), background removed
   hero: ice_mage
   rarity: rare
   obtainable: Holy Night Winter Festival

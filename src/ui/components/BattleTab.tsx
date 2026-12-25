@@ -12,7 +12,7 @@
  */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { chapterInfo, isBossWave } from '../../engine/chapters';
-import { carryOverAtkSources } from '../../engine/combat/setup';
+import { carriedCounterSources, carryOverAtkSources } from '../../engine/combat/setup';
 import { type FightFlags, battleFlags, statApplies } from '../../engine/combat/relevance';
 import type { GameData } from '../../engine/loader';
 import { buildClasses, buildLoadout } from '../../engine/loadout';
@@ -97,6 +97,8 @@ interface Props {
   onStatsChange?: (p: Profile) => void;
   /** Bonus ATK already gained this run (Meow Mage's Meow! carries over between fights), like "1.2M": saved with the build. */
   onCarriedAtk?: (atk: string) => void;
+  /** What a counter status charged last round (Banshee's Hairpin: Scream). */
+  onCarriedCounter?: (status: string, amount: string) => void;
   /** Sets the build's second hero (Endless Tower and Double Up play two heroes at once). */
   onPartner?: (id: string | null) => void;
   /** Opens the Profile page (the second hero's picker offers it while no heroes are saved). */
@@ -138,6 +140,8 @@ export function BattleTab(p: Props) {
   const myLoadout = useMemo(() => buildLoadout(data, profile, mine), [data, profile, mine]);
   // What in my build gains Total ATK that stays between fights (Meow!): then the % already gained can be typed in.
   const carryNames = useMemo(() => carryOverAtkSources(myLoadout), [myLoadout]);
+  const counters = useMemo(() => carriedCounterSources(myLoadout), [myLoadout]);
+  const sideTiles = (carryNames.length > 0 && !!p.onCarriedAtk) || (counters.length > 0 && !!p.onCarriedCounter);
   // The item browser for my bag here (user, 2026-10-22): closes when a battle runs or the tab is left.
   const [browsing, setBrowsing] = useState(false);
   const [foeBrowsing, setFoeBrowsing] = useState(false);
@@ -217,10 +221,11 @@ export function BattleTab(p: Props) {
           {layoutName && !builds.includes(layoutName) && <option value={layoutName}>{layoutName} (not saved)</option>}
         </select>
       </label>
-      <div className={carryNames.length && p.onCarriedAtk ? 'bag-with-side' : undefined}>
-        <div className={carryNames.length && p.onCarriedAtk ? 'bag-with-side-in' : undefined}>
+      <div className={sideTiles ? 'bag-with-side' : undefined}>
+        <div className={sideTiles ? 'bag-with-side-in' : undefined}>
           <EditableBag data={data} profile={profile} layout={mine} scope="battle-me" acceptsNew={browsing} onChange={(l) => setMyEdit({ base: layout, layout: l })} />
           {carryNames.length > 0 && p.onCarriedAtk && <CarriedAtkTile names={carryNames} value={layout.carried_atk ?? 0} onChange={p.onCarriedAtk} />}
+          {p.onCarriedCounter && counters.map((c) => <CarriedCounterTile key={c.status} data={data} status={c.status} from={c.name} value={layout.carried_counters?.[c.status] ?? 0} onChange={(v) => p.onCarriedCounter!(c.status, v)} />)}
         </div>
       </div>
       <div className="row small" style={{ marginTop: 4 }}>
@@ -471,6 +476,24 @@ function CarriedAtkTile({ names, value, onChange }: { names: string[]; value: st
           <span className="carried-value">
             +
             <AbbrevInput label={`${short} bonus ATK already gained`} value={value} onCommit={onChange} width={72} />
+          </span>
+        }
+      />
+    </div>
+  );
+}
+
+/** How much a counter status charged last round, for an artifact that carries part of it over. */
+function CarriedCounterTile({ data, status, from, value, onChange }: { data: GameData; status: string; from: string; value: string | number; onChange: (amount: string) => void }) {
+  const name = data.statuses.get(status)?.name ?? status;
+  return (
+    <div className="carried-atk edit-tiles" title={`The ${name} ${from} charged in the previous round. Its artifact starts this battle with part of it.`}>
+      <StatTile
+        icon={statusIcon(name)}
+        label={`Last ${name}`}
+        value={
+          <span className="carried-value">
+            <AbbrevInput label={`${name} charged last round`} value={value} onCommit={onChange} width={72} />
           </span>
         }
       />

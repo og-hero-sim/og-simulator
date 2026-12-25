@@ -89,7 +89,8 @@
           stacks: 5
           stacks_growth: 5
           avoid: true
-      notes: "Any killing blow, status damage too (owner confirmed 2026-12-14, after briefly saying weapon hits only). The dodge goes before Celestial Shield (user, 2026-12-14). Not enough Focus = no evade."
+          assumption: "It only dodges when nothing else saved you first, like Celestial Shield or Spiral Spear."
+      notes: "Any killing blow, status damage too (owner confirmed 2026-12-14, after briefly saying weapon hits only). It dodges only when nothing else saved you: after Celestial Shield and Spiral Spear (official notes 1.39.0; the owner heard the same on 2026-12-24, unconfirmed; before that they had it going first). Not enough Focus = no evade."
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Raven
   verified: false

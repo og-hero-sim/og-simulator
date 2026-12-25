@@ -1,10 +1,10 @@
 /** Build the two combatants for a battle from a loadout and an enemy (SPEC §7). */
-import { artifactAssumptions, artifactStarsOf } from '../artifacts';
+import { artifactAssumptions, artifactStarsOf, modEffects } from '../artifacts';
 import { type Cell, type Layout, type Rotation, buildLayout, findFirstFit, footprintOf, isUsable, placeFootprint, resolveDots } from '../bag';
 import { activeEffects } from '../effects/resolve';
 import type { GameData, Gear, Item, Pet, Skin } from '../loader';
 import { type Loadout, activeLinks, buildBlessings, buildHeroNames, buildHeroes, buildLoadout, copyName, copyNumbers, skinAvailable, skinWearers } from '../loadout';
-import { type EnemyData, ItemEffectSchema, type LayoutData, statBoostsItem } from '../model';
+import { type EnemyData, type ItemEffect, ItemEffectSchema, type LayoutData, statBoostsItem } from '../model';
 import { parseAbbrev, resolveRatio } from '../numbers';
 import { checkSkinQuest } from '../skinQuests';
 import { aggregateStats, blessingTagBonus } from '../stats';
@@ -479,6 +479,8 @@ export function buildPlayer(input: Loadout): { player: Combatant; loadout: Loado
     for (const a of artifactAssumptions(cfg, gear, artifactStarsOf(loadout.profile, gear.id))) warnings.push(`Assumption — ${a}`);
   }
   const items: CombatItem[] = [];
+  // What skin skills change in an item's own effects.
+  const skinMods = activeSkins(loadout).flatMap(({ skin, stars }) => skin.item_mods.map((m) => ({ ...m, stars })));
   const copies = copyNumbers(loadout.layout);
   const enhancedCells = new Set((loadout.layoutData.enhanced_cells ?? []).map((c) => `${c.x},${c.y}`));
   for (const [id, placed] of loadout.layout.items) {
@@ -506,7 +508,9 @@ export function buildPlayer(input: Loadout): { player: Combatant; loadout: Loado
       autoCritWhen: (raw as Item['stats']).auto_crit_when,
       maxAttacks: (raw as Item['stats']).max_attacks ?? null,
       alwaysHit: (raw as Item['stats']).always_hit ?? false,
-      effects: activeEffects(entry),
+      effects: skinMods
+        .filter((m) => m.item === entry.def.id)
+        .reduce((list, m) => modEffects(list.map((x) => x.effect), m.mods, m.stars).map((effect, i) => ({ effect, index: list[i]!.index })), activeEffects(entry)),
       effectValues: entry.kind === 'item' ? (entry.def as Item).effect_values : {},
       dotTargets: resolveDots(loadout.layout, id).targets,
       // Gear skills, and gear-style skills on custom items.
@@ -570,6 +574,15 @@ export function carryOverAtkSources(loadout: Loadout): string[] {
     if (effects.some((f) => f.action === 'add_atk_pct' && f.carries_over) && !out.includes(e.def.name)) out.push(e.def.name);
   }
   return out;
+}
+
+/** The counter statuses this build carries over from the last round (gain_carried_counter: Banshee's Hairpin's Echo): the build then takes how much was charged. */
+export function carriedCounterSources(loadout: Loadout): { status: string; name: string }[] {
+  const out = new Map<string, string>();
+  for (const e of loadout.entries.values()) {
+    for (const f of (e.def.effects ?? []) as ItemEffect[]) if (f.action === 'gain_carried_counter' && !out.has(f.status!)) out.set(f.status!, e.def.name);
+  }
+  return [...out].map(([status, name]) => ({ status, name }));
 }
 
 /** A Base Cooldown changed by a pet's star effect, never below one tick. No cooldown stays none. */

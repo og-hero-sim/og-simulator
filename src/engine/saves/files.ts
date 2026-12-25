@@ -116,6 +116,8 @@ export const BuildFileSchema = z
     enhanced_cells: EnhancedCellsSchema.optional(),
     /** Bonus ATK already gained this run by effects that carry over (layout carried_atk); left out = 0. */
     carried_atk: Abbrev.optional(),
+    /** What counter statuses charged last round (layout carried_counters); left out = 0. */
+    carried_counters: z.record(Id, Abbrev).optional(),
     /** Older files (2026-12-12): the bonus as a %; read but dropped (starts at 0). */
     carried_atk_pct: z.number().nonnegative().optional(),
     placements: z.array(LayoutPlacementSchema).default([]),
@@ -171,6 +173,7 @@ export function buildFileToLayout(f: BuildFile): LayoutData {
     ...(f.storage?.length ? { storage: f.storage } : {}),
     ...(f.enhanced_cells ? { enhanced_cells: f.enhanced_cells } : {}),
     ...(f.carried_atk && parseAbbrev(f.carried_atk) > 0 ? { carried_atk: f.carried_atk } : {}),
+    ...(f.carried_counters && Object.keys(f.carried_counters).length ? { carried_counters: structuredClone(f.carried_counters) } : {}),
     setup: {
       ...(f.hero ? { hero: { id: f.hero, stars: 0, links: [], skin: null, ...(lg?.blessings ? { blessings: lg.blessings } : {}) } } : {}),
       gear: f.gear,
@@ -203,6 +206,7 @@ export function layoutToBuildFile(l: LayoutData): BuildFile {
     ...(l.bag ? { bag: structuredClone(l.bag) } : {}),
     ...(l.enhanced_cells ? { enhanced_cells: structuredClone(l.enhanced_cells) } : {}),
     ...(l.carried_atk && parseAbbrev(l.carried_atk) > 0 ? { carried_atk: l.carried_atk } : {}),
+    ...(l.carried_counters && Object.keys(l.carried_counters).length ? { carried_counters: structuredClone(l.carried_counters) } : {}),
     placements: structuredClone(l.placements),
     ...(l.storage?.length ? { storage: structuredClone(l.storage) } : {}),
     ...(l.battle ? { battle: structuredClone(l.battle) } : {}),

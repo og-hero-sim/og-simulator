@@ -52,6 +52,8 @@ export const ItemSchema = z
     /** Empty = any class. */
     class_restriction: z.array(ClassId).default([]),
     hero_exclusive: Id.optional(),
+    /** Only made by this skin's skill, never bought (Mr. Chubby Snowman). I place it by hand; the optimizer leaves it out. */
+    skin_exclusive: Id.optional(),
     ...geometry,
     stats: ItemStats.default({}),
     /** Effect text as written on the wiki (or as corrected by me). */
@@ -78,6 +80,8 @@ export const ItemSchema = z
     merges_into: z.array(Id).default([]),
     /** "Made from" — the source of truth for recipes. */
     components: z.array(Id).default([]),
+    /** Set = merging keeps this item, except in the recipes of these (Anvil: only Massive Hammer uses it up). */
+    used_up_by: z.array(Id).optional(),
     special_shop: z.boolean().default(false),
     /** "Disappears after battle." */
     temporary: z.boolean().default(false),

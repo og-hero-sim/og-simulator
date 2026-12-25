@@ -88,7 +88,7 @@ export const ConfigSchema = z
     dual_hero: z
       .object({
         /** Supply Ability for starting equipment: the bigger of the two heroes', both added up, or only the main hero's. */
-        supply_ability: z.enum(['max', 'sum', 'main']).default('max'),
+        supply_ability: z.enum(['average', 'max', 'sum', 'main']).default('average'),
         /** Starting equipment unlocked for either hero's class, or only the main hero's class. */
         supply_classes: z.enum(['both', 'main']).default('both'),
         /** Pet activation points for the run (one hero has pets.activation_points). */
@@ -185,6 +185,7 @@ export const ConfigSchema = z
         removal_unit: z.enum(['stacks', 'statuses']),
         /** Waterdrop Cushion: missing 2.3% uses 3 stacks (ceil) or 2.3 (exact). */
         refill_rounding: z.enum(['ceil', 'exact']).default('ceil'),
+        heal_clears_delayed: z.enum(['healed', 'full_amount']).default('healed'),
         /** [UNVERIFIED] Gear skill hits count as weapon hits (accuracy, Burn, Spike, on-hit effects). */
         skill_hits_are_weapon_hits: z.boolean(),
         /** [UNVERIFIED] Attack DMG Increase applies to gear skill damage. */

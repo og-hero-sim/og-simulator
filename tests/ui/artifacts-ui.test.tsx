@@ -86,7 +86,7 @@ describe('Profile tab', () => {
     expect(panel.querySelectorAll('select')).toHaveLength(12);
     // New account: every artifact not owned, greyed with a lock; owned relics in colour.
     for (const id of ['Flameheart', 'Spine of Hatred']) expect((screen.getByLabelText(`${id} stars`) as HTMLSelectElement).value).toBe('');
-    expect(panel.querySelectorAll('.lock-pic')).toHaveLength(6 - 1 + 5); // Banshee's Hairpin has no picture yet
+    expect(panel.querySelectorAll('.lock-pic')).toHaveLength(6 + 5);
     expect(panel.textContent).toMatch(/Tainted Goblet · Poison DMG Increase \+3%/);
     fireEvent.change(screen.getByLabelText('Silverplume stars'), { target: { value: '0' } });
     expect((onChange.mock.calls.at(-1)![0] as Profile).relics).toContainEqual({ id: 'silverplume', stars: 0 });

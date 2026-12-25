@@ -15,7 +15,7 @@
   verified: false
 
 - id: divine_grace
-  name: Divine Grace
+  name: Divine Protection
   polarity: buff
   description: "When taking DMG, regardless of source, sets the DMG to 1 and then disappears. (Divine Smite: every 1.0x Block gained gives 1.)"
   behaviour: damage_to_one
@@ -82,6 +82,17 @@
   source: manual
   verified: true
   notes: "User, 2026-10-16: it only heals when you're below 100% HP, so damage goes to Block first and the cushion refills the HP that was lost (also with Block up when statuses ignore Block, e.g. Rose). 1 stack = 1% of max HP. A part-percent missing uses a whole stack: config combat.refill_rounding [UNVERIFIED]. User, 2026-12-14: it is a heal, so heal effectiveness (Healing Power, Heal Amount Reduction) scales each stack; at -100% or worse it heals nothing."
+
+- id: bleed
+  name: Bleed
+  polarity: debuff
+  description: "Holy Night Wolf Darkan: HP you lose later instead of now. Each stack is 1% of max HP, lost 3s after the hit."
+  behaviour: delayed_hp_loss
+  removable: false
+  stacking: true
+  source: observed
+  verified: true
+  notes: "Owner, 2026-12-24: \"Bleed just delays a hit by 3 seconds and adds stacks like seiren kinda\" (Seiren: 1 stack = 1% of max HP). Each hit has its own 3s. DMG Reduction and Block already counted when the hit landed. Assumed: a cleanse doesn't remove it."
 
 - id: evade
   name: Evade

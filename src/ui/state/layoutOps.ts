@@ -115,6 +115,7 @@ export function layoutToYaml(layout: UiLayout): string {
   if (layout.bag) out.bag = { mask: layout.bag.mask };
   if (layout.enhanced_cells?.length) out.enhanced_cells = layout.enhanced_cells;
   if (layout.carried_atk && parseAbbrev(layout.carried_atk) > 0) out.carried_atk = layout.carried_atk;
+  if (layout.carried_counters && Object.keys(layout.carried_counters).length) out.carried_counters = layout.carried_counters;
   const entry = (p: Placement | Stored) => {
     const e: Record<string, unknown> = { id: p.id, item: p.item, x: p.x, y: p.y };
     if (p.rotation) e.rotation = p.rotation;

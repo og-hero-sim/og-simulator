@@ -2490,6 +2490,16 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
           onStatsChange={(p) => setAccount(accountOf(p))}
           {...(editingEnemy ? {} : { onPartner: (id: string | null) => editLayout((l) => ({ ...l, partner_hero: id ?? undefined })) })}
           {...(editingEnemy ? {} : { onCarriedAtk: (atk: string) => editLayout((l) => ({ ...l, carried_atk: parseAbbrev(atk) > 0 ? atk : undefined, carried_atk_pct: undefined })) })}
+          {...(editingEnemy
+            ? {}
+            : {
+                onCarriedCounter: (status: string, amount: string) =>
+                  editLayout((l) => {
+                    const { [status]: _old, ...rest } = l.carried_counters ?? {};
+                    const next = parseAbbrev(amount) > 0 ? { ...rest, [status]: amount } : rest;
+                    return { ...l, carried_counters: Object.keys(next).length ? next : undefined };
+                  }),
+              })}
           section={isOwnPage(section) ? lastMode.current : section}
           onModeSwitch={(b) => editLayout((l) => ({ ...l, battle: b }), false, false)}
         />

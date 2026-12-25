@@ -21,7 +21,7 @@ describe('real game data', () => {
   });
 
   it('has the expected number of entries', () => {
-    expect(d.items.size).toBe(222 + 9 + 1 + 1); // wiki + items added in corrections.md §1 + Blood Moon Familiar (skin) + Junk (monster filler, user 2026-12-12)
+    expect(d.items.size).toBe(222 + 9 + 1 + 1 + 1); // wiki + items added in corrections.md §1 + Blood Moon Familiar (skin) + Junk (monster filler, user 2026-12-12) + Mr. Chubby Snowman (skin)
     expect(d.skins.size).toBe(7 + 4 + 3 + 6); // 6 Christmas skins (official notes 1.46.0); wiki skins with skills + Summer (enemy only) + upcoming from screenshots
     expect(d.gear.size).toBe(38);
     expect(d.heroes.size).toBe(23);
@@ -29,7 +29,7 @@ describe('real game data', () => {
     expect(d.blessings.size).toBe(13 + 9 + 40);
     expect(d.pets.size).toBe(28);
     expect(d.auras.size).toBe(6);
-    expect(d.statuses.size).toBe(13 + 7); // + gear mechanics (Frostbite, Divine Grace, …) and Evade
+    expect(d.statuses.size).toBe(13 + 7 + 1); // + Bleed (Christmas skin), gear mechanics (Frostbite, Divine Grace, …) and Evade
     expect(d.enemy_traits.size).toBe(70);
   });
 
@@ -49,9 +49,10 @@ describe('real game data', () => {
     expect(fang.shape).toEqual([{ x: 0, y: 0 }, { x: 0, y: 1 }]);
     expect(fang.dots).toHaveLength(6);
     expect(fang.effect_text).toMatch(/Poison Inflict \+15%/);
-    expect(fang.stats.damage).toEqual({ ratio: 0.8, scales_with: 'atk' }); // still the wiki's
+    expect(fang.stats.damage).toEqual({ ratio: 0.8, scales_with: 'atk' });
+    expect(fang.stats).toMatchObject({ cooldown: 7, accuracy: 85 }); // the owner's screen, 2026-12-24
     const fromCorrections = fang.meta.overrides; // its `corrections` in items.yaml
-    expect(fromCorrections.map((o) => o.field)).toEqual(['footprint', 'effect_text', 'value', 'value_unknown']);
+    expect(fromCorrections.map((o) => o.field)).toEqual(['stats.cooldown', 'stats.accuracy', 'footprint', 'effect_text', 'value', 'value_unknown']);
     expect(fromCorrections.every((o) => o.source === 'observed' && o.verified)).toBe(true);
   });
 

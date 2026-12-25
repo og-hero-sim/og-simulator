@@ -447,6 +447,7 @@ export function shopItemsFor(data: GameData, lo: Loadout): Item[] {
       !i.enemy_item &&
       !i.value_unknown &&
       !i.special_shop &&
+      !i.skin_exclusive &&
       !!i.shape &&
       // Something to do in battle (shop-only cards don't help a fight).
       (!!i.stats.damage || i.effects.length > 0) &&

@@ -46,7 +46,7 @@ describe('the artifact in the Item box', () => {
     expect(lines).toHaveLength(2);
     expect(lines[0]!.textContent).toMatch(/^0★ Spiral Spear \[L\] Grade effect consumes 1 fewer Spike/);
     expect(lines[0]!.className).not.toMatch(/locked/);
-    expect(lines[1]!.textContent).toMatch(/^4★ My Item activates Spike an additional 1 times/);
+    expect(lines[1]!.textContent).toMatch(/^4★ Whenever my Item triggers Spike, it triggers that effect an additional 1 times/);
     expect(lines[1]!.className).toMatch(/idr-art-locked/);
   }, 45000);
 

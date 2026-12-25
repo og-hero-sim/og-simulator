@@ -46,6 +46,7 @@ stats:
   - { id: spike_crit_dmg, name: Spike Crit DMG, unit: pct, group: combat, notes: "In battle only. Added to Crit DMG for Spike damage." }
   - { id: spike_crit_dmg_per_crit_rate, name: Spike Crit DMG per Spike Crit Rate, unit: pct, group: combat, notes: "In battle only. Spike Crit DMG + this % of the total Spike Crit Rate (Archwizard's Ring mythic: 200)." }
   - { id: spike_crit_repeat, name: Spike crit repeats, unit: flat, group: combat, notes: "In battle only. A critical Spike hit deals its damage this many extra times (Primal Flame mythic: 1)." }
+  - { id: spike_extra_triggers, name: Spike extra triggers, unit: flat, group: combat, notes: "In battle only. Each time an item of mine triggers Spike, it triggers this many more times (Spine of Hatred 4★: 1). Effects marked no_extra_triggers don't get it." }
   - { id: status_ignores_block, name: Statuses ignore Block, unit: flat, group: combat, notes: "In battle only. Above 0: my Spike, Poison and Burn ignore the enemy's Block (Rose's Impale)." }
   - { id: weapon_crit_proc_chance, name: Weapon crit bonus chance, unit: pct, group: combat, notes: "In battle only. Chance for a weapon Critical Hit to deal weapon_crit_proc_dmg % more (Talin's Hawk Eye)." }
   - { id: weapon_crit_proc_dmg, name: Weapon crit bonus DMG, unit: pct, group: combat, notes: "In battle only. See weapon_crit_proc_chance." }

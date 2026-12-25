@@ -56,6 +56,19 @@ function applyMod(obj: Record<string, unknown>, mod: ArtifactMod): boolean {
   return true;
 }
 
+/** Copies of an item's effects with a skin's mods for them at these stars (skin item_mods). */
+export function modEffects(effects: ItemEffect[], mods: ArtifactMod[], stars: number): ItemEffect[] {
+  const on = mods.filter((m) => m.target === 'effect' && atStars(m, stars));
+  if (on.length === 0) return effects;
+  return effects.map((e) => {
+    const mine = on.filter((m) => matches(e, m.match!));
+    if (mine.length === 0) return e;
+    const out = structuredClone(e);
+    for (const m of mine) applyMod(out as unknown as Record<string, unknown>, m);
+    return out;
+  });
+}
+
 const matches = (e: ItemEffect, match: Record<string, unknown>) => Object.entries(match).every(([k, v]) => (e as Record<string, unknown>)[k] === v);
 
 /**
