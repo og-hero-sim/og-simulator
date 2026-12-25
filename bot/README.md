@@ -73,7 +73,8 @@ up to date. A suggestion counts when it's finished (the bot's 👍), has the own
 - The bot remembers every post and its author, so deleting posts doesn't change the count.
 - Posts deleted before the bot kept count come from Discord's audit log, which goes back 45 days and needs the
   **View Audit Log** permission.
-- `!leaderboard` lists what is counted, and the deleted posts whose author can't be found. Fix those with
+- `!leaderboard all` lists every player with every suggestion that counts for them.
+- `!leaderboard` shows the totals, and the deleted posts whose author can't be found. Fix those with
   `!credit <post number> @player` or `!credit <post number> nobody`. `!credit @player 3` adds older ones.
 
 ## Rules and settings

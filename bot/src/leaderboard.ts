@@ -70,11 +70,18 @@ export function standings(store: Store, skip: readonly string[]): Standing[] {
 const MEDALS = ['🥇', '🥈', '🥉'];
 const escape = (t: string) => t.replace(/([\\*_~`|>#[\]()<@:-])/g, '\\$1');
 
-/** The message in the leaderboard channel. Plain names, so nobody is pinged. The same count shares a place. */
+/**
+ * The message in the leaderboard channel. Plain names, so nobody is pinged. People with the same count share one line, and
+ * it only gets a medal when they all fit on the podium: four people tied for third are not four third places.
+ */
 export function leaderboardView(list: readonly Standing[], names: ReadonlyMap<string, string>, show: number, now: number): string {
-  const lines = list.slice(0, show).map((s) => {
-    const place = list.findIndex((x) => x.approved === s.approved);
-    return `${MEDALS[place] ?? `**${place + 1}.**`} **${escape(names.get(s.userId) ?? 'Unknown player')}**: ${s.approved}`;
+  const shown = list.slice(0, show);
+  const lines = [...new Set(shown.map((s) => s.approved))].map((approved) => {
+    const place = list.findIndex((s) => s.approved === approved);
+    const tied = list.filter((s) => s.approved === approved).length;
+    const who = shown.filter((s) => s.approved === approved).map((s) => `**${escape(names.get(s.userId) ?? 'Unknown player')}**`);
+    const medal = place + tied <= MEDALS.length ? `${MEDALS[place]} ` : '';
+    return `${medal}${who.join(', ')}: ${approved}${tied > 1 ? ' each' : ''}`;
   });
   return pack([
     '# 🏆 Suggestion leaderboard',
@@ -99,6 +106,22 @@ export function leaderboardReport(store: Store, skip: readonly string[], names: 
     ...(gone.length ? [`**Deleted posts I counted (${gone.length})**. Not a suggestion? \`!credit <post number> nobody\``, ...gone.map((p) => `${line(p)}: ${nameOf(p.author_id!)}`)] : []),
     ...(unknown.length ? [`**Deleted posts whose author I can't find (${unknown.length})**. Know who it was? \`!credit <post number> @player\``, ...unknown.map(line)] : []),
     `Discord only remembers deleted posts for ${AUDIT_DAYS} days. For older ones, add a number: \`!credit @player 3\``,
+  ]);
+}
+
+/** `!leaderboard all`: every player with every suggestion that counts for them. */
+export function leaderboardDetails(store: Store, skip: readonly string[], names: ReadonlyMap<string, string>): string[] {
+  const counted = store.suggestions().filter((p) => p.approved);
+  const extras = new Map(store.suggestionExtras().map((e) => [e.user_id, e.extra]));
+  const list = standings(store, skip);
+  if (!list.length) return ['Nobody has an approved suggestion yet.'];
+  return pack([
+    `**Every approved suggestion** (${list.length} player${list.length === 1 ? '' : 's'}). Wrong one? \`!credit <post number> nobody\` or \`!credit <post number> @player\``,
+    ...list.flatMap((s) => [
+      `**${escape(names.get(s.userId) ?? s.userId)}: ${s.approved}**`,
+      ...counted.filter((p) => p.author_id === s.userId).map((p) => `- ${escape(p.title.slice(0, 80)) || '(no title)'} \`${p.id}\``),
+      ...(extras.get(s.userId) ? [`- ${extras.get(s.userId)} added by hand`] : []),
+    ]),
   ]);
 }
 
