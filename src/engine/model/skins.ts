@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { ClassId, Id, Rarity, provenance } from './common';
 import { ItemEffects } from './effects';
+import { ArtifactModSchema } from './gear';
 
 export const SkinSchema = z
   .object({
@@ -45,6 +46,8 @@ export const SkinSchema = z
     status: z.enum(['complete', 'partial', 'shop', 'needs_values']).default('shop'),
     /** The skill in battle; `min_stars` / `max_stars` pick the version for the skin's stars. */
     effects: ItemEffects,
+    /** Changes the skill makes to an item's own effects while it's on, by the skin's stars ("DMG gained by Mr. Chubby Snowman … increases by 50%"). */
+    item_mods: z.array(z.object({ item: Id, mods: z.array(ArtifactModSchema).min(1) }).strict()).default([]),
     /** Items the skill puts into empty bag cells at the start of battle, from a star level ("summon 3 Blood Moon Familiar"). */
     spawns: z.array(z.object({ item: Id, count: z.number().int().positive(), stars: z.number().int().min(0).default(0) }).strict()).default([]),
     /** Ownership effect text (ignored: already in my Stat Details, SPEC §1). */

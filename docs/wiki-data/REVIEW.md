@@ -16,7 +16,7 @@ Problems found while transcribing the wiki on 2026-10-15, and what was decided. 
 | Spirit tag | Only items tagged `Spirit` count for Erwen's effects (Frost Spirit and Blazing Spirit don't) | corrections.md §5 |
 | Pet Golem | Ignored (no trigger on the wiki, not worth implementing) | corrections.md §4 |
 | Elderwood Bow | Skill and gear effect columns were swapped | corrections.md §2 |
-| Name variants | Gigantization, That's Mine!, Fairy Bow, Divine Grace are the canonical names | corrections.md §3 |
+| Name variants | Gigantization, That's Mine!, Fairy Bow, Divine Protection (was Divine Grace) are the canonical names | corrections.md §3 |
 | Blessing values | Spark → Stun Rate; Venom Mythic → −0.6s; Erwen's two blessings named by effect | corrections.md §3 |
 | Merge-recipe columns | "Made from" is the source of truth (37 recipes aren't mirrored in "Merges into") | — |
 | Image file misspellings | `Spell_Theif`, `Mithril_Ignot`, `Meow_Missle`, etc. are only image names; item names are correct | — |

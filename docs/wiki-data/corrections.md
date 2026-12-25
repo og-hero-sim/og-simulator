@@ -107,7 +107,7 @@ You've never seen this item. Drop it from the merge lists of Alchemy Magic: Ice 
 | Bjorn skill / blessing | *Gigantization* (skill), *Giantization* (blessing) | Same thing. Use **Gigantization**. |
 | Barbarian skill link | "That's Mine" | Same skill as **That's Mine!** |
 | Lua exclusive item | "Fairy's Bow" | Same item as **Fairy Bow** |
-| Divine Smite (gear) | "Divine Blessing" in the skill | Same mechanic as **Divine Grace** |
+| Divine Smite (gear) | "Divine Blessing" in the skill | Same mechanic as **Divine Protection** (written Divine Grace here until the owner confirmed the name, 2026-12-24) |
 | Wizard item, Feline Mage supply (7★), Drizzle's merge result | Transformation Magic: Deluge | Renamed in-game to **Transformation Magic: Heavy Rain**. |
 | Wizard hero | Feline Mage | Called **Meow Mage** in game (user, 2026-11-06). Ids `meow_mage…`; saves before version 8 are renamed when loaded. |
 | Spark unique blessing | Electrostatic Force: Sun Rate | **Stun Rate** +7.5% / +15% |

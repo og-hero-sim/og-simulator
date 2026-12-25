@@ -115,6 +115,7 @@ All start-of-battle and passive actions run in priority order, lower first [conf
   - A spell that attacks puts its recasts in the hit queue, 0.02s apart. Other spells act again in the same tick.
   - A spell that reads statuses (Instant Freeze, Charm) acts **once per tick**: more activations in that tick are wasted, though Witch's Mirror still sees them.
   - At most 50 recasts of one item per tick, a guard against a hang, not a game rule.
+- **An item with several "When HP is below x%" lines** (Wooden Shield: heal, Regen, less DMG taken) uses them all at once: its heal doesn't stop the other lines.
 - **Sealed "When HP is below x%" items** (Black Feather) aren't used up while Sealed: they fire once the Seal ends, if HP is still that low. [you] [config: `hp_below_waits_for_unseal`]
 - Spending stacks ("spend 25 Freeze") is a cost, not removing a buff. Steal-on-remove (Trixie) and Witch's Mirror's "If removed" don't see it, and only buffs can be stolen.
 - **Gear skills** are on a fixed timer that haste and Freeze never change. Skill Gauge skills fire at 100% gauge. "Refunds x% Skill Charge" moves a timer skill forward by x% of its interval.
@@ -189,6 +190,7 @@ The same path for every kind of damage (weapon, skill, status, effect):
    - Statuses ignore Block if the dealer has "statuses ignore Block" (Rose's Impale).
 5. **HP**.
    - If this would kill, the holder's `on_lethal` effects run first (§11).
+   - **Bleed** (Holy Night Wolf Darkan): 80% of the HP you would lose now becomes Bleed instead, and is lost 3s later. Reductions and Block already counted, so they don't count again. [you, 2026-12-24]
    - The damage totals in the results count only what was actually taken off: no overkill.
 6. **Waterdrop Cushion** refills the HP just lost: each stack heals 1% of max HP, up to full. [you]
    - It only works while you're below full HP. Damage Block soaks up never reaches it, unless something ignores Block (Rose).
@@ -237,8 +239,9 @@ The same path for every kind of damage (weapon, skill, status, effect):
 | **Focus / Dodge** | +1% accuracy / +1% evasion per stack. |
 | **Swift** | +1% haste per stack. |
 | **Waterdrop Cushion** | While below full HP: 1 stack heals 1% of max HP × heal effectiveness, up to full (§7). Seiren's "100% of max HP" = 100 stacks. Gaining stacks while hurt heals at once. |
+| **Bleed** | HP you lose later instead of now: 1 stack is 1% of max HP, lost 3s after the hit. Each hit has its own 3s. A heal removes Bleed worth 1.5x to 4x (by stars) of the HP it really recovered. A cleanse doesn't remove it. [you; the heal and cleanse parts are readings] |
 | **Evade** | Every weapon attack against the holder misses. |
-| Counters (Scream, Wish, Charge, Divine Grace, …) | Only what the gear that uses them says. |
+| Counters (Scream, Wish, Charge, Divine Protection, …) | Only what the gear that uses them says. |
 
 ### 8.3 Status damage and status crits
 
@@ -294,8 +297,9 @@ These numbers are your observations; they aren't on the wiki.
   - the holder is Invincible afterwards (Celestial Shield), or
   - the enemy died during those effects, or
   - `prevent_lethal` pays stacks of a status: it dodges the blow, or takes 1 damage from it instead. The cost grows each time it's used.
-  - **A dodge goes first**, before other saves like Celestial Shield. "Call it Survival Instinct" pays Focus and dodges **any** killing blow, not only weapon hits. [you]
-  - Then Celestial Shield, then paying Spike to survive (Spiral Spear). Each is only used if nothing before it saved the holder. (Official notes 1.39.0; they put Raven's dodge last, but [you] saw it go first.)
+  - The order is **Celestial Shield, then paying Spike to survive (Spiral Spear), then Raven's dodge**. Each is only used if nothing before it saved the holder. (Official notes 1.39.0. [you] heard the same about the dodge on 2026-12-24 but haven't seen it, so the battle warns about it.)
+  - Raven's "Call it Survival Instinct" pays Focus and dodges **any** killing blow, not only weapon hits. [you]
+  - **Echo** (Banshee's Hairpin) is extra Scream at the start of the battle: 30% of what was charged last round, 60% from 4★. The Battle page has a "Last Scream" box for what was charged last round. [you, 2026-12-24]
   - **Deathrattle's Echoing Pain goes last**: only if nothing else saved the holder, right before death. (Official notes 1.46.0.)
 - **When the time limit defeats you**, Echoing Pain still goes off, and you win if it kills the enemy. (Official notes 1.33.0.) Not in PvP, where HP % decides the winner.
 - **Execute** effects kill outright, ignoring Block, when their condition holds.
@@ -430,6 +434,7 @@ Each of these is a guess you can change in `data/config.yaml`:
 - **The 50% chance** of Burn, Spike and Vamp per weapon hit comes from the wiki (`data/statuses.yaml`), not from you.
 - **Your own "Lose HP"** can't take you below 1 HP.
 - **Waterdrop Cushion**: a part-percent missing uses a whole stack (`refill_rounding: ceil`).
+- **Bleed**: only HP a heal really recovers removes Bleed, not the wasted part (`heal_clears_delayed: healed`). Your own "Lose HP" becomes Bleed too.
 - **Berserk in a chapter fight against a player**: 10s, like other chapter fights.
 - **Archwizard mythic** counts only the Burn Crit Rate gained, not your whole Crit Rate (`status_crit_dmg_per_rate_from: bonus`).
 - **Tag blessings** (`tag_bonuses_in_stat_details: false`). These are blessings that boost items with a tag, e.g. "[Sword] DMG +x%" or "[Fire] Magic DMG +x%", as opposed to plain stat blessings like "All DMG +x%". My guess is they **don't** show on the Stat Details screen, so the simulator adds them to each matching item. If they do show there, set this to `true`, so they aren't counted twice.
@@ -511,6 +516,7 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `combat.stun_pauses_gear_skills` | `false` |
 | `combat.hp_below_waits_for_unseal` | `true` |
 | `combat.refill_rounding` | `ceil` |
+| `combat.heal_clears_delayed` | `healed` |
 | `combat.removal_unit` | `stacks` |
 | `combat.skill_hits_are_weapon_hits` | `true` |
 | `combat.skill_damage_gets_attack_dmg` | `true` |
@@ -581,7 +587,7 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `double_up.line_length` | `4` |
 | `double_up.line_monsters` | `[1,2,1]` |
 | `double_up.heroes` | `2` |
-| `dual_hero.supply_ability` | `max` |
+| `dual_hero.supply_ability` | `average` |
 | `dual_hero.supply_classes` | `both` |
 | `dual_hero.pet_activation_points` | `5` |
 | `dual_hero.skins_per_hero` | `1` |

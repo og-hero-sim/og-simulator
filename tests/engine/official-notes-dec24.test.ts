@@ -73,12 +73,11 @@ describe('the data follows the notes', () => {
     for (const id of ['lua_summer_vacation', 'rebecca_red_sun']) expect(real.skins.get(id)!.skill!.quest).not.toMatch(/round 4/i);
   });
 
-  it("Banshee's Hairpin: Echoing Pain keeps the Scream, and battles say Echo is missing", () => {
+  it("Banshee's Hairpin: Echoing Pain keeps the Scream", () => {
     const g = real.gear.get('deathrattle')!;
     const release = (stars: number | null) => gearWithArtifact(real.config!, g, stars).effects.find((e) => e.action === 'release_counter')!;
     expect(release(null).keep_counter).toBeUndefined();
     expect(release(0).keep_counter).toBe(true);
-    expect(g.artifact!.mods[0]!.assumption).toMatch(/Echo isn't simulated/);
   });
 
   it('keep_counter: the Scream is still there after the release', () => {

@@ -235,6 +235,7 @@ bag:
 | `tags` | every item has tags; effects can filter by tag. "Weapon" always means the `weapon` tag. |
 | `class_restriction` | list of classes that can use it (e.g. bows: `[ranger]`). Empty = any class. Must be shown clearly in the UI. |
 | `hero_exclusive` | optional hero id; shown clearly in the UI with the hero's name |
+| `skin_exclusive` | optional skin id: only that skin's skill makes the item (Mr. Chubby Snowman). Placed by hand, never picked by Optimize |
 | `stats` | e.g. `damage` (ratio of ATK), `cooldown` (seconds), and where relevant `accuracy`, `crit_chance` (default 0%), `crit_damage` (default +100%), `hits` (default 1) |
 | `effects` | list of item effects (§5.2) |
 | `source`, `verified` | provenance (§2) |
@@ -244,7 +245,7 @@ bag:
 - Rarity Common to Legendary, **no tiers**.
 - `value`: shop price in gold. If the wiki shows `?`, use `0`.
 - **Sell value = `ceil(value / 2)`.** Computed, never taken from the wiki.
-- `merges_into` / `components`: merge recipes. Recipes may differ by class. Data only — merging is not simulated; I place whatever result item I want directly.
+- `merges_into` / `components`: merge recipes. Recipes may differ by class. `used_up_by` marks an item that merging keeps, except in the listed recipes (Anvil: only Massive Hammer uses it up; user, 2026-12-24). Data only — merging is not simulated; I place whatever result item I want directly.
 - `special_shop: true` marks items only obtainable from the rare Special Shop. The optimizer never offers them; no item is marked yet.
 
 **Items without a cooldown (spells, tools, armor)**
@@ -281,7 +282,7 @@ bag:
   - a **bonus stat** (e.g. All DMG +12.5% at epic +0) that grows with rarity and tier and is the same size for every weapon (user, 2026-12-13). It's part of the calculated stats (§4.3). Common, uncommon and rare values aren't known: they have to be typed in, with a red warning until then.
   - **Freeze does not slow gear weapon skills** (§5.3). Haste doesn't affect them either.
 - **Shields, rings, gloves** have a gear effect and rarity effects, no attack.
-- Gear effects can introduce **named, gear-specific mechanics** (e.g. Everfrozen's *Frostbite*, Divine Smite's *Divine Grace*, Omnicleaver's *Charge*). Define these as custom statuses in data, using the same stacking-status system, with their rules written out. If a mechanic doesn't fit, add it as a new generic effect type.
+- Gear effects can introduce **named, gear-specific mechanics** (e.g. Everfrozen's *Frostbite*, Divine Smite's *Divine Protection*, Omnicleaver's *Charge*). Define these as custom statuses in data, using the same stacking-status system, with their rules written out. If a mechanic doesn't fit, add it as a new generic effect type.
 
 **Artifacts and relics** (user, 2026-12-12; reference in `docs/wiki-data/artifacts.md`)
 
@@ -294,7 +295,7 @@ bag:
 **Starting equipment (supplies)**
 
 - Each hero unlocks specific supply items at certain star levels. Those are listed on each hero's wiki page (§4.6).
-- **Default starting equipment** needs no hero unlock: every hero of the item's class can bring it, or every hero for a class-free item. Marked `default_supply` in `data/items.yaml`, from my in-game screens (user, 2026-12-24): Buckler, HP Potion, Friendly Dog, Leather Armor (any class); Training Sword, Smithing Stone (Warrior); Training Bow, Monocle (Ranger); Training Staff, Beginner Magic: Energy Bolt (Wizard). Items costing 4 or more haven't been checked for defaults yet.
+- **Default starting equipment** needs no hero unlock: every hero of the item's class can bring it, or every hero for a class-free item. Marked `default_supply` in `data/items.yaml`, from my in-game screens (user, 2026-12-24): Buckler, HP Potion, Friendly Dog, Leather Armor (any class); Training Sword, Smithing Stone (Warrior); Training Bow, Monocle (Ranger); Training Staff, Beginner Magic: Energy Bolt (Wizard). Every item costing 4 or more has to be earned (user, 2026-12-24).
 - **Supply Ability** (capacity) = **base by hero rarity + 1 per star**. Base: **Rare 5, Epic 8, Legendary 10**. Stars go from 0 to 9, so a 9-star Legendary has 19.
 - Cost per item by rarity: Common 2, Uncommon 3, Rare 4, Epic 6, Legendary 8 (in config). 2, 3 and 4 match my in-game screens (user, 2026-12-24); 6 and 8 are [UNVERIFIED].
 - **Capacity is a point budget:** the total cost of chosen starting equipment must be ≤ the hero's Supply Ability.
@@ -329,7 +330,7 @@ bag:
   - **Unique blessings**: only on their own hero. Every hero has them except Fighter, Archer, and Mage. They have a **fixed value per rarity** (not a range), mostly Epic to Mythic. Many buff a hero skill; the rest are plain stat bonuses. All of them are simulated.
   - **Linking a skill does not unlock its blessing.** A unique blessing that buffs a skill only applies to its own hero, even if another hero links that skill.
   - I enter the **exact value** of each blessing I own. The GUI shows the valid range for its rarity and warns (doesn't block) if the value is outside it.
-- **Double-up builds** (user, 2026-12-12): some event modes play **two heroes at once** (their alternating shops are ignored). A build can name a second hero (`partner_hero`; picked as the second hero in Endless Tower, Double Up and Testing; the other modes play one hero). Items of **both heroes' classes** are allowed; **both heroes' Dragon's Blessings add up**; **both heroes' own skills and skill links** run in battle (a skill both have counts once). Each hero's skill links still follow the rule above: only skills of heroes of that hero's own class. In a double-up build **each hero has one link slot**: the first hero picked at 4★, the second at 8★ (it holds the hero's first link). **Supply Ability is the bigger of the two heroes'**; starting equipment unlocked for **either class** can be brought; pets still have **5 points**; either hero's exclusive items can be in the shop. **Each hero wears one skin** (instead of 2 in all), one that fits them as usual; its skill then works for the build. Bag sizes are chosen as usual (both classes' x26 / x32 / x38 are offered). All of it is in `data/config.yaml` (`dual_hero`).
+- **Double-up builds** (user, 2026-12-12): some event modes play **two heroes at once** (their alternating shops are ignored). A build can name a second hero (`partner_hero`; picked as the second hero in Endless Tower, Double Up and Testing; the other modes play one hero). Items of **both heroes' classes** are allowed; **both heroes' Dragon's Blessings add up**; **both heroes' own skills and skill links** run in battle (a skill both have counts once). Each hero's skill links still follow the rule above: only skills of heroes of that hero's own class. In a double-up build **each hero has one link slot**: the first hero picked at 4★, the second at 8★ (it holds the hero's first link). **Supply Ability is the average of the two heroes', rounded up** [UNVERIFIED] (official notes 1.42.0; the owner can't test it, so the build warns about it); starting equipment unlocked for **either class** can be brought; pets still have **5 points**; either hero's exclusive items can be in the shop. **Each hero wears one skin** (instead of 2 in all), one that fits them as usual; its skill then works for the build. Bag sizes are chosen as usual (both classes' x26 / x32 / x38 are offered). All of it is in `data/config.yaml` (`dual_hero`).
 
 ### 4.7 Pets
 
@@ -471,6 +472,7 @@ The wiki's *Stats and Effects* page is the main source for status rules. Where i
 | **Regen** | Every 2 s, heal. | **1/200 HP** | Wiki says 0.01x HP — wrong. Observed 6 stacks healing 7.24M on a 241.6M HP enemy. |
 | **Spike** | When the holder is hit by a weapon, 50% chance to deal damage to the attacker. | **1/10 ATK** | Wiki says 0.01x — a typo; observed 61.1K at 610.9K ATK. |
 | **Waterdrop Cushion** | While below full HP, uses up stacks to heal back up; heal effectiveness scales each stack, and at −100% or worse it heals nothing (user, 2026-12-14). | **1% of max HP** | Refills after damage lands, so one hit bigger than my HP still kills. |
+| **Bleed** | HP lost 3 s later instead of now (Holy Night Wolf Darkan; user, 2026-12-24). A heal removes a multiple of what it recovered. | **1% of max HP** | Block and reductions count when the hit lands. Not cleansable (assumed). |
 | **Evade** | Every weapon attack against the holder misses. | — | Never status damage. Has a duration. |
 | **Invincible** | Take no damage; ignore all enemy attacks. | — | Usually has a duration. |
 

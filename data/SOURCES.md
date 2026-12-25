@@ -208,7 +208,7 @@ Looked at `https://roguebag.com/en/placement/new` (a similar fan site) for how i
 - URLs: https://overgearedhero.com/en/notice/update-notice-version-1-31-0/ to 1-46-0 (the 30 English notices, listed in https://overgearedhero.com/sitemap.xml).
 - Extracted and changed: Tracker's Bow Crit Rate per Focus 0.25% to 0.5% (1.32.0); Echoing Pain also when the time limit kills (1.33.0); additional damage is multiplied by Final DMG, now confirmed (1.34.0); Nature's Ring mythic 2x to 2.5x (1.35.0); order of effects on lethal DMG (1.39.0); Elderwood Bow skill text (1.40.0); Sunspot Sphere 20s to 15s, no round 4 limit for Focus anywhere! and Change of Sides (1.41.0); Flowing Blade mythic Crit Rate to Crit DMG (1.45.0); 6 Christmas skins, Banshee's Hairpin, Echoing Pain last and once (1.46.0).
 - From the Japanese wiki (https://overgearedhero.wasuku.jp/): only Banshee's Hairpin's main stat, All DMG Reduction.
-- Not changed because it conflicts with the owner's in-game values: Supply Ability with two heroes (1.42.0 says the average), Raven's dodge after the other saves (1.39.0), Focus anywhere! for every Ranger (1.37.0), Spine of Hatred for every item (1.44.0).
+- Conflicted with the owner's earlier values, so asked first; all four now follow the notes (see the Christmas skins entry): Supply Ability with two heroes (1.42.0 says the average), Raven's dodge after the other saves (1.39.0), Focus anywhere! for every Ranger (1.37.0), Spine of Hatred for every item (1.44.0).
 - Unclear: the notes call it "Shard of the Shattered Sky" (1.43.0), ours is "Shattered Skyshard"; "Divine Protection" (1.45.0), ours is "Divine Grace". Names left as they are.
 - Files changed: data/items.yaml, data/gear.yaml, data/skins.yaml, data/config.yaml, docs/wiki-data/artifacts.md.
 
@@ -221,3 +221,16 @@ Looked at `https://roguebag.com/en/placement/new` (a similar fan site) for how i
 - Unclear: Intermediate Magic: Ignite (Fire Mage 5★, Uncommon on the wiki) isn't visible in the Wizard's cost 3 group.
 - Web pages opened the same day: https://overgearedhero.fandom.com/wiki/Items, /Heroes, /Gameplay_Overview, /Gear, /Shop, /Inventory, /Quests, /Contribution_Tasks, /Warrior, /Ranger, /Wizard; https://overgeared-hero-hub.com; https://minimetaguides.com; https://loadoutgg.com (refused); https://overgearedhero.wasuku.jp. Nothing was taken from them. The last one is a translation, and the owner doesn't want its names used.
 - Files changed: data/items.yaml (`default_supply` on those ten items), data/config.yaml (comments).
+
+## 2026-12-24: Christmas skins and Banshee's Hairpin (the owner's in-game screenshots, not the web)
+- Source: 12 in-game screenshots from the owner (every star level of Holy Night Wolf Darkan and Cozy Reindeer Cecilia, Mr. Chubby Snowman, Banshee's Hairpin, the stats page at 8.76M ATK) and answers in chat: Bleed delays a hit by 3 seconds and stacks like Seiren's; Mr. Chubby Snowman is 2x2 with a slot diagonally above each top tile; Echo is extra Scream for that battle.
+- Worked out, not shown: Mr. Chubby Snowman's 3x ATK and 2x ATK per 25 Freeze, from 27.61M and 18.41M at 8.76M ATK (the owner: the small bonus on top doesn't matter).
+- The owner's answers to the conflicts with the official notes (2026-12-24): two heroes' Supply Ability is the average, rounded up (can't be tested, so a warning says so); Raven's dodge comes after Celestial Shield (heard, not seen); Focus anywhere! works for any Ranger; Spine of Hatred 4★ counts for every item that triggers Spike (new in-game text on the owner's screenshot). "Shattered Skyshard" is the right name.
+- 8 more screenshots (2026-12-24): Spider Fang (7s and 85%, the wiki had 1.9s and 55%), Bola Launcher (value 17, was 18), Millennium Dragon (new line: 0.1x ATK DMG per 5 Burn or Freeze removed), Plate Helmet (value 3, was 4; Leather Helmet + Anvil, was Big Spike), and the pictures of Little Santa Barbarian, Holy Night Visitor Acrobat and Christmas Eve Ice Mage.
+- The owner's words (2026-12-24): starting equipment costing 4 or more is all earned; an Anvil isn't used up in any recipe except Massive Hammer.
+- Unclear: whether Millennium Dragon's extra damage is a separate hit (read that way, with a warning in battle).
+- 3 more screenshots (2026-12-24): Wooden Shield's Mythic line (15% less DMG taken for 12s below 30% HP; the wiki had Infernal Shield's line), Infernal Shield (matches), Ring of Chaotic Spikes (Rare "Gain 3 Spike"; Mythic one more activation, the wiki had 2). How far the ring's Mythic line reaches isn't known, so a warning says so in battle.
+- The owner (2026-12-24): the name is Divine Protection, not Divine Grace. The id in the data stays divine_grace, so saves and codes keep working.
+- Merry Holiday Talin left as economy only, as the owner asked.
+- Looked for pictures on https://overgearedhero.fandom.com/ (its file list): no Christmas pictures there. Nothing was taken.
+- Files changed: data/skins.yaml, data/items.yaml, data/gear.yaml, data/statuses.yaml, data/stats.yaml, data/heroes.yaml, data/config.yaml, data/images/.

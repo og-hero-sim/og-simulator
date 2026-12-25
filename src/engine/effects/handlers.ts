@@ -16,7 +16,7 @@ export interface EffectApi {
   value(owner: CombatItem, effect: ItemEffect): number | null;
   /** The amount of the event that fired the trigger (on_heal: the overheal). */
   eventAmount(): number;
-  triggerStatus(owner: CombatItem, holder: Combatant, status: string, times: number, mult: number): void;
+  triggerStatus(owner: CombatItem, holder: Combatant, status: string, count: number, mult: number, noExtra?: boolean): void;
   multiplyStatus(owner: CombatItem, target: Combatant, status: string, pct: number): void;
   addPlayerStat(owner: CombatItem, target: Combatant, stat: string, amount: number, durationS?: number): void;
   preventLethal(owner: CombatItem, key: string, status: string | undefined, stacks: number, growth: number, avoid?: boolean): void;
@@ -54,7 +54,7 @@ export interface EffectApi {
   removeBlock(target: Combatant, amount: number, owner: CombatItem): void;
   loseHp(target: Combatant, amount: number, owner: CombatItem): void;
   applyStatus(owner: CombatItem, target: Combatant, status: string, stacks: number, depth: number, durationS?: number): void;
-  removeStatuses(target: Combatant, match: { polarity?: 'buff' | 'debuff'; status?: string; steal?: boolean }, count: number, unit: 'stacks' | 'statuses' | undefined): { status: string; stacks: number }[];
+  removeStatuses(target: Combatant, match: { polarity?: 'buff' | 'debuff'; status?: string; steal?: boolean }, count: number, unit: 'stacks' | 'statuses' | undefined, remover?: CombatItem): { status: string; stacks: number }[];
   giveStatuses(to: Combatant, list: { status: string; stacks: number }[]): void;
   refund(item: CombatItem, pct: number, ofRemaining?: boolean): void;
   activate(item: CombatItem, depth: number): void;
@@ -67,6 +67,7 @@ export interface EffectApi {
   growth(owner: CombatItem, effect: ItemEffect, index: number): number;
   addCombatStat(target: Combatant, stat: string, amount: number, durationS?: number): void;
   reduceHit(pct: number, owner: CombatItem): void;
+  gainCarriedCounter(owner: CombatItem, status: string, pct: number): void;
   seal(item: CombatItem, durationS: number, by: CombatItem): void;
   randomOpponentItems(owner: CombatItem, n: number): CombatItem[];
   transform(item: CombatItem, newItemId: string): void;
@@ -150,7 +151,7 @@ export const HANDLERS: Partial<Record<ItemEffect['action'], Handler>> = {
   },
   /** Remove random debuffs from me ("Cleanse 5 random debuffs"), or a named status ("Cleanse 5 Freeze"). */
   cleanse(api, owner, e) {
-    const taken = api.removeStatuses(who(api, owner, e, 'player'), e.status ? { status: e.status } : { polarity: 'debuff' }, e.count ?? e.stacks ?? 1, e.count_unit);
+    const taken = api.removeStatuses(who(api, owner, e, 'player'), e.status ? { status: e.status } : { polarity: 'debuff' }, e.count ?? e.stacks ?? 1, e.count_unit, owner);
     api.countMoves(owner, 'cleansed', taken);
   },
   /** Remove random buffs from the enemy, or a named status ("Remove 10 Dodge from the enemy"). */
@@ -163,7 +164,7 @@ export const HANDLERS: Partial<Record<ItemEffect['action'], Handler>> = {
     }
     const status = e.pick_from ? api.mostStacksOf(target, e.pick_from) : e.status;
     if (e.pick_from && !status) return;
-    const taken = api.removeStatuses(target, status ? { status } : { polarity: 'buff' }, countOf(api, owner, e), e.count_unit);
+    const taken = api.removeStatuses(target, status ? { status } : { polarity: 'buff' }, countOf(api, owner, e), e.count_unit, owner);
     // Spending stacks ("spend 25 Freeze to Stun", "consume 5 Spike") is a cost, not a cleanse or removal: nothing to steal.
     if (e.consume) {
       for (const r of taken) api.countSpent(owner, r.status, r.stacks);
@@ -183,7 +184,7 @@ export const HANDLERS: Partial<Record<ItemEffect['action'], Handler>> = {
   steal_status(api, owner, e) {
     const status = e.pick_from ? api.mostStacksOf(api.opponent(owner), e.pick_from) : e.status;
     if (e.pick_from && !status) return;
-    const taken = api.removeStatuses(api.opponent(owner), status ? { status, steal: true } : { polarity: 'buff', steal: true }, countOf(api, owner, e), e.count_unit);
+    const taken = api.removeStatuses(api.opponent(owner), status ? { status, steal: true } : { polarity: 'buff', steal: true }, countOf(api, owner, e), e.count_unit, owner);
     api.giveStatuses(api.own(owner), taken);
     api.countMoves(owner, 'stolen', taken);
   },
@@ -214,7 +215,7 @@ export const HANDLERS: Partial<Record<ItemEffect['action'], Handler>> = {
     api.addCombatStat(who(api, owner, e, 'player'), e.combat_stat!, e.amount!, e.duration_s);
   },
   trigger_status(api, owner, e) {
-    api.triggerStatus(owner, who(api, owner, e, 'enemy'), e.status!, e.count ?? 1, e.amount ?? 1);
+    api.triggerStatus(owner, who(api, owner, e, 'enemy'), e.status!, e.count ?? 1, e.amount ?? 1, e.no_extra_triggers ?? false);
   },
   multiply_status(api, owner, e) {
     api.multiplyStatus(owner, who(api, owner, e, 'enemy'), e.status!, e.pct!);
@@ -257,6 +258,9 @@ export const HANDLERS: Partial<Record<ItemEffect['action'], Handler>> = {
   add_cooldown_s() {},
   charge_counter(api, owner, e) {
     api.chargeCounter(owner, e.status!, e.pct!);
+  },
+  gain_carried_counter(api, owner, e) {
+    api.gainCarriedCounter(owner, e.status!, e.pct!);
   },
   release_counter(api, owner, e) {
     api.releaseCounter(owner, e.status!, e.keep_counter ?? false);

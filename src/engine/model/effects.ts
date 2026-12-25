@@ -107,6 +107,13 @@ export const ACTIONS = [
   'add_max_hp_pct',
   /** The target item's next attack hits `amount` more times (doesn't stack: "the next attack hits two times" = 1). */
   'add_next_attack_hits',
+  /** passive: my side can't be healed above `pct` % of max HP ("You cannot recover HP beyond 30% of Max HP"). */
+  'cap_healing',
+  /** passive: `pct` % of any HP my side would lose becomes stacks of `status` instead (1 stack = 1% of max HP), and is
+   * lost `duration_s` later. Healing removes stacks worth `heal_clears_pct` % of the amount healed. */
+  'delay_hp_loss',
+  /** Gain `pct` % of what a counter status charged last round (the build's carried_counters) as stacks of it. */
+  'gain_carried_counter',
 ] as const;
 
 /** Per-item percentage stats an effect can add to (stacking additively). */
@@ -247,12 +254,16 @@ export const ItemEffectSchema = z
     /** apply_status: inflict bonuses (Burn Inflict +x%, blessings, pet multipliers) don't apply: Gloves of Plague's
      * "inflict 2 of the most common debuff" is a debuff effect, not Burn. */
     ignore_inflict_bonus: z.boolean().optional(),
+    /** trigger_status: the player stat `<status>_extra_triggers` doesn't add to it (Ring of Chaotic Spikes). */
+    no_extra_triggers: z.boolean().optional(),
     /** prevent_lethal: evade the killing blow entirely instead of reducing it to 1. */
     avoid: z.boolean().optional(),
     /** release_counter: the counter isn't used up by the release. */
     keep_counter: z.boolean().optional(),
+    /** delay_hp_loss: % of the amount healed that's taken off the delayed HP loss. */
+    heal_clears_pct: z.number().nonnegative().optional(),
     /** on_lethal: only when the killing blow is a weapon attack or gear skill hit; status and effect damage can't
-     * be dodged (user, 2026-12-14). A dodge (prevent_lethal with avoid) goes before the other on_lethal effects. */
+     * be dodged (user, 2026-12-14). A dodge (prevent_lethal with avoid) goes after the other saves. */
     lethal_from: z.enum(['weapon']).optional(),
     /** refund_cooldown: % of the full cooldown (default) or of what's left of it. */
     pct_of: z.enum(['cooldown', 'remaining']).optional(),
@@ -367,8 +378,12 @@ export const ItemEffectSchema = z
     }
     need('amount', ['add_combatant_stat']);
     need('duration_s', ['seal_item']);
-    need('status', ['charge_counter', 'release_counter']);
-    need('pct', ['charge_counter']);
+    need('status', ['charge_counter', 'release_counter', 'delay_hp_loss', 'gain_carried_counter']);
+    need('pct', ['charge_counter', 'cap_healing', 'delay_hp_loss', 'gain_carried_counter']);
+    need('duration_s', ['delay_hp_loss']);
+    if (['cap_healing', 'delay_hp_loss'].includes(e.action) && e.trigger !== 'passive') {
+      ctx.addIssue({ code: 'custom', path: ['trigger'], message: `${e.action} only works with the passive trigger` });
+    }
     if (e.trigger === 'timer' && e.interval_s === undefined && e.at_s === undefined) {
       ctx.addIssue({ code: 'custom', path: ['interval_s'], message: 'timer needs `interval_s` or `at_s`' });
     }

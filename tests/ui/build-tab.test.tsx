@@ -238,6 +238,18 @@ describe('the Build tab', () => {
     expect(within(box()).queryByRole('complementary', { name: /Pinned/ })).toBeNull();
   }, 30000);
 
+  it("a recipe marks the part that isn't used up: the Anvil, except in Massive Hammer (owner, 2026-12-24)", async () => {
+    await start('version: 4\nheroes: [{ id: bjorn, stars: 9 }]\n', 'version: 4\nhero: bjorn\nplacements: []\n');
+    const recipe = (name: string) => {
+      pick(name);
+      fireEvent.click(screen.getByText(/Arrows move it/)); // let go: clicking a selected item turns it
+      fireEvent.click(cellsOf(name)[0]!);
+      return screen.getByRole('region', { name: 'Item' }).querySelector('[aria-label="Made from"]')?.textContent;
+    };
+    expect(recipe('Plate Helmet')).toBe('Made fromLeather Helmet+Anvilkept');
+    expect(recipe('Massive Hammer')).toBe('Made fromPulverizing Hammer+Anvil');
+  }, 30000);
+
   it('a clicked item stays in the Item box while the pointer passes over others; a click elsewhere lets go (user, 2026-12-12)', async () => {
     await start();
     pick('Rock');

@@ -1,4 +1,4 @@
-/** The three legendary skins the wiki has no picture for, cut from the owner's in-game screenshots (2026-12-12). */
+/** The skins the wiki has no picture for, cut from the owner's in-game screenshots (2026-12-12, 2026-12-24). */
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -8,7 +8,7 @@ const ROOT = join(__dirname, '..', '..');
 const data = loadGameDataFromDir(join(ROOT, 'data')).data;
 
 describe('skin pictures cut from in-game screenshots', () => {
-  for (const id of ['raven_apostle_of_death', 'rose_eternal_red_moon', 'trixie_dream_eater']) {
+  for (const id of ['raven_apostle_of_death', 'rose_eternal_red_moon', 'trixie_dream_eater', 'barbarian_little_santa', 'acrobat_holy_night_visitor', 'ice_mage_christmas_eve']) {
     it(`${id} has its own see-through PNG`, () => {
       const skin = data.skins.get(id)!;
       expect(skin.icon).toBe(`images/skins/${id}.png`);
@@ -31,13 +31,11 @@ describe('artifact and relic pictures', () => {
     ...[...data.gear.values()].filter((g) => g.artifact).map((g) => [g.artifact!.name, g.artifact!.icon] as [string, string | undefined]),
     ...[...data.relics.values()].map((r) => [r.name, r.icon] as [string, string | undefined]),
   ];
-  /** Added from the official notes; waiting for the owner's in-game screenshot. */
-  const NO_PICTURE_YET = ["Banshee's Hairpin"];
-  it('there are 6 artifacts and 6 relics, all with a picture except the ones waiting for it', () => {
+  it('there are 6 artifacts and 6 relics', () => {
     expect(pics).toHaveLength(12);
-    expect(pics.filter(([, icon]) => !icon).map(([name]) => name)).toEqual(NO_PICTURE_YET);
+    expect(pics.filter(([, icon]) => !icon)).toEqual([]);
   });
-  for (const [name, icon] of pics.filter(([n]) => !NO_PICTURE_YET.includes(n))) {
+  for (const [name, icon] of pics) {
     it(`${name} has its own see-through PNG at the game's pixel size`, () => {
       expect(icon).toMatch(/^images\/(artifacts|relics)\/[a-z_]+\.png$/);
       const png = readFileSync(join(ROOT, 'data', icon!));

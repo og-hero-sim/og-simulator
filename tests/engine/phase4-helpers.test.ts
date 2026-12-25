@@ -19,7 +19,7 @@ describe('formatFootprint', () => {
       expect(back.dots.sort((a, b) => a.y - b.y || a.x - b.x), item.id).toEqual([...item.dots].sort((a, b) => a.y - b.y || a.x - b.x));
       n++;
     }
-    expect(n).toBe(233); // + Junk (user, 2026-12-12)
+    expect(n).toBe(234); // + Junk (user, 2026-12-12), Mr. Chubby Snowman
   }, 30_000); // loads all the game data: slow when the whole suite runs in parallel
 
   it('keeps the bounding box of cells and dots', () => {

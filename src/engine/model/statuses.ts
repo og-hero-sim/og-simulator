@@ -30,7 +30,7 @@ export const STATUS_BEHAVIOURS = [
   'heal_reduction',
   /** Damage taken +pct_per_stack % per stack (Frostbite). */
   'vulnerability',
-  /** The next damage instance becomes 1 and uses up one stack (Divine Grace). */
+  /** The next damage instance becomes 1 and uses up one stack (Divine Protection). */
   'damage_to_one',
   /** Just a count that other effects read (Charge, Scream, Wish). */
   'counter',
@@ -38,6 +38,8 @@ export const STATUS_BEHAVIOURS = [
   'absorb',
   /** While the holder is below full HP, each stack heals 1% of max HP (Waterdrop Cushion: refills to full). */
   'refill_hp',
+  /** HP the holder loses later: each stack is 1% of max HP, lost when its time is up (Bleed; see delay_hp_loss). */
+  'delayed_hp_loss',
   /** Every weapon attack against the holder misses (timed): "Evade all attacks for 3s". */
   'evade_all',
 ] as const;

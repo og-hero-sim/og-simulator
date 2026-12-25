@@ -330,7 +330,9 @@ function refsOf(category: Category, e: Record<string, unknown>): RefSlot[] {
     case 'items':
       list('merges_into', 'items');
       list('components', 'items');
+      list('used_up_by', 'items');
       one('hero_exclusive', 'heroes');
+      one('skin_exclusive', 'skins');
       break;
     case 'heroes':
       listOf('supplies', 'item', 'items');
@@ -859,6 +861,13 @@ function crossCheck(
     if (st && data.stats.size > 0 && !data.stats.has(st)) err('gear', id, 'artifact.main_stat.stat', `Unknown stat "${st}" (not in data/stats.yaml).`);
   }
   for (const [id, s] of data.skins) {
+    s.item_mods.forEach((m, i) => {
+      const item = data.items.get(m.item);
+      if (!item) err('skins', id, `item_mods.${i}.item`, `Unknown item "${m.item}".`);
+      else m.mods.forEach((mod, k) => {
+        if (mod.match && !item.effects.some((e) => Object.entries(mod.match!).every(([f, v]) => (e as Record<string, unknown>)[f] === v))) err('skins', id, `item_mods.${i}.mods.${k}`, `No ${item.name} effect matches ${JSON.stringify(mod.match)}.`);
+      });
+    });
     s.spawns.forEach((sp, i) => {
       const item = data.items.get(sp.item);
       if (item && item.kind !== 'skin_spawn') warn('skins', id, `spawns.${i}.item`, `"${sp.item}" isn't marked as a skin-spawned item.`);

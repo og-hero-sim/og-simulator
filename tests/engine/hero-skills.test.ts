@@ -94,17 +94,15 @@ describe('mechanics for hero skills', () => {
     expect(fightWith(dodge(', lethal_from: weapon'), [], { attacks: ATK('5M', 1) }, 1.5).log.some((e) => e.detail?.includes('to evade the attack'))).toBe(true);
   });
 
-  it('a dodge goes before Celestial Shield-like saves: the shield stays unused (user, 2026-12-14)', () => {
+  it('a dodge goes after Celestial Shield-like saves: no Focus is spent when the shield saves me (owner, 2026-12-24)', () => {
     const data = withSkill([
       '{ trigger: battle_start, target: player, action: apply_status, status: focus, stacks: 5 }',
       '{ trigger: on_lethal, target: player, action: prevent_lethal, status: focus, stacks: 5, stacks_growth: 5, avoid: true, lethal_from: weapon }',
     ]);
     const r = fightWith(data, ['angel'], { attacks: ATK('5M', 1) }, 1.5);
-    const evade = r.log.findIndex((e) => e.detail?.includes('to evade the attack'));
-    expect(evade).toBeGreaterThanOrEqual(0);
-    const firstInvincible = r.log.findIndex((e) => e.detail?.includes('invincible on'));
-    // The dodge at the first lethal hit; the shield only on the next one (no Focus left).
-    expect(firstInvincible === -1 || r.log[firstInvincible]!.t > r.log[evade]!.t).toBe(true);
+    expect(r.log.some((e) => e.detail?.includes('to evade the attack'))).toBe(false);
+    expect(r.player.statuses.focus).toBe(5);
+    expect(r.player.statuses.invincible).toBeDefined();
   });
 
   it('execute: Spike above 10 × the enemy HP % kills (Parting Rose)', () => {

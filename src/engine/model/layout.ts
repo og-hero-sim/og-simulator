@@ -76,6 +76,9 @@ export const LayoutSchema = z
     /** Bonus ATK already gained this run from effects that carry over between fights (carries_over: Meow Mage's Meow!):
      * the flat amount the game's stats page adds to base ATK ("1.2M"). The battle starts with it. Left out = 0. */
     carried_atk: Abbrev.optional(),
+    /** What counter statuses charged last round, by status ("scream: 1.2M"), for effects that carry part of it over
+     * (gain_carried_counter: Banshee's Hairpin). Left out = 0. */
+    carried_counters: z.record(Id, Abbrev).optional(),
     /** Older files (2026-12-12, a few minutes only): the same as a %; ignored (the bonus starts at 0, user said that's fine). */
     carried_atk_pct: z.number().nonnegative().optional(),
     /** The setup this build is played with; loading the build puts it into the profile. */

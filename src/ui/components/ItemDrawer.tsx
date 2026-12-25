@@ -114,11 +114,14 @@ const writeOpen = (key: string, open: boolean) => {
 };
 
 /** A small item picture with its name, for the recipes. */
-function RecipeChip({ item }: { item: Item | undefined; id: string }) {
+function RecipeChip({ item, into }: { item: Item | undefined; id: string; into?: string }) {
+  // Some parts stay in the bag after merging (Anvil).
+  const kept = into !== undefined && item?.used_up_by !== undefined && !item.used_up_by.includes(into);
   return (
     <span className="recipe-chip" title={item?.name}>
       {item?.image ? <img src={imageUrl(item.image)} alt="" /> : <span className="recipe-noimg" aria-hidden="true" />}
       <span className="recipe-name">{item?.name ?? '?'}</span>
+      {kept && <span className="small muted" title="Not used up by merging">kept</span>}
     </span>
   );
 }
@@ -167,7 +170,7 @@ function Recipes({ id, items }: { id: string; items: ReadonlyMap<string, Item> }
           {from.map((c, i) => (
             <span key={i} className="recipe-part">
               {i > 0 && <span className="recipe-op">+</span>}
-              <RecipeChip id={c} item={items.get(c)} />
+              <RecipeChip id={c} item={items.get(c)} into={id} />
             </span>
           ))}
         </div>
@@ -196,7 +199,7 @@ function Recipes({ id, items }: { id: string; items: ReadonlyMap<string, Item> }
               {others(p).length === 0 ? <span className="muted small">itself</span> : others(p).map((c, i) => (
                 <span key={i} className="recipe-part">
                   {i > 0 && <span className="recipe-op">+</span>}
-                  <RecipeChip id={c} item={items.get(c)} />
+                  <RecipeChip id={c} item={items.get(c)} into={p} />
                 </span>
               ))}
               {/* The arrow and the product stay together; the row never wraps (names shorten instead). */}

@@ -1439,10 +1439,10 @@
   class_restriction: [warrior]
   footprint: o#
   effect_text: "Start of Battle: Gain 0.20x Block. Deal additional [dot] Weapon DMG equal to 15% of current Block."
-  value: 4
+  value: 3
   value_unknown: false
   merges_into: [heros_circlet, mithril_helmet, dragon_knight]
-  components: [leather_helmet, big_spike]
+  components: [leather_helmet, anvil]
   effects:
     - {text: "Start of Battle: Gain 0.20x Block.", trigger: battle_start, target: player, action: gain_block, value: {ratio: 0.2, scales_with: hp}}
     - text: Deal additional [dot] Weapon DMG equal to 15% of current Block.
@@ -1456,11 +1456,13 @@
   effects_status: complete
   image: items/plate_helmet.png
   image_size: {w: 13, h: 13}
-  source: wiki
+  source: observed
   url: https://overgearedhero.fandom.com/wiki/Items
-  verified: false
-  notes: corrections.md §2 — wiki shape was `##`.
+  verified: true
+  notes: "corrections.md §2: wiki shape was `##`. Recipe, value and numbers from the owner's in-game screen (2026-12-24, 8.76M ATK, 59.00M HP): 11.80M Block = 0.2x HP."
   corrections:
+    - {field: value, wiki: 4, source: observed, verified: true}
+    - {field: components, wiki: [leather_helmet, big_spike], source: observed, verified: true}
     - {field: footprint, wiki: "##", source: observed, verified: true}
 
 - id: mithril_helmet
@@ -1986,7 +1988,8 @@
   effect_text: "Start of Battle: Gain 0.04x Block for every [dot] Armor."
   value: 4
   value_unknown: false
-  merges_into: [longsword, assault_spear, pulverizing_hammer]
+  merges_into: [plate_helmet, plate_armor, plate_gloves, steel_shield, massive_hammer]
+  used_up_by: [massive_hammer]
   components: []
   effects:
     - text: "Start of Battle: Gain 0.04x Block for every [dot] Armor."
@@ -2001,6 +2004,9 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
+  notes: "The owner (2026-12-24): an Anvil isn't used up in any recipe except Massive Hammer. merges_into lists the items whose recipe has an Anvil; the wiki's list was Smithing Stone's."
+  corrections:
+    - {field: merges_into, wiki: [longsword, assault_spear, pulverizing_hammer], source: observed, verified: true}
 
 - id: red_dust
   name: Red Dust
@@ -2473,7 +2479,7 @@
   footprint: "### / .#. / .#."
   stats: {damage: {ratio: 2, scales_with: atk}, cooldown: 3, accuracy: 80, hits: 2}
   effect_text: "Attacks 2 times. Start of Battle: Immediately Attack. On Hit: Remove 3.0x Block."
-  value: 18
+  value: 17
   value_unknown: false
   merges_into: []
   components: [arbalest, bola]
@@ -2483,9 +2489,12 @@
   effects_status: complete
   image: items/bola_launcher.png
   image_size: {w: 45, h: 45}
-  source: wiki
+  source: observed
   url: https://overgearedhero.fandom.com/wiki/Items
-  verified: false
+  verified: true
+  notes: "All numbers match the owner's in-game screen (2026-12-24, 8.76M ATK, 59.00M HP): 18.41M DMG = 2x ATK, removes 27.61M = 3x ATK Block."
+  corrections:
+    - {field: value, wiki: 18, source: observed, verified: true}
 
 - id: dragon_slayer
   name: Dragon Slayer
@@ -4323,7 +4332,7 @@
   effect_text: "On Hit: Inflict 10 Freeze _(Activates once per battle)_"
   value: 6
   value_unknown: false
-  merges_into: []
+  merges_into: [mr_chubby_snowman]
   components: [snowball, snowball]
   effects:
     - {text: "On Hit: Inflict 10 Freeze", trigger: on_hit, limit: {per_battle: 1}, target: enemy, action: apply_status, status: freeze, stacks: 10}
@@ -4333,6 +4342,39 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
+
+- id: mr_chubby_snowman
+  name: Mr. Chubby Snowman
+  kind: item
+  rarity: legendary
+  tags: [weapon, creature]
+  class_restriction: [wizard]
+  skin_exclusive: cecilia_cozy_reindeer
+  footprint: "o..o / .##. / .##."
+  stats: {damage: {ratio: 3, scales_with: atk}, cooldown: 3, accuracy: 80}
+  effect_text: "Start of Battle: Inflict 30 Freeze. When [dot] Item removes 25 Freeze: DMG increases by 2x ATK."
+  value: 18
+  value_unknown: false
+  merges_into: []
+  components: [mr_snowman, mr_snowman, mr_snowman]
+  effects:
+    - {text: "Start of Battle: Inflict 30 Freeze.", trigger: battle_start, target: enemy, action: apply_status, status: freeze, stacks: 30}
+    - text: "When [dot] Item removes 25 Freeze: DMG increases by 2x ATK."
+      trigger: on_status_removed
+      watch: dots
+      params: {statuses: [freeze]}
+      every: 25
+      target: self_item
+      action: add_stat_pct
+      stat: atk_dmg_pct
+      amount: 200
+  effects_status: complete
+  image: items/mr_chubby_snowman.png
+  image_size: {w: 29, h: 29}
+  source: observed
+  verified: true
+  observed_with: {atk: 8.76M}
+  notes: "Only made by Cozy Reindeer Cecilia's Mr. Snowman, from 3 Mr. Snowman. Numbers from the owner's in-game screen (2026-12-24): 27.61M DMG, 3s, 80% accuracy, 50% Crit Rate (the account's own: every weapon showed it that day), +18.41M per 25 Freeze removed, value 18. Shape and synergy slots from the owner (2026-12-24): 2x2, a slot diagonally above each top tile."
 
 - id: hat_thief
   name: Hat Thief
@@ -5563,7 +5605,7 @@
   footprint: "#"
   effect_text: "Start of Battle: Gain 3 Spike."
   value: 3
-  merges_into: [spiked_club, plate_helmet, warriors_helmet, spiked_shield]
+  merges_into: [spiked_club, warriors_helmet, spiked_shield]
   effects:
     - {text: "Start of Battle: Gain 3 Spike.", trigger: battle_start, target: player, action: apply_status, status: spike, stacks: 3}
   effects_status: complete
@@ -6184,7 +6226,7 @@
   class_restriction: [ranger]
   hero_exclusive: venom
   footprint: .o. / o#o / o#o / .o.
-  stats: {damage: {ratio: 0.8, scales_with: atk}, cooldown: 1.9, accuracy: 55}
+  stats: {damage: {ratio: 0.8, scales_with: atk}, cooldown: 7, accuracy: 85}
   effect_text: "Start of Battle: [dot] items' Poison Inflict +15%. On Poison applied by a [dot] item: refund 20% of Cooldown."
   value: 4
   value_unknown: false
@@ -6208,11 +6250,13 @@
   effects_status: complete
   image: items/spider_fang.png
   image_size: {w: 11, h: 29}
-  source: wiki
+  source: observed
   url: https://overgearedhero.fandom.com/wiki/Items
-  verified: false
-  notes: corrections.md §2 — the wiki effect was copied from Tracker's Bow. DMG 0.8x / 1.9s / 55% are still the wiki's, unverified.
+  verified: true
+  notes: "corrections.md §2: the wiki effect was copied from Tracker's Bow. 0.8x ATK (7.36M), 7s, 85% and both effects match the owner's in-game screen (2026-12-24, 8.76M ATK, 59.00M HP). It refunds its own cooldown."
   corrections:
+    - {field: stats.cooldown, wiki: 1.9, source: observed, verified: true}
+    - {field: stats.accuracy, wiki: 55, source: observed, verified: true}
     - {field: footprint, wiki: "# / # / # / o", source: observed, verified: true}
     - {field: effect_text, wiki: "Start of Battle: Gain 15 Focus for 15s. Crit Rate increases by 0.25% per Focus stack.", source: observed, verified: true}
     - {field: value, wiki: 0, source: observed, verified: true}
@@ -6296,12 +6340,21 @@
   hero_exclusive: cecilia
   footprint: "## / ##"
   stats: {damage: {ratio: 2.4, scales_with: atk}, cooldown: 3, accuracy: 90}
-  effect_text: "On Hit: Remove 10 enemy Freeze to inflict 3 Burn. Remove 10 enemy Burn to inflict 3 Freeze."
+  effect_text: "When 5 stacks of an enemy's Burn or Freeze are removed: Deal an additional 0.1x ATK DMG. On Hit: Remove 10 enemy Freeze to inflict 3 Burn. Remove 10 enemy Burn to inflict 3 Freeze."
   value: 15
   value_unknown: false
   merges_into: []
   components: [dragon, hourglass]
   effects:
+    - text: "When 5 stacks of an enemy's Burn or Freeze are removed: Deal an additional 0.1x ATK DMG."
+      trigger: on_status_removed
+      params: {statuses: [burn, freeze]}
+      every: 5
+      target: enemy
+      action: deal_damage
+      damage_type: weapon
+      value: {ratio: 0.1, scales_with: atk}
+      assumption: "The extra damage for removed Burn and Freeze is a separate hit each time, not a lasting increase."
     - text: "On Hit: Remove 10 enemy Freeze to inflict 3 Burn."
       trigger: on_hit
       condition: {who: enemy, status: freeze, min_stacks: 10}
@@ -6337,11 +6390,12 @@
   effects_status: complete
   image: items/millennium_dragon.png
   image_size: {w: 29, h: 29}
-  source: wiki
+  source: observed
   url: https://overgearedhero.fandom.com/wiki/Items
-  verified: false
-  notes: Each half only when the enemy has the 10 stacks to remove.
+  verified: true
+  notes: "Each half only when the enemy has the 10 stacks to remove. From the owner's in-game screen (2026-12-24, 8.76M ATK, 59.00M HP): 22.09M DMG = 2.4x ATK, 920.5K = 0.1x ATK. It showed 4.5 Burn: 3 with the +50% Burn Inflict of the owner's burn build, while the 3 Freeze has no such bonus."
   corrections:
+    - {field: effect_text, wiki: "On Hit: Remove 10 enemy Freeze to inflict 3 Burn. Remove 10 enemy Burn to inflict 3 Freeze.", source: observed, verified: true}
     - {field: value, wiki: 0, source: observed, verified: true}
     - {field: value_unknown, wiki: true, source: observed, verified: true}
 

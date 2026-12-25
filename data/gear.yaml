@@ -55,22 +55,24 @@
   gear_effect_text: "On Hit: Gain 3 Spike."
   rarity_effects:
     - {rarity: uncommon, text: ATK +10%, stat_only: true}
-    - {rarity: rare, text: "Decrease Cooldown by 1.5s. On Hit, inflict 3 Spike."}
+    - {rarity: rare, text: "Decrease Cooldown by 1.5s. On Hit, Gain 3 Spike."}
     - {rarity: epic, text: ATK +15%, stat_only: true}
     - {rarity: legendary, text: "On Hit, Activate Spike 1 time(s)."}
-    - {rarity: mythic, text: 50% chance to Activate Spike 2 time(s).}
+    - {rarity: mythic, text: "When Spike activates, 50% chance to activate one more time."}
   effects:
     - {text: "On Hit: Gain 3 Spike.", trigger: on_hit, target: player, action: apply_status, status: spike, stacks: 3}
     - {text: Decrease Cooldown by 1.5s., trigger: passive, target: self_item, action: add_cooldown_s, amount: -1.5, gear_min_rarity: rare}
-    - {text: "On Hit, Activate Spike 1 time(s).", trigger: on_hit, target: player, action: trigger_status, status: spike, count: 1, gear_min_rarity: legendary}
-    - text: 50% chance to Activate Spike 2 time(s).
+    - {text: "On Hit, Activate Spike 1 time(s).", trigger: on_hit, target: player, action: trigger_status, status: spike, count: 1, no_extra_triggers: true, gear_min_rarity: legendary}
+    - text: When Spike activates, 50% chance to activate one more time.
       trigger: on_hit
       chance_pct: 50
       target: player
       action: trigger_status
       status: spike
-      count: 2
+      count: 1
+      no_extra_triggers: true
       gear_min_rarity: mythic
+      assumption: "The 50% chance to activate Spike one more time only counts for the ring's own Spike activation."
   effects_status: complete
   icon: gear_icons/ring_of_chaotic_spikes.png
   image: gear/ring_of_chaotic_spikes.png
@@ -84,7 +86,10 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Gear
   verified: false
-  notes: Gear effects batch 1. Rare says "inflict 3 Spike" — read as the base "Gain 3 Spike" (rule A1; Spike is a buff on me). Mythic read as an extra 50% roll on top of legendary (could instead replace it).
+  notes: "Gear effects batch 1. All lines from the owner's in-game screen (2026-12-24). Rare's 3 Spike is the base \"Gain 3 Spike\". The Mythic line's exact workings aren't known yet: read as one more activation after the ring's own (the owner is asking players)."
+  corrections:
+    - {field: rarity_effects.rare, wiki: "Decrease Cooldown by 1.5s. On Hit, inflict 3 Spike.", source: observed, verified: true}
+    - {field: rarity_effects.mythic, wiki: 50% chance to Activate Spike 2 time(s)., source: observed, verified: true}
 
 - id: archwizards_ring
   name: Archwizard's Ring
@@ -657,15 +662,22 @@
     main_stat: {stat: dmg_reduction, text: All DMG Reduction}
     ability_text:
       - {stars: 0, text: "Spiral Spear [L] Grade effect consumes 1 fewer Spike, and the additional amount consumed by the next activation is reduced by 1."}
-      - {stars: 4, text: My Item activates Spike an additional 1 times whenever it activates.}
+      - {stars: 4, text: "Whenever my Item triggers Spike, it triggers that effect an additional 1 times."}
+    effects:
+      - text: "Whenever my Item triggers Spike, it triggers that effect an additional 1 times. (4★)"
+        trigger: passive
+        target: player
+        action: add_player_stat
+        player_stat: spike_extra_triggers
+        amount: 1
+        min_stars: 4
     mods:
       - {text: "[L] Grade effect consumes 1 fewer Spike …", target: effect, match: {trigger: on_lethal, action: prevent_lethal}, path: stacks, op: add, value: -1}
       - {text: "… and the additional amount consumed by the next activation is reduced by 1.", target: effect, match: {trigger: on_lethal, action: prevent_lethal}, path: stacks_growth, op: add, value: -1}
-      - {text: "Spiral Spear's skill activates Spike 1 more time (6 → 7). (4★)", target: effect, match: {trigger: on_skill_hit, action: trigger_status, status: spike}, path: count, op: add, value: 1, min_stars: 4}
     ownership_text: "[All] Increase Total ATK by 2% (+2% per star)"
     source: observed
     verified: true
-    notes: From the user's screenshots (2026-12-12), docs/wiki-data/artifacts.md. 4★ is only Spiral Spear's skill "Activates Spike 6 times" → 7, nothing else (user).
+    notes: 'From the user''s screenshots (2026-12-12), docs/wiki-data/artifacts.md. 4★ (the owner''s screenshot, 2026-12-24, reworded by the developers): every item of mine that triggers Spike does it 1 more time (Spiral Spear''s skill 6 → 7), except Ring of Chaotic Spikes (official notes 1.44.0). Before that it was read as Spiral Spear''s skill only.'
   effects:
     - {text: "On Skill Hit: Activates Spike 6 times.", trigger: on_skill_hit, target: player, action: trigger_status, status: spike, count: 6}
     - {text: "On Basic Attack Hit: Gain 1 Spike", trigger: on_hit, target: player, action: apply_status, status: spike, stacks: 1}
@@ -958,9 +970,15 @@
   tags: [weapon, bow]
   artifact:
     name: Banshee's Hairpin
+    icon: images/artifacts/banshees_hairpin.png  # source: observed, cut from the owner's in-game ARTIFACT screens (2026-12-24), background removed
+    lore: When this ornate yet dangerously sharp hairpin is worn, the wails of a banshee heralding impending death faintly echo.
     main_stat: {stat: dmg_reduction, text: All DMG Reduction}
     ability_text:
-      - {stars: 0, text: "Start of Battle: gain [Echo] equal to a portion of the [Scream] charged in the previous round. Echoing Pain no longer consumes [Scream]."}
+      - {stars: 0, text: "At Start of Battle, gain [Echo] equal to 30% of [Scream] charged in the previous round. Echoing Pain no longer consumes [Scream]."}
+      - {stars: 4, text: "At Start of Battle, gain [Echo] equal to 60% of [Scream] charged in the previous round. Echoing Pain no longer consumes [Scream]."}
+    effects:
+      - {text: "Start of Battle: gain Echo equal to 30% of Scream charged in the previous round.", trigger: battle_start, target: player, action: gain_carried_counter, status: scream, pct: 30, max_stars: 3}
+      - {text: "Start of Battle: gain Echo equal to 60% of Scream charged in the previous round (4★).", trigger: battle_start, target: player, action: gain_carried_counter, status: scream, pct: 60, min_stars: 4}
     mods:
       - text: Echoing Pain no longer consumes Scream.
         target: effect
@@ -968,11 +986,10 @@
         path: keep_counter
         op: set
         value: true
-        assumption: "Echo isn't simulated yet: how much Scream it carries over isn't known. Its main stat (All DMG Reduction) isn't confirmed in game either."
-    source: wiki
-    url: https://overgearedhero.com/en/notice/update-notice-version-1-46-0/
-    verified: false
-    notes: "Official notes 1.46.0 (2026-12-22). They don't give the main stat, the Echo share (\"a portion\") or the 4★ upgrade: main stat from the Japanese wiki, https://overgearedhero.wasuku.jp/. Echo deals additional DMG equal to its amount whenever Deathrattle activates its skill."
+    ownership_text: "[All] Increase Total ATK by 2%."
+    source: observed
+    verified: true
+    notes: "From the owner's in-game screens (2026-12-24). Echo counts as extra Scream for that battle (owner, 2026-12-24): it uses the Scream charged last round typed into the build. New in the official notes 1.46.0 (https://overgearedhero.com/en/notice/update-notice-version-1-46-0/)."
   effects:
     - text: "On [dot] Weapon Critical Hit: Charge [Scream] equal to 50% of DMG dealt."
       trigger: on_crit
@@ -1214,35 +1231,35 @@
   s_rank: true
   bonus_stat: All DMG Reduction +12.5%
   skill:
-    text: Deal 3.0x ATK DMG. Gain 0.35x Block and gain Divine Grace 3 time(s). _Activates every 8 seconds._
+    text: Deal 3.0x ATK DMG. Gain 0.35x Block and gain Divine Protection 3 time(s). _Activates every 8 seconds._
     trigger_text: Activates every 8 seconds
     damage: {ratio: 3, scales_with: atk}
     interval_s: 8
-  gear_effect_text: "Every 1.0x Block gained: Receive Divine Grace 1 time(s). _[Divine Grace] - When taking DMG, regardless of source, sets the DMG to 1 and then disappears._"
+  gear_effect_text: "Every 1.0x Block gained: Receive Divine Protection 1 time(s). _[Divine Protection] - When taking DMG, regardless of source, sets the DMG to 1 and then disappears._"
   rarity_effects:
-    - {rarity: uncommon, text: "Each 1.0x Block gained: Receive Divine Grace 1 time(s)."}
+    - {rarity: uncommon, text: "Each 1.0x Block gained: Receive Divine Protection 1 time(s)."}
     - {rarity: rare, text: HP +25%, stat_only: true}
     - {rarity: epic, text: Block Gain +20%, stat_only: true}
     - {rarity: legendary, text: Gain 50% of the Block you had at the end of the previous round.}
-    - {rarity: mythic, text: Divine Grace Gain 3x}
+    - {rarity: mythic, text: Divine Protection Gain 3x}
   tags: [weapon, blunted]
   effects:
     - {text: Gain 0.35x Block, trigger: on_skill_activation, target: player, action: gain_block, value: {ratio: 0.35, scales_with: hp}}
-    - text: and gain Divine Grace 3 time(s).
+    - text: and gain Divine Protection 3 time(s).
       trigger: on_skill_activation
       target: player
       action: apply_status
       status: divine_grace
       stacks: 3
       gear_max_rarity: legendary
-    - text: "Divine Grace Gain 3x (skill: 3 → 9)"
+    - text: "Divine Protection Gain 3x (skill: 3 → 9)"
       trigger: on_skill_activation
       target: player
       action: apply_status
       status: divine_grace
       stacks: 9
       gear_min_rarity: mythic
-    - text: "Every 1.0x Block gained: Receive Divine Grace 1 time(s)."
+    - text: "Every 1.0x Block gained: Receive Divine Protection 1 time(s)."
       trigger: on_block_gained
       every: {ratio: 1, scales_with: hp}
       target: player
@@ -1250,7 +1267,7 @@
       status: divine_grace
       stacks: 1
       gear_max_rarity: legendary
-    - text: "Divine Grace Gain 3x (Block: 1 → 3)"
+    - text: "Divine Protection Gain 3x (Block: 1 → 3)"
       trigger: on_block_gained
       every: {ratio: 1, scales_with: hp}
       target: player
@@ -1272,7 +1289,7 @@
   url: https://overgearedhero.fandom.com/wiki/Gear
   verified: false
   notes: |-
-    corrections.md §3 — the wiki's "Divine Blessing" in the skill is the same mechanic as Divine Grace. Tags from corrections.md §7.
+    corrections.md §3 — the wiki's "Divine Blessing" in the skill is the same mechanic as Divine Protection (its in-game name, the owner, 2026-12-24; it was Divine Grace here before). Tags from corrections.md §7.
     Gear effects batch 1. Block "x" = × max HP (like item Block). Block counted after Block Gain. Simulated since 2026-10-17: legendary "Gain 50% of the Block you had at the end of the previous round" (rounds aren't simulated).
   corrections:
     - {field: skill.text, wiki: Deal 3.0x ATK DMG. Gain 0.35x Block and gain Divine Blessing 3 time(s). _Activates every 8 seconds._, source: observed, verified: true}
@@ -1834,7 +1851,7 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Gear
   verified: false
-  notes: "Gear effects batch 1. Block Gain +10% every 5 s stacks with no cap. Order every 5 s: Block Gain rises after that tick's Block."
+  notes: "Gear effects batch 1. Block Gain +10% every 5 s stacks with no cap. All lines match the owner's in-game screen (2026-12-24). Order every 5 s: Block Gain rises after that tick's Block."
 
 - id: wooden_shield_gear
   name: Wooden Shield
@@ -1844,7 +1861,7 @@
     - {rarity: rare, text: HP +10%, stat_only: true}
     - {rarity: epic, text: "When HP is below or equal to 30%, For 8s, Gain 10 Regen. _(Activates once per battle)_"}
     - {rarity: legendary, text: Regen's Duration increases by 4s.}
-    - {rarity: mythic, text: "While Block is active, Increase all DMG by 30%."}
+    - {rarity: mythic, text: "When HP is below or equal to 30%, Reduce DMG taken by 15% for 12s. _(Activates once per battle)_"}
   effects:
     - text: "When HP is below or equal to 30%: Heal 0.20x Max HP (Activates once per battle)"
       trigger: hp_below
@@ -1874,13 +1891,15 @@
       stacks: 10
       duration_s: 12
       gear_min_rarity: legendary
-    - text: While Block is active, Increase all DMG by 30%.
-      trigger: passive
-      condition: {has_block: true}
+    - text: When HP is below or equal to 30%, Reduce DMG taken by 15% for 12s. (Activates once per battle)
+      trigger: hp_below
+      hp_pct: 30
+      limit: {per_battle: 1}
       target: player
-      action: add_player_stat
-      player_stat: all_dmg_increase
-      amount: 30
+      action: add_combatant_stat
+      combat_stat: dmg_reduction
+      amount: 15
+      duration_s: 12
       gear_min_rarity: mythic
   effects_status: complete
   icon: gear_icons/wooden_shield_gear.png
@@ -1893,7 +1912,9 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Gear
   verified: false
-  notes: Gear effects batch 1. The mythic line is the same as Infernal Shield's on the wiki — maybe a copy-paste error there?
+  notes: "Gear effects batch 1. The mythic line is from the owner's in-game screen (2026-12-24); the wiki had Infernal Shield's there."
+  corrections:
+    - {field: rarity_effects.mythic, wiki: "While Block is active, Increase all DMG by 30%.", source: observed, verified: true}
 
 - id: spiked_shield_gear
   name: Spiked Shield

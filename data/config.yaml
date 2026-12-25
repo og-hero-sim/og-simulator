@@ -86,7 +86,7 @@ relics: { stat_base_pct: 1, stat_per_star_pct: 1, max_stars: 10 }
 # Double-up builds: two heroes at once in some event modes (user, 2026-12-12). Items of both classes are
 # allowed and both heroes' blessings, skills and skill links count. All rules below are the user's (2026-12-12).
 dual_hero:
-  supply_ability: max            # max = the bigger hero's Supply Ability | sum = both added up | main = the main hero's
+  supply_ability: average        # [UNVERIFIED] average = of the two heroes', rounded up (official notes 1.42.0; rounding assumed by the owner, 2026-12-24) | max = the bigger hero's | sum = both added up | main = the main hero's
   supply_classes: both           # both = class items of either class | main = main hero's class
   pet_activation_points: 5       # pet points for the run
   skins_per_hero: 1              # each hero wears 1 skin (one it fits); the skin's skill works for the build
@@ -143,6 +143,7 @@ combat:
   stun_pauses_gear_skills: false                 # confirmed: Stun doesn't pause gear skill timers
   hp_below_waits_for_unseal: true                # confirmed (user, 2026-12-12): a Sealed item's "When HP <= x%" (Black Feather) isn't used up while Sealed: it fires once the Seal ends if HP is still that low (true) | the chance is lost until HP goes back above x% (false). User, 2026-12-12: fully Sealed feathers never fire; an unsealed one counts every feather, Sealed ones too
   refill_rounding: ceil                          # [UNVERIFIED] Waterdrop Cushion: missing 2.3% HP uses 3 stacks (ceil) | 2.3 (exact)
+  heal_clears_delayed: healed                    # [UNVERIFIED] Bleed "equal to 1.5x the amount healed": only HP really recovered counts (healed) | also the part of the heal that is wasted (full_amount)
   removal_unit: stacks                           # confirmed: "Cleanse 5 debuffs" = 5 random stacks over all my removable debuffs
   skill_hits_are_weapon_hits: true               # confirmed: gear skill hits roll accuracy and trigger Burn / Spike / on-hit
   skill_damage_gets_attack_dmg: true             # confirmed: Attack DMG Increase applies to gear skills

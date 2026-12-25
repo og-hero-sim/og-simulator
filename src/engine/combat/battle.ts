@@ -13,7 +13,7 @@ import { isStaticStatEffect } from '../effects/resolve';
 import type { Item } from '../loader';
 import type { Loadout } from '../loadout';
 import type { Config, EffectCondition, ItemEffect, ItemStatPct, ScaledValue, StatusData } from '../model';
-import { resolveRatio } from '../numbers';
+import { parseAbbrev, resolveRatio } from '../numbers';
 import { Rng } from '../rng';
 import {
   FractionalStacks,
@@ -24,6 +24,7 @@ import {
   setNonStacking,
   stacksOf,
   statusPct,
+  takeDueStacks,
 } from '../statuses/runtime';
 import { type BerserkBonus, NO_BERSERK, berserkBonus } from './berserk';
 import { BattleTrace, NoTrace, type RollKind, type TargetRef, effectCategory } from './trace';
@@ -327,7 +328,14 @@ class Battle implements EffectApi {
     return amount;
   }
 
+  /** Passive rules about HP for each side (cap_healing, delay_hp_loss), from what's registered. */
+  private hpRules: Record<Side, { capPct?: number; delay?: ItemEffect }> = { player: {}, enemy: {} };
+
   private register(it: CombatItem) {
+    for (const { effect } of it.effects) {
+      if (effect.action === 'cap_healing') this.hpRules[it.side].capPct = Math.min(effect.pct!, this.hpRules[it.side].capPct ?? Infinity);
+      else if (effect.action === 'delay_hp_loss') this.hpRules[it.side].delay = effect;
+    }
     this.itemsById.set(it.id, it);
     this.reports[it.id] ??= { name: it.name, side: it.side, attacks: 0, hits: 0, misses: 0, crits: 0, damage: 0, healing: 0, block: 0, statuses: {}, activations: 0, skillActivations: 0, triggers: 0, assisted: {}, spent: {}, moved: 0 };
   }
@@ -384,6 +392,7 @@ class Battle implements EffectApi {
     this.sides.player.berserkEnabled = who === 'both';
     e.enemy.berserkEnabled = (who === 'enemy' || who === 'both') && input.berserk !== false && !(input.traits ?? []).includes('short_time_limit');
     this.sides.enemy = e.enemy;
+    this.hpRules.enemy = {};
     for (const it of e.enemy.items) this.register(it);
     for (const s of e.enemy.skillSources ?? []) this.register(s);
     this.fightTick = 0;
@@ -514,7 +523,7 @@ class Battle implements EffectApi {
           // Readings not confirmed in game are never silent.
           if (effect.assumption) this.warnOnce(`Assumption — ${it.name}: ${effect.assumption}`);
           if (effect.trigger !== 'battle_start' && effect.trigger !== 'passive') continue;
-          if (effect.trigger === 'passive' && (effect.action === 'add_stat_pct' || effect.action === 'add_player_stat' || effect.action === 'execute')) continue;
+          if (effect.trigger === 'passive' && (effect.action === 'add_stat_pct' || effect.action === 'add_player_stat' || effect.action === 'execute' || effect.action === 'cap_healing' || effect.action === 'delay_hp_loss')) continue;
           const p = effect.priority ?? prio[effect.action] ?? prio.default ?? 45;
           jobs.push({ key: [p, s, pos, index], run: () => this.runEffect(it, effect, index, 0) });
         }
@@ -607,6 +616,8 @@ class Battle implements EffectApi {
       if (this.fightOver) return;
     }
 
+    this.landDelayed();
+    if (this.fightOver) return;
     this.recheckHpOnUnseal();
     if (this.fightOver) return;
     this.statusTimers();
@@ -1132,7 +1143,7 @@ class Battle implements EffectApi {
   // ---------------------------------------------------------------- damage, healing, block
 
   /**
-   * Invincible → reduction & vulnerability (25% floor) → damage-to-1 immunities → Divine Grace →
+   * Invincible → reduction & vulnerability (25% floor) → damage-to-1 immunities → Divine Protection →
    * absorb (Waterdrop Cushion) → block → HP (SPEC §7.3). Returns the damage taken.
    */
   private damage(
@@ -1141,7 +1152,7 @@ class Battle implements EffectApi {
     amount: number,
     type: DamageType,
     source?: CombatItem,
-    opts: { status?: string; crit?: boolean; ignoresBlock?: boolean; extraReductionPct?: number } = {},
+    opts: { status?: string; crit?: boolean; ignoresBlock?: boolean; extraReductionPct?: number; /** HP loss already worked out earlier (Bleed): no reduction, Block or delay. */ settled?: boolean } = {},
   ): number {
     if (this.fightOver || amount <= 0 || this.dead(from.side)) return 0;
     if (hasBehaviour(to, this.defs, 'invincible')) {
@@ -1161,7 +1172,7 @@ class Battle implements EffectApi {
       vuln += this.combatStat(to, `${opts.status}_vulnerability`);
     }
     if (opts.crit) vuln += this.combatStat(to, 'crit_vulnerability');
-    let amt = amount * Math.max(this.cfg.combat.damage_taken_floor_pct / 100, 1 - reduction / 100 + vuln / 100);
+    let amt = opts.settled ? amount : amount * Math.max(this.cfg.combat.damage_taken_floor_pct / 100, 1 - reduction / 100 + vuln / 100);
     if ((weaponish && to.immunities.has('weapon_attack')) || (opts.status && to.immunities.has(opts.status))) amt = Math.min(amt, 1);
     for (const [id] of [...to.statuses]) {
       if (this.defs.get(id)?.behaviour === 'damage_to_one') {
@@ -1173,7 +1184,7 @@ class Battle implements EffectApi {
     }
     let absorbed = 0;
     for (const [id, s] of [...to.statuses]) {
-      if (this.defs.get(id)?.behaviour !== 'absorb' || amt - absorbed <= 0) continue;
+      if (opts.settled || this.defs.get(id)?.behaviour !== 'absorb' || amt - absorbed <= 0) continue;
       const k = Math.min(s.stacks, amt - absorbed);
       removeStacks(to, id, k);
       absorbed += k;
@@ -1181,7 +1192,10 @@ class Battle implements EffectApi {
     const left = amt - absorbed;
     const toBlock = opts.ignoresBlock ? 0 : Math.min(to.block, left);
     to.block -= toBlock;
-    if (left - toBlock >= to.hp && to.hp > 0 && !this.dying.has(to.side)) {
+    // Part of the HP loss may come later (Bleed).
+    const later = opts.settled ? 0 : this.delayedPart(to, left - toBlock);
+    const hpNow = left - toBlock - later;
+    if (hpNow >= to.hp && to.hp > 0 && !this.dying.has(to.side)) {
       const avoided = this.lethalAvoided(to, source, weaponish);
       if (avoided === 'avoid') {
         this.logOn && this.emitLog({ type: 'note', side: to.side, detail: `${to.name} avoids the killing blow` });
@@ -1195,8 +1209,9 @@ class Battle implements EffectApi {
       }
     }
     // Totals count only what was actually taken off: no overkill, nothing after HP reached 0.
-    const counted = absorbed + toBlock + Math.max(0, Math.min(left - toBlock, to.hp));
-    to.hp -= left - toBlock;
+    const counted = absorbed + toBlock + Math.max(0, Math.min(hpNow, to.hp));
+    to.hp -= hpNow;
+    this.delay(to, later);
     this.dealt[from.side] += counted;
     this.taken[to.side] += counted;
     if (source) this.reports[source.id]!.damage += counted;
@@ -1222,11 +1237,52 @@ class Battle implements EffectApi {
       return amt;
     }
     this.refill(to);
-    const hpLost = Math.max(0, Math.min(left - toBlock, to.hp + (left - toBlock)));
+    const hpLost = Math.max(0, Math.min(hpNow, to.hp + hpNow));
     if (hpLost > 0) this.emit('on_hp_lost', to.side, undefined, 0, undefined, Math.min(hpLost, to.maxHp));
     if (source) this.emit('on_damage_dealt', from.side, source, 0);
     this.checkHp(to);
     return amt;
+  }
+
+  /** How much of an HP loss `c` takes later instead of now (delay_hp_loss). */
+  private delayedPart(c: Combatant, lost: number): number {
+    const rule = this.hpRules[c.side].delay;
+    return rule && lost > 0 ? (lost * rule.pct!) / 100 : 0;
+  }
+
+  /** Turn an HP amount into stacks that are lost later: 1 stack = 1% of max HP, each hit with its own time. */
+  private delay(c: Combatant, amount: number) {
+    const rule = this.hpRules[c.side].delay;
+    if (!rule || amount <= 0) return;
+    const n = (100 * amount) / c.maxHp;
+    addStacks(c, rule.status!, n, other(c.side), this.untilFor(rule.duration_s));
+    this.logOn && this.emitLog({ type: 'status', side: c.side, target: c.side, amount, detail: `${c.name}: ${Math.round(amount)} HP becomes ${Number(n.toFixed(2))} ${rule.status} (now ${Number(stacksOf(c, rule.status!).toFixed(2))})` });
+  }
+
+  /** Delayed HP loss (delayed_hp_loss statuses: Bleed) whose time is up. Reductions and Block already counted when it was hit. */
+  private landDelayed() {
+    for (const side of this.order) {
+      const c = this.sides[side];
+      const rule = this.hpRules[side].delay;
+      if (!rule || this.dead(side)) continue;
+      const n = takeDueStacks(c, rule.status!, this.tick);
+      if (n > 0) this.damage(this.sides[other(side)], c, (n * c.maxHp) / 100, 'effect', undefined, { status: rule.status!, ignoresBlock: true, settled: true });
+      if (this.fightOver) return;
+    }
+  }
+
+  /** The most HP `c` can be healed to (cap_healing). */
+  private healCeiling(c: Combatant): number {
+    const cap = this.hpRules[c.side].capPct;
+    return cap === undefined ? c.maxHp : Math.min(c.maxHp, (c.maxHp * cap) / 100);
+  }
+
+  /** A heal takes `heal_clears_pct` % of its amount off the delayed HP loss, the part that would land first. */
+  private healClearsDelayed(c: Combatant, healed: number) {
+    const rule = this.hpRules[c.side].delay;
+    if (!rule?.heal_clears_pct || healed <= 0) return;
+    const n = removeStacks(c, rule.status!, (healed * rule.heal_clears_pct) / c.maxHp);
+    if (n > 0) this.logOn && this.emitLog({ type: 'status', side: c.side, target: c.side, detail: `${c.name}: the heal removes ${Number(n.toFixed(2))} ${rule.status} (${Number(stacksOf(c, rule.status!).toFixed(2))} left)` });
   }
 
   /** Heal effectiveness: 1 + heal bonus % − Heal Amount Reduction %, floor 0 (SPEC §5.3). */
@@ -1239,8 +1295,9 @@ class Battle implements EffectApi {
   heal(target: Combatant, amount: number, owner?: CombatItem, vamp = false): number {
     if (this.fightOver || amount <= 0) return 0;
     const want = amount * this.healMult(target, vamp);
-    const healed = Math.min(want, target.maxHp - target.hp);
+    const healed = Math.max(0, Math.min(want, this.healCeiling(target) - target.hp));
     target.hp += healed;
+    this.healClearsDelayed(target, this.cfg.combat.heal_clears_delayed === 'full_amount' ? want : healed);
     if (owner) this.reports[owner.id]!.healing += healed;
     if (owner) this.trace.outcome(owner.side, owner.id, owner.name, 'heal', this.fighterRef(target), { amount: healed });
     this.logOn && this.emitLog({
@@ -1277,8 +1334,11 @@ class Battle implements EffectApi {
 
   loseHp(target: Combatant, amount: number, owner: CombatItem) {
     if (this.fightOver) return;
-    const lost = Math.max(0, Math.min(amount, target.hp - this.cfg.combat.self_hp_loss_floor));
+    const all = Math.max(0, Math.min(amount, target.hp - this.cfg.combat.self_hp_loss_floor));
+    const later = this.delayedPart(target, all);
+    const lost = all - later;
     target.hp -= lost;
+    this.delay(target, later);
     this.logOn && this.emitLog({ type: 'hp_lost', side: target.side, source: owner.id, amount: lost, detail: `${target.name} loses ${Math.round(lost)} HP` });
     this.refill(target);
     this.checkHp(target);
@@ -1328,6 +1388,15 @@ class Battle implements EffectApi {
     this.logOn && this.emitLog({ type: 'status', side: owner.side, source: owner.id, detail: `${owner.name}: +${Math.round(n)} ${status} (now ${Math.round(stacksOf(this.sides[owner.side], status))})` });
   }
 
+  /** `pct` % of what `status` charged last round (the build's carried_counters): it counts as charged now (Echo, user 2026-12-24). */
+  gainCarriedCounter(owner: CombatItem, status: string, pct: number) {
+    const from = owner.side === 'player' ? this.loadout : this.enemyLoadout;
+    const n = (parseAbbrev(from?.layoutData.carried_counters?.[status] ?? 0) * pct) / 100;
+    if (n <= 0) return;
+    addStacks(this.sides[owner.side], status, n, owner.side);
+    this.logOn && this.emitLog({ type: 'status', side: owner.side, source: owner.id, detail: `${owner.name}: starts with ${Math.round(n)} ${status} from last round` });
+  }
+
   releaseCounter(owner: CombatItem, status: string, keep = false) {
     const own = this.sides[owner.side];
     const n = stacksOf(own, status);
@@ -1347,20 +1416,22 @@ class Battle implements EffectApi {
    * -100% the cushion heals nothing and keeps its stacks. Doesn't fire on_heal [UNVERIFIED].
    */
   private refill(c: Combatant) {
-    if (c.hp <= 0 || c.hp >= c.maxHp || this.dying.has(c.side)) return;
+    const full = this.healCeiling(c);
+    if (c.hp <= 0 || c.hp >= full || this.dying.has(c.side)) return;
     const mult = this.healMult(c);
     if (mult <= 0) return;
     for (const [id, s] of [...c.statuses]) {
       if (this.defs.get(id)?.behaviour !== 'refill_hp' || s.stacks <= 0) continue;
-      const missingPct = (100 * (c.maxHp - c.hp)) / c.maxHp;
+      const missingPct = (100 * (full - c.hp)) / c.maxHp;
       const exact = missingPct / mult;
       const need = this.cfg.combat.refill_rounding === 'ceil' ? Math.ceil(exact - 1e-9) : exact;
       const use = Math.min(s.stacks, need);
-      const healed = Math.min(c.maxHp - c.hp, (use * mult * c.maxHp) / 100);
+      const healed = Math.min(full - c.hp, (use * mult * c.maxHp) / 100);
       removeStacks(c, id, use);
       c.hp += healed;
+      this.healClearsDelayed(c, healed);
       this.logOn && this.emitLog({ type: 'heal', side: c.side, amount: healed, detail: `${c.name}: ${id} refills ${Math.round(healed)} HP (${Number(use.toFixed(2))} stacks, ${Number(stacksOf(c, id).toFixed(2))} left)` });
-      if (c.hp >= c.maxHp) break;
+      if (c.hp >= full) break;
     }
   }
 
@@ -1378,10 +1449,12 @@ class Battle implements EffectApi {
   /** hp_below triggers fire when HP crosses the threshold, and re-arm when healed above it. */
   private checkHp(c: Combatant) {
     for (const it of this.owners(c)) {
+      // One item's lines go off together: its heal doesn't lift HP past the threshold of its next line (Wooden Shield).
+      const hp = c.hp;
       for (const { effect, index } of it.effects) {
         if (effect.trigger !== 'hp_below') continue;
         const key = `${it.id}#${index}`;
-        const below = c.hp <= (c.maxHp * effect.hp_pct!) / 100;
+        const below = hp <= (c.maxHp * effect.hp_pct!) / 100;
         const armed = this.hpArmed.get(key) ?? true;
         // A sealed item can't use its "When HP ≤ x%" trigger; it keeps it for when the Seal ends (Black Feather).
         if (below && armed && this.cfg.combat.hp_below_waits_for_unseal && this.sealed(it)) continue;
@@ -1648,7 +1721,9 @@ class Battle implements EffectApi {
   }
 
   private watches(owner: CombatItem, effect: ItemEffect, trigger: string, ev: CombatItem | undefined, listening = false): boolean {
-    if (!ITEM_EVENTS.has(trigger)) return true; // combatant-level: on_attacked, on_dodge, before_attacked, on_block_gained, on_stun
+    // "When [dot] Item removes 25 Freeze": the item that took the stacks off; without `watch` any removal counts.
+    const removal = trigger === 'on_status_removed' && effect.watch !== undefined && effect.watch !== 'any';
+    if (!ITEM_EVENTS.has(trigger) && !removal) return true; // combatant-level: on_attacked, on_dodge, before_attacked, on_block_gained, on_stun
     // No item behind the event (a status heal): only "any" effects count it.
     if (!ev) return effect.watch === 'any';
     if (trigger === 'on_weapon_hit' && !ev.tags.includes('weapon')) return false;
@@ -1723,12 +1798,12 @@ class Battle implements EffectApi {
   }
 
   /**
-   * on_lethal listeners in order: dodges (user, 2026-12-14: a dodge takes priority over Celestial Shield), other saves
-   * (Celestial Shield), paying to survive on 1 HP (Spiral Spear; both official notes 1.39.0), then releasing a counter
-   * (Echoing Pain, last of all: official notes 1.46.0).
+   * on_lethal listeners in order: other saves (Celestial Shield), paying to survive on 1 HP (Spiral Spear), dodges
+   * (Call it Survival Instinct: official notes 1.39.0, and the owner heard the same on 2026-12-24, unconfirmed), then
+   * releasing a counter (Echoing Pain, last of all: official notes 1.46.0).
    */
   private lethalListeners(side: Side): Listener[] {
-    const rank = ({ effect: e }: Listener) => (e.action === 'release_counter' ? 3 : e.action !== 'prevent_lethal' ? 1 : e.avoid ? 0 : 2);
+    const rank = ({ effect: e }: Listener) => (e.action === 'release_counter' ? 3 : e.action !== 'prevent_lethal' ? 0 : e.avoid ? 2 : 1);
     return [...this.listenersFor('on_lethal', side)].sort((a, b) => rank(a) - rank(b));
   }
 
@@ -1747,7 +1822,7 @@ class Battle implements EffectApi {
     for (const { owner, effect, index, listening } of trigger === 'on_lethal' ? this.lethalListeners(side) : this.listenersFor(trigger, side)) {
       {
         if (trigger === 'on_lethal' && this.lethalCtx) {
-          // Saved already by a dodge: the rest (Celestial Shield) isn't used. Weapon-only effects skip other damage.
+          // Saved already by a dodge: the rest isn't used. Weapon-only effects skip other damage.
           if (this.lethalCtx.avoid) return;
           if (effect.lethal_from === 'weapon' && !this.lethalCtx.weapon) continue;
           if (effect.action === 'release_counter' && this.lethalSaved(side)) continue;
@@ -2040,12 +2115,15 @@ class Battle implements EffectApi {
   }
 
   /** Make a status act now: Burn / Poison damage the holder, Spike damages the holder's opponent, Vamp / Regen heal. */
-  triggerStatus(owner: CombatItem, holder: Combatant, status: string, times: number, mult: number) {
+  triggerStatus(owner: CombatItem, holder: Combatant, status: string, count: number, mult: number, noExtra = false) {
     const def = this.defs.get(status);
     if (!def) {
       this.warnOnce(`Unknown status "${status}".`);
       return;
     }
+    // My items may trigger it more times (stat `<status>_extra_triggers`: Spine of Hatred). Hero skills aren't items.
+    const extra = noExtra || owner.kind === 'skill' ? 0 : Math.max(0, Math.round(this.stat(this.sides[owner.side], `${status}_extra_triggers`)));
+    const times = count + extra;
     // One activation after another; each uses the stacks there are at that moment.
     this.sequence(times, (i) => {
       const s = holder.statuses.get(status);
@@ -2227,6 +2305,7 @@ class Battle implements EffectApi {
     match: { polarity?: 'buff' | 'debuff'; status?: string; steal?: boolean },
     count: number,
     unit: 'stacks' | 'statuses' | undefined,
+    remover?: CombatItem,
   ): { status: string; stacks: number; timed: { stacks: number; until: number }[] }[] {
     const by = unit ?? this.cfg.combat.removal_unit;
     // Statuses that behave like stats (Heal Amount Reduction, Scream, Wish) can't be removed or stolen.
@@ -2244,7 +2323,7 @@ class Battle implements EffectApi {
     }
     const out = [...removed].map(([status, r]) => ({ status, ...r }));
     if (out.length) this.logOn && this.emitLog({ type: 'status', side: target.side, target: target.side, detail: `${target.name} loses ${out.map((r) => `${r.stacks} ${r.status}`).join(', ')}` });
-    for (const r of out) this.emit('on_status_removed', other(target.side), undefined, 0, r.status, r.stacks);
+    for (const r of out) this.emit('on_status_removed', other(target.side), remover, 0, r.status, r.stacks);
     return out;
   }
 
