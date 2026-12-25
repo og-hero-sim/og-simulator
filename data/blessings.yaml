@@ -41,6 +41,7 @@
   hero: rose
   buffs_skill: parting_rose
   effect_text: Spike Multiplier Requirement …
+  game_text: Spike Required Multiplier
   unit: flat
   values: {legendary: {value: -2}, mythic: {value: -4}}
   skill_mods:
@@ -264,18 +265,20 @@
   verified: false
 
 - id: ice_mage_snowball_fight
-  name: Snowball Fight
+  name: Snowman DMG
   kind: unique
   hero: ice_mage
-  buffs_skill: snowball_fight
-  effect_text: Chance to not consume Freeze …
+  effect_text: Snowman DMG …
   unit: pct
   values: {legendary: {value: 25}, mythic: {value: 50}}
-  skill_mods:
-    - {effect: 2, path: amount, op: add}
-  source: wiki
-  url: https://overgearedhero.fandom.com/wiki/Dragon's_Blessing
+  stat: snowman_dmg_increase
+  source: observed
+  url: https://overgearedhero.com/en/notice/update-notice-version-1-46-0/
   verified: false
+  notes: "Changed by the devs in version 1.46.0. \"Snowman\" is Mr. Snowman only (owner). Mythic +50% seen in game (the owner's screenshot, 2026-12-24); Legendary +25% is from the notice only. The id is still the old blessing's, so saved heroes and build codes keep working."
+  corrections:
+    - {field: name, wiki: Snowball Fight, source: observed, verified: true}
+    - {field: effect_text, wiki: Chance to not consume Freeze …, source: observed, verified: true}
 
 - id: bjorn_gigantization
   name: Gigantization
@@ -321,6 +324,7 @@
   hero: venom
   buffs_skill: poison_coating
   effect_text: Enhanced Slot …
+  game_text: Number of Enhanced Slots
   unit: flat
   values: {legendary: {value: 1}, mythic: {value: 2}}
   manual_note: "Enhanced Slot +1 / +2: mark that many more enhanced cells in the bag (Venom's cells are picked by hand)."
@@ -380,15 +384,17 @@
   verified: false
 
 - id: healing_power_enhance
-  name: Healing Power Enhance
+  name: Healing Effect
   kind: common
-  effect_text: Healing Power Enhance
+  effect_text: Healing Effect
   unit: pct
   values: {common: {min: 1, max: 2}, uncommon: {min: 2, max: 3}, rare: {min: 3, max: 5}, epic: {min: 5, max: 7}, legendary: {min: 7, max: 10}, mythic: {min: 10, max: 15}}
   stat: healing_power_enhance
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Dragon's_Blessing
   verified: false
+  corrections:
+    - {field: name, wiki: Healing Power Enhance, source: observed, verified: true}
 
 - id: block_gain
   name: Block Gain
@@ -479,9 +485,9 @@
   verified: false
 
 - id: creature_weapon_dmg
-  name: "[Creature] Weapon DMG"
+  name: "[Creature] DMG"
   kind: common
-  effect_text: "[Creature] Weapon DMG"
+  effect_text: "[Creature] DMG"
   target_tags: [creature]
   unit: pct
   values: {uncommon: {min: 3, max: 6}, rare: {min: 6, max: 9}, epic: {min: 9, max: 15}, legendary: {min: 15, max: 20}, mythic: {min: 25, max: 30}}
@@ -490,12 +496,14 @@
   url: https://overgearedhero.fandom.com/wiki/Dragon's_Blessing
   verified: false
   notes: Stat Details has "[Creature] DMG Increase", so this one is a stat.
+  corrections:
+    - {field: name, wiki: "[Creature] Weapon DMG", source: observed, verified: true}
 
 - id: sword_weapon_dmg
-  name: "[Sword] Weapon DMG"
+  name: "[Sword] DMG"
   kind: class
   class: warrior
-  effect_text: "[Sword] Weapon DMG"
+  effect_text: "[Sword] DMG"
   target_tags: [sword]
   unit: pct
   values: {rare: {min: 6, max: 9}, epic: {min: 9, max: 15}, legendary: {min: 15, max: 25}, mythic: {min: 25, max: 30}}
@@ -503,12 +511,14 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Dragon's_Blessing
   verified: false
+  corrections:
+    - {field: name, wiki: "[Sword] Weapon DMG", source: observed, verified: true}
 
 - id: blunted_weapon_dmg
-  name: "[Blunted] Weapon DMG"
+  name: "[Blunted] DMG"
   kind: class
   class: warrior
-  effect_text: "[Blunted] Weapon DMG"
+  effect_text: "[Blunted] DMG"
   target_tags: [blunted]
   unit: pct
   values: {rare: {min: 6, max: 9}, epic: {min: 9, max: 15}, legendary: {min: 15, max: 25}, mythic: {min: 25, max: 30}}
@@ -516,12 +526,15 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Dragon's_Blessing
   verified: false
+  notes: "Name after the pattern the game uses for the others; this one not seen in game yet."
+  corrections:
+    - {field: name, wiki: "[Blunted] Weapon DMG", source: observed, verified: false}
 
 - id: spear_weapon_dmg
-  name: "[Spear] Weapon DMG"
+  name: "[Spear] DMG"
   kind: class
   class: warrior
-  effect_text: "[Spear] Weapon DMG"
+  effect_text: "[Spear] DMG"
   target_tags: [spear]
   unit: pct
   values: {rare: {min: 6, max: 9}, epic: {min: 9, max: 15}, legendary: {min: 15, max: 25}, mythic: {min: 25, max: 30}}
@@ -529,12 +542,15 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Dragon's_Blessing
   verified: false
+  notes: "Name after the pattern the game uses for the others; this one not seen in game yet."
+  corrections:
+    - {field: name, wiki: "[Spear] Weapon DMG", source: observed, verified: false}
 
 - id: crossbow_weapon_dmg
-  name: "[Crossbow] Weapon DMG"
+  name: "[Crossbow] DMG"
   kind: class
   class: ranger
-  effect_text: "[Crossbow] Weapon DMG"
+  effect_text: "[Crossbow] DMG"
   target_tags: [crossbow]
   unit: pct
   values: {rare: {min: 6, max: 9}, epic: {min: 9, max: 15}, legendary: {min: 15, max: 25}, mythic: {min: 25, max: 30}}
@@ -542,12 +558,15 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Dragon's_Blessing
   verified: false
+  notes: "Name after the pattern the game uses for the others; this one not seen in game yet."
+  corrections:
+    - {field: name, wiki: "[Crossbow] Weapon DMG", source: observed, verified: false}
 
 - id: bow_weapon_dmg
-  name: "[Bow] Weapon DMG"
+  name: "[Bow] DMG"
   kind: class
   class: ranger
-  effect_text: "[Bow] Weapon DMG"
+  effect_text: "[Bow] DMG"
   target_tags: [bow]
   unit: pct
   values: {rare: {min: 6, max: 9}, epic: {min: 9, max: 15}, legendary: {min: 15, max: 25}, mythic: {min: 25, max: 30}}
@@ -555,12 +574,15 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Dragon's_Blessing
   verified: false
+  notes: "Name after the pattern the game uses for the others; this one not seen in game yet."
+  corrections:
+    - {field: name, wiki: "[Bow] Weapon DMG", source: observed, verified: false}
 
 - id: rock_trap_weapon_dmg
-  name: "[Rock] & [Trap] Weapon DMG"
+  name: "[Stone], [Trap] DMG"
   kind: class
   class: ranger
-  effect_text: "[Rock] & [Trap] Weapon DMG"
+  effect_text: "[Stone], [Trap] DMG"
   target_tags: [rock, trap]
   unit: pct
   values: {rare: {min: 6, max: 9}, epic: {min: 9, max: 15}, legendary: {min: 15, max: 25}, mythic: {min: 25, max: 30}}
@@ -568,6 +590,8 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Dragon's_Blessing
   verified: false
+  corrections:
+    - {field: name, wiki: "[Rock] & [Trap] Weapon DMG", source: observed, verified: true}
 
 - id: fire_magic_dmg
   name: "[Fire] Magic DMG"
@@ -681,16 +705,19 @@
   verified: false
 
 - id: lua_healing_power_enhance
-  name: Healing Power Enhance
+  name: Healing Effect
   kind: unique
   hero: lua
-  effect_text: Healing Power Enhance …
+  effect_text: Healing Effect …
   unit: pct
   values: {epic: {value: 10}, legendary: {value: 20}, mythic: {value: 30}}
   stat: healing_power_enhance
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Dragon's_Blessing
   verified: false
+  notes: "Name after the pattern the game uses for the others; this one not seen in game yet."
+  corrections:
+    - {field: name, wiki: Healing Power Enhance, source: observed, verified: false}
 
 - id: meow_mage_item_haste
   name: Item Haste
@@ -705,10 +732,10 @@
   verified: false
 
 - id: kai_sword_weapon_dmg
-  name: "[Sword] Weapon DMG"
+  name: "[Sword] DMG"
   kind: unique
   hero: kai
-  effect_text: "[Sword] Weapon DMG …"
+  effect_text: "[Sword] DMG …"
   target_tags: [sword]
   unit: pct
   values: {epic: {value: 20}, legendary: {value: 30}, mythic: {value: 60}}
@@ -716,12 +743,15 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Dragon's_Blessing
   verified: false
+  notes: "Name after the pattern the game uses for the others; this one not seen in game yet."
+  corrections:
+    - {field: name, wiki: "[Sword] Weapon DMG", source: observed, verified: false}
 
 - id: spearman_spear_weapon_dmg
-  name: "[Spear] Weapon DMG"
+  name: "[Spear] DMG"
   kind: unique
   hero: spearman
-  effect_text: "[Spear] Weapon DMG …"
+  effect_text: "[Spear] DMG …"
   target_tags: [spear]
   unit: pct
   values: {epic: {value: 25}, legendary: {value: 40}, mythic: {value: 60}}
@@ -729,6 +759,9 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Dragon's_Blessing
   verified: false
+  notes: "Name after the pattern the game uses for the others; this one not seen in game yet."
+  corrections:
+    - {field: name, wiki: "[Spear] Weapon DMG", source: observed, verified: false}
 
 - id: erwen_bow_dmg
   name: "[Bow] DMG"
@@ -744,10 +777,10 @@
   verified: false
 
 - id: sniper_crossbow_weapon_dmg
-  name: "[Crossbow] Weapon DMG"
+  name: "[Crossbow] DMG"
   kind: unique
   hero: sniper
-  effect_text: "[Crossbow] Weapon DMG …"
+  effect_text: "[Crossbow] DMG …"
   target_tags: [crossbow]
   unit: pct
   values: {epic: {value: 20}, legendary: {value: 30}, mythic: {value: 60}}
@@ -755,6 +788,9 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Dragon's_Blessing
   verified: false
+  notes: "Name after the pattern the game uses for the others; this one not seen in game yet."
+  corrections:
+    - {field: name, wiki: "[Crossbow] Weapon DMG", source: observed, verified: false}
 
 - id: spark_lightning_magic_dmg
   name: "[Lightning] Magic DMG"

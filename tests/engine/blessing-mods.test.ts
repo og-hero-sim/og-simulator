@@ -1,7 +1,8 @@
 /** Unique blessings that change hero skills; copy numbers for repeated items. */
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { heroSkillSources } from '../../src/engine/combat/setup';
+import { combatItemFromDef, heroSkillSources } from '../../src/engine/combat/setup';
+import type { Combatant } from '../../src/engine/combat/types';
 import { loadProfile } from '../../src/engine/loader';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { buildLoadout, copyNumbers } from '../../src/engine/loadout';
@@ -43,6 +44,35 @@ describe('blessings that buff hero skills', () => {
     const s = aggregateStats(l);
     expect(s.player.detailed.evasion).toBe(15);
     expect(s.issues.filter((i) => i.code === 'blessing_not_simulated')).toEqual([]);
+  });
+});
+
+describe("Ice Mage's Snowman DMG (version 1.46.0; was a chance to keep Freeze)", () => {
+  const BAG = [
+    { id: 'snowman', item: 'mr_snowman', x: 0, y: 0 },
+    { id: 'ball', item: 'snowball', x: 2, y: 0 },
+    { id: 'dog', item: 'friendly_dog', x: 4, y: 0 },
+  ];
+  const typePct = (blessings: string, item: string) => aggregateStats(lo('ice_mage', blessings, BAG)).items.get(item)!.damage!.typePct.total;
+
+  it('raises only the damage of Mr. Snowman, not of other weapons or creatures', () => {
+    const b = '{ id: ice_mage_snowball_fight, rarity: mythic, value: 50 }';
+    expect(typePct(b, 'snowman') - typePct('', 'snowman')).toBe(50);
+    expect(typePct(b, 'ball')).toBe(typePct('', 'ball'));
+    expect(typePct(b, 'dog')).toBe(typePct('', 'dog'));
+  });
+
+  it('also counts for a Mr. Snowman that appears during the battle', () => {
+    const l = lo('ice_mage', '{ id: ice_mage_snowball_fight, rarity: mythic, value: 50 }', BAG);
+    const player = { stats: aggregateStats(l).player.detailed, atk: 1 } as Combatant;
+    const made = (id: string) => combatItemFromDef(l, player, real.items.get(id)!, 'new', { x: 0, y: 0, rotation: 0 }, () => undefined).damage!.typePct;
+    expect(made('mr_snowman') - made('snowball')).toBe(50);
+  });
+
+  it('no longer changes Snowball Fight, and is simulated', () => {
+    const l = lo('ice_mage', '{ id: ice_mage_snowball_fight, rarity: mythic, value: 50 }');
+    expect(effectsOf(l, 'snowball_fight')[2]!.amount).toBe(50);
+    expect(aggregateStats(l).issues.filter((i) => i.code === 'blessing_not_simulated')).toEqual([]);
   });
 });
 

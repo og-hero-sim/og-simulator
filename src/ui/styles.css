@@ -451,6 +451,7 @@ table.stats.compact td:last-child { font-size: calc(11px * var(--fs, 1)); color:
 
 /* Profile: the heroes take less room than the pets, skins and auras; every hero row is the same height. */
 .profile-page { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+@media (max-width: 820px) { .profile-page { grid-template-columns: minmax(0, 1fr); } }
 .hero-row { border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; margin-bottom: 4px; min-height: 36px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .hero-row.not-owned { opacity: 0.7; border-style: dashed; }
 details.hero-card { padding: 0; margin-bottom: 4px; }
@@ -797,6 +798,12 @@ img.pic { image-rendering: pixelated; object-fit: contain; flex: none; vertical-
 /* Blessings and skill links (user, 2026-12-12): one tidy row each, rarity colour on the left. */
 .blessing-row { display: grid; grid-template-columns: minmax(0, 1fr) 122px 60px 76px auto; align-items: center; gap: 6px; margin-top: 4px; padding: 3px 4px 3px 8px; border-left: 3px solid var(--rc); border-radius: 6px; background: var(--panel-2); }
 .blessing-row .pic-select { min-width: 0; }
+/* Phones: the name gets the first line, with the ✕ at its end; rarity, value and range go under it. */
+@media (max-width: 820px) {
+  .blessing-row { grid-template-columns: calc(122px * var(--fs, 1)) 64px minmax(0, 1fr) auto; }
+  .blessing-row > .pic-select:first-child { grid-column: 1 / -2; }
+  .blessing-row > .icon-btn { grid-column: -2 / -1; grid-row: 1; }
+}
 /* Each rarity in its own colour, in the button and in every option (not the chosen one's: user, 2026-12-12). */
 .rarity-pick .ps-name, .rarity-pick .ps-option.selected .ps-name { color: var(--oc, inherit); font-weight: 600; }
 .blessing-row .badge { grid-column: 1 / -1; justify-self: start; }
@@ -1409,7 +1416,8 @@ kbd, .kb-chip { font: inherit; font-size: calc(11px * var(--fs, 1)); line-height
 /* Blessings popout (user, 2026-12-13): the 5 slots on the left, the picked slot's blessing, rarity and value on the right. */
 .blessing-line { display: block; width: 100%; margin-top: 6px; padding: 4px 8px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
 .blessing-line:hover, .blessing-line.open { border-color: var(--accent); }
-.blessing-host .slot-popout { top: -40px; }
+/* Not on phones: there the popout is a sheet at the bottom, and this put its first slots and its ✕ above the screen. */
+@media (min-width: 821px) { .blessing-host .slot-popout { top: -40px; } }
 .blessing-pop { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 14px; width: min(620px, 62vw); }
 .blessing-slots { display: flex; flex-direction: column; gap: 4px; }
 .blessing-slot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 8px; text-align: left; border: 1px solid var(--border); border-left: 3px solid var(--rc, var(--border)); border-radius: var(--radius-sm); background: var(--panel-2); font-size: calc(12px * var(--fs, 1)); cursor: pointer; }
@@ -1429,7 +1437,7 @@ kbd, .kb-chip { font: inherit; font-size: calc(11px * var(--fs, 1)); line-height
 .slot-popout .artifact-pick { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .chip { border-width: 1px; box-shadow: none; outline: none; }
 .chip.on { background: var(--rc, var(--accent)); border-color: var(--rc, var(--accent)); color: #14161c; }
-.rarity-chips .chip.on { color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6); }
+.rarity-chips .chip.on { background: color-mix(in srgb, var(--rc, var(--accent)) 85%, #000); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6); }
 .chip.toggle.on { background: var(--accent); border-color: var(--accent); color: #14161c; }
 .blessing-pop .chips { contain: inline-size; width: 100%; }
 /* Locked choices: greyed out but still recognisable, a slightly faded lock on top (user, 2026-12-13). */
@@ -1571,3 +1579,21 @@ button.idr-stat.on { border-color: var(--rc); background: color-mix(in srgb, var
 /* Rarity names as text: the rarity's colour pulled towards the text colour, or purple Epic can't be read on the panel. */
 .pic-group-name[style] { color: color-mix(in srgb, var(--rc) 65%, var(--text)); }
 .rarity-chips .chip:not(.on) { color: color-mix(in srgb, var(--rc, var(--muted)) 65%, var(--text)); }
+
+/* Blessings from a screenshot: each row's piece of the picture with what was read. */
+.dialog.blessing-shot { width: min(460px, 100%); }
+.blessing-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.blessing-import { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.blessing-slots .blessing-import { margin-top: 4px; }
+.blessing-shot-rows { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dialog .blessing-shot-rows { padding-left: 0; }
+.blessing-shot-strip { width: 100%; background-repeat: no-repeat; border-radius: 4px; }
+.blessing-shot-read { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 3px 8px; border-left: 3px solid var(--rc, var(--warn)); background: var(--panel-2); font-size: calc(13px * var(--fs, 1)); }
+.blessing-shot-name { font-weight: 600; }
+.blessing-shot-rarity { color: var(--muted); }
+/* Wide screens: side by side, so all five and the buttons fit a low window. */
+@media (min-width: 821px) {
+  .dialog.blessing-shot:has(.blessing-shot-rows) { width: min(640px, 100%); }
+  .blessing-shot-rows li { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 10px; align-items: end; }
+  .blessing-shot-read { min-height: 38px; align-items: center; align-content: center; }
+}

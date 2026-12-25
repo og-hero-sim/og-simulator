@@ -44,6 +44,8 @@ export const BlessingSchema = z
     /** The blessing's value is that many more enhanced bag slots for the skill it buffs (Venom's Poison Coating: +1 / +2). */
     adds_enhanced_slots: z.boolean().optional(),
     effect_text: z.string().default(''),
+    /** What the game writes on its blessing screen where it isn't `effect_text` or the name; read from screenshots. */
+    game_text: z.string().optional(),
     /** The stat-registry stat this blessing raises (shown on Stat Details), e.g. all_dmg_increase. */
     stat: Id.optional(),
     /** A bonus that only applies in battle while a condition holds ("When HP is below 50%, DMG +x%"). The blessing's value is the amount. */

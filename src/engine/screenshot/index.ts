@@ -7,6 +7,8 @@ import { type FoundGrid, type GridSearch, SIM_COLOURS, findGrid, findGrids } fro
 import type { RgbaImage } from './image';
 import { type CatalogItem, type Grid, type MatchOptions, type Recognized, type SpriteScale, recognizeItems } from './match';
 
+export * from './blessingMatch';
+export * from './blessings';
 export * from './grid';
 export * from './image';
 export * from './match';

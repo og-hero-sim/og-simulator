@@ -28,7 +28,7 @@ This is my whole model of a battle: every mechanic, what order things happen in,
 ### 1.2 Each item's numbers
 
 - **Damage per hit** = the item's ratio × your ATK.
-- **Its damage bonus (type %)** = Attack DMG Increase (weapons only) + any matching tag stats (e.g. [Creature] DMG) + tag blessings, which are added per item because they aren't on Stat Details. [config: `tag_bonuses_in_stat_details: false`]
+- **Its damage bonus (type %)** = Attack DMG Increase (weapons only) + any matching tag stats (e.g. [Creature] DMG, or Snowman DMG for Mr. Snowman) + tag blessings, which are added per item because they aren't on Stat Details. [config: `tag_bonuses_in_stat_details: false`]
 - **Cooldown**: the item's base cooldown, with Item Haste and haste from passive effects.
 - **Accuracy**: the item's accuracy + Accuracy Bonus.
 - **Crit chance**: the item's crit + Crit Rate.
@@ -432,7 +432,7 @@ Each of these is a guess you can change in `data/config.yaml`:
 - **Waterdrop Cushion**: a part-percent missing uses a whole stack (`refill_rounding: ceil`).
 - **Berserk in a chapter fight against a player**: 10s, like other chapter fights.
 - **Archwizard mythic** counts only the Burn Crit Rate gained, not your whole Crit Rate (`status_crit_dmg_per_rate_from: bonus`).
-- **Tag blessings** (`tag_bonuses_in_stat_details: false`). These are blessings that boost items with a tag, e.g. "[Sword] Weapon DMG +x%" or "[Fire] Magic DMG +x%", as opposed to plain stat blessings like "All DMG +x%". My guess is they **don't** show on the Stat Details screen, so the simulator adds them to each matching item. If they do show there, set this to `true`, so they aren't counted twice.
+- **Tag blessings** (`tag_bonuses_in_stat_details: false`). These are blessings that boost items with a tag, e.g. "[Sword] DMG +x%" or "[Fire] Magic DMG +x%", as opposed to plain stat blessings like "All DMG +x%". My guess is they **don't** show on the Stat Details screen, so the simulator adds them to each matching item. If they do show there, set this to `true`, so they aren't counted twice.
 
 Confirmed and moved out of this list on 2026-10-16: Stun doesn't pause gear skills; re-stuns refresh to the longer duration; Waterdrop Cushion refills HP after Block.
 

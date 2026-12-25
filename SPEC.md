@@ -325,7 +325,7 @@ bag:
   - Each hero has their own set of **up to 5 blessings**. (The wiki ties the slot count to Dragon's Blessing level; I just enter the blessings I have, so the simulator always offers 5 slots and doesn't ask for a level: user, 2026-10-20.)
   - **At most one of each unique blessing** per hero, at any rarity. Common and class blessings can be taken several times (user, 2026-11-24: e.g. two Item Haste).
   - **Common blessings**: any hero. Each has a value range per rarity, Common to Mythic (e.g. All DMG: Common 1–2%, Mythic 15–20%). Some start at Uncommon.
-  - **Class blessings**: tag-based (e.g. `[Sword] Weapon DMG`), Rare to Mythic, one value range for all of them. Only on heroes of that class.
+  - **Class blessings**: tag-based (e.g. `[Sword] DMG`), Rare to Mythic, one value range for all of them. Only on heroes of that class.
   - **Unique blessings**: only on their own hero. Every hero has them except Fighter, Archer, and Mage. They have a **fixed value per rarity** (not a range), mostly Epic to Mythic. Many buff a hero skill; the rest are plain stat bonuses. All of them are simulated.
   - **Linking a skill does not unlock its blessing.** A unique blessing that buffs a skill only applies to its own hero, even if another hero links that skill.
   - I enter the **exact value** of each blessing I own. The GUI shows the valid range for its rarity and warns (doesn't block) if the value is outside it.
@@ -656,6 +656,7 @@ All account details are entered in the GUI and saved automatically (§4.8). The 
   - **Skill links:** only offer slots and skills unlocked by the star rules in §4.6; locked ones are greyed with a lock.
   - **Skins**: stars (0–5★) in the Profile page; the Build page equips up to 2 skin skills and marks their quest done (or forces it on).
 - **Blessings (per hero):** for each owned hero, up to 5 (no level to enter). For each: pick the blessing, its rarity, and the **exact value**. Show the valid range (or fixed value) for that rarity and warn if it doesn't match. Class blessings only appear for heroes of that class; unique blessings only for their own hero.
+- **Blessings from a screenshot** (Discord suggestion, 2026-12-24): "From screenshot" beside a hero's blessings (Profile and Build tab) reads the game's Dragon's Blessing screen, pasted, dropped or picked, at any size, all in the browser. It finds the five boxes by colour, reads their text by comparing it with the game's fonts (`glyphs.ts`, made by `tools/game-fonts/glyphs.ts`), and matches it with the data (`game_text` where the game words it differently). The percentage above each blessing says how far along its rarity's range the value is (`blessings.roll_percent` in config), so every value is checked; one that doesn't agree is marked "Not sure". The rows read replace the hero's blessings. A screenshot of another hero goes to that hero. Code: `src/engine/screenshot/blessings.ts`, `blessingMatch.ts`.
 - **Gear:** one weapon, one shield, two rings, two gloves. Set each piece's rarity and tier. S-rank gear is marked.
 - **Pets:** up to 3, each with stars (0–6) and an active toggle. Show the total activation cost against the 5-point budget.
 - **Auras**: the stars of the ones I own.

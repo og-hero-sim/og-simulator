@@ -61,12 +61,15 @@ supply_cost: { common: 2, uncommon: 3, rare: 4, epic: 6, legendary: 8 }
 blessings:
   max_per_hero: 5
   default_level: 9                               # my account's Dragon's Blessing level (new heroes start here)
-  # [UNVERIFIED] Tag blessings ([Sword] Weapon DMG, …) aren't on Stat Details, so they're added per item.
+  # [UNVERIFIED] Tag blessings ([Sword] DMG, …) aren't on Stat Details, so they're added per item.
   # Stat blessings (All DMG, Crit DMG, [Creature] DMG, …) are already in Stat Details and never added.
   tag_bonuses_in_stat_details: false
   # From the wiki's Dragon's Blessing page (https://overgearedhero.fandom.com/wiki/Dragon's_Blessing), unverified.
   # The simulator only enforces max_per_hero.
   slots_by_level: { "1": 2, "2": 2, "3": 3, "4": 4, "5": 5, "6": 5, "7": 5, "8": 5, "9": 5 }
+  # The percentage above each blessing in game: 5 to 10 is common, 10 to 20 uncommon and so on, evenly along the rarity's
+  # possible values. One-value (Unique) blessings show the top one. Checked on 115 blessings in the owner's screenshots, 2026-12-24.
+  roll_percent: { common: [5, 10], uncommon: [10, 20], rare: [20, 30], epic: [30, 50], legendary: [50, 75], mythic: [75, 100] }
 
 pets:
   max_equipped: 3

@@ -31,6 +31,11 @@ describe.skipIf(!browser)('ui-check rules (in a real browser)', () => {
   it('a popout past the right edge (every picker on windows under 1481px, December 2026)', async () => {
     expect(await rules('<div role="dialog" style="position:fixed;left:700px;top:0;width:300px;height:50px">Pets</div>')).toEqual(['off-screen']);
   });
+  it('a phone sheet whose top is above the window: it is fixed, so nobody can scroll to it (blessings, December 2026)', async () => {
+    const sheet = (top: number) => `<div role="dialog" style="position:fixed;left:8px;top:${top}px;width:300px;height:200px">Blessings</div>`;
+    expect(await rules(sheet(-40), false)).toEqual(['off-screen']);
+    expect(await rules(sheet(8), false)).toEqual([]);
+  });
   it('a box sliced by a parent that hides the overflow, but not a row scrolled out of a list', async () => {
     const list = (o: string) => `<div style="height:50px;overflow:${o}"><button style="display:block;height:80px">Row</button></div>`;
     expect(await rules(list('hidden'))).toEqual(['cut-off']);
@@ -38,6 +43,16 @@ describe.skipIf(!browser)('ui-check rules (in a real browser)', () => {
   });
   it('a control under another box', async () => {
     expect(await rules(`<button style="position:absolute;left:0;top:0;width:80px;height:30px">Go</button>${panel('left:0;top:0;width:200px;height:100px')}`)).toEqual(['covered']);
+  });
+  it('a name squeezed to a letter or two, or mostly under the box beside it (blessings on phones, December 2026)', async () => {
+    const name = (w: number) => `<span style="display:block;width:${w}px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">All Damage Increase</span>`;
+    const beside = (left: number) => `<div style="position:absolute;left:${left}px;top:0;width:100px;height:30px;background:#222"></div>`;
+    expect(await rules(name(25))).toEqual(['squeezed-name']);
+    expect(await rules(name(120) + beside(25))).toEqual(['squeezed-name']);
+    expect(await rules(name(120) + beside(120))).toEqual([]);
+    expect(await rules(name(300))).toEqual([]);
+    // The see-through layer behind a question at its button (Clear all) lies over the whole page.
+    expect(await rules(`${name(120)}<div class="dialog-backdrop" style="position:fixed;inset:0"></div>`)).toEqual([]);
   });
   it('boxes in one column whose edges miss by a few pixels; far apart is a layout, not a mistake', async () => {
     const pair = (left: number) => `<div class="main">${panel('left:10px;top:0;width:200px;height:50px')}${panel(`left:${left}px;top:60px;width:200px;height:50px`)}</div>`;
