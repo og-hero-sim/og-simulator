@@ -279,8 +279,8 @@ describe('Ring of Chaotic Spikes at Mythic: 50% for one more activation whenever
     expect(hits(damage(['five_spikes', 'activator']))).toBe(1);
     expect(hits(damage(['five_spikes', 'activator', 'again']))).toBe(2);
   });
-  /** The owner, 2026-12-25, about two rings: "I'd assume it becomes a perfect 100%". */
-  it('two rings add up to 100%: one sure extra activation, with a warning', () => {
+  /** The owner, 2026-12-25: "it becomes a perfect 100%", confirmed in game with a player who has two rings. */
+  it('two rings add up to 100%: one sure extra activation, without a warning', () => {
     const run = (items: string[]) => damage(['five_spikes', 'activator', ...items], [], 40.5);
     const plain = hits(run([]));
     const one = run(['half@4,0']);
@@ -289,8 +289,7 @@ describe('Ring of Chaotic Spikes at Mythic: 50% for one more activation whenever
     expect(hits(one)).toBeGreaterThan(48);
     expect(hits(one)).toBeLessThan(72);
     expect(hits(two)).toBe(80);
-    const warned = (r: typeof one) => r.warnings.some((w) => /two copies are added up/.test(w));
-    expect([warned(one), warned(two)]).toEqual([false, true]);
+    expect(two.warnings.filter((w) => /Assumption/.test(w))).toEqual([]);
   });
   it('both hits of a doubled Spike crit get the chance', () => {
     expect(hits(damage(['five_spikes', 'activator', 'crits']))).toBe(2);
