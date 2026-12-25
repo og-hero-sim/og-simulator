@@ -83,6 +83,7 @@ export const HELP = [
   '`!suggestions`: copy every unfinished post, message and picture from the suggestions forum into a file for the Claude project (uses no Claude tokens)',
   '`!clear-suggestions`: list the finished suggestions (the ones I reacted 👍 to), untick any to keep, then delete the rest',
   '`!leaderboard`: what the suggestion leaderboard counts; `!leaderboard #channel`: show it in that channel',
+  '`!leaderboard all`: every player with every suggestion that counts for them',
   '`!credit <post number> @player` / `!credit <post number> nobody` / `!credit @player 3`: fix the leaderboard by hand',
 ].join('\n');
 

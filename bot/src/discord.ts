@@ -20,7 +20,7 @@ import {
 import { keyOf, parseChapterWave, wavesIn } from './chapters';
 import { exportApproved, exportDue } from './exporter';
 import type { GitHub } from './github';
-import { creditCommand, leaderboardReport, leaderboardView, standings, syncLeaderboard } from './leaderboard';
+import { creditCommand, leaderboardDetails, leaderboardReport, leaderboardView, standings, syncLeaderboard } from './leaderboard';
 import { discordLeaderboard, namesOf, showLeaderboard } from './leaderboard-discord';
 import { explainLine, explainModal, loadTexts, type ModAction, parseExplainModal, parseModButton, reviewButtons, reviewLine, runCommand, withoutReviewLines } from './mod';
 import type { Deps } from './pipeline';
@@ -685,11 +685,14 @@ export class Bot {
       return;
     }
     const target = /^<#(\d+)>$/.exec(rest)?.[1];
-    if (rest && !target) return void (await say('Use `!leaderboard`, or `!leaderboard #channel` to pick where it is shown.'));
+    const all = /^all$/i.test(rest);
+    if (rest && !target && !all) return void (await say('Use `!leaderboard`, `!leaderboard all`, or `!leaderboard #channel` to pick where it is shown.'));
     if (target) store.set('leaderboard:channel', target);
     await this.updateLeaderboard();
     const ids = [...new Set([...store.suggestions().flatMap((p) => (p.approved && p.author_id ? [p.author_id] : [])), ...store.suggestionExtras().map((e) => e.user_id)])];
-    for (const part of leaderboardReport(store, this.boardSkips(), await namesOf(client, forum.id, ids), store.get('leaderboard:channel'))) await say(part);
+    const names = await namesOf(client, forum.id, ids);
+    const parts = all ? leaderboardDetails(store, this.boardSkips(), names) : leaderboardReport(store, this.boardSkips(), names, store.get('leaderboard:channel'));
+    for (const part of parts) await say(part);
   }
 
   private suggestionDeps(ch: TextChannel): SuggestionDeps {

@@ -136,10 +136,32 @@ describe('suggestion leaderboard', () => {
     expect(s.board.sent[0]!.content).toContain('Ben');
   });
 
-  it('gives the same count the same place and fits one Discord message', () => {
-    const list = [5, 5, 3, 2].map((approved, i) => ({ userId: String(i), approved }));
-    const text = leaderboardView(list, new Map(list.map((x) => [x.userId, `P${x.userId}`])), 25, 0);
-    expect(text).toMatch(/🥇 \*\*P0\*\*: 5\n🥇 \*\*P1\*\*: 5\n🥉 \*\*P2\*\*: 3\n\*\*4\.\*\* \*\*P3\*\*: 2/);
+  it('!leaderboard all lists every player and every suggestion, past the 25 shown in the channel', async () => {
+    const posts = Array.from({ length: 40 }, (_, i) => ({ id: id(i), author: String(200000 + i), thumbs: ['bot'] }));
+    const s = setup({ posts: [...posts, { id: id(50), author: ANA, thumbs: ['bot'] }, { id: id(51), author: ANA, thumbs: [] }] });
+    await s.type(`!credit <@${ANA}> 2`);
+    s.mod.sent.length = 0;
+    await s.type('!leaderboard all');
+    const text = s.mod.sent.map((m) => m.content).join('\n');
+    for (const p of posts) expect(text).toContain(p.id);
+    expect(text).toMatch(/Ana.*: 3\*\*\n- Idea 0 `150000000000000050`\n- 2 added by hand/);
+    expect(text).not.toContain(id(51));
+    expect(s.mod.sent.every((m) => m.content.length <= 2000)).toBe(true);
+    expect(HELP).toContain('`!leaderboard all`');
+  });
+
+  it('puts ties on one line, with a medal only when they all fit on the podium', () => {
+    const view = (...counts: number[]) => {
+      const list = counts.map((approved, i) => ({ userId: String(i), approved }));
+      return leaderboardView(list, new Map(list.map((x) => [x.userId, `P${x.userId}`])), 25, 0);
+    };
+    // The owner's first real leaderboard: four people tied on 1 all got a third place medal.
+    expect(view(29, 4, 1, 1, 1, 1)).toMatch(/🥇 \*\*P0\*\*: 29\n🥈 \*\*P1\*\*: 4\n\*\*P2\*\*, \*\*P3\*\*, \*\*P4\*\*, \*\*P5\*\*: 1 each\n/);
+    expect(view(29, 4, 1, 1, 1, 1)).not.toContain('🥉');
+    expect(view(5, 5, 3, 2)).toMatch(/🥇 \*\*P0\*\*, \*\*P1\*\*: 5 each\n🥉 \*\*P2\*\*: 3\n\*\*P3\*\*: 2\n/);
+  });
+
+  it('fits one Discord message', () => {
     const many = Array.from({ length: 99 }, (_, i) => ({ userId: String(i), approved: 100 - i }));
     expect(leaderboardView(many, new Map(many.map((x) => [x.userId, '_'.repeat(32)])), 99, 0).length).toBeLessThanOrEqual(2000);
   });
