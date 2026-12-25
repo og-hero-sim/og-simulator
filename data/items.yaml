@@ -6063,7 +6063,7 @@
   footprint: "#"
   image: items/blood_moon_familiar.png
   image_size: {w: 15, h: 14}
-  stats: {damage: {ratio: 1.1, scales_with: atk}, cooldown: 3.3, accuracy: 85, crit_chance: 50}
+  stats: {damage: {ratio: 1.1, scales_with: atk}, cooldown: 3.3, accuracy: 85}
   effect_text: "On Hit: Heal 0.03x HP."
   effects:
     - text: "On Hit: Heal 0.03x HP."
@@ -6077,7 +6077,7 @@
   source: observed
   verified: true
   observed_with: {hp: 5.53M, atk: 1.65M}
-  notes: "Shown 1.81M DMG at 1.65M ATK (1.1x ATK) and Heal 166.1K at 5.53M HP (0.03x HP); 3.3s, 85% accuracy, 50% crit, value 1. Summoned by Eternal Red Moon Rose's My minions!. The shape # is the user's guess."
+  notes: "Shown 1.81M DMG at 1.65M ATK (1.1x ATK) and Heal 166.1K at 5.53M HP (0.03x HP); 3.3s, 85% accuracy, value 1. The screen's 50% Crit Rate was the account's own Mythic Primal Flame; the familiar has 0% (the owner, 2026-12-24). Summoned by Eternal Red Moon Rose's My minions!. The shape # is the user's guess."
 
 - id: fairy_dragon
   name: Fairy Dragon
@@ -6354,7 +6354,6 @@
       action: deal_damage
       damage_type: weapon
       value: {ratio: 0.1, scales_with: atk}
-      assumption: "The extra damage for removed Burn and Freeze is a separate hit each time, not a lasting increase."
     - text: "On Hit: Remove 10 enemy Freeze to inflict 3 Burn."
       trigger: on_hit
       condition: {who: enemy, status: freeze, min_stacks: 10}

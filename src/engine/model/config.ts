@@ -185,7 +185,8 @@ export const ConfigSchema = z
         removal_unit: z.enum(['stacks', 'statuses']),
         /** Waterdrop Cushion: missing 2.3% uses 3 stacks (ceil) or 2.3 (exact). */
         refill_rounding: z.enum(['ceil', 'exact']).default('ceil'),
-        heal_clears_delayed: z.enum(['healed', 'full_amount']).default('healed'),
+        /** Confirmed (user, 2026-12-24). A heal takes delayed HP loss (Bleed) off by its whole amount, also the part that is wasted. */
+        heal_clears_delayed: z.enum(['healed', 'full_amount']).default('full_amount'),
         /** [UNVERIFIED] Gear skill hits count as weapon hits (accuracy, Burn, Spike, on-hit effects). */
         skill_hits_are_weapon_hits: z.boolean(),
         /** [UNVERIFIED] Attack DMG Increase applies to gear skill damage. */

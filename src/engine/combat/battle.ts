@@ -1277,8 +1277,9 @@ class Battle implements EffectApi {
     return cap === undefined ? c.maxHp : Math.min(c.maxHp, (c.maxHp * cap) / 100);
   }
 
-  /** A heal takes `heal_clears_pct` % of its amount off the delayed HP loss, the part that would land first. */
-  private healClearsDelayed(c: Combatant, healed: number) {
+  /** A heal takes `heal_clears_pct` % of its amount off the delayed HP loss, the part that would land first. Config: the whole heal counts, or only the HP it recovered. */
+  private healClearsDelayed(c: Combatant, want: number, recovered: number) {
+    const healed = this.cfg.combat.heal_clears_delayed === 'full_amount' ? want : recovered;
     const rule = this.hpRules[c.side].delay;
     if (!rule?.heal_clears_pct || healed <= 0) return;
     const n = removeStacks(c, rule.status!, (healed * rule.heal_clears_pct) / c.maxHp);
@@ -1297,7 +1298,7 @@ class Battle implements EffectApi {
     const want = amount * this.healMult(target, vamp);
     const healed = Math.max(0, Math.min(want, this.healCeiling(target) - target.hp));
     target.hp += healed;
-    this.healClearsDelayed(target, this.cfg.combat.heal_clears_delayed === 'full_amount' ? want : healed);
+    this.healClearsDelayed(target, want, healed);
     if (owner) this.reports[owner.id]!.healing += healed;
     if (owner) this.trace.outcome(owner.side, owner.id, owner.name, 'heal', this.fighterRef(target), { amount: healed });
     this.logOn && this.emitLog({
@@ -1426,10 +1427,11 @@ class Battle implements EffectApi {
       const exact = missingPct / mult;
       const need = this.cfg.combat.refill_rounding === 'ceil' ? Math.ceil(exact - 1e-9) : exact;
       const use = Math.min(s.stacks, need);
-      const healed = Math.min(full - c.hp, (use * mult * c.maxHp) / 100);
+      const want = (use * mult * c.maxHp) / 100;
+      const healed = Math.min(full - c.hp, want);
       removeStacks(c, id, use);
       c.hp += healed;
-      this.healClearsDelayed(c, healed);
+      this.healClearsDelayed(c, want, healed);
       this.logOn && this.emitLog({ type: 'heal', side: c.side, amount: healed, detail: `${c.name}: ${id} refills ${Math.round(healed)} HP (${Number(use.toFixed(2))} stacks, ${Number(stacksOf(c, id).toFixed(2))} left)` });
       if (c.hp >= full) break;
     }

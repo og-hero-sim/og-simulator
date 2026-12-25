@@ -674,6 +674,7 @@
 
 - id: darkan_holy_night_wolf
   name: Holy Night Wolf Darkan
+  icon: images/skins/darkan_holy_night_wolf.png  # source: observed, cut from the owner's in-game skin screen (2026-12-24), background removed, the lower part of the sword behind the info box redrawn
   hero: darkan
   rarity: legendary
   obtainable: Holy Night Winter Festival
@@ -693,12 +694,14 @@
     - {text: "80% of the HP you would lose is converted into Bleed; On HP Recovery, remove Bleed equal to 3x the amount healed (3★).", trigger: passive, target: player, action: delay_hp_loss, status: bleed, pct: 80, duration_s: 3, heal_clears_pct: 300, min_stars: 3, max_stars: 3}
     - {text: "80% of the HP you would lose is converted into Bleed; On HP Recovery, remove Bleed equal to 3.5x the amount healed (4★).", trigger: passive, target: player, action: delay_hp_loss, status: bleed, pct: 80, duration_s: 3, heal_clears_pct: 350, min_stars: 4, max_stars: 4}
     - {text: "80% of the HP you would lose is converted into Bleed; On HP Recovery, remove Bleed equal to 4x the amount healed (5★).", trigger: passive, target: player, action: delay_hp_loss, status: bleed, pct: 80, duration_s: 3, heal_clears_pct: 400, min_stars: 5}
+  ownership_text: "[All] Increase Total HP by 5%"
   source: observed
   verified: true
-  notes: "From the owner's in-game screens (2026-12-24). Bleed delays the hit by 3 seconds and stacks like Seiren's Waterdrop Cushion (owner, 2026-12-24). Read from the text: my own Lose HP is converted too, and only HP really recovered removes Bleed (config combat.heal_clears_delayed)."
+  notes: "From the owner's in-game screens (2026-12-24). Bleed delays the hit by 3 seconds and stacks like Seiren's Waterdrop Cushion (owner, 2026-12-24). Read from the text: my own Lose HP is converted too, and every attempted heal removes Bleed, also the part above the 30% limit (owner, 2026-12-24; config combat.heal_clears_delayed)."
 
 - id: talin_merry_holiday
   name: Merry Holiday Talin
+  icon: images/skins/talin_merry_holiday.png  # source: observed, cut from the owner's in-game skin screen (2026-12-24), background removed
   hero: talin
   rarity: legendary
   obtainable: Holy Night Winter Festival
@@ -709,6 +712,7 @@
   quest_check: {type: run, note: activate 25 Item Synergies}
   available: {all: true}
   status: shop
+  ownership_text: "[All] Increase Total HP by 5%"
   source: wiki
   url: https://overgearedhero.com/en/notice/update-notice-version-1-46-0/
   verified: false
@@ -716,6 +720,7 @@
 
 - id: cecilia_cozy_reindeer
   name: Cozy Reindeer Cecilia
+  icon: images/skins/cecilia_cozy_reindeer.png  # source: observed, cut from the owner's in-game skin screen (2026-12-24), background removed, the tip of the star behind the info box redrawn
   hero: cecilia
   rarity: legendary
   obtainable: Holy Night Winter Festival
@@ -735,6 +740,7 @@
         - {text: DMG gained by Mr. Chubby Snowman from removing Freeze increases by 150%., target: effect, match: {trigger: on_status_removed}, path: amount, op: set, value: 500, min_stars: 3, max_stars: 3}
         - {text: DMG gained by Mr. Chubby Snowman from removing Freeze increases by 200%., target: effect, match: {trigger: on_status_removed}, path: amount, op: set, value: 600, min_stars: 4, max_stars: 4}
         - {text: DMG gained by Mr. Chubby Snowman from removing Freeze increases by 300%., target: effect, match: {trigger: on_status_removed}, path: amount, op: set, value: 800, min_stars: 5}
+  ownership_text: "[All] Increase Total HP by 5%"
   source: observed
   verified: true
   notes: "From the owner's in-game screens (2026-12-24). The 3 Mr. Snowman become 1 Mr. Chubby Snowman, so a bag with one in it has done the quest."

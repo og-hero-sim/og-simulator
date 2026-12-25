@@ -143,7 +143,7 @@ combat:
   stun_pauses_gear_skills: false                 # confirmed: Stun doesn't pause gear skill timers
   hp_below_waits_for_unseal: true                # confirmed (user, 2026-12-12): a Sealed item's "When HP <= x%" (Black Feather) isn't used up while Sealed: it fires once the Seal ends if HP is still that low (true) | the chance is lost until HP goes back above x% (false). User, 2026-12-12: fully Sealed feathers never fire; an unsealed one counts every feather, Sealed ones too
   refill_rounding: ceil                          # [UNVERIFIED] Waterdrop Cushion: missing 2.3% HP uses 3 stacks (ceil) | 2.3 (exact)
-  heal_clears_delayed: healed                    # [UNVERIFIED] Bleed "equal to 1.5x the amount healed": only HP really recovered counts (healed) | also the part of the heal that is wasted (full_amount)
+  heal_clears_delayed: full_amount               # the owner 2026-12-24: every attempted heal removes Bleed, also the part that is wasted (full_amount) | only HP really recovered counts (healed)
   removal_unit: stacks                           # confirmed: "Cleanse 5 debuffs" = 5 random stacks over all my removable debuffs
   skill_hits_are_weapon_hits: true               # confirmed: gear skill hits roll accuracy and trigger Burn / Spike / on-hit
   skill_damage_gets_attack_dmg: true             # confirmed: Attack DMG Increase applies to gear skills

@@ -239,7 +239,7 @@ The same path for every kind of damage (weapon, skill, status, effect):
 | **Focus / Dodge** | +1% accuracy / +1% evasion per stack. |
 | **Swift** | +1% haste per stack. |
 | **Waterdrop Cushion** | While below full HP: 1 stack heals 1% of max HP × heal effectiveness, up to full (§7). Seiren's "100% of max HP" = 100 stacks. Gaining stacks while hurt heals at once. |
-| **Bleed** | HP you lose later instead of now: 1 stack is 1% of max HP, lost 3s after the hit. Each hit has its own 3s. A heal removes Bleed worth 1.5x to 4x (by stars) of the HP it really recovered. A cleanse doesn't remove it. [you; the heal and cleanse parts are readings] |
+| **Bleed** | HP you lose later instead of now: 1 stack is 1% of max HP, lost 3s after the hit. Each hit has its own 3s. Every attempted heal removes Bleed worth 1.5x to 4x (by stars) of the whole heal, even the part that is wasted. A cleanse doesn't remove it. [you; the cleanse part is a reading] |
 | **Evade** | Every weapon attack against the holder misses. |
 | Counters (Scream, Wish, Charge, Divine Protection, …) | Only what the gear that uses them says. |
 
@@ -434,7 +434,7 @@ Each of these is a guess you can change in `data/config.yaml`:
 - **The 50% chance** of Burn, Spike and Vamp per weapon hit comes from the wiki (`data/statuses.yaml`), not from you.
 - **Your own "Lose HP"** can't take you below 1 HP.
 - **Waterdrop Cushion**: a part-percent missing uses a whole stack (`refill_rounding: ceil`).
-- **Bleed**: only HP a heal really recovers removes Bleed, not the wasted part (`heal_clears_delayed: healed`). Your own "Lose HP" becomes Bleed too.
+- **Bleed**: your own "Lose HP" becomes Bleed too.
 - **Berserk in a chapter fight against a player**: 10s, like other chapter fights.
 - **Archwizard mythic** counts only the Burn Crit Rate gained, not your whole Crit Rate (`status_crit_dmg_per_rate_from: bonus`).
 - **Tag blessings** (`tag_bonuses_in_stat_details: false`). These are blessings that boost items with a tag, e.g. "[Sword] DMG +x%" or "[Fire] Magic DMG +x%", as opposed to plain stat blessings like "All DMG +x%". My guess is they **don't** show on the Stat Details screen, so the simulator adds them to each matching item. If they do show there, set this to `true`, so they aren't counted twice.
@@ -516,7 +516,7 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `combat.stun_pauses_gear_skills` | `false` |
 | `combat.hp_below_waits_for_unseal` | `true` |
 | `combat.refill_rounding` | `ceil` |
-| `combat.heal_clears_delayed` | `healed` |
+| `combat.heal_clears_delayed` | `full_amount` |
 | `combat.removal_unit` | `stacks` |
 | `combat.skill_hits_are_weapon_hits` | `true` |
 | `combat.skill_damage_gets_attack_dmg` | `true` |

@@ -8,7 +8,7 @@ const ROOT = join(__dirname, '..', '..');
 const data = loadGameDataFromDir(join(ROOT, 'data')).data;
 
 describe('skin pictures cut from in-game screenshots', () => {
-  for (const id of ['raven_apostle_of_death', 'rose_eternal_red_moon', 'trixie_dream_eater', 'barbarian_little_santa', 'acrobat_holy_night_visitor', 'ice_mage_christmas_eve']) {
+  for (const id of ['raven_apostle_of_death', 'rose_eternal_red_moon', 'trixie_dream_eater', 'barbarian_little_santa', 'acrobat_holy_night_visitor', 'ice_mage_christmas_eve', 'cecilia_cozy_reindeer', 'talin_merry_holiday', 'darkan_holy_night_wolf']) {
     it(`${id} has its own see-through PNG`, () => {
       const skin = data.skins.get(id)!;
       expect(skin.icon).toBe(`images/skins/${id}.png`);
