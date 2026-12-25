@@ -61,6 +61,13 @@ describe('Bleed: part of a hit comes 3 seconds later', () => {
     expect(once(['delayer', 'healer2'], '500K', 5).player.hp).toBeCloseTo(800_000);
   });
 
+  it('the part of a heal that is wasted counts too', () => {
+    // HP is 900K, far above the 30% cap: nothing is recovered, but the 100K heal still takes 200K of the 400K Bleed.
+    const r = once(['delayer', 'capper', 'healer2'], '500K', 2.5);
+    expect(r.player.hp).toBe(900_000);
+    expect(r.player.statuses.bleed).toBeCloseTo(20);
+  });
+
   it('my own Lose HP is delayed too', () => {
     const r = runBattle(combatLoadout(['delayer', 'halfstone'], '', test), ENEMY(), { durationS: 0.5, log: true });
     expect(r.player.hp).toBe(900_000);
@@ -248,4 +255,8 @@ describe("the owner's gear screens (2026-12-24)", () => {
   it('Divine Protection keeps its old id, so saves still read', () => {
     expect(real.statuses.get('divine_grace')!.name).toBe('Divine Protection');
   });
+});
+
+it("the account's own 50% Crit Rate isn't in the Blood Moon Familiar", () => {
+  expect(real.items.get('blood_moon_familiar')!.stats!.crit_chance ?? 0).toBe(0);
 });

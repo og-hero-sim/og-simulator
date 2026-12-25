@@ -472,7 +472,7 @@ The wiki's *Stats and Effects* page is the main source for status rules. Where i
 | **Regen** | Every 2 s, heal. | **1/200 HP** | Wiki says 0.01x HP — wrong. Observed 6 stacks healing 7.24M on a 241.6M HP enemy. |
 | **Spike** | When the holder is hit by a weapon, 50% chance to deal damage to the attacker. | **1/10 ATK** | Wiki says 0.01x — a typo; observed 61.1K at 610.9K ATK. |
 | **Waterdrop Cushion** | While below full HP, uses up stacks to heal back up; heal effectiveness scales each stack, and at −100% or worse it heals nothing (user, 2026-12-14). | **1% of max HP** | Refills after damage lands, so one hit bigger than my HP still kills. |
-| **Bleed** | HP lost 3 s later instead of now (Holy Night Wolf Darkan; user, 2026-12-24). A heal removes a multiple of what it recovered. | **1% of max HP** | Block and reductions count when the hit lands. Not cleansable (assumed). |
+| **Bleed** | HP lost 3 s later instead of now (Holy Night Wolf Darkan; user, 2026-12-24). Every attempted heal removes a multiple of its whole amount, even the part that is wasted (`heal_clears_delayed`). | **1% of max HP** | Block and reductions count when the hit lands. Not cleansable (assumed). |
 | **Evade** | Every weapon attack against the holder misses. | — | Never status damage. Has a duration. |
 | **Invincible** | Take no damage; ignore all enemy attacks. | — | Usually has a duration. |
 
