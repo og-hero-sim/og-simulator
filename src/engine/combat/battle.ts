@@ -524,8 +524,6 @@ class Battle implements EffectApi {
         for (const { effect, index } of it.effects) {
           // Readings not confirmed in game are never silent.
           if (effect.assumption) this.warnOnce(`Assumption — ${it.name}: ${effect.assumption}`);
-          if (effect.copies_add_chance && this.chanceCopies(it, effect, index).length > 1)
-            this.warnOnce(`Assumption — ${it.name}: the chances of two copies are added up into one roll (50% + 50% = a sure one).`);
           if (effect.trigger !== 'battle_start' && effect.trigger !== 'passive') continue;
           if (effect.trigger === 'passive' && (effect.action === 'add_stat_pct' || effect.action === 'add_player_stat' || effect.action === 'execute' || effect.action === 'cap_healing' || effect.action === 'delay_hp_loss')) continue;
           const p = effect.priority ?? prio[effect.action] ?? prio.default ?? 45;
