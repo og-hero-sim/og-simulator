@@ -193,7 +193,7 @@ modes:
   arena: { fight_seconds: 30, fights: 1, fixed_time: true, pvp: true, timeout_winner: hp_pct, berserk_start_seconds: 15 }   # user, 2026-10-17: 30 s, death or the higher remaining HP % at the time limit wins; always PvP. User, 2026-12-14: Berserk starts at 15 s in Arena (was 10 s like stages)
   # Raids (user, 2026-10-20): 15 s against a fixed boss; when time is up you're defeated, past Invincible.
   # The result that matters is the damage dealt.
-  raid: { fight_seconds: 15, fights: 1, fixed_time: true, timeout_kills: true, score: damage, shop_items: false }   # a raid bag holds only gear and starting equipment
+  raid: { fight_seconds: 15, fights: 1, fixed_time: true, timeout_kills: true, score: damage, shop_items: false, pets: false }   # a raid bag holds only gear and starting equipment; pets can't be on (owner, 2026-12-25)
   # Testing (user, 2026-12-12). Sandbox: a single fight where anything can be set (time limit, enemy, its items …).
   # Target dummy: an HP sponge that never attacks, to measure damage per second over the time limit.
   sandbox: { fight_seconds: 30, fights: 1 }

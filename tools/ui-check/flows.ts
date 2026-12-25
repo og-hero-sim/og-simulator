@@ -280,9 +280,13 @@ async function tryOpponent(page: Page, screen: Screen, take: Take) {
   await take('opponent-build-page', { extra: (await page.locator('.bag:visible').count()) ? [] : [{ rule: 'page-error', what: 'opponent build page', detail: 'the page is empty' }] });
 }
 
-/** The Raid page after a run: the damage with its lowest and highest run. */
+/** The Raid pages: the greyed Pets box on Build, then a run's damage with its lowest and highest run. */
 export async function raidResult(page: Page, screen: Screen, take: Take) {
   await page.waitForSelector('.bag', { state: 'attached' });
+  await goTo(page, 'Raid', 'Build');
+  if (screen.name === 'phone') await page.locator('nav.steps button', { hasText: 'Pets' }).click();
+  await page.locator('.pets-off:visible').scrollIntoViewIfNeeded();
+  await take('raid-build-no-pets');
   await goTo(page, 'Raid', 'Battle');
   if (screen.name === 'phone') await page.locator('nav.steps button', { hasText: 'Fight' }).click();
   await page.locator('input[aria-label="Runs"]:visible').fill('100');

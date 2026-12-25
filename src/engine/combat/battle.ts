@@ -28,7 +28,7 @@ import {
 } from '../statuses/runtime';
 import { type BerserkBonus, NO_BERSERK, berserkBonus } from './berserk';
 import { BattleTrace, NoTrace, type RollKind, type TargetRef, effectCategory } from './trace';
-import { type EnemyInput, buildEnemy, buildEnemyFromBuild, buildPlayer, combatItemFromDef, enemyKind, enemyPrefix, hasPlayerItems, withCooldownDelta } from './setup';
+import { type EnemyInput, buildEnemy, buildEnemyFromBuild, buildPlayer, withoutPets, combatItemFromDef, enemyKind, enemyPrefix, hasPlayerItems, withCooldownDelta } from './setup';
 import {
   type BagSnapshot,
   type BattleEvent,
@@ -266,7 +266,7 @@ class Battle implements EffectApi {
     this.berserkPerFight = m.fight_seconds !== undefined || cfg.multi_fight.berserk_per_fight;
     this.bossFights = new Set(m.boss_fights);
 
-    const p = buildPlayer(input);
+    const p = buildPlayer(m.pets ? input : withoutPets(input));
     this.loadout = p.loadout;
     p.warnings.forEach((w) => this.warnings.add(w));
     this.sides = { player: p.player, enemy: p.player /* replaced per fight */ };

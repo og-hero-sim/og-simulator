@@ -35,7 +35,7 @@ import { artifactMainStat, artifactStars, artifactStarsOf } from '../engine/arti
 import type { Artifact } from '../engine/model';
 import { battleStartStats } from '../engine/combat/battle';
 import { parseAbbrev } from '../engine/numbers';
-import { solidLayout, syncSpawnPlacements, wantedSpawns, withoutSpawnPlacements, withPetSpawns } from '../engine/combat/setup';
+import { solidLayout, syncSpawnPlacements, wantedSpawns, withoutPets, withoutSpawnPlacements, withPetSpawns } from '../engine/combat/setup';
 import { resolveEnemy } from '../engine/combat/montecarlo';
 import { BattleTab } from './components/BattleTab';
 import { playerEnemy } from './components/BattlePanel';
@@ -602,9 +602,11 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   const dualAllowed = DUAL_SECTIONS.includes(modeSection);
   const modeLayout = useMemo(() => (dualAllowed || !layout.partner_hero ? layout : { ...layout, partner_hero: undefined }), [layout, dualAllowed]);
   const playerLoadout = useMemo(() => (data && profile ? buildLoadout(data, profile, modeLayout) : null), [data, profile, modeLayout]);
+  // Raids have no pets (owner, 2026-12-25): the pages show the build without them; the build itself keeps its pets for the other modes.
+  const noPets = modeSection === 'raid' && !editingEnemy && data?.config?.modes.raid?.pets === false;
   const loadout = useMemo(
-    () => (editingEnemy ? (data && bagProfile ? buildLoadout(data, bagProfile, bagLayout) : null) : playerLoadout),
-    [editingEnemy, data, bagProfile, bagLayout, playerLoadout],
+    () => (editingEnemy ? (data && bagProfile ? buildLoadout(data, bagProfile, bagLayout) : null) : playerLoadout && noPets ? withoutPets(playerLoadout) : playerLoadout),
+    [editingEnemy, data, bagProfile, bagLayout, playerLoadout, noPets],
   );
   // Pet and skin spawns are real items in my bag while the pet / skin is on, so they can be moved (user, 2026-11-06).
   // Not an edit of mine: no undo step, and the build isn't marked unsaved.
@@ -615,7 +617,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     if (next) setLayout((l) => (l === layout ? withIds({ ...l, placements: next.placements, storage: next.storage }) : l));
   }, [playerLoadout, settings.hideSpawns]); // eslint-disable-line react-hooks/exhaustive-deps
   // Whether any pet or skin on this build puts items in the bag (the Pet spawns switch only shows then).
-  const hasSpawns = useMemo(() => (playerLoadout ? wantedSpawns(playerLoadout).size > 0 : false), [playerLoadout]);
+  const hasSpawns = useMemo(() => (playerLoadout ? wantedSpawns(noPets ? withoutPets(playerLoadout) : playerLoadout).size > 0 : false), [playerLoadout, noPets]);
   // The chapter's wave counts on the Chapters pages only: the saved battle can still be another mode's until its Battle page opens.
   const chapter = layout.battle?.chapter;
   const roundBattle = useMemo(() => (modeSection === 'chapter' && !editingEnemy ? { mode: 'stage', seed: 1, runs: 1, chapter } : null), [modeSection, editingEnemy, chapter]);
@@ -1204,6 +1206,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
 
   /** The storage box's items, drawn like the bag's. */
   const storedViews: StoredView[] = (bagLayout.storage ?? []).flatMap((st) => {
+    if (noPets && data?.items.get(st.item)?.kind === 'pet_spawn') return [];
     const def = placeDef(st.item);
     const cells = turnedCells(def, st.rotation);
     if (!def || !cells) return [];
@@ -1830,13 +1833,13 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   );
   const petsBox = (
     <div className={`setup-pets${petsView === 'compact' && !mobile ? ' compact' : ''}`} style={showIf(['pets'])}>
-            <Panel id="battle.pets" title="Pets" aside={petsView === 'compact' ? (
+            <Panel id="battle.pets" title="Pets" aside={noPets ? <span className="muted">Not in raids</span> : petsView === 'compact' ? (
                 <span className={`pet-points${pets.used > pets.max ? ' over' : ''}`} title={`Active pets cost ${pets.used} / ${pets.max} points`}>
                   <img src={petCostIcon()} alt="Pet points" />
                   {pets.used} / {pets.max}
                 </span>
               ) : `${pets.used} / ${pets.max} points`}>
-              <PetsEditor data={data} profile={bagProfile} update={updateBag} account={!editingEnemy} dual={!!partnerId} compact={petsView === 'compact'} />
+              <PetsEditor data={data} profile={bagProfile} update={updateBag} account={!editingEnemy} dual={!!partnerId} compact={petsView === 'compact'} off={noPets} />
             </Panel>
             </div>
   );
@@ -2141,7 +2144,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
             <Panel
               id="battle.bag"
               title="Bag"
-              aside={`${bagLayout.placements.length} placed${bagLayout.storage?.length ? ` · ${bagLayout.storage.length} stored` : ''}`}
+              aside={`${loadout.layoutData.placements.length} placed${bagLayout.storage?.length ? ` · ${bagLayout.storage.length} stored` : ''}`}
               tools={
                 enemyBuild && (
                   <span className="tabs whose" role="radiogroup" aria-label="Whose build" title="Which bag this box edits: yours, or your opponent's (it has its own bag, hero, gear and pets)">

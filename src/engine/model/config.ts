@@ -250,6 +250,8 @@ export const ConfigSchema = z
           score: z.enum(['win', 'damage']).default('win'),
           /** Shop items can be in the bag (raids: only gear and starting equipment); the optimizer goes by it. */
           shop_items: z.boolean().default(true),
+          /** Pets can be on (not in raids): their skills work and their items are in the bag. */
+          pets: z.boolean().default(true),
         })
         .strict(),
     ),

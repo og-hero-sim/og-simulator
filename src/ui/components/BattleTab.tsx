@@ -12,7 +12,7 @@
  */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { chapterInfo, isBossWave } from '../../engine/chapters';
-import { carriedCounterSources, carryOverAtkSources } from '../../engine/combat/setup';
+import { carriedCounterSources, carryOverAtkSources, withoutPets } from '../../engine/combat/setup';
 import { type FightFlags, battleFlags, statApplies } from '../../engine/combat/relevance';
 import type { GameData } from '../../engine/loader';
 import { buildClasses, buildLoadout } from '../../engine/loadout';
@@ -137,7 +137,9 @@ export function BattleTab(p: Props) {
   const foeChanged = !!foe && foe !== foeBuild;
   useEffect(() => setMyEdit(null), [layoutName]);
 
-  const myLoadout = useMemo(() => buildLoadout(data, profile, mine), [data, profile, mine]);
+  // Raids have no pets (owner, 2026-12-25): the page shows my build without them and their items.
+  const noPets = kind === 'raid' && data.config?.modes.raid?.pets === false;
+  const myLoadout = useMemo(() => (noPets ? withoutPets(buildLoadout(data, profile, mine)) : buildLoadout(data, profile, mine)), [data, profile, mine, noPets]);
   // What in my build gains Total ATK that stays between fights (Meow!): then the % already gained can be typed in.
   const carryNames = useMemo(() => carryOverAtkSources(myLoadout), [myLoadout]);
   const counters = useMemo(() => carriedCounterSources(myLoadout), [myLoadout]);
@@ -223,7 +225,7 @@ export function BattleTab(p: Props) {
       </label>
       <div className={sideTiles ? 'bag-with-side' : undefined}>
         <div className={sideTiles ? 'bag-with-side-in' : undefined}>
-          <EditableBag data={data} profile={profile} layout={mine} scope="battle-me" acceptsNew={browsing} onChange={(l) => setMyEdit({ base: layout, layout: l })} />
+          <EditableBag data={data} profile={profile} layout={mine} scope="battle-me" noPets={noPets} acceptsNew={browsing} onChange={(l) => setMyEdit({ base: layout, layout: l })} />
           {carryNames.length > 0 && p.onCarriedAtk && <CarriedAtkTile names={carryNames} value={layout.carried_atk ?? 0} onChange={p.onCarriedAtk} />}
           {p.onCarriedCounter && counters.map((c) => <CarriedCounterTile key={c.status} data={data} status={c.status} from={c.name} value={layout.carried_counters?.[c.status] ?? 0} onChange={(v) => p.onCarriedCounter!(c.status, v)} />)}
         </div>
@@ -517,8 +519,8 @@ function TryOutBar({ changed, what, onKeep, onUndo }: { changed: boolean; what: 
 }
 
 /** A bag whose items can be moved, turned and removed here (new ones dropped in from the item browser while it's open). */
-function EditableBag({ data, profile, layout, scope, onChange, acceptsNew = false }: { data: GameData; profile: Profile; layout: UiLayout; scope: string; onChange: (l: UiLayout) => void; acceptsNew?: boolean }) {
-  const lo = useMemo(() => buildLoadout(data, profile, layout), [data, profile, layout]);
+function EditableBag({ data, profile, layout, scope, onChange, acceptsNew = false, noPets = false }: { noPets?: boolean; data: GameData; profile: Profile; layout: UiLayout; scope: string; onChange: (l: UiLayout) => void; acceptsNew?: boolean }) {
+  const lo = useMemo(() => (noPets ? withoutPets(buildLoadout(data, profile, layout)) : buildLoadout(data, profile, layout)), [data, profile, layout, noPets]);
   const issues = useMemo(() => validateLoadout(lo), [lo]);
   const [sel, setSel] = useState<string | null>(null);
   const [hov, setHov] = useState<string | null>(null);

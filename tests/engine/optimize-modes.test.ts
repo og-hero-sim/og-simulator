@@ -54,12 +54,12 @@ describe('what each mode optimizes for', () => {
     }
   });
 
-  it("a raid bag leaves shop items out and keeps gear, starting equipment and pets' items", () => {
+  it("a raid bag leaves shop items and pets' items out, and keeps gear and starting equipment", () => {
     const gear = [...data.gear.keys()][0]!;
     const spawn = [...data.items.values()].find((i) => i.kind === 'pet_spawn')!.id;
     const ps = [{ item: 'rock' }, { item: 'rock', supply: true }, { item: gear }, { item: spawn }];
-    expect(bagForMode(data, { shopItems: false }, ps)).toEqual({ placements: ps.slice(1), left: [ps[0]] });
-    expect(bagForMode(data, { shopItems: true }, ps)).toEqual({ placements: ps, left: [] });
+    expect(bagForMode(data, { shopItems: false, pets: false }, ps)).toEqual({ placements: ps.slice(1, 3), left: [ps[0]] });
+    expect(bagForMode(data, { shopItems: true, pets: true }, ps)).toEqual({ placements: ps, left: [] });
   });
 });
 
