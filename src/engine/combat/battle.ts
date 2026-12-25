@@ -159,6 +159,8 @@ class Battle implements EffectApi {
   private pvpApplied = false;
   /** The dying Spike holder's Spike is resolving (it may still deal damage). */
   private spikeWindow = false;
+  /** The status damage being emitted comes from an activation that status damage set off (Ring of Chaotic Spikes): it sets off no further one. */
+  private repeatedActivation = false;
   /** The current enemy's loadout when it has a build (transform_item on its side). */
   private enemyLoadout: Loadout | null = null;
   private enemyPrefixNow = 'enemy:';
@@ -522,6 +524,8 @@ class Battle implements EffectApi {
         for (const { effect, index } of it.effects) {
           // Readings not confirmed in game are never silent.
           if (effect.assumption) this.warnOnce(`Assumption — ${it.name}: ${effect.assumption}`);
+          if (effect.copies_add_chance && this.chanceCopies(it, effect, index).length > 1)
+            this.warnOnce(`Assumption — ${it.name}: the chances of two copies are added up into one roll (50% + 50% = a sure one).`);
           if (effect.trigger !== 'battle_start' && effect.trigger !== 'passive') continue;
           if (effect.trigger === 'passive' && (effect.action === 'add_stat_pct' || effect.action === 'add_player_stat' || effect.action === 'execute' || effect.action === 'cap_healing' || effect.action === 'delay_hp_loss')) continue;
           const p = effect.priority ?? prio[effect.action] ?? prio.default ?? 45;
@@ -1575,7 +1579,7 @@ class Battle implements EffectApi {
   }
 
   /** Status damage: stacks × ratio × stat, + that status's DMG Increase, can crit (SPEC §5.3, §7.3). */
-  private statusDamage(dealer: Combatant, victim: Combatant, status: string, stacks: number, mult = 1): number {
+  private statusDamage(dealer: Combatant, victim: Combatant, status: string, stacks: number, mult = 1, repeated = false): number {
     const def = this.defs.get(status);
     const per = def?.amount_per_stack;
     if (!def || !per) return 0;
@@ -1602,7 +1606,13 @@ class Battle implements EffectApi {
     const ignoresBlock = this.stat(dealer, 'status_ignores_block') > 0;
     this.sequence(times, () => {
       this.damage(dealer, victim, amount, 'status', undefined, { status, crit, ignoresBlock });
-      this.emit('on_status_damage', dealer.side, undefined, 0, status, amount);
+      const prev = this.repeatedActivation;
+      this.repeatedActivation = repeated;
+      try {
+        this.emit('on_status_damage', dealer.side, undefined, 0, status, amount);
+      } finally {
+        this.repeatedActivation = prev;
+      }
       return 1;
     });
     return times;
@@ -1842,6 +1852,7 @@ class Battle implements EffectApi {
           effect.params.status !== status
         )
           continue;
+        if (trigger === 'on_status_damage' && this.repeatedActivation && effect.action === 'trigger_status') continue;
         const only = effect.params?.statuses as string[] | undefined;
         if (only && (!status || !only.includes(status))) continue;
         // "If removed" on enemy buffs only (Witch's Mirror): params.polarity limits the status kind.
@@ -1876,6 +1887,13 @@ class Battle implements EffectApi {
     return effect.roll_group !== undefined && owner.effects.some(({ effect: e }) => e.roll_group === effect.roll_group && isRecast(e));
   }
 
+  /** copies_add_chance: every copy of the item on this side whose same effect works right now (not sealed). */
+  private chanceCopies(owner: CombatItem, effect: ItemEffect, index: number): CombatItem[] {
+    return this.owners(this.sides[owner.side]).filter(
+      (o) => o.itemId === owner.itemId && !this.sealed(o) && o.effects.some((e) => e.index === index && e.effect.copies_add_chance && e.effect.trigger === effect.trigger),
+    );
+  }
+
   private runEffect(owner: CombatItem, effect: ItemEffect, index: number, depth: number, ev?: CombatItem) {
     if (this.fightOver || this.dead(owner.side)) return;
     if (effect.condition && !this.conditionHolds(owner, effect.condition)) return;
@@ -1889,6 +1907,12 @@ class Battle implements EffectApi {
     if (rate !== undefined && (this.rateCounts.get(key) ?? 0) >= rate) return;
     if (effect.chance_pct !== undefined) {
       let chance = effect.chance_pct;
+      if (effect.copies_add_chance) {
+        // One roll for all copies, made by the first.
+        const copies = this.chanceCopies(owner, effect, index);
+        if (copies[0] !== owner) return;
+        chance = copies.reduce((sum, o) => sum + (o.effects.find((e) => e.index === index)!.effect.chance_pct ?? 0), 0);
+      }
       // Stun Rate (Electrostatic Force, Meteor Hammer): + points on chances to Stun.
       if (effect.action === 'apply_status' && effect.status === 'stun') chance += this.stat(this.sides[owner.side], 'stun_rate');
       const key = effect.roll_group ? `${owner.id}~${effect.roll_group}` : null;
@@ -2116,8 +2140,11 @@ class Battle implements EffectApi {
     return this.lastEventAmount;
   }
 
-  /** Make a status act now: Burn / Poison damage the holder, Spike damages the holder's opponent, Vamp / Regen heal. */
-  triggerStatus(owner: CombatItem, holder: Combatant, status: string, count: number, mult: number, noExtra = false) {
+  /**
+   * Make a status act now: Burn / Poison damage the holder, Spike damages the holder's opponent, Vamp / Regen heal.
+   * `repeated`: set off by status damage itself ("When Spike activates, … one more time"), so it can't set off another.
+   */
+  triggerStatus(owner: CombatItem, holder: Combatant, status: string, count: number, mult: number, noExtra = false, repeated = false) {
     const def = this.defs.get(status);
     if (!def) {
       this.warnOnce(`Unknown status "${status}".`);
@@ -2131,8 +2158,8 @@ class Battle implements EffectApi {
       const s = holder.statuses.get(status);
       if (!s || s.stacks <= 0) return 0;
       this.logOn && this.emitLog({ type: 'effect', side: owner.side, source: owner.id, detail: `${owner.name}: ${status} activates (${i + 1}/${times}, ${s.stacks} stacks${mult !== 1 ? ` ×${mult}` : ''})` });
-      if (def.behaviour === 'damage_holder') return this.statusDamage(this.sides[s.inflicter], holder, status, s.stacks, mult);
-      if (def.behaviour === 'damage_attacker') return this.statusDamage(holder, this.sides[other(holder.side)], status, s.stacks, mult);
+      if (def.behaviour === 'damage_holder') return this.statusDamage(this.sides[s.inflicter], holder, status, s.stacks, mult, repeated);
+      if (def.behaviour === 'damage_attacker') return this.statusDamage(holder, this.sides[other(holder.side)], status, s.stacks, mult, repeated);
       if (def.behaviour === 'heal_holder') {
         this.statusHeal(holder, status, s.stacks * mult);
         return 1;

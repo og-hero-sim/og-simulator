@@ -64,15 +64,16 @@
     - {text: Decrease Cooldown by 1.5s., trigger: passive, target: self_item, action: add_cooldown_s, amount: -1.5, gear_min_rarity: rare}
     - {text: "On Hit, Activate Spike 1 time(s).", trigger: on_hit, target: player, action: trigger_status, status: spike, count: 1, no_extra_triggers: true, gear_min_rarity: legendary}
     - text: When Spike activates, 50% chance to activate one more time.
-      trigger: on_hit
+      trigger: on_status_damage
+      params: {status: spike}
       chance_pct: 50
+      copies_add_chance: true
       target: player
       action: trigger_status
       status: spike
       count: 1
       no_extra_triggers: true
       gear_min_rarity: mythic
-      assumption: "The 50% chance to activate Spike one more time only counts for the ring's own Spike activation."
   effects_status: complete
   icon: gear_icons/ring_of_chaotic_spikes.png
   image: gear/ring_of_chaotic_spikes.png
