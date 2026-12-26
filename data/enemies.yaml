@@ -34,8 +34,8 @@
   block: 0
   # Damage per hit (every pct_max_hp here) and the wings' limit of 2 are from two raid recordings (the owner, 2026-12-25).
   attacks:
-    - {name: Rampaging Claw, pct_max_hp: 1.5, cooldown: 1, accuracy: 85, powerful_attack: {hits: 4, pct_max_hp: 5.5, takes_turn: true}, image: enemies/rampaging_claw.png}
-    - {name: Chilling Claw, pct_max_hp: 1, cooldown: 1, accuracy: 85, powerful_attack: {hits: 2, pct_max_hp: 4, takes_turn: true}, image: enemies/chilling_claw.png}
+    - {name: Rampaging Claw, pct_max_hp: 1, cooldown: 1, accuracy: 85, powerful_attack: {hits: 4, pct_max_hp: 4, takes_turn: true}, image: enemies/rampaging_claw.png}
+    - {name: Chilling Claw, pct_max_hp: 1.5, cooldown: 1, accuracy: 85, powerful_attack: {hits: 2, pct_max_hp: 5.5, takes_turn: true}, image: enemies/chilling_claw.png}
     - {name: "Fiend's Heart", pct_max_hp: 10, accuracy: 100, powerful_attack: {hits: 7, pct_max_hp: 2}, image: enemies/fiends_heart.png}
   tools:
     - name: Fiend's Left Wing
@@ -78,4 +78,4 @@
   image: enemies/sealed_manticore.png
   source: observed
   verified: false
-  notes: "Clan Raid boss, entered from a player's 9 in-game screenshots (Discord suggestions, 2026-12-20). Read from them: the items, their targets, hit counts, cooldowns, accuracy and times. From two raid recordings (the owner, 2026-12-25), which agree: 40 attacks in each fight (20 and 21 of them evaded), and each hit takes an exact share of max HP, with 40% All DMG Reduction on: Rampaging Claw 1.5% (Powerful Attack 5.5%), Chilling Claw 1% (Powerful Attack 4%), heart 10% and then 7 hits of 2%. A claw's Powerful Attack takes the place of its next attack and counts as an attack for its wing, and each wing works twice (it goes dark after that): 10 + 2x4, 10 + 2x2, 1 + 7. That replaces the owner's estimate of about 6% per heart hit and an earlier player's count of 51 hits. Not entered: the two trait icons (a skull and a clock), whose text isn't in the screenshots. Unknown: whether raids have Berserk (off). It can't be beaten, ignores Execute and takes nothing from damage based on its HP (user, 2026-10-20)."
+  notes: "Clan Raid boss, entered from a player's 9 in-game screenshots (Discord suggestions, 2026-12-20). Read from them: the items, their targets, hit counts, cooldowns, accuracy and times. From two raid recordings (the owner, 2026-12-25), which agree: 40 attacks in each fight (20 and 21 of them evaded), and each hit takes an exact share of max HP, with 40% All DMG Reduction on: Rampaging Claw 1% (Powerful Attack 4%), Chilling Claw 1.5% (Powerful Attack 5.5%), heart 10% and then 7 hits of 2%. A claw's Powerful Attack takes the place of its next attack and counts as an attack for its wing, and each wing works twice (it goes dark after that): 10 + 2x4, 10 + 2x2, 1 + 7. Two more recordings without Evasion (2026-12-26): 40 attacks each, 4 and 2 of the 32 claw attacks missed, none of the heart's 8. The exact times differ a little from what these rules give (see data/SOURCES.md). That replaces the owner's estimate of about 6% per heart hit and an earlier player's count of 51 hits. Not entered: the two trait icons (a skull and a clock), whose text isn't in the screenshots. Unknown: whether raids have Berserk (off). It can't be beaten, ignores Execute and takes nothing from damage based on its HP (user, 2026-10-20)."

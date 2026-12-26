@@ -74,8 +74,14 @@ describe("Sealed Manticore's attacks (in-game screenshots, 2026-12-20)", () => {
     const armored = loadProfile({ path: 'p.yaml', text: 'basic_stats: { hp: 200M, atk: 1M, initial_block: 0 }\ndetailed_stats: { all_dmg_reduction: 40, dmg_reduction: 40 }\n' }, data).profile!;
     const alo = buildLoadout(data, armored, LayoutSchema.parse({ placements: [] }));
     const ar = runBattle(alo, resolveEnemies(data, b), { mode: 'raid', seed: 3, log: true });
-    const pcts = new Set(ar.log.filter((e) => e.type === 'damage' && e.side === 'enemy').map((e) => Math.round((e.amount! / 200e6) * 1e4) / 100));
-    expect([...pcts].sort((x, y) => x - y)).toEqual([1, 1.5, 2, 4, 5.5, 10]);
+    const pcts = (name: string) => {
+      const id = Object.keys(ar.items).find((k) => ar.items[k]!.name === name)!;
+      const hits = ar.log.filter((e) => e.type === 'damage' && e.side === 'enemy' && e.source === id);
+      return [...new Set(hits.map((e) => Math.round((e.amount! / 200e6) * 1e4) / 100))].sort((x, y) => x - y);
+    };
+    expect(pcts('Rampaging Claw')).toEqual([1, 4]);
+    expect(pcts('Chilling Claw')).toEqual([1.5, 5.5]);
+    expect(pcts("Fiend's Heart")).toEqual([2, 10]);
   });
 
   it('at 12 s the heart attacks and both claws are Sealed for the rest of the raid', () => {
