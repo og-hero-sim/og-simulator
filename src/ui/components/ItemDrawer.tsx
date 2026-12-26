@@ -387,6 +387,15 @@ export function ItemDrawer({ s, syn, start, names, image, worth, look, note, onC
         </>
       ),
     });
+  if (s.castS)
+    stats.push({
+      key: 'cast', label: 'Cast time', short: 'Cast', bag: s.castS, fmt: (n) => `${n}s`,
+      why: (
+        <div className="small">
+          From starting an attack to its hit; the cooldown keeps running. <span className="badge" title="The game doesn't show it. Worked out from raid recordings.">assumption</span>
+        </div>
+      ),
+    });
   if (s.accuracy)
     stats.push({
       key: 'acc', label: 'Accuracy', icon: 'accuracy', bag: s.accuracy.total, start: start?.accuracy, fmt: pct,

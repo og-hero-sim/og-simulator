@@ -47,6 +47,8 @@ export interface ItemFinalStats {
     perHit: number;
     hits: number;
   };
+  /** Seconds from starting an attack to its hit: measured, not shown by the game (null = not measured). */
+  castS: number | null;
   /** Item Haste + haste from other items, also for items without a cooldown (their "Every Ns" effects use it). */
   haste: PctStat;
   cooldown: null | {
@@ -155,7 +157,7 @@ export function aggregateStats(loadout: Loadout): StatsResult {
   const bucket = (id: string) => {
     let b = received.get(id);
     if (!b) {
-      b = { haste_pct: [], damage_pct: [], accuracy_pct: [], crit_chance_pct: [], crit_damage_pct: [], skill_damage_pct: [], block_dmg_pct: [], atk_dmg_pct: [] };
+      b = { haste_pct: [], damage_pct: [], accuracy_pct: [], crit_chance_pct: [], crit_damage_pct: [], skill_damage_pct: [], block_dmg_pct: [], atk_dmg_pct: [], atk_ratio_pct: [] };
       received.set(id, b);
     }
     return b;
@@ -209,6 +211,7 @@ export function aggregateStats(loadout: Loadout): StatsResult {
       damage: null,
       haste: pct([...global('item_haste'), ...got.haste_pct]),
       cooldown: null,
+      castS: st.cast_s ?? null,
       accuracy: null,
       critChance: null,
       critDamage: null,
@@ -230,7 +233,8 @@ export function aggregateStats(loadout: Loadout): StatsResult {
         config.combat.all_dmg_mode === 'separate'
           ? (1 + typePct.total / 100) * (1 + allPct.total / 100)
           : 1 + (typePct.total + allPct.total) / 100;
-      const base = (ratio.ratio ?? 0) * player.atk;
+      // Points added to the ratio itself (Archmage's Staff on spells).
+      const base = ((ratio.ratio ?? 0) + pct(got.atk_ratio_pct).total / 100) * player.atk;
       result.damage = { ratio, base, typePct, allPct, modifier, perHit: base * modifier, hits: st.hits ?? 1 };
     }
 

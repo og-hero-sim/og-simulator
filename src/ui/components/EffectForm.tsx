@@ -62,6 +62,7 @@ export const FIELDS: Record<string, { kind: Kind; label: string }> = {
   pick_random: { kind: { t: 'number' }, label: 'Pick N random targets' },
   pct_of: { kind: { t: 'enum', options: ['cooldown', 'remaining'] }, label: 'Percent of' },
   pct_of_current: { kind: { t: 'number' }, label: '% of current Block' },
+  stacks_flat: { kind: { t: 'number' }, label: 'Extra stacks (after inflict bonuses)' },
   ignore_inflict_bonus: { kind: { t: 'bool' }, label: 'Ignore inflict bonuses' },
   consume: { kind: { t: 'bool' }, label: 'Consumes the stacks' },
   copies_add_chance: { kind: { t: 'bool' }, label: 'Copies add up their chance' },

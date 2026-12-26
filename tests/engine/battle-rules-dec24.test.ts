@@ -49,8 +49,8 @@ describe("Wizard's Hat on Advanced Magic: Thunderstrike", () => {
       let last: keyof typeof seen | null = null;
       for (const e of log) {
         if (e.type === 'activation' && e.detail!.startsWith('Advanced Magic: Thunderstrike activated')) {
-          // The staff casts it every 3.5 s; its own extra attacks come a moment later.
-          last = e.detail!.includes('again') ? 'recast' : Math.abs(e.t / 3.5 - Math.round(e.t / 3.5)) < 1e-6 ? 'cast' : 'extra';
+          // The staff casts it every 3.6 s, 0.7 s of cast times later; its own extra attacks come a moment later.
+          last = e.detail!.includes('again') ? 'recast' : Math.abs((e.t - 0.7) / 3.6 - Math.round((e.t - 0.7) / 3.6)) < 1e-6 ? 'cast' : 'extra';
           seen[last]++;
         } else if (last && e.detail?.startsWith("Wizard's Hat: On [dot] Spell Activation")) again[last]++;
       }

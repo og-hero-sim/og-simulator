@@ -121,6 +121,7 @@ All start-of-battle and passive actions run in priority order, lower first [conf
 - **Gear skills** are on a fixed timer that haste and Freeze never change. Skill Gauge skills fire at 100% gauge. "Refunds x% Skill Charge" moves a timer skill forward by x% of its interval.
 
 ---
+- **Cast time** (`cast_s`, measured in raid recordings, an assumption): an attack or activation goes off that long after it starts, while the cooldown keeps running. Primal Flame and Archwizard's Ring 0.5 s; Hunter's Bow, Shadow Hunter, Dagger, Archmage's, Wyrdwood and Training Staff 0.4 s; Spark and Thunderstrike 0.3 s after the staff lands, also when the staff misses. Other items have none yet, because they weren't in a recording. Extra hits and recasts add none.
 
 ## 5. Multi-hits and sequences
 
@@ -221,6 +222,7 @@ The same path for every kind of damage (weapon, skill, status, effect):
    - "Every 100 Freeze" effects build up across hits, and the leftover carries over.
    - The item whose hit caused it is credited with the "helped" stacks shown in brackets in the results.
 8. **Debuff reflect** (Trixie): part of a debuff given to the holder goes back to the inflicter. It's never reflected twice.
+- Flameheart's +3 Burn (`stacks_flat`) is added after Burn Inflict: 1 × 1.5 + 3 = 4.5 per hit, as on Primal Flame's card.
 
 ### 8.2 What each status does
 

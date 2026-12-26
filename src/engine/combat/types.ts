@@ -22,7 +22,7 @@ export interface CombatItem {
   baseCooldown: number | null;
   /** Haste % fixed before combat (item bonuses + Item Haste from Stat Details). */
   staticHastePct: number;
-  /** An enemy weapon's cast time in ticks: its attack lands this much after it starts. */
+  /** Cast time in ticks: its attack or activation goes off this much after it starts, and the cooldown keeps running. */
   castTicks?: number;
   /** An enemy weapon that hits at fixed times instead of on a cooldown (haste, Freeze and Stun shift them): `clock` in seconds, `next` = index. */
   schedule?: { hits: { at_s: number; powerful: boolean; always_hits: boolean }[]; clock: number; next: number };

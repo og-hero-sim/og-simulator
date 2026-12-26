@@ -222,6 +222,8 @@ class Battle implements EffectApi {
   private listenerCache: Partial<Record<Side, { stamp: unknown[]; byTrigger: Map<string, Listener[]> }>> = {};
   /** The item whose event set off the effect being run (credited with statuses it helped apply). */
   private assistItem: CombatItem | null = null;
+  /** Stacks the effect being run adds after the inflict bonuses (stacks_flat). */
+  private flatStacks = 0;
   /** The effect being run skips inflict bonuses (ignore_inflict_bonus). */
   private noInflictBonus = false;
   /** Block removed by effects during the trigger being handled (Flesh Burst's bonus). */
@@ -858,9 +860,16 @@ class Battle implements EffectApi {
     this.weaponSlot.set(it.id, Math.max(this.weaponSlot.get(it.id) ?? -Infinity, this.tick + (hits - 1) * this.queueTicks));
   }
 
-  activate(it: CombatItem, depth: number, own = false, extra = false, recast = false, fromQueue = false) {
-    if (this.fightOver || this.sealed(it) || this.dead(it.side)) return;
-    if (!fromQueue && this.queueWeapon(it, () => this.activate(it, 0, own, extra, recast, true))) return;
+  activate(it: CombatItem, depth: number, own = false, extra = false, recast = false, fromQueue = false, cast = false) {
+    if (this.fightOver || (!cast && this.sealed(it)) || this.dead(it.side)) return;
+    // Cast time: the whole activation (On Activation, On Attack, hits) goes off that much later, while the cooldown keeps
+    // running. Extra hits and recasts come out of the same cast.
+    if (it.castTicks && !cast && !extra && !recast) {
+      this.logAttack(it, it.hits);
+      this.later(it.castTicks, () => this.activate(it, 0, own, false, false, false, true));
+      return;
+    }
+    if (!fromQueue && this.queueWeapon(it, () => this.activate(it, 0, own, extra, recast, true, cast))) return;
     if (fromQueue) this.weaponSlot.set(it.id, Math.max(this.weaponSlot.get(it.id) ?? -Infinity, this.tick));
     if (depth > this.cfg.combat.max_chain_depth) {
       this.warnOnce(`Simulator bug: an endless loop of activations (${it.name}) was cut off after ${this.cfg.combat.max_chain_depth} steps. This isn't a game rule; please report the build.`);
@@ -886,7 +895,7 @@ class Battle implements EffectApi {
       this.activationFrames.pop();
       this.actMode = prevMode;
     }
-    if (!this.fightOver && it.damage && !wasted) this.attack(it, depth);
+    if (!this.fightOver && it.damage && !wasted) this.attack(it, depth, true, cast);
     for (const [t, d, r] of queued) this.activate(t, d, false, false, r);
     // "Attack 0 ~ N more time(s)": each extra attack is an activation of its own, one spacing after the last
     // (user, 2026-10-17), so On Activation effects and dot watchers (Witch's Mirror, Wizard's Hat) see it again.
@@ -951,23 +960,32 @@ class Battle implements EffectApi {
     return reads;
   }
 
-  attack(it: CombatItem, depth: number) {
-    if (this.fightOver || !it.damage || this.sealed(it) || this.dead(it.side)) return;
+  /** The log shows an attack when it starts, so its hits come a cast time later. */
+  private logAttack(it: CombatItem, hits: number) {
+    this.logOn && this.emitLog({ type: 'attack', side: it.side, source: it.id, detail: `${it.name} attacks${hits > 1 ? ` (${hits} hits)` : ''}` });
+  }
+
+  /** `cast` = its cast time has passed already (or it has none); `logged` = the log has it from when the cast started. */
+  attack(it: CombatItem, depth: number, cast = !it.castTicks, logged = false) {
+    if (this.fightOver || !it.damage || (!(cast && it.castTicks) && this.sealed(it)) || this.dead(it.side)) return;
+    if (!cast) {
+      this.logAttack(it, it.hits);
+      this.later(it.castTicks!, () => this.attack(it, 0, true, true));
+      return;
+    }
     if (it.maxAttacks !== null && it.attacks >= it.maxAttacks) return;
     it.attacks++;
     this.reports[it.id]!.attacks++;
     this.ctxOutcome('extra_attack', this.itemRef(it), {});
     const hits = it.hits + (it.nextExtraHits ?? 0);
     it.nextExtraHits = 0;
-    this.logOn && this.emitLog({ type: 'attack', side: it.side, source: it.id, detail: `${it.name} attacks${hits > 1 ? ` (${hits} hits)` : ''}` });
+    if (!logged) this.logAttack(it, hits);
     this.emit('on_attack', it.side, it, depth);
     this.bookHits(it, hits);
-    this.later(it.castTicks ?? 0, () =>
-      this.sequence(hits, () => {
-        this.resolveHit(it, 'weapon', depth);
-        return 1;
-      }),
-    );
+    this.sequence(hits, () => {
+      this.resolveHit(it, 'weapon', depth);
+      return 1;
+    });
   }
 
   /** A gear skill activates: with a cast time (config-free, per skill: Primal Flame 1.2 s) it goes off that much later. */
@@ -1132,7 +1150,7 @@ class Battle implements EffectApi {
     const fromBlock =
       (att.block * (this.stat(att, 'weapon_dmg_from_block_pct') + this.bonus(it, 'block_dmg_pct'))) / 100 + (this.atkOf(att) * this.bonus(it, 'atk_dmg_pct')) / 100;
     const amount =
-      ((src.damage.base + (src.damage.pctOfFoeMaxHp ? (def.maxHp * src.damage.pctOfFoeMaxHp) / 100 : 0)) * (1 + att.atkPct / 100) * this.modifier(typePct, allPct) * (crit ? 1 + critDmg / 100 : 1) * (lucky ? 1 + this.stat(att, 'weapon_crit_proc_dmg') / 100 : 1) +
+      (((src.damage.base + (src.damage.pctOfFoeMaxHp ? (def.maxHp * src.damage.pctOfFoeMaxHp) / 100 : 0)) * (1 + att.atkPct / 100) + (this.atkOf(att) * this.bonus(it, 'atk_ratio_pct')) / 100) * this.modifier(typePct, allPct) * (crit ? 1 + critDmg / 100 : 1) * (lucky ? 1 + this.stat(att, 'weapon_crit_proc_dmg') / 100 : 1) +
         fromBlock) *
       (1 + this.finalPct(att, def) / 100);
     rep.hits++;
@@ -1564,6 +1582,7 @@ class Battle implements EffectApi {
     let exact = this.noInflictBonus
       ? stacks
       : stacks * (1 + ((owner ? this.stat(from, `${status}_inflict_increase`) : 0) + tagged + (owner?.inflictPct?.[status] ?? 0)) / 100) * (owner?.inflictMultiplier[status] ?? 1);
+    exact += this.flatStacks;
     // Resistance: <status>_resistance, plus All Debuff Resist for statuses that have a resistance stat (Burn, Poison, Freeze).
     if (owner && this.loadout.data.stats.has(`${status}_resistance`)) {
       const res = this.combatStat(target, `${status}_resistance`) + this.combatStat(target, 'all_debuff_resist');
@@ -1991,10 +2010,12 @@ class Battle implements EffectApi {
     this.valueScale = scale;
     const prevAssist = this.assistItem;
     const prevNoBonus = this.noInflictBonus;
+    const prevFlat = this.flatStacks;
     const prevCtx = this.traceCtx;
     this.traceCtx = { owner, category: effectCategory(effect) };
     this.assistItem = ev && ev !== owner && ev.side === owner.side && this.reports[ev.id] ? ev : null;
     this.noInflictBonus = effect.ignore_inflict_bonus ?? false;
+    this.flatStacks = effect.stacks_flat ?? 0;
     try {
       handler(this, owner, scaled, index, depth, ev);
     } finally {
@@ -2002,6 +2023,7 @@ class Battle implements EffectApi {
       this.traceCtx = prevCtx;
       this.assistItem = prevAssist;
       this.noInflictBonus = prevNoBonus;
+      this.flatStacks = prevFlat;
     }
   }
 

@@ -128,7 +128,7 @@
   image_size: {w: 13, h: 13}
   tags: [weapon]
   footprint: "#"
-  basic_attack: {damage: {ratio: 1, scales_with: atk}, cooldown: 6, accuracy: 85, crit_chance: 0, hits: 1}
+  basic_attack: {damage: {ratio: 1, scales_with: atk}, cooldown: 6, cast_s: 0.5, accuracy: 85, crit_chance: 0, hits: 1}
   stat_lines:
     - {rarity: uncommon, stat: atk_pct, amount: 10, text: ATK +10%}
     - {rarity: epic, stat: atk_pct, amount: 15, text: ATK +15%}
@@ -1066,7 +1066,7 @@
       - {stars: 0, text: "On Basic Attack Hit: Burn inflicted increases by 3."}
       - {stars: 4, text: "Flame Surge's Activation interval is reduced by 2s."}
     mods:
-      - {text: "On Basic Attack Hit: Burn inflicted increases by 3.", target: effect, match: {trigger: on_hit, action: apply_status, status: burn}, path: stacks, op: add, value: 3}
+      - {text: "On Basic Attack Hit: Burn inflicted increases by 3.", target: effect, match: {trigger: on_hit, action: apply_status, status: burn}, path: stacks_flat, op: add, value: 3}
       - {text: "Flame Surge's Activation interval is reduced by 2s. (4★)", target: skill, path: interval_s, op: add, value: -2, min_stars: 4}
     ownership_text: "[All] Increase Total ATK by 2% (+2% per star)"
     source: observed
@@ -1100,7 +1100,7 @@
     - {rarity: legendary, stat: burn_inflict_increase, amount: 50, text: Burn inflict +50%}
   bonus: {stat: crit_rate, amount: 12.5, text: Crit Rate +12.5%}
   footprint: .o. / o#o / o#o / .#.
-  basic_attack: {damage: {scales_with: atk, ratio: 1.2}, cooldown: 2, accuracy: 85, crit_chance: 0, hits: 1}
+  basic_attack: {damage: {scales_with: atk, ratio: 1.2}, cooldown: 2, cast_s: 0.5, accuracy: 85, crit_chance: 0, hits: 1}
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Gear
   verified: false

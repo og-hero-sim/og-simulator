@@ -66,7 +66,7 @@
   tags: [weapon, sword]
   class_restriction: []
   footprint: o#o / o#o
-  stats: {damage: {ratio: 0.8, scales_with: atk}, cooldown: 7, accuracy: 85}
+  stats: {damage: {ratio: 0.8, scales_with: atk}, cooldown: 7, cast_s: 0.4, accuracy: 85}
   effect_text: "On [dot] Weapon Hit: Refunds 30% of Cooldown."
   value: 4
   value_unknown: false
@@ -2161,7 +2161,7 @@
   tags: [weapon, bow]
   class_restriction: [ranger]
   footprint: "# / #"
-  stats: {damage: {ratio: 1.75, scales_with: atk}, cooldown: 1.6, accuracy: 55}
+  stats: {damage: {ratio: 1.75, scales_with: atk}, cooldown: 1.6, cast_s: 0.4, accuracy: 55}
   effect_text: "Start of Battle: Gain 10 Focus"
   value: 8
   value_unknown: false
@@ -3940,14 +3940,14 @@
   tags: [weapon, staff]
   class_restriction: [wizard]
   footprint: .o / o# / .#
-  stats: {damage: {ratio: 0.5, scales_with: atk}, cooldown: 3.5, accuracy: 85}
-  effect_text: "Every 3.5s: Activate [dot] Spell."
+  stats: {damage: {ratio: 0.5, scales_with: atk}, cooldown: 3.6, cast_s: 0.4, accuracy: 85}
+  effect_text: "On Attack: Activate [dot] Spell."
   value: 4
   value_unknown: false
   merges_into: [wyrdwood_staff]
   components: []
   effects:
-    - {text: "Every 3.5s: Activate [dot] Spell.", trigger: on_activation, uses_dots: true, target: items_under_dots, filter: {tags_any: [spell]}, action: activate_item}
+    - {text: "On Attack: Activate [dot] Spell.", trigger: on_attack, uses_dots: true, target: items_under_dots, filter: {tags_any: [spell]}, action: activate_item}
   effects_status: complete
   default_supply: {source: observed, verified: true, date: "2026-12-24", notes: "On the owner's in-game starting equipment screens; no hero unlocks it."}
   image: items/training_staff.png
@@ -3955,7 +3955,10 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
-  notes: Effects batch 2 (awaiting review). The 3.5 s is its cooldown, so it activates the spells each time it attacks.
+  notes: Effects batch 2 (awaiting review). 3.6s on its codex card (2026-12-26), and in the owner's two recordings.
+  corrections:
+    - {field: stats.cooldown, wiki: 3.5, source: observed, verified: true}
+    - {field: effect_text, wiki: "Every 3.5s: Activate [dot] Spell.", source: observed, verified: true}
 
 - id: wyrdwood_staff
   name: Wyrdwood Staff
@@ -3965,7 +3968,7 @@
   tags: [weapon, staff]
   class_restriction: [wizard]
   footprint: .o. / o#o / .#. / .#.
-  stats: {damage: {ratio: 0.5, scales_with: atk}, cooldown: 2.9, accuracy: 85}
+  stats: {damage: {ratio: 0.5, scales_with: atk}, cooldown: 3, cast_s: 0.4, accuracy: 85}
   effect_text: "On Attack: Activate [dot] Spell."
   value: 6
   value_unknown: false
@@ -3980,6 +3983,8 @@
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
   notes: Effects batch 2 (awaiting review).
+  corrections:
+    - {field: stats.cooldown, wiki: 2.9, source: observed, verified: true}
 
 - id: archmages_staff
   name: Archmage's Staff
@@ -3989,28 +3994,31 @@
   tags: [weapon, staff]
   class_restriction: [wizard]
   footprint: .o. / o#o / .#. / .#.
-  stats: {damage: {ratio: 0.5, scales_with: atk}, cooldown: 2.4, accuracy: 85}
-  effect_text: "Start of Battle: [dot] Spell DMG increases by 40%. On Attack: [dot] Spell activates."
+  stats: {damage: {ratio: 0.5, scales_with: atk}, cooldown: 2.5, cast_s: 0.4, accuracy: 85}
+  effect_text: "Start of Battle: [dot] Spells deal an additional 0.4x ATK DMG. On Attack: Activate [dot] Spell."
   value: 12
   value_unknown: false
   merges_into: [staff_of_the_sage, maestro]
   components: [wyrdwood_staff, magic_stone]
   effects:
-    - text: "Start of Battle: [dot] Spell DMG increases by 40%."
+    - text: "Start of Battle: [dot] Spells deal an additional 0.4x ATK DMG."
       trigger: battle_start
       uses_dots: true
       filter: {tags_any: [spell]}
       action: add_stat_pct
       target: items_under_dots
-      stat: damage_pct
+      stat: atk_ratio_pct  # measured in raid recordings: a 1.2x ATK spell hits for 1.6x, not 1.68x
       amount: 40
-    - {text: "On Attack: [dot] Spell activates.", trigger: on_attack, uses_dots: true, filter: {tags_any: [spell]}, target: items_under_dots, action: activate_item}
+    - {text: "On Attack: Activate [dot] Spell.", trigger: on_attack, uses_dots: true, filter: {tags_any: [spell]}, target: items_under_dots, action: activate_item}
   effects_status: complete
   image: items/archmages_staff.png
   image_size: {w: 13, h: 46}
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
+  corrections:
+    - {field: stats.cooldown, wiki: 2.4, source: observed, verified: true}
+    - {field: effect_text, wiki: "Start of Battle: [dot] Spell DMG increases by 40%. On Attack: [dot] Spell activates.", source: observed, verified: true}
 
 - id: staff_of_the_sage
   name: Staff of the Sage
@@ -4028,12 +4036,12 @@
   components: [archmages_staff, element_amplifier]
   effects:
     - text: "Start of Battle: Increase [dot] Spell DMG by 0.4x ATK."
-      trigger: passive
+      trigger: battle_start
       uses_dots: true
       filter: {tags_any: [spell]}
       target: items_under_dots
       action: add_stat_pct
-      stat: atk_dmg_pct
+      stat: atk_ratio_pct  # assumed: multiplied by DMG bonuses and crits like Archmage's Staff's, whose card has the same words
       amount: 40
     - {text: "On Attack: Activate [dot] Spell.", trigger: on_attack, uses_dots: true, filter: {tags_any: [spell]}, target: items_under_dots, action: activate_item}
     - text: Increase [dot] Spell Burn and Freeze by 20%.
@@ -4076,7 +4084,7 @@
   class_restriction: [wizard]
   footprint: .o. / o#o / .#. / .#. / .#.
   stats: {damage: {ratio: 2.5, scales_with: atk}, cooldown: 2.5, accuracy: 85}
-  effect_text: "On Attack: Activate [dot] Spell. On Hit: Inflict 10 Freeze for 3s, removing 0.10x Block per Freeze."
+  effect_text: "On Attack: Activate [dot] Spell. On Hit: Inflict 10 Freeze for 3s, removing 0.1x ATK Block per Freeze."
   value: 18
   value_unknown: false
   merges_into: []
@@ -4084,13 +4092,15 @@
   effects:
     - {text: "On Attack: Activate [dot] Spell.", trigger: on_attack, uses_dots: true, filter: {tags_any: [spell]}, target: items_under_dots, action: activate_item}
     - {text: "On Hit: Inflict 10 Freeze for 3s,", trigger: on_hit, target: enemy, action: apply_status, status: freeze, stacks: 10, duration_s: 3}
-    - {text: removing 0.10x Block per Freeze., trigger: on_hit, target: enemy, action: remove_block, value: {ratio: 1, scales_with: atk}}
+    - {text: removing 0.1x ATK Block per Freeze., trigger: on_hit, target: enemy, action: remove_block, value: {ratio: 1, scales_with: atk}}
   effects_status: complete
   image: items/ice_spear_staff.png
   image_size: {w: 11, h: 61}
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
+  corrections:
+    - {field: effect_text, wiki: "On Attack: Activate [dot] Spell. On Hit: Inflict 10 Freeze for 3s, removing 0.10x Block per Freeze.", source: observed, verified: true}
 
 - id: lightning_rod_wand
   name: Lightning Rod Wand
@@ -4101,7 +4111,7 @@
   class_restriction: [wizard]
   hero_exclusive: spark
   footprint: .o. / .#. / o#o / .#.
-  stats: {damage: {ratio: 1.6, scales_with: atk}, cooldown: 2.4, accuracy: 85}
+  stats: {damage: {ratio: 1.6, scales_with: atk}, cooldown: 2.5, accuracy: 85}
   effect_text: "On Hit: 50% chance to Stun for 0.5s. On Enemy Stun: Activate [dot] Spell."
   value: 12
   value_unknown: false
@@ -4117,6 +4127,8 @@
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
   notes: Effects batch 3 (awaiting review). "On Enemy Stun" = whenever I stun the enemy (any item).
+  corrections:
+    - {field: stats.cooldown, wiki: 2.4, source: observed, verified: true}
 
 - id: astrape
   name: Astrape
@@ -4127,7 +4139,7 @@
   class_restriction: [wizard]
   hero_exclusive: spark
   footprint: .o. / .#. / o#o / .#. / .#.
-  stats: {damage: {ratio: 2.1, scales_with: atk}, cooldown: 1.9, accuracy: 85}
+  stats: {damage: {ratio: 2.1, scales_with: atk}, cooldown: 2, accuracy: 85}
   effect_text: "On Hit: 50% chance to Stun for 0.5s. On Enemy Stun: Activate [dot] Spell."
   value: 18
   value_unknown: false
@@ -4143,6 +4155,8 @@
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
   notes: Effects batch 3 (awaiting review).
+  corrections:
+    - {field: stats.cooldown, wiki: 1.9, source: observed, verified: true}
 
 - id: scorching_firefly
   name: Scorching Firefly
@@ -4711,9 +4725,9 @@
   tags: [weapon, spell, lightning]
   class_restriction: [wizard]
   footprint: "# / # / o"
-  stats: {damage: {ratio: 1, scales_with: atk}, accuracy: 90, random_extra_hits: 1}
+  stats: {damage: {ratio: 1, scales_with: atk}, cast_s: 0.3, accuracy: 90, random_extra_hits: 1}
   effect_text: "Attack 0 ~ 1 more time(s). Start of Battle: [dot] Staff gains 15% Haste."
-  value: 6
+  value: 5
   value_unknown: false
   merges_into: [advanced_magic_thunderstrike, spark_gloves]
   components: []
@@ -4733,6 +4747,8 @@
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
   notes: "\"Attack 0 ~ 1 more time(s)\" = 0 or 1 more activation after each one, at random; each extra attack is its own activation (Witch's Mirror, Wizard's Hat and On Spell Activation effects see it). User, 2026-10-17."
+  corrections:
+    - {field: value, wiki: 6, source: observed, verified: true}
 
 - id: advanced_magic_thunderstrike
   name: "Advanced Magic: Thunderstrike"
@@ -4741,7 +4757,7 @@
   tags: [weapon, spell, lightning]
   class_restriction: [wizard]
   footprint: "#. / ## / .# / .o"
-  stats: {damage: {ratio: 1.2, scales_with: atk}, accuracy: 90, random_extra_hits: 2, auto_crit_when: {who: enemy, status: stun}}
+  stats: {damage: {ratio: 1.2, scales_with: atk}, cast_s: 0.3, accuracy: 90, random_extra_hits: 2, auto_crit_when: {who: enemy, status: stun}}
   effect_text: "Attack 0 ~ 2 more time(s). Hits Stunned enemies as Critical Hit. Start of Battle: [dot] Staff gains 15% Haste."
   value: 10
   value_unknown: false
@@ -5885,12 +5901,12 @@
   effect_values: {additional_damage: {ratio: 0.6, scales_with: atk, observations: [{shown: 417.6K, stat: 696.3K}]}}
   effects:
     - text: "Start of Battle: [dot] Creatures and Spells deal 0.6x ATK additional DMG."
-      trigger: passive
+      trigger: battle_start
       uses_dots: true
       filter: {tags_any: [creature, spell]}
       target: items_under_dots
       action: add_stat_pct
-      stat: atk_dmg_pct
+      stat: atk_ratio_pct  # assumed: multiplied by DMG bonuses and crits like Archmage's Staff's, whose card has the same words
       amount: 60
     - text: "On Attack: haste [dot] Creatures by 7%,"
       trigger: on_attack
@@ -6202,7 +6218,7 @@
   class_restriction: [ranger]
   hero_exclusive: raven
   footprint: "## / ## / ##"
-  stats: {damage: {ratio: 2.4, scales_with: atk}, cooldown: 2, accuracy: 60, hits: 2}
+  stats: {damage: {ratio: 2.4, scales_with: atk}, cooldown: 2, cast_s: 0.4, accuracy: 60, hits: 2}
   effect_text: "On Successful Evasion: Attack. Attacks 2 times."
   value: 32
   value_unknown: false

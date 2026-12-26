@@ -117,9 +117,11 @@ export const ACTIONS = [
 ] as const;
 
 /** Per-item percentage stats an effect can add to (stacking additively). */
-export const ITEM_STAT_PCTS = ['haste_pct', 'damage_pct', 'accuracy_pct', 'crit_chance_pct', 'crit_damage_pct', 'skill_damage_pct', 'block_dmg_pct', 'atk_dmg_pct'] as const;
+export const ITEM_STAT_PCTS = ['haste_pct', 'damage_pct', 'accuracy_pct', 'crit_chance_pct', 'crit_damage_pct', 'skill_damage_pct', 'block_dmg_pct', 'atk_dmg_pct', 'atk_ratio_pct'] as const;
 /** Item stats only worked out in battle: block_dmg_pct = extra damage per hit equal to x% of my current Block;
- * atk_dmg_pct = extra damage per hit equal to x% of my ATK ("deal 0.6x ATK additional DMG" = 60). */
+ * atk_dmg_pct = extra damage per hit equal to x% of my ATK ("deal 0.6x ATK additional DMG" = 60).
+ * Worked out before battle like the others: atk_ratio_pct = points added to the item's own ATK ratio, so they are multiplied by
+ * the DMG bonuses and crits like the rest of the hit (Archmage's Staff: a 1.2x ATK spell hits for 1.6x). */
 export const COMBAT_ONLY_ITEM_STATS: readonly string[] = ['block_dmg_pct', 'atk_dmg_pct'];
 export type ItemStatPct = (typeof ITEM_STAT_PCTS)[number];
 
@@ -256,6 +258,8 @@ export const ItemEffectSchema = z
     /** apply_status: inflict bonuses (Burn Inflict +x%, blessings, pet multipliers) don't apply: Gloves of Plague's
      * "inflict 2 of the most common debuff" is a debuff effect, not Burn. */
     ignore_inflict_bonus: z.boolean().optional(),
+    /** apply_status: this many more stacks, added after the inflict bonuses (Flameheart: 1 Burn +50%, then +3 = 4.5). */
+    stacks_flat: z.number().optional(),
     /** on_status_damage: a critical status hit dealt again (Primal Flame's mythic) doesn't fire it a second time
      * (Archwizard's Ring: +3% Burn Crit Rate once per Burn). Without it every damage event counts (Ring of Chaotic Spikes). */
     skip_crit_repeats: z.boolean().optional(),

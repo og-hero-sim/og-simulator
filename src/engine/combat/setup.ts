@@ -13,7 +13,7 @@ import type { Combatant, CombatItem, CombatSkill } from './types';
 /** An enemy from data/enemies or typed into a layout. */
 export type EnemyInput = Omit<EnemyData, 'source' | 'verified' | 'url' | 'observed_with'> & { source?: string; verified?: boolean };
 
-export const zeroDynamic = () => ({ haste_pct: 0, damage_pct: 0, accuracy_pct: 0, crit_chance_pct: 0, crit_damage_pct: 0, skill_damage_pct: 0, block_dmg_pct: 0, atk_dmg_pct: 0 });
+export const zeroDynamic = () => ({ haste_pct: 0, damage_pct: 0, accuracy_pct: 0, crit_chance_pct: 0, crit_damage_pct: 0, skill_damage_pct: 0, block_dmg_pct: 0, atk_dmg_pct: 0, atk_ratio_pct: 0 });
 
 // ---------------------------------------------------------------- pet-spawned items
 
@@ -515,6 +515,7 @@ export function buildPlayer(input: Loadout): { player: Combatant; loadout: Loado
       critChancePct: s.critChance?.total ?? 0,
       critDamagePct: s.critDamage?.total ?? stats.detailed.crit_dmg ?? 100,
       hits: raw.hits ?? 1,
+      castTicks: raw.cast_s ? Math.max(1, Math.round(raw.cast_s / cfg.timing.tick_seconds)) : 0,
       randomExtraHits: (raw as Item['stats']).random_extra_hits,
       autoCritWhen: (raw as Item['stats']).auto_crit_when,
       maxAttacks: (raw as Item['stats']).max_attacks ?? null,
