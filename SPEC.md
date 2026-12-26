@@ -699,7 +699,7 @@ The original build phases (bag engine, data, stats, UI, combat, combat breadth) 
 Answered questions have been folded into the sections above. Still open:
 
 - [x] **Additional damage** (§7.3): is it multiplied by Final DMG increases? Yes (official notes 1.34.0).
-- [ ] **All DMG** as a separate multiplier vs. added into type bonuses (current guess: separate).
+- [x] **All DMG** adds to the type bonuses (raid recordings of two builds, 2026-12-26: Burn DMG and Attack DMG).
 - [ ] **Hit spacing and cast times** (§7.1): only measured on Primal Flame.
 - [ ] **Berserk in a chapter fight against a player**: 10 s like other chapter fights, or 15 s like the Arena? (Now 10 s.)
 - [ ] **Raid boss** (Sealed Manticore): the text of its two traits, and whether raids have Berserk.
