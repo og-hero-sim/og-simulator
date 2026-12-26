@@ -281,7 +281,7 @@ bag:
   - a **skill**: its own damage and trigger — a fixed timer ("Activates every 8 seconds"), a charge gauge ("Activates whenever Skill Gauge reaches 100%"), or both. Meteor Hammer's skill, which activates in Berserk, isn't simulated yet [LATER].
   - a **bonus stat** (e.g. All DMG +12.5% at epic +0) that grows with rarity and tier and is the same size for every weapon (user, 2026-12-13). It's part of the calculated stats (§4.3). Common, uncommon and rare values aren't known: they have to be typed in, with a red warning until then.
   - **Freeze does not slow gear weapon skills** (§5.3). Haste doesn't affect them either.
-- **Shields, rings, gloves** have a gear effect and rarity effects, no attack. Haste shortens their "Every Ns" effects like a cooldown (owner, 2026-12-26); pet skills and weapon skills are the ones it doesn't touch.
+- **Shields, rings, gloves** have a gear effect and rarity effects, no attack. Haste shortens their "Every Ns" effects like a cooldown (owner, 2026-12-26); it doesn't touch pet, weapon and hero skills.
 - Gear effects can introduce **named, gear-specific mechanics** (e.g. Everfrozen's *Frostbite*, Divine Smite's *Divine Protection*, Omnicleaver's *Charge*). Define these as custom statuses in data, using the same stacking-status system, with their rules written out. If a mechanic doesn't fit, add it as a new generic effect type.
 
 **Artifacts and relics** (user, 2026-12-12; reference in `docs/wiki-data/artifacts.md`)
