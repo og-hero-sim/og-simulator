@@ -1734,7 +1734,7 @@ class Battle implements EffectApi {
     this.dying.add(foe.side);
   }
 
-  /** A timer that haste speeds up: it gains 1 + haste per tick and is due at the full interval, keeping what's left over. */
+  /** An item's "Every Ns" (owner, 2026-12-26: haste speeds up all of them, only pets and weapon skills are fixed): it gains 1 + haste per tick and is due at the full interval, keeping what's left over. */
   private hastedTimerDue(it: CombatItem, index: number, intervalS: number): boolean {
     const key = `${it.side}:${it.id}:${index}`;
     const full = this.ticksFor(intervalS);
@@ -1751,7 +1751,7 @@ class Battle implements EffectApi {
           if (effect.trigger !== 'timer') continue;
           if (effect.until_s !== undefined && this.tick > Math.round(effect.until_s / this.tickS)) continue;
           const due =
-            (effect.interval_s !== undefined && (effect.interval_haste ? this.hastedTimerDue(it, index, effect.interval_s) : this.tick % this.ticksFor(effect.interval_s) === 0)) ||
+            (effect.interval_s !== undefined && (it.kind !== 'skill' ? this.hastedTimerDue(it, index, effect.interval_s) : this.tick % this.ticksFor(effect.interval_s) === 0)) ||
             (effect.at_s !== undefined && this.tick === Math.max(1, Math.round(effect.at_s / this.tickS)));
           if (!due) continue;
           this.runEffect(it, effect, index, 0);

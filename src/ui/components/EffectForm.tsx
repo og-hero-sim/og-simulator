@@ -66,7 +66,6 @@ export const FIELDS: Record<string, { kind: Kind; label: string }> = {
   consume: { kind: { t: 'bool' }, label: 'Consumes the stacks' },
   copies_add_chance: { kind: { t: 'bool' }, label: 'Copies add up their chance' },
   skip_crit_repeats: { kind: { t: 'bool' }, label: "Once per status hit, not again for a crit's repeat" },
-  interval_haste: { kind: { t: 'bool' }, label: 'Item Haste shortens the interval' },
   no_extra_triggers: { kind: { t: 'bool' }, label: 'No extra triggers from artifacts' },
   avoid: { kind: { t: 'bool' }, label: 'Avoid the blow entirely' },
   keep_counter: { kind: { t: 'bool' }, label: "Doesn't use the counter up" },
@@ -93,7 +92,7 @@ export const FIELDS: Record<string, { kind: Kind; label: string }> = {
 };
 
 const BY_TRIGGER: Record<string, string[]> = {
-  timer: ['interval_s', 'interval_haste', 'at_s', 'until_s'],
+  timer: ['interval_s', 'at_s', 'until_s'],
   hp_below: ['hp_pct'],
   on_status_applied: ['params', 'every'],
   on_status_damage: ['params', 'skip_crit_repeats', 'copies_add_chance'],

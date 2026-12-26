@@ -225,10 +225,8 @@ export const ItemEffectSchema = z
     combat_stat: Id.optional(),
     /** add_stat_pct in combat: the most times it can stack. */
     max_stacks: z.number().int().positive().optional(),
-    /** timer: every N seconds from battle start (not affected by haste, unless `interval_haste`), or once at N seconds. */
+    /** timer: every N seconds from battle start (an item's or gear's haste shortens it; hero, skin and pet skills stay fixed), or once at N seconds. */
     interval_s: z.number().positive().optional(),
-    /** timer: the item's haste shortens `interval_s`, like a cooldown (Iron Shield). */
-    interval_haste: z.boolean().optional(),
     at_s: z.number().nonnegative().optional(),
     /** hp_below: fires when HP drops to this % of max HP or lower. */
     hp_pct: z.number().min(0).max(100).optional(),

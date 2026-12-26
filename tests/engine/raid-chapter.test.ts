@@ -194,21 +194,37 @@ describe('immune to HP-based damage', () => {
   });
 });
 
-describe("Iron Shield's Every 4s (raid recordings, 2026-12-26)", () => {
-  const ticks = (haste: number) => {
-    const p = loadProfile({ path: 'p.yaml', text: `basic_stats: { hp: 5M, atk: 1.5M, initial_block: 0 }\ndetailed_stats: { item_haste: ${haste} }\nheroes: [{ id: erwen, stars: 3 }]\nactive_hero: erwen\ngear: { shield: { id: iron_shield, rarity: mythic } }\n` }, data).profile!;
-    const l = buildLoadout(data, p, LayoutSchema.parse({ placements: [{ item: 'iron_shield', x: 0, y: 0 }] }));
-    const r = runBattle(l, resolveEnemies(data, battle({ mode: 'raid', enemy: 'raid_boss', seed: 1 })), { mode: 'raid', seed: 1, log: true });
-    return r.log.filter((e) => e.type === 'effect' && /additional 5%/.test(e.detail ?? '')).map((e) => e.t);
+describe('haste and "Every Ns" effects (the owner and raid recordings, 2026-12-26)', () => {
+  const ticks = (haste: number, id: string, text: RegExp, extra = '', slot = `shield: { id: ${id}, rarity: mythic }`, more: { item: string; x: number; y: number }[] = []) => {
+    const p = loadProfile({ path: 'p.yaml', text: `basic_stats: { hp: 5M, atk: 1.5M, initial_block: 0 }\ndetailed_stats: { item_haste: ${haste} }\nheroes: [{ id: erwen, stars: 3 }]\nactive_hero: erwen\ngear: { ${slot} }\n${extra}` }, data).profile!;
+    const l = buildLoadout(data, p, LayoutSchema.parse({ placements: [{ item: id, x: 0, y: 0 }, ...more] }));
+    const r = runBattle(l, resolveEnemies(data, battle({ mode: 'stage', seed: 1, enemy: { name: 'T', hp: '900B', attacks: [] } })), { mode: 'stage', durationS: 15, seed: 1, log: true, berserk: false } as Parameters<typeof runBattle>[2]);
+    return r.log.filter((e) => e.type === 'effect' && e.t < 10 && text.test(e.detail ?? '')).map((e) => e.t);
+  };
+  const near = (at: number[], every: number) => {
+    expect(at).toHaveLength(Math.floor(9.99 / every));
+    at.forEach((t, i) => expect(Math.abs(t - (i + 1) * every)).toBeLessThan(0.05));
   };
 
-  it('comes every 4s without haste', () => {
-    expect(ticks(0)).toEqual([4, 8, 12]);
+  it.each([
+    ['iron_shield', /additional 5%/, 4],
+    ['infernal_shield', /Every 5s: Lose/, 5],
+  ] as const)('%s: its interval is divided by 1 + haste', (id, text, every) => {
+    near(ticks(0, id, text), every);
+    near(ticks(53, id, text), every / 1.53);
   });
 
-  it('comes every 4s / 1.53 with 53% Item Haste, 5 times at most', () => {
-    const at = ticks(53);
-    expect(at).toHaveLength(5);
-    at.forEach((t, i) => expect(Math.abs(t - ((i + 1) * 4) / 1.53)).toBeLessThan(0.05));
+  it("Cleric's Gloves too", () => {
+    const potion = [{ item: 'large_hp_potion', x: 1, y: 1 }];
+    const slot = 'gloves: [{ id: clerics_gloves, rarity: mythic }]';
+    near(ticks(0, 'clerics_gloves', /Every 5s/, '', slot, potion), 5);
+    near(ticks(53, 'clerics_gloves', /Every 5s/, '', slot, potion), 5 / 1.53);
+  });
+
+  it("a pet's timer stays fixed", () => {
+    const pet = 'pets: [{ id: pink_slime, stars: 0, active: true }]\n';
+    const at = ticks(0, 'iron_shield', /Every 4s: Heal/, pet);
+    expect(at.length).toBeGreaterThan(0);
+    expect(ticks(53, 'iron_shield', /Every 4s: Heal/, pet)).toEqual(at);
   });
 });

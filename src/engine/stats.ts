@@ -47,6 +47,8 @@ export interface ItemFinalStats {
     perHit: number;
     hits: number;
   };
+  /** Item Haste + haste from other items, also for items without a cooldown (their "Every Ns" effects use it). */
+  haste: PctStat;
   cooldown: null | {
     base: number;
     haste: PctStat;
@@ -205,6 +207,7 @@ export function aggregateStats(loadout: Loadout): StatsResult {
       name: copyName(entry.def.name, copies.get(id)),
       kind: entry.kind,
       damage: null,
+      haste: pct([...global('item_haste'), ...got.haste_pct]),
       cooldown: null,
       accuracy: null,
       critChance: null,
@@ -232,7 +235,7 @@ export function aggregateStats(loadout: Loadout): StatsResult {
     }
 
     if (st.cooldown !== undefined) {
-      const haste = pct([...global('item_haste'), ...got.haste_pct]);
+      const { haste } = result;
       const div = 1 + haste.total / 100;
       // No minimum cooldown (user, 2026-11-06: min_cooldown_seconds null); a base cooldown never goes below one tick.
       const min = config.timing.min_cooldown_seconds ?? 0;
