@@ -1983,6 +1983,7 @@
     - text: Every 4s, Total ATK increases by 5%. (Activates 3 time(s) per battle)
       trigger: timer
       interval_s: 4
+      interval_haste: true
       limit: {per_battle: 3}
       target: player
       action: add_atk_pct
@@ -1992,6 +1993,7 @@
     - text: Can activate 2 times more per battle. (5)
       trigger: timer
       interval_s: 4
+      interval_haste: true
       limit: {per_battle: 5}
       target: player
       action: add_atk_pct
@@ -2001,6 +2003,7 @@
     - text: Every 4s, Total ATK increases by an additional 5%. (10% each)
       trigger: timer
       interval_s: 4
+      interval_haste: true
       limit: {per_battle: 5}
       target: player
       action: add_atk_pct
@@ -2017,4 +2020,4 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Gear
   verified: false
-  notes: Gear effects batch 1. Total ATK % raises weapon hits, ATK-scaled effects and Burn/Poison/Spike from then on. Stacks add up (5%, 10%, 15% …).
+  notes: Gear effects batch 1. Total ATK % raises weapon hits, ATK-scaled effects and Burn/Poison/Spike from then on. Stacks add up (5%, 10%, 15% …). Item Haste shortens the 4s (observed in raid recordings, 2026-12-26; the wiki text doesn't say so).

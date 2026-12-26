@@ -83,7 +83,7 @@ All start-of-battle and passive actions run in priority order, lower first [conf
 1. **Berserk** stacks update (§10).
 2. **Queued steps** due this tick run: the next hit of a multi-hit attack, the next activation of "Activates Burn N times", the repeat of a crit Burn (§5).
 3. **Status timers**: Poison and Regen tick on a **global 2s timer from battle start**, not from when the stacks were applied. [you]
-4. **Effect timers** ("Every 4s: …"). These are also counted from battle start and **ignore haste and Freeze**.
+4. **Effect timers** ("Every 4s: …"). These are also counted from battle start and **ignore haste and Freeze**, except an effect marked `interval_haste`: haste shortens its interval like a cooldown. Only Iron Shield's "Every 4s" is marked (measured in raid recordings, 2026-12-26); the others aren't measured.
 5. **Execute checks** ("execute the enemy when …").
 6. **For each side, for each item:**
    1. Its gear skill timer advances. A skill that's due activates.

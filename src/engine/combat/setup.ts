@@ -510,7 +510,7 @@ export function buildPlayer(input: Loadout): { player: Combatant; loadout: Loado
       rarity: entry.kind === 'gear' ? entry.gearRarity : (entry.def as Item).rarity,
       damage: s.damage ? { base: s.damage.base, typePct: s.damage.typePct.total } : null,
       baseCooldown: withCooldownDelta(s.cooldown?.base ?? null, spawn.cooldownDeltas.get(id), cfg.timing.tick_seconds),
-      staticHastePct: s.cooldown?.haste.total ?? 0,
+      staticHastePct: s.cooldown?.haste.total ?? stats.detailed.item_haste ?? 0,
       accuracy: s.accuracy?.total ?? null,
       critChancePct: s.critChance?.total ?? 0,
       critDamagePct: s.critDamage?.total ?? stats.detailed.crit_dmg ?? 100,

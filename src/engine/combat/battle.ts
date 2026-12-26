@@ -154,6 +154,8 @@ class Battle implements EffectApi {
   private traceCtx: { owner: CombatItem; category: string } | null = null;
   private readonly frac = new FractionalStacks();
   private readonly limitCounts = new Map<string, number>();
+  /** Progress of timers that haste speeds up, in ticks. */
+  private readonly hastedTimers = new Map<string, number>();
   /** The current fight is against a player (PvP rules). */
   private pvp = false;
   private pvpApplied = false;
@@ -463,10 +465,9 @@ class Battle implements EffectApi {
     const hit = (base: number, typePct: number) =>
       base * (1 + me.atkPct / 100) * this.modifier(typePct, this.stat(me, 'all_dmg_increase') + this.berserk(me).dmgPct) * (1 + this.finalPct(me, foe) / 100);
     for (const it of me.items) {
-      const haste = it.staticHastePct + this.bonus(it, 'haste_pct') + statusPct(me, this.defs, 'haste') + this.berserk(me).hastePct;
       out.set(it.id, {
         cooldown: Number.isFinite(this.cooldownOf(it)) ? this.cooldownOf(it) : null,
-        hastePct: haste,
+        hastePct: this.hasteOf(it),
         accuracy:
           it.accuracy === null
             ? null
@@ -774,12 +775,17 @@ class Battle implements EffectApi {
     return (c.combatStats[id] ?? 0) + c.timedStats.filter((s) => s.stat === id).reduce((a, s) => a + s.amount, 0);
   }
 
+  /** The item's total haste now, in %: Item Haste, haste from effects, Swift and Berserk. */
+  private hasteOf(it: CombatItem): number {
+    const owner = this.sides[it.side];
+    return it.staticHastePct + this.bonus(it, 'haste_pct') + statusPct(owner, this.defs, 'haste') + this.berserk(owner).hastePct;
+  }
+
   /** cooldown = base / (1 + haste) × (1 + Freeze / 100), clamped to the minimum (SPEC §7.3). */
   cooldownOf(it: CombatItem): number {
     if (it.baseCooldown === null) return Infinity;
     const owner = this.sides[it.side];
-    const haste = it.staticHastePct + this.bonus(it, 'haste_pct') + statusPct(owner, this.defs, 'haste') + this.berserk(owner).hastePct;
-    const div = 1 + haste / 100;
+    const div = 1 + this.hasteOf(it) / 100;
     if (div <= 0) return Infinity;
     const freeze = 1 + statusPct(owner, this.defs, 'slow') / 100;
     return Math.max(this.cfg.timing.min_cooldown_seconds ?? 0, (it.baseCooldown / div) * freeze);
@@ -1728,6 +1734,16 @@ class Battle implements EffectApi {
     this.dying.add(foe.side);
   }
 
+  /** A timer that haste speeds up: it gains 1 + haste per tick and is due at the full interval, keeping what's left over. */
+  private hastedTimerDue(it: CombatItem, index: number, intervalS: number): boolean {
+    const key = `${it.side}:${it.id}:${index}`;
+    const full = this.ticksFor(intervalS);
+    const progress = (this.hastedTimers.get(key) ?? 0) + Math.max(0, 1 + this.hasteOf(it) / 100);
+    const due = progress >= full - 1e-9;
+    this.hastedTimers.set(key, due ? progress - full : progress);
+    return due;
+  }
+
   private effectTimers() {
     for (const side of this.order) {
       for (const it of [...this.owners(this.sides[side])]) {
@@ -1735,7 +1751,7 @@ class Battle implements EffectApi {
           if (effect.trigger !== 'timer') continue;
           if (effect.until_s !== undefined && this.tick > Math.round(effect.until_s / this.tickS)) continue;
           const due =
-            (effect.interval_s !== undefined && this.tick % this.ticksFor(effect.interval_s) === 0) ||
+            (effect.interval_s !== undefined && (effect.interval_haste ? this.hastedTimerDue(it, index, effect.interval_s) : this.tick % this.ticksFor(effect.interval_s) === 0)) ||
             (effect.at_s !== undefined && this.tick === Math.max(1, Math.round(effect.at_s / this.tickS)));
           if (!due) continue;
           this.runEffect(it, effect, index, 0);

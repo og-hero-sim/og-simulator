@@ -193,3 +193,22 @@ describe('immune to HP-based damage', () => {
     expect(against(['hp_based']).player.damageDealt).toBeLessThan(1);
   });
 });
+
+describe("Iron Shield's Every 4s (raid recordings, 2026-12-26)", () => {
+  const ticks = (haste: number) => {
+    const p = loadProfile({ path: 'p.yaml', text: `basic_stats: { hp: 5M, atk: 1.5M, initial_block: 0 }\ndetailed_stats: { item_haste: ${haste} }\nheroes: [{ id: erwen, stars: 3 }]\nactive_hero: erwen\ngear: { shield: { id: iron_shield, rarity: mythic } }\n` }, data).profile!;
+    const l = buildLoadout(data, p, LayoutSchema.parse({ placements: [{ item: 'iron_shield', x: 0, y: 0 }] }));
+    const r = runBattle(l, resolveEnemies(data, battle({ mode: 'raid', enemy: 'raid_boss', seed: 1 })), { mode: 'raid', seed: 1, log: true });
+    return r.log.filter((e) => e.type === 'effect' && /additional 5%/.test(e.detail ?? '')).map((e) => e.t);
+  };
+
+  it('comes every 4s without haste', () => {
+    expect(ticks(0)).toEqual([4, 8, 12]);
+  });
+
+  it('comes every 4s / 1.53 with 53% Item Haste, 5 times at most', () => {
+    const at = ticks(53);
+    expect(at).toHaveLength(5);
+    at.forEach((t, i) => expect(Math.abs(t - ((i + 1) * 4) / 1.53)).toBeLessThan(0.05));
+  });
+});
