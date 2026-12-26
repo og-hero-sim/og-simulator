@@ -52,22 +52,40 @@ describe("Sealed Manticore's attacks (in-game screenshots, 2026-12-20)", () => {
   const attacksOf = (name: string) => r.log.filter((e) => e.type === 'attack' && e.detail === `${name} attacks`).map((e) => e.t);
   const tries = (name: string) => report(name).hits + report(name).misses;
 
-  it('hits 40 times in 15 s, as in two raid recordings (2026-12-25): a Powerful Attack takes the place of the next attack', () => {
-    expect(tries('Rampaging Claw')).toBe(10 + 2 * 4);
-    expect(tries('Chilling Claw')).toBe(10 + 2 * 2);
+  const landings = (name: string) => r.log.filter((e) => (e.type === 'hit' || e.type === 'miss') && e.source === Object.keys(r.items).find((k) => r.items[k]!.name === name)).map((e) => e.t);
+
+  it('hits 40 times in 15 s, as in six raid recordings', () => {
+    expect(tries('Rampaging Claw')).toBe(19);
+    expect(tries('Chilling Claw')).toBe(13);
     expect(tries("Fiend's Heart")).toBe(1 + 7);
   });
 
-  it('the Blue Torches give the claws a head start of 25% and 50% of their 1 s cooldown', () => {
-    expect(attacksOf('Rampaging Claw')[0]).toBeCloseTo(0.75, 1);
-    expect(attacksOf('Chilling Claw')[0]).toBeCloseTo(0.5, 1);
+  it("the claws hit at the recorded times, their Powerful Attacks included, and the wings don't add more", () => {
+    const near = (name: string, from: number[]) => from.forEach((t, i) => expect(Math.abs(landings(name)[i]! - t)).toBeLessThan(0.021));
+    near('Rampaging Claw', [1.14, 2.18, 3.2]);
+    near('Chilling Claw', [0.96, 1.98, 2.98]);
+    // Rampaging Claw's 4 fast hits at 3.5 s and 2 at 10.5 s; Chilling Claw's at 6.2 s and 6.9 s.
+    expect(landings('Rampaging Claw').slice(3, 7).map((t) => Math.round(t * 10) / 10)).toEqual([3.5, 3.6, 3.6, 3.7]);
+    expect(landings('Chilling Claw').slice(5, 8).map((t) => Math.round(t * 10) / 10)).toEqual([6.2, 6.3, 6.9]);
+    const strong = (name: string) => r.log.filter((e) => e.detail === `${name} attacks (Powerful Attack)`).length;
+    expect([strong('Rampaging Claw'), strong('Chilling Claw')]).toEqual([6, 3]);
   });
 
-  it("the wings set off a Powerful Attack on every 3rd and 5th attack of their claw (Powerful Attacks count), twice each", () => {
-    const at = (name: string) => r.log.filter((e) => e.detail === `${name}: skill activates`).map((e) => e.t);
-    const [left, right] = [attacksOf('Rampaging Claw'), attacksOf('Chilling Claw')];
-    expect(at('Rampaging Claw')).toEqual([2, 4].map((i) => left[i]));
-    expect(at('Chilling Claw')).toEqual([4, 8].map((i) => right[i]));
+  it('each weapon has a cast time: it lands that long after its attack starts, and a Seal in between is too late', () => {
+    expect(landings('Rampaging Claw')[0]! - attacksOf('Rampaging Claw')[0]!).toBeCloseTo(0.4, 5);
+    expect(landings('Chilling Claw')[0]! - attacksOf('Chilling Claw')[0]!).toBeCloseTo(0.45, 1);
+    expect(attacksOf("Fiend's Heart")[0]).toBeCloseTo(12, 5);
+    expect(landings("Fiend's Heart")[0]).toBeCloseTo(12.8, 5);
+    expect(landings('Rampaging Claw').at(-1)).toBeGreaterThan(12);
+    expect(r.warnings.some((w) => /Assumption — cast times of Sealed Manticore.*Rampaging Claw 0.4s, Chilling Claw 0.45s, Fiend's Heart 0.8s/.test(w))).toBe(true);
+  });
+
+  it('Freeze on the boss still slows its hit times', () => {
+    const frozen = structuredClone(resolveEnemies(data, b));
+    frozen[0]!.starting_statuses = [{ status: 'freeze', stacks: 100 }];
+    const slow = runBattle(lo, frozen, { mode: 'raid', seed: 3, log: true });
+    const first = slow.log.find((e) => e.type === 'attack' && e.detail === 'Rampaging Claw attacks')!.t;
+    expect(first).toBeGreaterThan(1.3);
   });
 
   it("each hit takes its share of my max HP, and DMG Reduction doesn't lower it", () => {
@@ -84,8 +102,8 @@ describe("Sealed Manticore's attacks (in-game screenshots, 2026-12-20)", () => {
     expect(pcts("Fiend's Heart")).toEqual([2, 10]);
   });
 
-  it('at 12 s the heart attacks and both claws are Sealed for the rest of the raid', () => {
-    expect(r.log.find((e) => e.detail === "Fiend's Heart: skill activates")!.t).toBeCloseTo(12, 5);
+  it('after 12 s the heart attacks and both claws are Sealed for the rest of the raid', () => {
+    expect(r.log.find((e) => e.detail === "Fiend's Heart: skill activates")!.t).toBeCloseTo(12.8, 5);
     expect(Math.max(...attacksOf('Rampaging Claw'), ...attacksOf('Chilling Claw'))).toBeLessThan(12);
   });
 

@@ -368,7 +368,7 @@ class Battle implements EffectApi {
     const boss = !player && (this.bossFights.has(i + 1) || (input.boss ?? false));
     const e = input.build
       ? buildEnemyFromBuild(this.loadout.data, input, boss, i)
-      : { ...buildEnemy(input, this.cfg.combat.default_crit_damage_pct, boss, i), loadout: null };
+      : { ...buildEnemy(input, this.cfg.combat.default_crit_damage_pct, boss, i, this.tickS), loadout: null };
     this.enemyLoadout = e.loadout;
     this.enemyPrefixNow = enemyPrefix(i);
     if (e.loadout) this.bags.push(snapshotBag(e.loadout, 'enemy', i, this.enemyPrefixNow));
@@ -798,11 +798,26 @@ class Battle implements EffectApi {
     if (this.stunned(this.sides[it.side]) || this.sealed(it)) return;
     const cd = this.cooldownOf(it);
     if (!Number.isFinite(cd)) return;
+    if (it.schedule) return this.advanceSchedule(it, it.baseCooldown / cd);
     it.progress += this.tickS / cd;
     if (it.progress >= 1 - 1e-9) {
       // At most one activation per tick; leftover progress carries over (never a whole cooldown).
       it.progress = Math.min(Math.max(0, it.progress - 1), 1 - 1e-6);
       this.activate(it, 0, true);
+    }
+  }
+
+  /** An enemy weapon with fixed hit times: each attack starts its cast time before its hit lands (`speed` = haste and Freeze). */
+  private advanceSchedule(it: CombatItem, speed: number) {
+    const s = it.schedule!;
+    s.clock += this.tickS * speed;
+    const cast = it.castTicks ?? 0;
+    while (s.next < s.hits.length && s.hits[s.next]!.at_s - cast * this.tickS <= s.clock + 1e-9 && !this.fightOver) {
+      const { powerful } = s.hits[s.next++]!;
+      it.attacks++;
+      this.reports[it.id]!.attacks++;
+      this.logOn && this.emitLog({ type: 'attack', side: it.side, source: it.id, detail: `${it.name} attacks${powerful ? ' (Powerful Attack)' : ''}` });
+      this.later(cast, () => this.resolveHit(it, powerful ? 'skill' : 'weapon', 0));
     }
   }
 
@@ -947,10 +962,12 @@ class Battle implements EffectApi {
     this.logOn && this.emitLog({ type: 'attack', side: it.side, source: it.id, detail: `${it.name} attacks${hits > 1 ? ` (${hits} hits)` : ''}` });
     this.emit('on_attack', it.side, it, depth);
     this.bookHits(it, hits);
-    this.sequence(hits, () => {
-      this.resolveHit(it, 'weapon', depth);
-      return 1;
-    });
+    this.later(it.castTicks ?? 0, () =>
+      this.sequence(hits, () => {
+        this.resolveHit(it, 'weapon', depth);
+        return 1;
+      }),
+    );
   }
 
   /** A gear skill activates: with a cast time (config-free, per skill: Primal Flame 1.2 s) it goes off that much later. */
@@ -1027,6 +1044,7 @@ class Battle implements EffectApi {
   chargeSkill(it: CombatItem, pct: number, depth: number) {
     this.ctxOutcome('skill_charge', this.itemRef(it), { amount: pct });
     const s = it.skill;
+    if (it.schedule) return; // its Powerful Attacks are in its hit times
     if (s && !s.gauge && s.intervalTicks !== null) {
       s.ticks += Math.round((s.intervalTicks * pct) / 100);
       while (s.ticks >= s.intervalTicks && !this.fightOver) {

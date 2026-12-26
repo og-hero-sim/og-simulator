@@ -64,6 +64,13 @@ export const EnemyWeapon = EnemyAttack.extend({
     })
     .strict()
     .optional(),
+  /** Seconds from the start of an attack until it lands (an assumption: worked out, not shown in game). A Seal in between doesn't stop it. */
+  cast_s: z.number().positive().optional(),
+  /**
+   * When each of its hits lands, in seconds from the start of the battle, instead of a cooldown (`cooldown` is then only
+   * shown). `powerful`: a hit of its Powerful Attack. Tools don't set anything off on it: their hits are in the list.
+   */
+  schedule: z.array(z.object({ at_s: z.number().positive(), powerful: z.boolean().default(false) }).strict()).min(1).optional(),
   /** Its picture in data/images. */
   image: z.string().optional(),
 }).strict();

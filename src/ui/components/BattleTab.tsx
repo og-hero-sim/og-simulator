@@ -643,7 +643,7 @@ function RaidBoss({ data, id }: { data: GameData; id: string }) {
       <MonsterSummary enemy={boss} data={data} picture={boss.image} />
       {!boss.verified && (
         <div className="issue warning small" style={{ marginTop: 8 }}>
-          How hard it hits comes from two recorded raids, in % of your max HP per hit:{' '}
+          How hard it hits comes from recorded raids, in % of your max HP per hit:{' '}
           {boss.attacks.map((a) => `${a.name} ${a.pct_max_hp}% (Powerful Attack ${a.powerful_attack?.pct_max_hp}%)`).join(', ')}.
         </div>
       )}
@@ -868,6 +868,8 @@ type MonsterLike = {
     pct_max_hp?: number;
     /** Missing: only something else sets it off. */
     cooldown?: number;
+    /** Seconds until an attack lands (an assumption). */
+    cast_s?: number;
     hits: number;
     on_hit?: { status: string; stacks: number; self?: boolean }[];
     powerful_attack?: { hits: number; damage: string | number; pct_max_hp?: number };
@@ -879,8 +881,21 @@ type MonsterLike = {
   boss: boolean;
 };
 
+/** An attack's chip: a button when it can be selected (`open` given). */
+function AttackChip({ open, onToggle, title, children }: { open?: boolean; onToggle: () => void; title?: string; children: ReactNode }) {
+  if (open === undefined) return <span className="chip attack-chip" title={title}>{children}</span>;
+  return (
+    <button type="button" className={`chip attack-chip${open ? ' on' : ''}`} title={open ? undefined : title} aria-expanded={open} onClick={onToggle}>
+      {children}
+    </button>
+  );
+}
+
 /** `picture`: the monster's own picture, when nothing beside it shows it already. */
 export function MonsterSummary({ enemy, data, picture }: { enemy: MonsterLike; data?: GameData; picture?: string }) {
+  // A weapon with a picture (the raid boss's) can be selected: its details open under the attacks (never over the bag).
+  const [open, setOpen] = useState<number | null>(null);
+  const picked = open === null ? undefined : enemy.attacks[open];
   const dmg = (a: { damage: string | number; pct_max_hp?: number }) =>
     [a.pct_max_hp ? `${a.pct_max_hp}% of your max HP` : '', a.damage && String(a.damage) !== '0' ? String(a.damage) : ''].filter(Boolean).join(' + ') || '0';
   const attackTitle = (a: MonsterLike['attacks'][number]) =>
@@ -918,7 +933,7 @@ export function MonsterSummary({ enemy, data, picture }: { enemy: MonsterLike; d
       </div>
       <ChipGroup label="Attacks">
         {enemy.attacks.map((a, i) => (
-          <span key={i} className="chip attack-chip" title={a.image && attackTitle(a)}>
+          <AttackChip key={i} open={a.image ? open === i : undefined} onToggle={() => setOpen(open === i ? null : i)} title={a.image && attackTitle(a)}>
             <Thumb src={a.image ? imageUrl(a.image) : statusIcon('Attack')} size={a.image ? 22 : 16} />
             <b>{a.image ? a.name : dmg(a)}</b>
             <span className="chip-extra">
@@ -931,9 +946,37 @@ export function MonsterSummary({ enemy, data, picture }: { enemy: MonsterLike; d
                 </span>
               ))}
             {!data && a.on_hit?.length ? <span className="chip-extra">on hit {a.on_hit.map((h) => `${h.self ? 'gains' : 'inflicts'} ${h.stacks} ${h.status}`).join(', ')}</span> : null}
-          </span>
+          </AttackChip>
         ))}
       </ChipGroup>
+      {picked && (
+        <dl className="attack-facts" aria-label={`${picked.name} details`}>
+          {picked.cast_s !== undefined && (
+            <>
+              <dt>Cast time</dt>
+              <dd>
+                <b>{picked.cast_s}s</b> <span className="badge" title="The game doesn't show it. Worked out from raid recordings.">assumption</span>
+              </dd>
+            </>
+          )}
+          {picked.cooldown !== undefined && (
+            <>
+              <dt>Cooldown</dt>
+              <dd>{picked.cooldown}s</dd>
+            </>
+          )}
+          <dt>DMG</dt>
+          <dd>{dmg(picked)}</dd>
+          {picked.powerful_attack && (
+            <>
+              <dt>Powerful Attack</dt>
+              <dd>
+                {picked.powerful_attack.hits} hits of {dmg(picked.powerful_attack)}
+              </dd>
+            </>
+          )}
+        </dl>
+      )}
       {tools.size > 0 && (
         <ChipGroup label="Tools">
           {[...tools].map(([name, t]) => (

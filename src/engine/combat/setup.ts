@@ -691,10 +691,12 @@ export function buildEnemyFromBuild(data: GameData, enemy: EnemyInput, boss: boo
   return { enemy: c, loadout: p.loadout, warnings };
 }
 
-export function buildEnemy(enemy: EnemyInput, defaultCritDmg: number, boss = enemy.boss ?? false, index = 0): { enemy: Combatant; warnings: string[] } {
+export function buildEnemy(enemy: EnemyInput, defaultCritDmg: number, boss = enemy.boss ?? false, index = 0, tickS = 0.02): { enemy: Combatant; warnings: string[] } {
   const warnings: string[] = [];
   const others = (enemy.traits ?? []).filter((t) => t !== 'short_time_limit');
   if (others.length) warnings.push(`${enemy.name}: traits (${others.join(', ')}) are descriptions only [later].`);
+  const casts = (enemy.attacks ?? []).flatMap((a) => ('cast_s' in a && a.cast_s ? [`${a.name} ${a.cast_s}s`] : []));
+  if (casts.length) warnings.push(`Assumption — cast times of ${enemy.name}'s weapons: ${casts.join(', ')} (worked out from raid recordings).`);
   const hp = parseAbbrev(enemy.hp);
   const prefix = index > 0 ? `enemy${index + 1}` : 'enemy';
   const items: CombatItem[] = (enemy.attacks ?? []).map((a, i) => ({
@@ -706,6 +708,8 @@ export function buildEnemy(enemy: EnemyInput, defaultCritDmg: number, boss = ene
     tags: ['weapon'],
     damage: { base: parseAbbrev(a.damage), typePct: 0, ...(a.pct_max_hp ? { pctOfFoeMaxHp: a.pct_max_hp } : {}) },
     baseCooldown: a.cooldown ?? null,
+    ...('cast_s' in a && a.cast_s ? { castTicks: Math.round(a.cast_s / tickS) } : {}),
+    ...('schedule' in a && a.schedule ? { schedule: { hits: [...a.schedule].sort((x, y) => x.at_s - y.at_s), clock: 0, next: 0 } } : {}),
     staticHastePct: 0,
     accuracy: a.accuracy,
     critChancePct: a.crit_chance ?? 0,
@@ -736,7 +740,7 @@ export function buildEnemy(enemy: EnemyInput, defaultCritDmg: number, boss = ene
           takesTurn: a.powerful_attack.takes_turn,
           intervalTicks: null,
           gauge: true,
-          castTicks: 0,
+          castTicks: 'cast_s' in a && a.cast_s ? Math.round(a.cast_s / tickS) : 0,
           spacingTicks: null,
           accuracy: a.accuracy,
           critChancePct: a.crit_chance ?? 0,

@@ -293,6 +293,10 @@ export async function raidResult(page: Page, screen: Screen, take: Take) {
   await boss.waitFor();
   await boss.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await take('raid-boss');
+  await page.locator('button.attack-chip:visible', { hasText: 'Rampaging Claw' }).click();
+  await page.locator('.attack-facts:visible', { hasText: 'Cast time' }).waitFor();
+  await take('raid-boss-weapon');
+  await page.locator('button.attack-chip:visible', { hasText: 'Rampaging Claw' }).click();
   if (screen.name === 'phone') await page.locator('nav.steps button', { hasText: 'Fight' }).click();
   await page.locator('input[aria-label="Runs"]:visible').fill('100');
   await page.getByRole('button', { name: 'Run 100 battles' }).click();
