@@ -813,11 +813,11 @@ class Battle implements EffectApi {
     s.clock += this.tickS * speed;
     const cast = it.castTicks ?? 0;
     while (s.next < s.hits.length && s.hits[s.next]!.at_s - cast * this.tickS <= s.clock + 1e-9 && !this.fightOver) {
-      const { powerful } = s.hits[s.next++]!;
+      const { powerful, always_hits: sure } = s.hits[s.next++]!;
       it.attacks++;
       this.reports[it.id]!.attacks++;
       this.logOn && this.emitLog({ type: 'attack', side: it.side, source: it.id, detail: `${it.name} attacks${powerful ? ' (Powerful Attack)' : ''}` });
-      this.later(cast, () => this.resolveHit(it, powerful ? 'skill' : 'weapon', 0));
+      this.later(cast, () => this.resolveHit(it, powerful ? 'skill' : 'weapon', 0, sure));
     }
   }
 
@@ -1068,7 +1068,7 @@ class Battle implements EffectApi {
    * One hit of a weapon attack or gear skill: Invincible → accuracy → crit → pre-hit reductions →
    * damage → Vamp / Burn / Spike → item triggers (SPEC §5.2, §7.3).
    */
-  private resolveHit(it: CombatItem, kind: 'weapon' | 'skill', depth: number) {
+  private resolveHit(it: CombatItem, kind: 'weapon' | 'skill', depth: number, sure = false) {
     const isSkill = kind === 'skill';
     const src = isSkill ? it.skill : it;
     if (this.fightOver || !src?.damage || this.dead(it.side)) return;
@@ -1094,7 +1094,7 @@ class Battle implements EffectApi {
     }
 
     const accuracy = isSkill ? it.skill!.accuracy : it.accuracy;
-    const always = isSkill ? it.skill!.alwaysHit : it.alwaysHit;
+    const always = sure || (isSkill ? it.skill!.alwaysHit : it.alwaysHit);
     if (weaponLike && !always && accuracy !== null) {
       const raw =
         accuracy +

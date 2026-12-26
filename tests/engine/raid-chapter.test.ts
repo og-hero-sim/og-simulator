@@ -80,6 +80,16 @@ describe("Sealed Manticore's attacks (in-game screenshots, 2026-12-20)", () => {
     expect(r.warnings.some((w) => /Assumption — cast times of Sealed Manticore.*Rampaging Claw 0.4s, Chilling Claw 0.45s, Fiend's Heart 0.8s/.test(w))).toBe(true);
   });
 
+  it("the claws' fast bursts never miss, whatever my Evasion; their other hits do (raid recordings, 2026-12-26)", () => {
+    const dodger = loadProfile({ path: 'p.yaml', text: 'basic_stats: { hp: 5M, atk: 1.5M, initial_block: 0 }\ndetailed_stats: { evasion: 85 }\nheroes: [{ id: erwen, stars: 3 }]\nactive_hero: erwen\n' }, data).profile!;
+    const dlo = buildLoadout(data, dodger, LayoutSchema.parse({ placements: [] }));
+    const inBurst = (t: number) => (t > 3.5 && t < 3.7) || (t > 6.19 && t < 6.3) || (t > 10.5 && t < 10.7);
+    const claws = [1, 2, 3, 4, 5].flatMap((seed) => runBattle(dlo, resolveEnemies(data, b), { mode: 'raid', seed, log: true }).log.filter((e) => (e.type === 'hit' || e.type === 'miss') && /Claw/.test(e.detail ?? '')));
+    const count = (type: string, burst: boolean) => claws.filter((e) => e.type === type && inBurst(e.t) === burst).length;
+    expect([count('hit', true), count('miss', true)]).toEqual([50, 0]);
+    expect(count('miss', false)).toBeGreaterThan(count('hit', false));
+  });
+
   it('Freeze on the boss still slows its hit times', () => {
     const frozen = structuredClone(resolveEnemies(data, b));
     frozen[0]!.starting_statuses = [{ status: 'freeze', stacks: 100 }];
@@ -114,7 +124,7 @@ describe("Sealed Manticore's attacks (in-game screenshots, 2026-12-20)", () => {
     const dodged = Object.values(rr.items).filter((i) => i.side === 'enemy').reduce((n, i) => n + i.misses, 0);
     const bow = Object.values(rr.items).find((i) => i.name === 'Shadow Hunter')!;
     // The bow alone attacks about every 2 s (at most 8 times in 15 s); everything on top comes from dodges.
-    expect(dodged).toBeGreaterThan(10);
+    expect(dodged).toBeGreaterThan(5);
     expect(bow.attacks).toBeGreaterThanOrEqual(dodged);
     expect(bow.attacks).toBeLessThanOrEqual(dodged + 8);
   });

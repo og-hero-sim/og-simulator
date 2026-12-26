@@ -69,8 +69,9 @@ export const EnemyWeapon = EnemyAttack.extend({
   /**
    * When each of its hits lands, in seconds from the start of the battle, instead of a cooldown (`cooldown` is then only
    * shown). `powerful`: a hit of its Powerful Attack. Tools don't set anything off on it: their hits are in the list.
+   * `always_hits`: no accuracy roll, so Evasion doesn't help against that hit (Invincible and evading every attack still do).
    */
-  schedule: z.array(z.object({ at_s: z.number().positive(), powerful: z.boolean().default(false) }).strict()).min(1).optional(),
+  schedule: z.array(z.object({ at_s: z.number().positive(), powerful: z.boolean().default(false), always_hits: z.boolean().default(false) }).strict()).min(1).optional(),
   /** Its picture in data/images. */
   image: z.string().optional(),
 }).strict();
