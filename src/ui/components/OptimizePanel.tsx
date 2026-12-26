@@ -103,13 +103,15 @@ const dealtBy = (c: Candidate) => c.opponents.reduce((a, o) => a + o.dealt, 0) /
 const scoreText = (m: OptimizeSetup, c: Candidate) =>
   m.goal === 'damage' ? `${fmt(dealtBy(c))} damage (${gain(c.meanScore)})` : m.against === 'builds' ? `score ${num(c.meanScore)} (balanced ${num(c.objective)}) · ${pct(c.winRate)} wins` : `score ${num(c.meanScore)} · ${pct(c.winRate)} wins`;
 
-export function OptimizePanel({ data, profile, layout, layoutName, loadout, layouts, layoutAsBuild, onApply, setup, onForceSkin, section = 'arena', onBattlePage }: Props) {
+export function OptimizePanel({ data, profile: myProfile, layout, layoutName, loadout, layouts, layoutAsBuild, onApply, setup, onForceSkin, section = 'arena', onBattlePage }: Props) {
   const mode = useMemo(() => optimizeSetup(data, section, layout.battle), [data, section, layout.battle]);
+  // No pets in raids (owner, 2026-12-25): the search doesn't keep room for their items either.
+  const profile = useMemo(() => (mode.pets ? myProfile : { ...myProfile, pets: [] }), [mode.pets, myProfile]);
   const arena = mode.against === 'builds';
   const forDamage = mode.goal === 'damage';
   const bag = useMemo(() => bagForMode(data, mode, layout.placements), [data, mode, layout.placements]);
   /** My bag as this mode's search starts from it. */
-  const bagLoadout = useMemo(() => (bag.left.length ? buildLoadout(data, profile, { ...layout, placements: bag.placements }) : loadout), [bag, data, profile, layout, loadout]);
+  const bagLoadout = useMemo(() => (profile !== myProfile || bag.left.length ? buildLoadout(data, profile, { ...layout, placements: bag.placements }) : loadout), [bag, data, profile, myProfile, layout, loadout]);
   const startValue = useMemo(() => buildValue(loadout).total, [loadout]);
   const inline = layout.battle && typeof layout.battle.enemy === 'object' ? layout.battle.enemy : null;
   const [picked, setPicked] = useState<string[]>(() => {

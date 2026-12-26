@@ -236,9 +236,9 @@ Looked at `https://roguebag.com/en/placement/new` (a similar fan site) for how i
 - Looked for pictures on https://overgearedhero.fandom.com/ (its file list): no Christmas pictures there. Nothing was taken.
 - Files changed: data/skins.yaml, data/items.yaml, data/gear.yaml, data/statuses.yaml, data/stats.yaml, data/heroes.yaml, data/config.yaml, data/images/.
 
-## 2026-12-25 — a raid recording from the owner (no web fetch)
+## 2026-12-25 — two raid recordings from the owner (no web fetch)
 
-- Read from stills of one raid (Sealed Manticore, a Burn build), its Stat Details at 7 pauses and the breakdown page: Archwizard's Ring's Burn Crit Rate and Burn Crit DMG, 3 Burn per Gloves of Plague activation with Burn Inflict +50%, 40 boss attacks (20 landed, 20 evaded), the share of max HP per hit, and each wing working twice.
+- Read from stills of two raids (Sealed Manticore, the same Burn build), their Stat Details while paused and the breakdown pages: Archwizard's Ring's Burn Crit Rate and Burn Crit DMG, 3 Burn per Gloves of Plague activation with Burn Inflict +50%, 40 boss attacks (20 and 21 evaded), the share of max HP per hit, each wing working twice, a Powerful Attack taking the place of the claw's next attack, and the heart's 10% attack before its 7 hits of 2%. Acrobat's Agile Movement: All DMG Increase showed +10% or +20% and never more, which fits one new +10% a second. Winged Boots: 1 Swift for a burst of 4 misses.
 - Replaced: the guess that the ring's Mythic line counts only the Burn Crit Rate gained; the owner's "exactly 2" for Gloves of Plague and "about 6%" per heart hit; an earlier player's count of 51 boss hits; the made-up claw damage.
-- Only one recording: the boss's damage and the wings' limit still need a second raid to confirm.
-- Files changed: data/gear.yaml, data/enemies.yaml, data/config.yaml.
+- Not settled: how long a claw takes to land (about 0.4 s), and the claws were dodged less often after the first 5 s than 85% accuracy minus 35% Evasion gives (about 12 of 42). Left as they were.
+- Files changed: data/gear.yaml, data/enemies.yaml, data/heroes.yaml, data/items.yaml, data/config.yaml.

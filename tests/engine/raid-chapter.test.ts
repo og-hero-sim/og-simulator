@@ -26,10 +26,10 @@ describe('raids', () => {
     expect(r.log.some((e) => /Time is up: the raid boss defeats you/.test(e.detail ?? ''))).toBe(true);
   });
 
-  it("the boss's heart takes 2% of my max HP per hit, and the damage I deal is reported", () => {
+  it("the boss's heart takes its 10% attack and 2% hits, and the damage I deal is reported", () => {
     const heart = Object.values(r.items).find((i) => i.name === "Fiend's Heart")!;
     expect(heart.hits).toBeGreaterThan(0);
-    expect(heart.damage / heart.hits).toBeCloseTo(0.02 * r.player.maxHp, 0);
+    expect([0, 1].some((big) => Math.abs(heart.damage - (big * 0.1 + (heart.hits - big) * 0.02) * r.player.maxHp) < 1)).toBe(true);
     expect(r.enemy.damageDealt).toBeGreaterThan(heart.damage);
     expect(r.player.damageDealt).toBeGreaterThan(0);
     expect(Object.values(r.items).some((i) => i.side === 'player' && i.damage > 0)).toBe(true);
@@ -52,10 +52,10 @@ describe("Sealed Manticore's attacks (in-game screenshots, 2026-12-20)", () => {
   const attacksOf = (name: string) => r.log.filter((e) => e.type === 'attack' && e.detail === `${name} attacks`).map((e) => e.t);
   const tries = (name: string) => report(name).hits + report(name).misses;
 
-  it('hits 43 times in 15 s: each wing sets off its Powerful Attack twice (raid recording, 2026-12-25)', () => {
-    expect(tries('Rampaging Claw')).toBe(12 + 2 * 4);
-    expect(tries('Chilling Claw')).toBe(12 + 2 * 2);
-    expect(tries("Fiend's Heart")).toBe(7);
+  it('hits 40 times in 15 s, as in two raid recordings (2026-12-25): a Powerful Attack takes the place of the next attack', () => {
+    expect(tries('Rampaging Claw')).toBe(10 + 2 * 4);
+    expect(tries('Chilling Claw')).toBe(10 + 2 * 2);
+    expect(tries("Fiend's Heart")).toBe(1 + 7);
   });
 
   it('the Blue Torches give the claws a head start of 25% and 50% of their 1 s cooldown', () => {
@@ -63,11 +63,11 @@ describe("Sealed Manticore's attacks (in-game screenshots, 2026-12-20)", () => {
     expect(attacksOf('Chilling Claw')[0]).toBeCloseTo(0.5, 1);
   });
 
-  it("the wings set off a Powerful Attack on every 3rd and 5th attack of their claw, twice each", () => {
+  it("the wings set off a Powerful Attack on every 3rd and 5th attack of their claw (Powerful Attacks count), twice each", () => {
     const at = (name: string) => r.log.filter((e) => e.detail === `${name}: skill activates`).map((e) => e.t);
     const [left, right] = [attacksOf('Rampaging Claw'), attacksOf('Chilling Claw')];
-    expect(at('Rampaging Claw')).toEqual([2, 5].map((i) => left[i]));
-    expect(at('Chilling Claw')).toEqual([4, 9].map((i) => right[i]));
+    expect(at('Rampaging Claw')).toEqual([2, 4].map((i) => left[i]));
+    expect(at('Chilling Claw')).toEqual([4, 8].map((i) => right[i]));
   });
 
   it("each hit takes its share of my max HP, and DMG Reduction doesn't lower it", () => {
@@ -75,7 +75,7 @@ describe("Sealed Manticore's attacks (in-game screenshots, 2026-12-20)", () => {
     const alo = buildLoadout(data, armored, LayoutSchema.parse({ placements: [] }));
     const ar = runBattle(alo, resolveEnemies(data, b), { mode: 'raid', seed: 3, log: true });
     const pcts = new Set(ar.log.filter((e) => e.type === 'damage' && e.side === 'enemy').map((e) => Math.round((e.amount! / 200e6) * 1e4) / 100));
-    expect([...pcts].sort((x, y) => x - y)).toEqual([1, 1.5, 2, 4, 5.5]);
+    expect([...pcts].sort((x, y) => x - y)).toEqual([1, 1.5, 2, 4, 5.5, 10]);
   });
 
   it('at 12 s the heart attacks and both claws are Sealed for the rest of the raid', () => {

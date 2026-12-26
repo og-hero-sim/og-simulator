@@ -1202,6 +1202,8 @@ kbd, .kb-chip { font: inherit; font-size: calc(11px * var(--fs, 1)); line-height
 .slots-cluster .panel-tools { gap: 2px; }
 .slots-cluster .view-toggle button { padding: 2px 5px; }
 
+/* Pets in a raid: greyed out, nothing to click (owner, 2026-12-25). */
+.pets-off .slot-tile { filter: grayscale(1); opacity: 0.55; cursor: default; }
 /* A locked link slot: a lock on it and the stars it opens at; open slots show neither (user, 2026-12-13). */
 .slot-lock { position: absolute; width: 18px; height: 18px; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #f2f4ff; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7)); pointer-events: none; }
 /* Compact Pets in one line: title, the three slots, the view switch (user, 2026-12-13: no dead space). */

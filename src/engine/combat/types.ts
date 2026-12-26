@@ -71,6 +71,8 @@ export interface CombatSkill {
   gauge: boolean;
   /** Cast time in ticks: the skill goes off this long after it activates (0 = at once). */
   castTicks: number;
+  /** An enemy's Powerful Attack that stands in for the weapon's next attack. */
+  takesTurn?: boolean;
   /** Ticks between the skill's hits (null = config timing.hit_queue_seconds). */
   spacingTicks: number | null;
   accuracy: number | null;

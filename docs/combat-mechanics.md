@@ -356,6 +356,8 @@ These numbers are your observations; they aren't on the wiki.
 | **Sandbox** (Testing) | 1 | 30s, can be changed | Only if marked as one |
 | **Target dummy** (Testing) | 1 | 30s, can be changed | Never |
 
+Raids have no pets (config `modes.raid.pets`): an equipped pet does nothing there and its items aren't in the bag. [you]
+
 Gauntlet notes:
 
 - HP, cooldowns, statuses and everything else carry over between fights. [you]
@@ -365,7 +367,7 @@ Other modes:
 
 - **Boss Rush**: one fight like a stage, because there are shop breaks between its bosses. Which chapters: config `chapters.boss_rush`. [you]
 - **Arena**: always PvP (§12.3), even against an enemy set to "a monster" (with a warning). Berserk starts at 15s for both sides. Death wins; at the time limit, the PvP checks decide. [you]
-- **Raid**: when time runs out you're defeated, even while Invincible. What counts is the damage dealt. [you] The boss, Sealed Manticore, makes 43 hits in 15s (40 in the one raid recording it's based on), because each wing sets off a Powerful Attack only twice. Hits take a share of your max HP: Rampaging Claw 1.5% (Powerful Attack 5.5%), Chilling Claw 1% (Powerful Attack 4%), and at 12s the heart hits 7 times for 2% each.
+- **Raid**: when time runs out you're defeated, even while Invincible. What counts is the damage dealt. [you] The boss, Sealed Manticore, makes 40 hits in 15s, as in the two raid recordings it's based on. Each wing sets off a Powerful Attack twice, and that one takes the place of the claw's next attack. Hits take a share of your max HP: Rampaging Claw 1.5% (Powerful Attack 5.5%), Chilling Claw 1% (Powerful Attack 4%), and at 12s the heart hits once for 10%, then 7 times for 2% each.
 - **Target dummy**: never attacks and can't be beaten; the result is damage and damage per second.
 - **Endless Tower** and **Double Up** can't be fought yet: their monsters aren't entered.
 - **Chapters**: a chapter's real monsters aren't used yet either, so a stand-in is fought.
@@ -392,6 +394,7 @@ Other modes:
 - **Limits**:
   - "N times per battle"
   - at most one `on_dodge` fire per tick
+  - `cooldown_s`: after firing, not again for that long. Agile Movement's +10% DMG for 2s comes at most once a second (so +20% at most), Winged Boots' Swift once per 0.15s. From two raid recordings.
   - **internal cooldowns** ("can activate every 3s")
   - "every N stacks" thresholds
 - **Passive per-stack bonuses** ("+2% DMG per Burn stack on the enemy", Phoenix's per-Burn debuffs) are worked out live at each hit, with their caps.
@@ -436,7 +439,7 @@ Each of these is a guess you can change in `data/config.yaml`:
 - **Waterdrop Cushion**: a part-percent missing uses a whole stack (`refill_rounding: ceil`).
 - **Bleed**: your own "Lose HP" becomes Bleed too.
 - **Berserk in a chapter fight against a player**: 10s, like other chapter fights.
-- **Hits based on your max HP** (the raid boss) ignore your DMG Reduction (`max_hp_hits_ignore_reduction: true`). From one raid recording.
+- **Hits based on your max HP** (the raid boss) ignore your DMG Reduction (`max_hp_hits_ignore_reduction: true`). From two raid recordings.
 - **Tag blessings** (`tag_bonuses_in_stat_details: false`). These are blessings that boost items with a tag, e.g. "[Sword] DMG +x%" or "[Fire] Magic DMG +x%", as opposed to plain stat blessings like "All DMG +x%". My guess is they **don't** show on the Stat Details screen, so the simulator adds them to each matching item. If they do show there, set this to `true`, so they aren't counted twice.
 
 Confirmed and moved out of this list on 2026-10-16: Stun doesn't pause gear skills; re-stuns refresh to the longer duration; Waterdrop Cushion refills HP after Block.
@@ -556,6 +559,7 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `modes.raid.timeout_kills` | `true` |
 | `modes.raid.score` | `damage` |
 | `modes.raid.shop_items` | `false` |
+| `modes.raid.pets` | `false` |
 | `modes.sandbox.fight_seconds` | `30` |
 | `modes.sandbox.fights` | `1` |
 | `modes.target_dummy.fight_seconds` | `30` |

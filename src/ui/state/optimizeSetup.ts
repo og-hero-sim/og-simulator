@@ -24,6 +24,8 @@ export interface OptimizeSetup {
   goal: 'win' | 'damage';
   /** Shop items may be in the bag (not in raids). */
   shopItems: boolean;
+  /** Pets can be on (not in raids). */
+  pets: boolean;
   /** Who it's against: builds ticked here (Arena), or the enemy of the mode's Battle page. */
   against: 'builds' | 'enemy';
   enemy?: { name: string; fights: EnemyInput[]; picture?: string };
@@ -55,6 +57,7 @@ export function optimizeSetup(data: GameData, section: Section, battle: Battle |
     mode,
     goal: rules?.score === 'damage' ? 'damage' : 'win',
     shopItems: rules?.shop_items ?? true,
+    pets: rules?.pets ?? true,
     against: kind === 'arena' ? 'builds' : 'enemy',
     // A time limit typed for another mode doesn't count here.
     durationS: rules?.fixed_time || own !== mode ? undefined : battle?.duration_s,
@@ -76,8 +79,9 @@ export function optimizeSetup(data: GameData, section: Section, battle: Battle |
   }
 }
 
-/** The bag this mode allows: a raid bag has no shop items, so they're left out (gear, starting equipment and pets' items stay). */
-export function bagForMode<P extends { item: string; supply?: boolean }>(data: GameData, setup: Pick<OptimizeSetup, 'shopItems'>, placements: P[]): { placements: P[]; left: P[] } {
+/** The bag this mode allows: a raid bag has no shop items, so they're left out (`left`; gear and starting equipment stay), and pets are off there, so their items go too. */
+export function bagForMode<P extends { item: string; supply?: boolean }>(data: GameData, setup: Pick<OptimizeSetup, 'shopItems' | 'pets'>, all: P[]): { placements: P[]; left: P[] } {
+  const placements = setup.pets ? all : all.filter((p) => data.items.get(p.item)?.kind !== 'pet_spawn');
   if (setup.shopItems) return { placements, left: [] };
   const left = placements.filter((p) => !p.supply && data.items.get(p.item)?.kind === 'item');
   return { placements: placements.filter((p) => !left.includes(p)), left };

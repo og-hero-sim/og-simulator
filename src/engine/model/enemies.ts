@@ -51,8 +51,19 @@ export const EnemyAttack = z
 export const EnemyWeapon = EnemyAttack.extend({
   /** Missing: it never attacks on its own. */
   cooldown: z.number().positive().optional(),
-  /** Set off by a tool (`charge_skill` with pct 100). Rolls the weapon's own accuracy, once per hit. */
-  powerful_attack: z.object({ hits: z.number().int().positive().default(1), damage: Abbrev.default(0), pct_max_hp: z.number().nonnegative().optional() }).strict().optional(),
+  /**
+   * Set off by a tool (`charge_skill` with pct 100). Rolls the weapon's own accuracy, once per hit.
+   * takes_turn: it stands in for the weapon's next attack: that one is skipped, and tools count it as an attack.
+   */
+  powerful_attack: z
+    .object({
+      hits: z.number().int().positive().default(1),
+      damage: Abbrev.default(0),
+      pct_max_hp: z.number().nonnegative().optional(),
+      takes_turn: z.boolean().default(false),
+    })
+    .strict()
+    .optional(),
   /** Its picture in data/images. */
   image: z.string().optional(),
 }).strict();

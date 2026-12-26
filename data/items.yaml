@@ -3303,6 +3303,7 @@
       action: apply_status
       status: swift
       stacks: 1
+      cooldown_s: 0.15
     - text: "On Successful Evasion: Cleanse 5 Freeze."
       trigger: on_dodge
       condition: {who: self, status: freeze}
@@ -3316,6 +3317,7 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
+  notes: 'Dodges that come almost together give Swift once (cooldown_s 0.15): 4 misses within 0.14 s gave 1 Swift, misses 0.18 s apart gave one each, in two raid recordings (2026-12-25).'
 
 - id: air_walker
   name: Air Walker
@@ -3339,6 +3341,7 @@
       action: apply_status
       status: swift
       stacks: 2
+      cooldown_s: 0.15
     - text: "On Successful Evasion: Cleanse 5 Freeze."
       trigger: on_dodge
       condition: {who: self, status: freeze}
@@ -3352,7 +3355,7 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
-  notes: '"Successful Evasion" = an enemy weapon or skill hit misses me (on_dodge, at most once per tick per effect).'
+  notes: '"Successful Evasion" = an enemy weapon or skill hit misses me (on_dodge, at most once per tick per effect). The Swift has the 0.15 s limit measured on Winged Boots; not measured on this one.'
 
 - id: crows_claw
   name: Crow's Claw
