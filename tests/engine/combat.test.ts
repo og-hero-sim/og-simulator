@@ -142,17 +142,17 @@ describe('accuracy and crits', () => {
 });
 
 describe('damage pipeline (SPEC §7.3)', () => {
-  it('(base × (1 + type%) × (1 + all%))', () => {
+  it('base × (1 + type% + all%), as in two raid recordings (2026-12-26)', () => {
     const [d] = damages(fight(['blade'], {}, { durationS: 2, stats: 'attack_dmg_increase: 20, all_dmg_increase: 10' }).log, 'player');
-    close(d!, 100_000 * 1.2 * 1.1);
+    close(d!, 130_000);
   });
 
-  it('can add All DMG into the type bonus instead (config)', () => {
+  it('can multiply All DMG with the type bonus instead (config)', () => {
     const lo = combatLoadout(['blade'], 'attack_dmg_increase: 20, all_dmg_increase: 10');
     const cfg = structuredClone(DATA_.config!);
-    cfg.combat.all_dmg_mode = 'additive';
+    cfg.combat.all_dmg_mode = 'separate';
     const r = runBattle({ ...lo, data: { ...lo.data, config: cfg } }, ENEMY(), { durationS: 2, log: true });
-    close(damages(r.log, 'player')[0]!, 130_000);
+    close(damages(r.log, 'player')[0]!, 132_000);
   });
 
   it('applies damage reduction with the 25% floor', () => {

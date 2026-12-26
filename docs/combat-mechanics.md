@@ -150,7 +150,7 @@ This order applies to weapon hits and gear skill hits. Gear skill hits count as 
 4. **Crit roll**: item crit chance + crit gained in battle − the attacker's Crit Rate Reduction (Phoenix). **Crit Rate has no cap** [you]: at 100% or more every hit crits once, and what scales with Crit Rate keeps growing.
 5. **Damage** =
    - base × (1 + Total ATK % gained in battle)
-   - × (1 + type%) × (1 + All DMG% + Berserk DMG%) [config: `all_dmg_mode: separate`]
+   - × (1 + type% + All DMG% + Berserk DMG%) [config: `all_dmg_mode: additive`, measured in raid recordings]
    - × (1 + Crit DMG%) if it crit
    - × (1 + Hawk Eye bonus) if Hawk Eye procced
    - \+ extra damage from current Block (Rebecca)
@@ -245,7 +245,7 @@ The same path for every kind of damage (weapon, skill, status, effect):
 
 ### 8.3 Status damage and status crits
 
-- **Damage** = stacks × ratio × ATK (whose ATK: see the table), × (1 + <status> DMG%) × (1 + All DMG% + Berserk DMG%), × crit, × Final DMG vs Bosses.
+- **Damage** = stacks × ratio × ATK (whose ATK: see the table), × (1 + <status> DMG% + All DMG% + Berserk DMG%), × crit, × Final DMG vs Bosses.
 - **Crit chance** = the dealer's Crit Rate + the status's own crit chance + <status> Crit Rate − Crit Rate Reduction.
   - <status> Crit Rate is gained from Archwizard's Ring legendary: +3% per Burn that deals damage, with no cap. A crit Burn that Primal Flame deals twice counts once. [you, in game 2026-12-25]
   - At 100% or more, it always crits.
@@ -432,7 +432,7 @@ Other modes:
 Each of these is a guess you can change in `data/config.yaml`:
 
 - **Tick length** is 0.02s (measured hit spacing on Primal Flame; other items not yet).
-- **All DMG** multiplies type DMG separately: (1 + type) × (1 + all), not added to it.
+- **All DMG** adds to type DMG: 1 + type + all (measured in raid recordings, 2026-12-26).
 - **Who acts first inside a tick**: your side (`side_order: player_first`). With immediate deaths this decides close fights.
 - **The 50% chance** of Burn, Spike and Vamp per weapon hit comes from the wiki (`data/statuses.yaml`), not from you.
 - **Your own "Lose HP"** can't take you below 1 HP.
@@ -505,7 +505,7 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `combat.status_crit_dmg_per_rate_cap_pct` | none |
 | `combat.damage_taken_floor_pct` | `25` |
 | `combat.max_hp_hits_ignore_reduction` | `true` |
-| `combat.all_dmg_mode` | `separate` |
+| `combat.all_dmg_mode` | `additive` |
 | `combat.additional_damage_gets_final_multiplier` | `true` |
 | `combat.self_hp_loss_floor` | `1` |
 | `combat.death_timing` | `immediate` |

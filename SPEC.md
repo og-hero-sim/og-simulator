@@ -557,9 +557,9 @@ The exact order is `battle_start_priority` in `data/config.yaml`; ties go in bag
   `damage = (base × damage_modifier × crit + additional_damage) × (1 + final%)`
 
   - **`base`**: the weapon's or effect's ratio × ATK.
-  - **`damage_modifier`** = `(1 + Σ type%) × (1 + all%)`:
+  - **`damage_modifier`** = `1 + Σ type% + all%`:
     - `type%` adds together all type-specific increases: Attack DMG Increase for weapon hits, Burn/Poison/Spike DMG Increase for that status, [Creature] DMG Increase for creature items, and item-specific % bonuses.
-    - `all%` is All DMG Increase, including Berserk's DMG bonus (§7.6). It multiplies the type bonuses rather than adding to them, e.g. 56% Burn DMG and 6% All DMG give `1.56 × 1.06` for burn. [UNVERIFIED — config switch to add it into `type%` instead.]
+    - `all%` is All DMG Increase, including Berserk's DMG bonus (§7.6). It adds to the type bonuses, e.g. 56% Burn DMG and 6% All DMG give `1.62` for burn (damage numbers in two raid recordings, 2026-12-26; Berserk's part [UNVERIFIED]). Config: `combat.all_dmg_mode` (`separate` multiplies them, the old guess).
   - **`crit`**: 1, or `1 + crit DMG%` on a crit.
   - **`additional_damage`**: flat extra damage from effects, added after the modifier and crit, e.g. Maestro's "+0.6x ATK DMG", Erwen's Bow's "0.2x ATK per Swift stack", Plate Helmet's "15% of current Block". `final%` multiplies it too, as in the formula (official notes 1.34.0).
   - **`final%`**: Final DMG dealt to Bosses (vs. bosses) and Final DMG dealt in PvP (vs. players).

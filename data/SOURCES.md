@@ -248,4 +248,5 @@ Looked at `https://roguebag.com/en/placement/new` (a similar fan site) for how i
 - Read from stills of two raids by a build without Evasion: every boss hit, its damage and its time on the clock. The HP and Block lost match exactly. 40 boss attacks each; 4 and 2 of the 32 claw attacks missed (85% accuracy gives about 5), and none of the heart's 8.
 - Corrected: the two claws' damage was swapped. Rampaging Claw is 1% (Powerful Attack 4%) and Chilling Claw 1.5% (Powerful Attack 5.5%).
 - Not settled, the same in all four recordings: seconds after the start, Rampaging Claw hits at 1.1, 2.2, 3.2, then 4 Powerful hits at 3.5, then once a second from 5.1, with 2 Powerful and 2 normal hits at 10.5. Chilling Claw hits at 1.0, 2.0, 3.0, then once a second from 4.9, with 2 Powerful hits at 6.2 and the next hit (6.9) as strong as those. So each claw skips one attack around 4 s, which the wings' texts don't explain.
-- Files changed: data/enemies.yaml.
+- Also from the first two recordings: All DMG Increase and the damage type's own bonus (Burn DMG, Attack DMG) add up instead of multiplying. Burn and weapon damage numbers match within 1% that way; multiplied, Burn came out about 13% too high.
+- Files changed: data/enemies.yaml, data/config.yaml.
