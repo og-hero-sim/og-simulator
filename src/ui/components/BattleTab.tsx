@@ -641,8 +641,8 @@ function RaidBoss({ data, id }: { data: GameData; id: string }) {
       <MonsterSummary enemy={boss} data={data} picture={boss.image} />
       {!boss.verified && (
         <div className="issue warning small" style={{ marginTop: 8 }}>
-          How hard it hits is a guess: {boss.attacks[0]?.pct_max_hp}% of your max HP per hit. Powerful Attacks:{' '}
-          {boss.attacks.flatMap((a) => (a.powerful_attack ? `${a.name} ${a.powerful_attack.pct_max_hp}%` : [])).join(', ')}.
+          How hard it hits comes from one recorded raid, in % of your max HP per hit:{' '}
+          {boss.attacks.map((a) => (a.cooldown === undefined ? `${a.name} ${a.powerful_attack?.pct_max_hp ?? a.pct_max_hp}%` : `${a.name} ${a.pct_max_hp}% (Powerful Attack ${a.powerful_attack?.pct_max_hp}%)`)).join(', ')}.
         </div>
       )}
       <div className="small muted" style={{ marginTop: 6 }}>

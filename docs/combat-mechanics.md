@@ -213,7 +213,7 @@ The same path for every kind of damage (weapon, skill, status, effect):
    - tag blessings for the item's tags
    - "items inflict x% more" effects
    - pet multipliers ("Summoned Spiders inflict ×2 Poison")
-   - Effects marked "ignore inflict bonus" skip all of this. Gloves of Plague's "inflict 2 of the most common debuff" gives exactly 2. [you]
+   - Effects marked "ignore inflict bonus" skip all of this. Gloves of Plague isn't one of them: with Primal Flame's Burn Inflict +50% it inflicts 3 Burn, not 2. [you, in game 2026-12-25]
 4. **Resistance**: × (1 − (<status> Resistance + All Debuff Resist)). This applies only to statuses that have a resistance stat: Burn, Poison, Freeze.
 5. **Fractional stacks**: 1.5 per hit gives 2, 1, 2, 1…, rounding up first. [you] Each item keeps its own remainder.
 6. **Timed or permanent**: timed stacks expire on their own; permanent ones stay until removed. Snowball Fight makes timed Burn and Freeze last longer.
@@ -247,10 +247,10 @@ The same path for every kind of damage (weapon, skill, status, effect):
 
 - **Damage** = stacks × ratio × ATK (whose ATK: see the table), × (1 + <status> DMG%) × (1 + All DMG% + Berserk DMG%), × crit, × Final DMG vs Bosses.
 - **Crit chance** = the dealer's Crit Rate + the status's own crit chance + <status> Crit Rate − Crit Rate Reduction.
-  - <status> Crit Rate is gained from Archwizard's Ring legendary: +3% per Burn damage event, with no cap. [you]
+  - <status> Crit Rate is gained from Archwizard's Ring legendary: +3% per Burn that deals damage, with no cap. A crit Burn that Primal Flame deals twice counts once. [you, in game 2026-12-25]
   - At 100% or more, it always crits.
-- **Crit damage** = Crit DMG + <status> Crit DMG + (<status> Crit DMG per Crit Rate × the **gained** Burn Crit Rate only). Archwizard mythic: ×2 of the gained rate, with no cap. [you] [config: `status_crit_dmg_per_rate_from: bonus`]
-- **Crit repeat** (Primal Flame mythic): a crit status hit is dealt again as separate damage events, 0.02s apart (§5). Each event fires `on_status_damage`, so each one builds Archwizard's Burn Crit Rate.
+- **Crit damage** = Crit DMG + <status> Crit DMG + (<status> Crit DMG per Crit Rate × your Crit Rate and Burn Crit Rate together). Archwizard mythic: ×2 of that total, with no cap. [you, in game 2026-12-25] [config: `status_crit_dmg_per_rate_from: total`]
+- **Crit repeat** (Primal Flame mythic): a crit status hit is dealt again as separate damage events, 0.02s apart (§5). Each event fires `on_status_damage`, except for effects marked `skip_crit_repeats` (Archwizard's Burn Crit Rate goes up once per Burn, not again for the repeat).
 - **"Activates <status> N times"**: N separate activations, 0.02s apart, each with the stacks at that moment.
 - The results show each status's damage as its own row with its % of your damage. Items show the stacks they applied, plus the stacks they helped apply in brackets.
 
@@ -365,7 +365,7 @@ Other modes:
 
 - **Boss Rush**: one fight like a stage, because there are shop breaks between its bosses. Which chapters: config `chapters.boss_rush`. [you]
 - **Arena**: always PvP (§12.3), even against an enemy set to "a monster" (with a warning). Berserk starts at 15s for both sides. Death wins; at the time limit, the PvP checks decide. [you]
-- **Raid**: when time runs out you're defeated, even while Invincible. What counts is the damage dealt. [you] The boss, Sealed Manticore, attacks as often as in game (51 hits in 15s if nothing slows it). At 12s its heart hits 7 times for about 6% of your max HP each. How hard the claws hit isn't known, so that's a small guess.
+- **Raid**: when time runs out you're defeated, even while Invincible. What counts is the damage dealt. [you] The boss, Sealed Manticore, makes 43 hits in 15s (40 in the one raid recording it's based on), because each wing sets off a Powerful Attack only twice. Hits take a share of your max HP: Rampaging Claw 1.5% (Powerful Attack 5.5%), Chilling Claw 1% (Powerful Attack 4%), and at 12s the heart hits 7 times for 2% each.
 - **Target dummy**: never attacks and can't be beaten; the result is damage and damage per second.
 - **Endless Tower** and **Double Up** can't be fought yet: their monsters aren't entered.
 - **Chapters**: a chapter's real monsters aren't used yet either, so a stand-in is fought.
@@ -436,7 +436,7 @@ Each of these is a guess you can change in `data/config.yaml`:
 - **Waterdrop Cushion**: a part-percent missing uses a whole stack (`refill_rounding: ceil`).
 - **Bleed**: your own "Lose HP" becomes Bleed too.
 - **Berserk in a chapter fight against a player**: 10s, like other chapter fights.
-- **Archwizard mythic** counts only the Burn Crit Rate gained, not your whole Crit Rate (`status_crit_dmg_per_rate_from: bonus`).
+- **Hits based on your max HP** (the raid boss) ignore your DMG Reduction (`max_hp_hits_ignore_reduction: true`). From one raid recording.
 - **Tag blessings** (`tag_bonuses_in_stat_details: false`). These are blessings that boost items with a tag, e.g. "[Sword] DMG +x%" or "[Fire] Magic DMG +x%", as opposed to plain stat blessings like "All DMG +x%". My guess is they **don't** show on the Stat Details screen, so the simulator adds them to each matching item. If they do show there, set this to `true`, so they aren't counted twice.
 
 Confirmed and moved out of this list on 2026-10-16: Stun doesn't pause gear skills; re-stuns refresh to the longer duration; Waterdrop Cushion refills HP after Block.
@@ -498,9 +498,10 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `combat.crit_rate_cap_pct` | none |
 | `combat.default_crit_damage_pct` | `100` |
 | `combat.status_crit_rate_cap_pct` | none |
-| `combat.status_crit_dmg_per_rate_from` | `bonus` |
+| `combat.status_crit_dmg_per_rate_from` | `total` |
 | `combat.status_crit_dmg_per_rate_cap_pct` | none |
 | `combat.damage_taken_floor_pct` | `25` |
+| `combat.max_hp_hits_ignore_reduction` | `true` |
 | `combat.all_dmg_mode` | `separate` |
 | `combat.additional_damage_gets_final_multiplier` | `true` |
 | `combat.self_hp_loss_floor` | `1` |

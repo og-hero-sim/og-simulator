@@ -235,3 +235,10 @@ Looked at `https://roguebag.com/en/placement/new` (a similar fan site) for how i
 - Merry Holiday Talin left as economy only, as the owner asked.
 - Looked for pictures on https://overgearedhero.fandom.com/ (its file list): no Christmas pictures there. Nothing was taken.
 - Files changed: data/skins.yaml, data/items.yaml, data/gear.yaml, data/statuses.yaml, data/stats.yaml, data/heroes.yaml, data/config.yaml, data/images/.
+
+## 2026-12-25 — a raid recording from the owner (no web fetch)
+
+- Read from stills of one raid (Sealed Manticore, a Burn build), its Stat Details at 7 pauses and the breakdown page: Archwizard's Ring's Burn Crit Rate and Burn Crit DMG, 3 Burn per Gloves of Plague activation with Burn Inflict +50%, 40 boss attacks (20 landed, 20 evaded), the share of max HP per hit, and each wing working twice.
+- Replaced: the guess that the ring's Mythic line counts only the Burn Crit Rate gained; the owner's "exactly 2" for Gloves of Plague and "about 6%" per heart hit; an earlier player's count of 51 boss hits; the made-up claw damage.
+- Only one recording: the boss's damage and the wings' limit still need a second raid to confirm.
+- Files changed: data/gear.yaml, data/enemies.yaml, data/config.yaml.

@@ -256,6 +256,9 @@ export const ItemEffectSchema = z
     /** apply_status: inflict bonuses (Burn Inflict +x%, blessings, pet multipliers) don't apply: Gloves of Plague's
      * "inflict 2 of the most common debuff" is a debuff effect, not Burn. */
     ignore_inflict_bonus: z.boolean().optional(),
+    /** on_status_damage: a critical status hit dealt again (Primal Flame's mythic) doesn't fire it a second time
+     * (Archwizard's Ring: +3% Burn Crit Rate once per Burn). Without it every damage event counts (Ring of Chaotic Spikes). */
+    skip_crit_repeats: z.boolean().optional(),
     /** trigger_status: the player stat `<status>_extra_triggers` doesn't add to it (Ring of Chaotic Spikes). */
     no_extra_triggers: z.boolean().optional(),
     /** prevent_lethal: evade the killing blow entirely instead of reducing it to 1. */

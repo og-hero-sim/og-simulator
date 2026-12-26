@@ -161,6 +161,8 @@ class Battle implements EffectApi {
   private spikeWindow = false;
   /** The status damage being emitted comes from an activation that status damage set off (Ring of Chaotic Spikes): it sets off no further one. */
   private repeatedActivation = false;
+  /** The status damage being reported is a crit's repeat (Primal Flame's mythic): effects with skip_crit_repeats don't fire. */
+  private critRepeat = false;
   /** The current enemy's loadout when it has a build (transform_item on its side). */
   private enemyLoadout: Loadout | null = null;
   private enemyPrefixNow = 'enemy:';
@@ -1119,7 +1121,11 @@ class Battle implements EffectApi {
       this.hitCtx = null;
     }
     const wasDying = this.dying.has(def.side);
-    this.lastHitDamage = this.damage(att, def, amount, isSkill ? 'skill' : 'weapon', it, { crit, extraReductionPct: extra });
+    this.lastHitDamage = this.damage(att, def, amount, isSkill ? 'skill' : 'weapon', it, {
+      crit,
+      extraReductionPct: extra,
+      ignoresReduction: !!src.damage.pctOfFoeMaxHp && this.cfg.combat.max_hp_hits_ignore_reduction,
+    });
     if (this.fightOver) return;
 
     if (weaponLike) this.statusOnWeaponHit(att, def, !wasDying && this.dying.has(def.side));
@@ -1156,7 +1162,7 @@ class Battle implements EffectApi {
     amount: number,
     type: DamageType,
     source?: CombatItem,
-    opts: { status?: string; crit?: boolean; ignoresBlock?: boolean; extraReductionPct?: number; /** HP loss already worked out earlier (Bleed): no reduction, Block or delay. */ settled?: boolean } = {},
+    opts: { status?: string; crit?: boolean; ignoresBlock?: boolean; extraReductionPct?: number; /** The target's DMG Reduction doesn't lower it (hits based on max HP). */ ignoresReduction?: boolean; /** HP loss already worked out earlier (Bleed): no reduction, Block or delay. */ settled?: boolean } = {},
   ): number {
     if (this.fightOver || amount <= 0 || this.dead(from.side)) return 0;
     if (hasBehaviour(to, this.defs, 'invincible')) {
@@ -1166,9 +1172,9 @@ class Battle implements EffectApi {
     const weaponish = type === 'weapon' || type === 'skill';
     let reduction = opts.extraReductionPct ?? 0;
     let vuln = statusPct(to, this.defs, 'vulnerability') + this.stat(to, 'dmg_taken_increase');
-    if (weaponish || type === 'status') reduction += this.combatStat(to, 'dmg_reduction');
+    if (!opts.ignoresReduction && (weaponish || type === 'status')) reduction += this.combatStat(to, 'dmg_reduction');
     if (weaponish) {
-      reduction += this.combatStat(to, 'attack_dmg_reduction');
+      if (!opts.ignoresReduction) reduction += this.combatStat(to, 'attack_dmg_reduction');
       vuln += this.combatStat(to, 'attack_dmg_vulnerability');
     }
     if (opts.status) {
@@ -1604,14 +1610,17 @@ class Battle implements EffectApi {
     // "Burn that lands as a Critical Hit deals DMG 2 times": each time is its own damage event, a tick apart.
     const times = crit ? 1 + Math.max(0, Math.round(this.stat(dealer, `${status}_crit_repeat`))) : 1;
     const ignoresBlock = this.stat(dealer, 'status_ignores_block') > 0;
-    this.sequence(times, () => {
+    this.sequence(times, (i) => {
       this.damage(dealer, victim, amount, 'status', undefined, { status, crit, ignoresBlock });
       const prev = this.repeatedActivation;
+      const prevRepeat = this.critRepeat;
       this.repeatedActivation = repeated;
+      this.critRepeat = i > 0;
       try {
         this.emit('on_status_damage', dealer.side, undefined, 0, status, amount);
       } finally {
         this.repeatedActivation = prev;
+        this.critRepeat = prevRepeat;
       }
       return 1;
     });
@@ -1852,6 +1861,7 @@ class Battle implements EffectApi {
           effect.params.status !== status
         )
           continue;
+        if (trigger === 'on_status_damage' && this.critRepeat && effect.skip_crit_repeats) continue;
         if (trigger === 'on_status_damage' && this.repeatedActivation && effect.action === 'trigger_status') continue;
         const only = effect.params?.statuses as string[] | undefined;
         if (only && (!status || !only.includes(status))) continue;

@@ -2,6 +2,7 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { runBattle } from '../../src/engine/combat/battle';
+import { resolveEnemies } from '../../src/engine/combat/montecarlo';
 import type { BattleEvent } from '../../src/engine/combat/types';
 import { formatIssue, loadGameData, loadProfile } from '../../src/engine/loader';
 import { loadGameDataFromDir, readDataDir } from '../../src/engine/loader-node';
@@ -289,6 +290,29 @@ describe('S gear wiki values are the epic version', () => {
     const plague = real.gear.get('gloves_of_plague')!.effects.filter((e) => e.trigger === 'on_weapon_hit');
     expect(plague.map((e) => e.chance_pct)).toEqual([50]);
     expect(real.gear.get('brawlers_gloves')!.effects.filter((e) => e.stat === 'crit_chance_pct').map((e) => e.amount)).toEqual([15]);
+  });
+
+  it("Gloves of Plague inflict 3 Burn with Primal Flame's Burn Inflict +50% (in game, 2026-12-25)", () => {
+    const inflicted = (weaponRarity: string) => {
+      const profile = loadProfile(
+        {
+          path: 'p.yaml',
+          text: `basic_stats: { hp: 1M, atk: 100K, initial_block: 0 }\ngear:\n  weapon: { id: primal_flame, rarity: ${weaponRarity}, tier: 0 }\n  gloves: [{ id: gloves_of_plague, rarity: mythic, tier: 0 }]\n`,
+        },
+        real,
+      ).profile!;
+      const layout = LayoutSchema.parse({
+        placements: [
+          { item: 'primal_flame', id: 'pf', x: 1, y: 3, rotation: 0 },
+          { item: 'gloves_of_plague', id: 'glove', x: 2, y: 3, rotation: 0 },
+        ],
+        battle: { mode: 'raid', enemy: 'raid_boss', seed: 1 },
+      });
+      const r = runBattle(buildLoadout(real, profile, layout), resolveEnemies(real, layout.battle!), { mode: 'raid', seed: 1, log: true });
+      return new Set(r.log.filter((e) => e.type === 'status' && e.source === 'glove').map((e) => e.amount));
+    };
+    expect(inflicted('mythic')).toEqual(new Set([3]));
+    expect(inflicted('epic')).toEqual(new Set([2]));
   });
 
   it('the next glove to place has the footprint for its equipped rarity', () => {

@@ -142,9 +142,11 @@ export const ConfigSchema = z
         default_crit_damage_pct: nonneg,
         /** Highest status Crit Rate (Burn Crit Rate …) that counts (null = no cap). */
         status_crit_rate_cap_pct: nonneg.nullable().default(null),
-        status_crit_dmg_per_rate_from: z.enum(['total', 'bonus']).default('bonus'),
+        status_crit_dmg_per_rate_from: z.enum(['total', 'bonus']).default('total'),
         status_crit_dmg_per_rate_cap_pct: nonneg.nullable().default(null),
         damage_taken_floor_pct: nonneg,
+        /** [UNVERIFIED] An enemy hit that's a % of my max HP ignores my DMG Reduction. */
+        max_hp_hits_ignore_reduction: z.boolean().default(true),
         /** [UNVERIFIED] separate: (1 + type%) × (1 + all%); additive: (1 + type% + all%). */
         all_dmg_mode: z.enum(['separate', 'additive']),
         /** [UNVERIFIED] */

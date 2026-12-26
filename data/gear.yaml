@@ -113,6 +113,7 @@
       action: add_player_stat
       player_stat: burn_crit_rate
       amount: 3
+      skip_crit_repeats: true
       gear_min_rarity: legendary
     - text: Burn Crit DMG increases by 2 times the Burn Crit Rate.
       trigger: passive
@@ -134,7 +135,7 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Gear
   verified: false
-  notes: "Gear effects batch 1. Legendary: +3% Burn Crit Rate for the rest of the battle each time my Burn deals damage, uncapped, per ring. Mythic: Burn Crit DMG + 2 × Burn Crit Rate (config combat.status_crit_dmg_per_rate_from picks total or ring-only rate), with no cap: it keeps growing with the uncapped Burn Crit Rate (user, 2026-12-14; config combat.status_crit_dmg_per_rate_cap_pct stays null)."
+  notes: "Gear effects batch 1. Legendary: +3% Burn Crit Rate for the rest of the battle each time my Burn deals damage, uncapped, per ring; a crit Burn dealt twice (Primal Flame) counts once. Mythic: Burn Crit DMG + 2 × (Crit Rate + Burn Crit Rate), per ring, with no cap (config combat.status_crit_dmg_per_rate_from, status_crit_dmg_per_rate_cap_pct). Both read off the in-game Stat Details during a raid (2026-12-25): with two rings and 70% Crit Rate, Burn Crit DMG was +280% at the start and +1984% at +426% Burn Crit Rate."
 
 - id: mighty_warriors_ring
   name: Mighty Warrior's Ring
@@ -380,7 +381,6 @@
       action: apply_status
       pick: most_stacks_debuff
       stacks: 2
-      ignore_inflict_bonus: true
     - text: When enemy HP is below or equal to 50%, increase Burn DMG by 100%.
       trigger: passive
       condition: {who: enemy, hp_below_pct: 50}
@@ -428,7 +428,7 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Gear
   verified: false
-  notes: "Gear effects batch 1. \"Most common debuff\" = the removable stacking debuff with the most stacks (ties random; none = nothing). S gear: the wiki's 50% is the epic value and already includes the rare \"+25%\" line, so that line isn't applied again. Epic \"+2 [dot] Slots\" is the wider glove shape (rings_gloves.yaml)."
+  notes: "Gear effects batch 1. \"Most common debuff\" = the removable stacking debuff with the most stacks (ties random; none = nothing). Burn Inflict +50% counts for it: 3 Burn each time in the in-game breakdown (2026-12-25), replacing the owner's earlier \"exactly 2\". S gear: the wiki's 50% is the epic value and already includes the rare \"+25%\" line, so that line isn't applied again. Epic \"+2 [dot] Slots\" is the wider glove shape (rings_gloves.yaml)."
 
 - id: brawlers_gloves
   name: Brawler's Gloves

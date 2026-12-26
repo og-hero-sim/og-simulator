@@ -11,6 +11,7 @@ const data = combatData([
     path: 'items/burncrit.yaml',
     text: `
 - { id: crit_ring, name: Crit Ring, rarity: common, tags: [tool], footprint: "#", effects: [{ trigger: on_status_damage, params: { status: burn }, target: player, action: add_player_stat, player_stat: burn_crit_rate, amount: 3 }], ${P} }
+- { id: once_ring, name: Once Ring, rarity: common, tags: [tool], footprint: "#", effects: [{ trigger: on_status_damage, params: { status: burn }, skip_crit_repeats: true, target: player, action: add_player_stat, player_stat: burn_crit_rate, amount: 3 }], ${P} }
 - { id: twice, name: Twice, rarity: common, tags: [tool], footprint: "#", effects: [{ trigger: passive, target: player, action: add_player_stat, player_stat: burn_crit_repeat, amount: 1 }], ${P} }
 - { id: scaler, name: Scaler, rarity: common, tags: [tool], footprint: "#", effects: [{ trigger: passive, target: player, action: add_player_stat, player_stat: burn_crit_dmg_per_crit_rate, amount: 200 }], ${P} }
 - { id: igniter, name: Igniter, rarity: common, tags: [weapon], footprint: "#", stats: { damage: { ratio: 0.000001, scales_with: atk }, cooldown: 1, accuracy: 100, crit_chance: 0 }, ${P} }
@@ -56,21 +57,27 @@ describe('burn crits', () => {
     expect(plain.at(-1)).toBeCloseTo(1.16);
   });
 
-  it('Burn Crit DMG grows with the Burn Crit Rate gained (not the base Crit Rate), with no cap', () => {
+  it('a ring with skip_crit_repeats counts a Burn dealt twice once (in game, 2026-12-25)', () => {
+    const gains = (ring: string) => burnEvents(['burnstart', 'flamer', 'twice', ring], 'crit_rate: 100', 4).log.filter((e) => e.detail?.includes('burn_crit_rate +3')).length;
+    expect(gains('crit_ring')).toBe(18); // 9 Burns, each dealt twice
+    expect(gains('once_ring')).toBe(9);
+  });
+
+  it('Burn Crit DMG grows with Crit Rate + Burn Crit Rate, with no cap', () => {
     const burns = (items: string[]) =>
       burnEvents(items, 'crit_rate: 100, crit_dmg: 100', 150)
         .log.filter((e) => e.type === 'damage' && e.detail?.includes('(burn)'))
         .map((e) => e.amount!);
-    // Base Crit Rate alone doesn't feed it.
-    expect(burns(['burnstart', 'igniter', 'scaler'])[0]! / burns(['burnstart', 'igniter'])[0]!).toBeCloseTo(1);
+    // 100% Crit Rate already gives +200% (in game, 2026-12-25: 70% with two rings showed +280%).
+    expect(burns(['burnstart', 'igniter', 'scaler'])[0]! / burns(['burnstart', 'igniter'])[0]!).toBeCloseTo((2 + 2) / 2);
     // With the ring each burn adds 3% Burn Crit Rate → +6% Crit DMG per burn, with no cap (user, 2026-10-22,
     // again 2026-12-14): past 100% Burn Crit Rate it keeps growing (beyond +200%).
     const withRing = burns(['burnstart', 'igniter', 'scaler', 'crit_ring']);
     const plain = burns(['burnstart', 'igniter', 'crit_ring']);
-    expect(withRing[1]! / plain[1]!).toBeCloseTo((2 + 0.06) / 2);
+    expect(withRing[1]! / plain[1]!).toBeCloseTo((4 + 0.06) / 2);
     const last = withRing.length - 1;
     expect(last).toBeGreaterThan(34); // more than 100% Burn Crit Rate by then
-    expect(withRing.at(-1)! / plain.at(-1)!).toBeCloseTo((2 + 0.06 * last) / 2);
+    expect(withRing.at(-1)! / plain.at(-1)!).toBeCloseTo((4 + 0.06 * last) / 2);
     expect(withRing.at(-1)! / plain.at(-1)!).toBeGreaterThan(2);
   });
 });
