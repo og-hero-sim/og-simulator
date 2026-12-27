@@ -274,3 +274,24 @@ Looked at `https://roguebag.com/en/placement/new` (a similar fan site) for how i
 - https://overgearedhero.fandom.com/wiki/Raven (wiki API): "When receiving a lethal attack: Consume 5 Focus to evade the attack. The cost increases by 5 with each activation." The same as entered. It doesn't say that the damage becomes 1; that wording is Spiral Spear's ("reduce that DMG to 1").
 - The official update notes don't mention the skill. The owner: the evaded blow uses up no Block and sets off no on-hit effects, because it's evaded. A blow that Spiral Spear reduces to 1 still sets them off.
 - No data changed.
+
+## 2026-12-27: a chapter fight recording (no web fetch)
+- The owner's Meow Mage against Stitched Giant (chapter 160, round 4 of a Boss Rush), read from stills, Stat Details while paused and the result pages. Won in 7.8 s.
+- Red Dragon (4★) dealt 691.7B to a boss shown with 1.72T HP: 40% of max HP. All DMG (+5%) and Final DMG to Bosses (+16%) don't raise it; they did here (842.5B). Entered as `flat`. Fire Fox and Raccoon have the same kind of hit but weren't in the recording, so they're unchanged.
+- Cast times (assumption, not shown in game): Maestro, Staff of the Sage and Thunder Dragon land about 0.4 s after their cooldown is up, and the cooldown keeps running.
+- Thunder Dragon's waiting hits came 0.02 to 0.08 s apart, about 0.055 s on average, not 0.02 s. Entered as 0.06 s for this item only.
+- Matched as entered: Burn, Archwizard's Ring and weapon damage numbers, Final DMG to Bosses in chapters, Maestro's +0.6x ATK (raised by DMG bonuses and crits), Spell Amplification's +15% (adds to the other DMG bonuses).
+- Not explained: Thunder Dragon attacked once about 0.3 s into the fight, before either staff.
+- Files changed: data/items.yaml, data/pets.yaml.
+
+## 2026-12-27: the round 5 test fight and item cards (no web fetch)
+- The owner's Meow Mage against Crystal Golem (chapter 160, round 5), with a bag made to test one thing at a time, read from stills and the result pages; then the cards of its items.
+- Again: Red Dragon exactly 40% of max HP (1.56T of 3.9T); Staff of the Sage, Maestro and Thunder Dragon land about 0.4 s after they're ready; Thunder Dragon's extra hits about 0.06 s apart.
+- New timings: hats repeat Instant Freeze 0.20 to 0.22 s apart (9+ gaps); Heavy Rain sets off its spell about 0.2 s later (rough); Thunder Dragon lands about 0.2 s after the staff that set it off.
+- New damage readings: Staff of the Sage adds 0.4x ATK to a spell; the golem's "Increase DMG taken from Weapon by 100%" adds to the DMG % bonuses (20.56M, 42.15M and 90.47M fit).
+- Instant Freeze's card: "On Activation: Inflict 3 Freeze, then consume 25 Freeze to Stun for 0.5s." (wiki 0.25 s).
+- Thunder Dragon's card: "On Enemy Stun: Crit DMG increases by 7%, then land a Critical Hit with a Attack." ("a Attack" is the game's own spelling.) In the fight: one extra attack 0.4 s after each Stun, and a normal hit on a stunned enemy, so it doesn't always crit then.
+- Heavy Rain's card: "(Even when linked to other "Chain Magic" spells, it cannot activate itself.)" It's called "Chain Magic: Heavy Rain" there; our name is unchanged until the owner decides.
+- Maestro set off spells with no Creature under its dots; that line was taken out of its text.
+- The same bag in the simulator (150 runs) against the fight: Thunder Dragon 32.3 attacks (32 landed hits in game), Instant Freeze 19.4 (19), Staff of the Sage 8.2 (8), Maestro 7.6 (6), 10.6 s (10.7 s).
+- Files changed: data/items.yaml, data/config.yaml.

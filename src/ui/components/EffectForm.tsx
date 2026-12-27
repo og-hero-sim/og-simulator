@@ -47,6 +47,8 @@ export const FIELDS: Record<string, { kind: Kind; label: string }> = {
   count_unit: { kind: { t: 'enum', options: ['stacks', 'statuses'] }, label: 'Count unit' },
   hits: { kind: { t: 'number' }, label: 'Hits (a tick apart)' },
   damage_type: { kind: { t: 'enum', options: ['effect', 'weapon'] }, label: 'Damage type' },
+  flat: { kind: { t: 'bool' }, label: 'Not raised by DMG bonuses' },
+  always_crit: { kind: { t: 'bool' }, label: 'Always crits' },
   can_crit: { kind: { t: 'bool' }, label: 'Can crit' },
   carries_over: { kind: { t: 'bool' }, label: 'Carries over between fights' },
   crit_bonus_pct: { kind: { t: 'number' }, label: 'Extra crit rate %' },
@@ -107,7 +109,7 @@ const BY_TRIGGER: Record<string, string[]> = {
 };
 const BY_ACTION: Record<string, string[]> = {
   add_stat_pct: ['stat', 'amount', 'duration_s', 'filter', 'max_stacks'],
-  deal_damage: ['value', 'damage_type', 'hits', 'can_crit'],
+  deal_damage: ['value', 'damage_type', 'hits', 'flat', 'can_crit'],
   gain_block: ['value'],
   remove_block: ['value'],
   heal: ['value'],
@@ -118,7 +120,7 @@ const BY_ACTION: Record<string, string[]> = {
   steal_status: ['count'],
   refund_cooldown: ['pct', 'filter'],
   charge_skill: ['pct'],
-  activate_item: ['filter'],
+  activate_item: ['filter', 'always_crit'],
   attack: ['filter'],
   spawn_item: ['item'],
   transform_item: ['item'],

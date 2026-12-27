@@ -516,6 +516,8 @@ export function buildPlayer(input: Loadout): { player: Combatant; loadout: Loado
       critDamagePct: s.critDamage?.total ?? stats.detailed.crit_dmg ?? 100,
       hits: raw.hits ?? 1,
       castTicks: raw.cast_s ? Math.max(1, Math.round(raw.cast_s / cfg.timing.tick_seconds)) : 0,
+      activatedCastTicks: (raw as Item['stats']).activated_cast_s ? Math.max(1, Math.round((raw as Item['stats']).activated_cast_s! / cfg.timing.tick_seconds)) : undefined,
+      hitSpacingTicks: (raw as Item['stats']).hit_spacing_s ? Math.max(1, Math.round((raw as Item['stats']).hit_spacing_s! / cfg.timing.tick_seconds)) : 0,
       randomExtraHits: (raw as Item['stats']).random_extra_hits,
       autoCritWhen: (raw as Item['stats']).auto_crit_when,
       maxAttacks: (raw as Item['stats']).max_attacks ?? null,

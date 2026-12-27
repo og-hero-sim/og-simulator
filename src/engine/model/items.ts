@@ -39,6 +39,16 @@ export const ItemStats = z
     always_hit: z.boolean().optional(),
     /** "Attack 0 ~ 2 more time(s)": after each activation, 0..N more activations at random (each attacks and counts as an activation). */
     random_extra_hits: z.number().int().positive().optional(),
+    /**
+     * Seconds between this item's own hits when several are waiting: extra attacks, recasts, several activations at once. Left out =
+     * config timing.hit_queue_seconds. The game doesn't show it: measured in a recording, so it's shown as an assumption.
+     */
+    hit_spacing_s: z.number().positive().optional(),
+    /**
+     * Cast time when another item sets it off, if it differs from `cast_s` (its own cooldown). Measured in a recording,
+     * the game doesn't show it.
+     */
+    activated_cast_s: z.number().positive().optional(),
     /** Hits are always critical while this holds ("Hits Stunned enemies as Critical Hit", "over 40 Burn"). */
     auto_crit_when: EffectCondition.optional(),
   })

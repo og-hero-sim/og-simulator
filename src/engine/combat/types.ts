@@ -31,6 +31,10 @@ export interface CombatItem {
   critChancePct: number;
   critDamagePct: number;
   hits: number;
+  /** Cast time when another item activates it (undefined = castTicks). */
+  activatedCastTicks?: number;
+  /** Ticks between its own queued hits (0 = config timing.hit_queue_seconds). */
+  hitSpacingTicks?: number;
   /** "Attack 0 ~ N more times". */
   randomExtraHits?: number;
   /** Always crits while this holds. */

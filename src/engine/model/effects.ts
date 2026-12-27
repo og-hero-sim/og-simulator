@@ -306,6 +306,8 @@ export const ItemEffectSchema = z
     roll_group: z.string().optional(),
     /** activate_item / attack: only this many random items of the targets. */
     pick_random: z.number().int().positive().optional(),
+    /** activate_item / attack: every hit of that attack is a Critical Hit (Thunder Dragon's "land a Critical Hit"). */
+    always_crit: z.boolean().optional(),
     /** passive: amount − `step` for each matching item in the bag (instances), not below `min`: "for each non-Spear weapon reduce by 10%". */
     per_bag_reduce: ItemFilter.extend({ step: z.number(), min: z.number().default(0) }).optional(),
     /** remove_block: remove this % of the target's current Block instead of a `value`. */
@@ -324,6 +326,11 @@ export const ItemEffectSchema = z
     pick_from: z.array(Id).min(1).optional(),
     /** apply_status with a `value` / `event_pct`: the amount is HP, turned into % of the target's max HP (Waterdrop Cushion: 1 stack = 1%). */
     value_as_hp_pct: z.boolean().optional(),
+    /**
+     * deal_damage: exactly the value, not raised by All DMG, Berserk or Final DMG (Red Dragon's % of the enemy's max HP, measured in a
+     * recorded chapter fight). The enemy's reductions still depend on `damage_type`.
+     */
+    flat: z.boolean().optional(),
     /** deal_damage: the hit can crit, with the owner side's Crit Rate + `crit_bonus_pct` and its Crit DMG (pet attacks). */
     can_crit: z.boolean().optional(),
     crit_bonus_pct: z.number().optional(),

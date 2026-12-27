@@ -54,6 +54,8 @@ describe('cast time of my own items', () => {
     const real = loadGameDataFromDir(join(__dirname, '..', '..', 'data')).data;
     const cast = (id: string) => real.items.get(id)!.stats.cast_s;
     expect(['hunters_bow', 'shadow_hunter', 'dagger', 'archmages_staff', 'wyrdwood_staff', 'training_staff'].map(cast)).toEqual(Array(6).fill(0.4));
+    // One chapter recording, 2026-12-27.
+    expect(['staff_of_the_sage', 'maestro', 'thunder_dragon'].map(cast)).toEqual([0.4, 0.4, 0.4]);
     expect(['intermediate_magic_spark', 'advanced_magic_thunderstrike'].map(cast)).toEqual([0.3, 0.3]);
     expect(['primal_flame', 'archwizards_ring'].map((id) => real.gear.get(id)!.basic_attack!.cast_s)).toEqual([0.5, 0.5]);
   });

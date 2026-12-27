@@ -200,8 +200,13 @@ describe('spell activation', () => {
   });
 
   it('cuts off a truly endless activation loop (a simulator guard) and reports it as a bug', () => {
-    // A tool spell that activates itself acts again in the same tick, without end.
+    // A tool spell that activates itself, with the two rules off that stop or slow such a loop.
+    const { combat, timing } = DATA_.config!;
+    const was = [combat.spell_chain_returns, timing.spell_chain_seconds] as const;
+    combat.spell_chain_returns = true;
+    timing.spell_chain_seconds = 0;
     const r = fight(['looper'], {}, { durationS: 1 });
+    [combat.spell_chain_returns, timing.spell_chain_seconds] = was;
     expect(r.items.looper0!.activations).toBe(DATA_.config!.combat.max_chain_depth + 1);
     expect(r.warnings.some((w) => /Simulator bug: an endless loop/.test(w))).toBe(true);
   });

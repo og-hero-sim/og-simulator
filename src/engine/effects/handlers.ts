@@ -46,7 +46,7 @@ export interface EffectApi {
   sequence(times: number, step: (i: number) => number): void;
   /** A status id picked at fire time (apply_status `pick`), or null. */
   pickStatus(target: Combatant, pick: NonNullable<ItemEffect['pick']>): string | null;
-  effectDamage(owner: CombatItem, target: Combatant, amount: number, type?: 'effect' | 'weapon', crit?: { bonusPct: number }): void;
+  effectDamage(owner: CombatItem, target: Combatant, amount: number, type?: 'effect' | 'weapon', crit?: { bonusPct: number }, flat?: boolean): void;
   chargeCounter(owner: CombatItem, status: string, pct: number): void;
   releaseCounter(owner: CombatItem, status: string, keep?: boolean): void;
   heal(target: Combatant, amount: number, owner: CombatItem): void;
@@ -59,8 +59,8 @@ export interface EffectApi {
   refund(item: CombatItem, pct: number, ofRemaining?: boolean): void;
   activate(item: CombatItem, depth: number): void;
   /** recast: "activate again" (the activation's own item, from an On Activation effect). */
-  triggerActivation(item: CombatItem, depth: number, recast?: boolean): void;
-  attack(item: CombatItem, depth: number): void;
+  triggerActivation(item: CombatItem, depth: number, how?: { recast?: boolean; chained?: boolean; bySelf?: boolean; sureCrit?: boolean }): void;
+  attack(item: CombatItem, depth: number, cast?: boolean, logged?: boolean, sureCrit?: boolean): void;
   chargeSkill(item: CombatItem, pct: number, depth: number): void;
   addBonus(item: CombatItem, stat: ItemStatPct, amount: number, durationS?: number, untilHit?: boolean): void;
   /** value_growth × the value's stat × earlier fires of this effect. */
@@ -117,7 +117,7 @@ export const HANDLERS: Partial<Record<ItemEffect['action'], Handler>> = {
     amount(api, owner, e, (n) => {
       const bonus = api.removedBlockBonus(owner, e);
       api.sequence(e.hits ?? 1, () => {
-        api.effectDamage(owner, who(api, owner, e, 'enemy'), n + bonus, e.damage_type, e.can_crit ? { bonusPct: e.crit_bonus_pct ?? 0 } : undefined);
+        api.effectDamage(owner, who(api, owner, e, 'enemy'), n + bonus, e.damage_type, e.can_crit ? { bonusPct: e.crit_bonus_pct ?? 0 } : undefined, e.flat);
         return 1;
       });
     });
@@ -193,11 +193,14 @@ export const HANDLERS: Partial<Record<ItemEffect['action'], Handler>> = {
   },
   activate_item(api, owner, e, _index, depth, ev) {
     const recast = isRecast(e);
-    for (const t of api.pickRandom(api.itemTargets(owner, e, ev), e.pick_random)) api.triggerActivation(t, depth + 1, recast);
+    // A spell's own "On Activation: Activate [dot] Spell" (Heavy Rain, Drizzle).
+    const chained = !recast && (e.trigger === 'on_activation' || e.trigger === 'on_use') && (e.watch ?? 'self') === 'self';
+    for (const t of api.pickRandom(api.itemTargets(owner, e, ev), e.pick_random)) 
+      api.triggerActivation(t, depth + 1, { recast, chained, bySelf: t === owner, sureCrit: e.always_crit });
   },
   attack(api, owner, e, _index, depth, ev) {
     const times = (e.times ?? 1) + (e.times_per_bag ? api.own(owner).items.filter((i) => api.matches(i, e.times_per_bag!)).length : 0);
-    for (const t of api.pickRandom(items(api, owner, e, ev), e.pick_random)) for (let k = 0; k < times; k++) api.attack(t, depth + 1);
+    for (const t of api.pickRandom(items(api, owner, e, ev), e.pick_random)) for (let k = 0; k < times; k++) api.attack(t, depth + 1, undefined, undefined, e.always_crit);
   },
   charge_skill(api, owner, e, _index, depth, ev) {
     for (const t of items(api, owner, e, ev)) api.chargeSkill(t, e.pct!, depth);
