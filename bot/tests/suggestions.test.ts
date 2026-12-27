@@ -133,6 +133,30 @@ describe('!suggestions', () => {
     expect((await run(forumOf([post('1', [message('a')])]), []))[1]!.content).toContain('SUGGESTIONS_REVIEWER_IDS');
   });
 
+  it('pings the owner once, on the last file, when it is done (owner, 2026-12-27)', async () => {
+    const small = await run(forumOf([post('1', [message('a')])]));
+    expect(small.map((m) => m.ping)).toEqual([undefined, [OWNER]]);
+    expect(small[1]!.content).toMatch(new RegExp(`^<@${OWNER}> `));
+    const sent: Parameters<ModChannel['send']>[0][] = [];
+    const big = forumOf([post('1', [message('a', { files: [pic('x.png'), pic('y.png')] })])]);
+    await exportSuggestions({ cfg: { ...cfg.suggestions, max_file_mb: 1, reviewer_ids: [OWNER] }, forum: big, mod: { send: async (m) => void sent.push(m) }, botId: BOT, fetchBytes: async () => new Uint8Array(600_000), now: () => NOW });
+    expect(sent.map((m) => m.ping)).toEqual([undefined, undefined, [OWNER]]); // started, part 1, part 2
+    expect(sent.filter((m) => m.content.includes('<@'))).toHaveLength(1);
+  });
+
+  it('pings nobody when it does not know the owner', async () => {
+    const sent = await run(forumOf([post('1', [message('a')])]), []);
+    expect(sent.some((m) => m.ping?.length || m.content.includes('<@'))).toBe(false);
+  });
+
+  it('only the owner can be pinged in Discord, whatever the message says', async () => {
+    const sent: { content: string; allowedMentions: { parse: string[]; users?: string[] } }[] = [];
+    const suggestions = { ...cfg.suggestions, reviewer_ids: [OWNER] };
+    const bot = new Bot({ cfg: { ...cfg, suggestions }, store: {}, client: { user: { id: BOT } }, modChannelId: 'mod', listingChannelId: 'list', log: () => {}, suggestionsForum: forumOf([post('1', [message('a')])]), fetchBytes: async () => new Uint8Array([1]) } as never);
+    await bot.onMessage({ author: { bot: false, id: OWNER, username: 'boss' }, channelId: 'mod', content: '!suggestions', channel: { id: 'mod', send: async (m: never) => void sent.push(m) }, attachments: new Map() } as never);
+    expect(sent.map((m) => m.allowedMentions)).toEqual([{ parse: [], users: [] }, { parse: [], users: [OWNER] }]);
+  });
+
   it('says so when the forum is empty or not set up', async () => {
     expect((await run(forumOf([]))).at(-1)!.content).toMatch(/no posts/);
     expect((await run(null))[0]!.content).toMatch(/SUGGESTIONS_FORUM_ID/);
