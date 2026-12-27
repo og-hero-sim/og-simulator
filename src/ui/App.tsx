@@ -20,8 +20,8 @@ import { FitBagPreview } from './components/BagPreview';
 import { type AccountImport, accountArchive, downloadBytes, looksLikeBuild, readAccountArchive } from './state/accountArchive';
 import { unzipFiles } from './state/zip';
 import { type CodeParts, decodeBuildCode, encodeBuildCode, mergeCodeParts } from '../engine/saves/buildCode';
-import { useMedia } from './useMedia';
-import { BASE_SIZE, BagGrid, marginFor, rarityColor, setCellSize, spriteOf, useCellSize } from './components/BagGrid';
+import { PHONE, useMedia } from './useMedia';
+import { BASE_SIZE, BIG_SIZE, BagGrid, marginFor, rarityColor, setCellSize, spriteOf, useCellSize } from './components/BagGrid';
 import { TrashIcon } from './components/BuildPicker';
 import { useDragState } from './drag';
 import { ANCHORS, ITEM_CLICKS, type ItemClick, otherClicks, COMPACT_FIT, COMPACT_MAX, COMPACT_MIN, DEFAULT_SETTINGS, DEFAULT_WARN_COLORS, luminance, DEFAULT_THEME_COLORS, DEFAULT_LINK_COLOR, FONT_AREAS, FONT_MAX, FONT_MIN, type FontScale, RARITY_LOOKS, type RarityLook, type Settings, getSettings, setSettings, useSettings } from './settings';
@@ -322,12 +322,19 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   const linksView = 'compact' as BoxView;
   const settings = useSettings();
   const [showSettings, setShowSettings] = useState(false);
-  const mobile = useMedia('(max-width: 820px)');
+  const mobile = useMedia(PHONE);
+  // Small windows (a page zoomed in): the sidebar is the thin strip, and ☰ opens it over the page.
+  const small = useMedia('(max-width: 1100px)') && !mobile;
   // Three columns on the Build page (styles.css: wider than 1480px).
   const wideBuild = useMedia('(min-width: 1481px)');
   const [step, setStep] = useState<StepId>('profile');
   /** On a phone, only the current step's sections show. */
   const showIf = (ids: StepId[]) => (!mobile || ids.includes(step) ? undefined : { display: 'none' as const });
+  // The step belongs to the open page: a window that turned into a phone's showed an empty Profile step (2026-12-25).
+  useEffect(() => {
+    const inTab = STEPS.filter((x) => x.tab === tab);
+    if (mobile && inTab.length && !inTab.some((x) => x.id === step)) setStep(inTab[0]!.id);
+  }, [mobile, tab, step]);
   const goStep = (id: StepId) => {
     setStep(id);
     setTab(STEPS.find((x) => x.id === id)!.tab as Tab);
@@ -1084,7 +1091,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   const hot = useRef<Record<string, () => void>>({});
   hot.current = {
     'app.settings': () => setShowSettings(true),
-    'app.sidebar': () => (mobile ? setMenuOpen((v) => !v) : setSettings({ sidebarHidden: !getSettings().sidebarHidden })),
+    'app.sidebar': () => (mobile || small ? setMenuOpen((v) => !v) : setSettings({ sidebarHidden: !getSettings().sidebarHidden })),
     ...(tab === 'bag'
       ? {
           'build.preview': () => togglePreview(),
@@ -1496,21 +1503,32 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       </div>
     );
   }
-  // Phones: bag cells shrink so the bag (with its border) fits the screen's width, no sideways scrolling (tester, 2026-12-12).
+  // Phones and small windows: bag cells shrink so the bag (with its border) fits its box, no sideways scrolling (tester,
+  // 2026-12-12). Wide windows: they grow into the room the window has, so the bag keeps up with the item list instead of
+  // leaving the space under it empty (tester, 2026-12-25). Only the window decides, never what's in the bag.
   const SIZE_NOW = useCellSize();
   const bagCellsAcross = loadout ? loadout.bag.width + 2 * marginFor(loadout.bag.width, loadout.bag.height, [...loadout.layout.items.values()].flatMap((i) => i.cells)) : 0;
+  const bagCellsDown = loadout ? bagCellsAcross - loadout.bag.width + loadout.bag.height : 0;
   useLayoutEffect(() => {
     const el = bagBoxRef.current;
-    if (!mobile || !el || !bagCellsAcross) {
+    if (!el || !bagCellsAcross) {
       setCellSize(null);
       return;
     }
-    const fit = () => setCellSize(fitCellSize(el.clientWidth, bagCellsAcross));
+    const frame = el.querySelector<HTMLElement>('.bag-and-storage');
+    const page = el.closest<HTMLElement>('.main.build');
+    const fit = () => {
+      if (!wideBuild || mobile || !frame || !page) return setCellSize(fitCellSize(el.clientWidth, bagCellsAcross + (mobile ? 0 : STORAGE_CELLS)));
+      const left = page.querySelector<HTMLElement>('.build-setup')?.offsetWidth ?? 0;
+      setCellSize(growCellSize(page.clientWidth - left, frame.clientHeight, bagCellsDown), undefined, BIG_SIZE);
+    };
     fit();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
     ro?.observe(el);
+    if (frame) ro?.observe(frame);
+    if (page) ro?.observe(page);
     return () => ro?.disconnect();
-  }, [mobile, bagCellsAcross, tab, step]);
+  }, [mobile, wideBuild, bagCellsAcross, bagCellsDown, tab, step]);
   if (!snap || !loaded || !data || !profile || !bagProfile || !loadout || !playerLoadout || !stats) return <div style={{ padding: 24 }}>Loading game data…</div>;
 
   const dataErrors = loaded.errors.length;
@@ -1624,7 +1642,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   // Phones: a wide, low strip under the bag instead of a tall box beside it (tester, 2026-12-12).
   const storageH = (mobile ? Math.min(4, loadout.bag.height) : loadout.bag.height) * cell;
   // 3 cells wide beside the bag (user, 2026-12-13: less dead space, so the Items box gets the room).
-  const storageW = (mobile ? loadout.bag.width : 3) * cell;
+  const storageW = (mobile ? loadout.bag.width : STORAGE_CELLS) * cell;
   // The Items box: beside the bag on wide screens; on phones right under the bag (tester, 2026-12-12).
   const itemsPanel = (
     <Panel id="battle.items" title="Items">
@@ -1790,7 +1808,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     </Panel>
   );
 
-  const sidebarShown = mobile ? menuOpen : !settings.sidebarHidden;
+  const sidebarShown = mobile || small ? menuOpen : !settings.sidebarHidden;
+  const rail = !mobile && (small || settings.sidebarHidden);
   // Phones: a tool picked from the menu closes it, so it isn't left lying over the page.
   const fromMenu = (run: () => void) => () => {
     setMenuOpen(false);
@@ -1805,6 +1824,13 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       void doPickAccountFile(f);
     },
     onSettings: fromMenu(() => setShowSettings(true)),
+  };
+  // On a phone, a page opens its first step (or stays on the current one if it's on that page): see `step`.
+  const goPage = (sec: NavSection, t: Page) => {
+    setSection(sec);
+    if (t === 'data') setDataFocus(false);
+    setTab(t);
+    setMenuOpen(false);
   };
   const linksHero = bagProfile.heroes.find((h) => h.id === bagProfile.active_hero);
   const linksAside = `${linksHero?.links.length ?? 0} / ${linksHero ? data.config!.heroes.skill_link_stars.filter((st) => st <= linksHero.stars).length : 0}`;
@@ -1895,24 +1921,16 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
           </button>
         </div>
       )}
-      <div className={`shell${mobile ? ' mobile' : ''}${menuOpen ? ' menu-open' : ''}${!mobile && settings.sidebarHidden ? ' no-sidebar' : ''}`}>
-      {!mobile && settings.sidebarHidden && <SideRail tools={sideTools} onShow={() => setSettings({ sidebarHidden: false })} />}
+      <div className={`shell${mobile ? ' mobile' : ''}${menuOpen ? ' menu-open' : ''}${small ? ' small' : ''}${rail ? ' no-sidebar' : ''}`}>
+      {rail && <SideRail section={section} page={tab} onGo={goPage} tools={sideTools} onShow={() => (small ? setMenuOpen(true) : setSettings({ sidebarHidden: false }))} />}
       {sidebarShown && (
         <Sidebar
           section={section}
           page={tab}
           dataErrors={dataErrors}
           tools={sideTools}
-          onHide={() => (mobile ? setMenuOpen(false) : setSettings({ sidebarHidden: true }))}
-          onGo={(sec, t) => {
-            setSection(sec);
-            if (t === 'data') setDataFocus(false);
-            setTab(t);
-            setMenuOpen(false);
-            // On a phone, a page opens its first step (or stays on the current one if it's on that page).
-            const inTab = STEPS.filter((x) => x.tab === t);
-            if (mobile && inTab.length && !inTab.some((x) => x.id === step)) setStep(inTab[0]!.id);
-          }}
+          onHide={() => (mobile || small ? setMenuOpen(false) : setSettings({ sidebarHidden: true }))}
+          onGo={goPage}
         />
       )}
       <div className="content">
@@ -1956,7 +1974,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         <Tour
           steps={APP_TOUR}
           onTab={(t) => setTab(t as Tab)}
-          onStep={(x) => mobile && setMenuOpen(/^(sidebar|topbar)/.test(x.target ?? ''))}
+          onStep={(x) => (mobile || small) && setMenuOpen(/^(sidebar|topbar)/.test(x.target ?? ''))}
           onClose={() => {
             setTouring(false);
             setMenuOpen(false);
@@ -3128,6 +3146,19 @@ export function SiteFooter() {
 export function fitCellSize(width: number, cells: number): number {
   if (!(width > 0) || cells <= 0) return BASE_SIZE;
   return Math.max(16, Math.min(BASE_SIZE, Math.floor((width - 34) / cells)));
+}
+
+/** The storage box beside the bag is this many cells wide. */
+const STORAGE_CELLS = 3;
+
+/**
+ * Cell size (px) for the Build page on a wide window: as big as fits a frame `height` px tall and `down` cells, while
+ * the bag and its storage take a bit over half of `room` (what the left column leaves); the item list keeps the rest.
+ */
+export function growCellSize(room: number, height: number, down: number): number {
+  if (!(room > 0) || !(height > 0) || down <= 0) return BASE_SIZE;
+  const across = (room * 0.55 - 70) / (8 + 2 + STORAGE_CELLS);
+  return Math.max(BASE_SIZE, Math.min(BIG_SIZE, Math.floor(Math.min(across, height / down))));
 }
 
 function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {

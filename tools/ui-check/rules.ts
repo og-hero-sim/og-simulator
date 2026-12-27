@@ -22,6 +22,8 @@ export type RuleId =
   | 'far-confirm'
   | 'narrow-compare'
   | 'items-scroll'
+  | 'dead-space'
+  | 'phone-on-computer'
   | 'page-error';
 
 /** What to do about each one. Printed with every failure, so nobody has to look the rule up. */
@@ -41,6 +43,8 @@ export const FIX: Record<RuleId, string> = {
   'far-confirm': 'A question about one button opens right at it (Dialog with anchor), so the answer is a tiny mouse move away.',
   'narrow-compare': 'Two compared items need a readable width each, or one goes above the other; the name must not run under the pin.',
   'items-scroll': 'With one class, every item must show without scrolling the list (fitCols.ts).',
+  'dead-space': 'The Build page fills a wide window: the bag, the Gear box and the item list all end at its bottom. Let the bag grow into the room (growCellSize), do not leave it empty.',
+  'phone-on-computer': 'Zooming in on a computer must not open the phone page (PHONE in useMedia.ts).',
   'page-error': 'The page threw an error. Fix that first; the picture can not be trusted.',
 };
 

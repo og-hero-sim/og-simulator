@@ -5,7 +5,7 @@
  * It also has what the top bar had (tester, 2026-12-15): the name, Tutorial, Export / Import account and Settings.
  */
 import { useEffect, useState } from 'react';
-import { menuIcon } from '../assets';
+import { menuIcon, navIcon } from '../assets';
 import type { Section } from './BattleTab';
 
 export type Page = 'bag' | 'battle' | 'optimize' | 'profile' | 'editor' | 'data' | 'monster';
@@ -20,7 +20,7 @@ export const MODES: { id: Section; label: string }[] = [
   { id: 'double_up', label: 'Double Up' },
   { id: 'testing', label: 'Testing' },
 ];
-const MODE_PAGES: { page: Page; label: string }[] = [
+const MODE_PAGES: { page: 'bag' | 'battle' | 'optimize'; label: string }[] = [
   { page: 'bag', label: 'Build' },
   { page: 'battle', label: 'Battle' },
   { page: 'optimize', label: 'Optimize' },
@@ -95,13 +95,41 @@ export function SideToolButtons({ tools: t, small = false }: { tools: SideTools;
   );
 }
 
-/** The sidebar folded away: a thin strip of its own that covers nothing, with ☰ to bring it back and the same tools. */
-export function SideRail({ tools, onShow }: { tools: SideTools; onShow: () => void }) {
+const NavIcon = ({ name }: { name: Parameters<typeof navIcon>[0] }) => <img className={`side-icon${name === 'profile' || name === 'optimize' ? ' white' : ''}`} src={navIcon(name)} alt="" aria-hidden="true" />;
+
+/**
+ * The sidebar folded away: a thin strip of its own that covers nothing, with ☰ to bring it back and the same tools.
+ * Profile and every mode are one click away here too (tester, 2026-12-25: changing mode meant opening the sidebar
+ * first). A mode opens on the page you're on, so Arena's Build goes to Raid's Build; its pages are under its icon.
+ */
+export function SideRail({ section, page, onGo, tools, onShow }: { section: NavSection; page: Page; onGo: (section: NavSection, page: Page) => void; tools: SideTools; onShow: () => void }) {
+  const same = MODE_PAGES.some((p) => p.page === page) ? page : 'bag';
   return (
     <div className="side-rail" role="toolbar" aria-label="Quick controls" aria-orientation="vertical">
       <button className="menu-button" aria-label="Show sidebar" title="Show sidebar" aria-expanded={false} onClick={onShow}>
         ☰
       </button>
+      <nav className="rail-nav" aria-label="Sections">
+        <button className={`rail-item${section === 'profile' ? ' active' : ''}`} aria-label="Profile" title="Profile" aria-current={section === 'profile' ? 'page' : undefined} onClick={() => onGo('profile', 'profile')}>
+          <NavIcon name="profile" />
+        </button>
+        {MODES.map((m) => {
+          const here = section === m.id;
+          return (
+            <div key={m.id} className={`rail-mode${here ? ' current' : ''}`}>
+              <button className="rail-item" aria-label={m.label} title={m.label} aria-current={here ? 'true' : undefined} onClick={() => onGo(m.id, same)}>
+                <NavIcon name={m.id} />
+              </button>
+              {here &&
+                MODE_PAGES.map((p) => (
+                  <button key={p.page} className={`rail-item rail-page${page === p.page ? ' active' : ''}`} aria-label={`${m.label}: ${p.label}`} title={`${m.label}: ${p.label}`} aria-current={page === p.page ? 'page' : undefined} onClick={() => onGo(m.id, p.page)}>
+                    <NavIcon name={p.page} />
+                  </button>
+                ))}
+            </div>
+          );
+        })}
+      </nav>
       <SideToolButtons tools={tools} small />
     </div>
   );
@@ -130,6 +158,7 @@ export function Sidebar({ section, page, onGo, dataErrors = 0, tools, onHide }: 
     return (
       <li key={id}>
         <button className={`side-item${section === id ? ' current' : ''}`} aria-expanded={isOpen} onClick={() => toggle(id)}>
+          {id !== 'dev' && id !== 'profile' && <NavIcon name={id} />}
           <span className="side-label">{label}</span>
           <Chevron open={isOpen} />
         </button>
@@ -162,6 +191,7 @@ export function Sidebar({ section, page, onGo, dataErrors = 0, tools, onHide }: 
       <ul className="side-main">
         <li>
           <button className={`side-item side-profile${section === 'profile' ? ' current active' : ''}`} aria-current={section === 'profile' ? 'page' : undefined} onClick={() => onGo('profile', 'profile')}>
+            <NavIcon name="profile" />
             <span className="side-label">Profile</span>
           </button>
         </li>

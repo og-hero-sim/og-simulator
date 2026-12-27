@@ -21,8 +21,11 @@ import { useMedia } from '../useMedia';
 export const MAX_MARGIN = 4;
 /** Normal size of a bag cell (px). */
 export const BASE_SIZE = 40;
+/** The biggest a cell gets on the Build page, on a very large (or zoomed-out) window. */
+export const BIG_SIZE = 120;
 /**
- * Size of a bag cell (px) as drawn now: 40, or smaller on a phone so the bag fits the screen (tester, 2026-12-12).
+ * Size of a bag cell (px) as drawn now: 40, smaller on a phone so the bag fits the screen (tester, 2026-12-12), or
+ * bigger on the Build page when the window has the room (tester, 2026-12-25).
  * A live binding: importers always read the current value; components re-render through useCellSize.
  */
 export let SIZE = BASE_SIZE;
@@ -30,10 +33,10 @@ const sizeListeners = new Set<() => void>();
 /** The size each bag on the page has room for (a battle shows two): all are drawn at the smallest. */
 const sizeWanted = new Map<unknown, number>();
 /** `owner`'s bag has room for cells of `px`; null when it's gone or has all the room it needs. */
-export function setCellSize(px: number | null, owner: unknown = 'build') {
+export function setCellSize(px: number | null, owner: unknown = 'build', max = BASE_SIZE) {
   if (px === null) sizeWanted.delete(owner);
-  else sizeWanted.set(owner, Math.max(16, Math.min(BASE_SIZE, Math.floor(px))));
-  const v = Math.min(BASE_SIZE, ...sizeWanted.values());
+  else sizeWanted.set(owner, Math.max(16, Math.min(max, Math.floor(px))));
+  const v = sizeWanted.size ? Math.min(...sizeWanted.values()) : BASE_SIZE;
   if (v === SIZE) return;
   SIZE = v;
   sizeListeners.forEach((l) => l());

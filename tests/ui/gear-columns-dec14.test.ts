@@ -10,14 +10,14 @@ describe('compact Gear box', () => {
   it('lays the 6 slots out as 3 columns of 2: weapon over shield, rings, gloves', () => {
     const grid = lines('.slot-tiles.gear-grid {');
     expect(grid).toHaveLength(1);
-    expect(grid[0]).toMatch(/grid-template-columns: repeat\(3, 52px\)/);
-    expect(grid[0]).toMatch(/grid-template-rows: repeat\(2, 52px\)/);
+    expect(grid[0]).toMatch(/grid-template-columns: repeat\(3, var\(--slot, 52px\)\)/);
+    expect(grid[0]).toMatch(/grid-template-rows: repeat\(2, var\(--slot, 52px\)\)/);
     expect(grid[0]).toMatch(/grid-auto-flow: column/);
     // No other rule puts the gear back in two columns.
     expect(css).not.toMatch(/\.slot-tiles\.gear-grid[^{]*\{[^}]*grid-template-columns: repeat\(2/);
   });
   it('spaces its slots like the Pets row (52px slots, 6px apart, centred)', () => {
-    expect(lines('.slot-tile {')[0]).toMatch(/width: 52px; height: 52px/);
+    expect(lines('.slot-tile {')[0]).toMatch(/width: var\(--slot, 52px\); height: var\(--slot, 52px\)/);
     expect(lines('.slot-tiles {')[0]).toMatch(/gap: 6px/);
     expect(lines('.slot-tiles.gear-grid {')[0]).toMatch(/gap: 6px/);
     expect(lines('.slot-tiles.gear-grid {')[0]).toMatch(/justify-content: center/);

@@ -178,6 +178,18 @@ async function itemsFit(page: Page): Promise<Problem[]> {
   return hidden > 1 ? [{ rule: 'items-scroll', what: 'Items', detail: `${hidden}px of the list is out of sight, pictures ${size}px` }] : [];
 }
 
+/** On a wide window every column of the Build page reaches the bottom (tester, 2026-12-25: "empty space everywhere"). */
+async function fillsWindow(page: Page): Promise<Problem[]> {
+  await settle(page);
+  const { height } = page.viewportSize()!;
+  const ends = await page.evaluate(() => ['.bag-box > .panel', '.setup-gear > .panel', '.items-box > .panel'].map((s) => document.querySelector(s)?.getBoundingClientRect().bottom ?? 0));
+  const [bag, gear, items] = ends as [number, number, number];
+  // A Gear list lies under the bag, compact Gear beside it.
+  return ([['the bag side', Math.max(bag, gear)], ['Gear', gear], ['Items', items]] as const)
+    .filter(([, end]) => height - end > 24)
+    .map(([what, end]): Problem => ({ rule: 'dead-space', what, detail: `ends ${Math.round(height - end)}px above the bottom of the window` }));
+}
+
 /** Select an item in the bag: the bag stays where it is and the details don't cover it. */
 async function tryBag(page: Page, screen: Screen, take: Take) {
   const extra: Problem[] = [];
@@ -349,7 +361,7 @@ export async function tour(page: Page, screen: Screen, take: Take) {
   const build = { locked: screen.locked };
   await page.waitForSelector('.bag .item-cell');
   await fillSlots(page);
-  await take('build', { ...build, extra: await itemsFit(page) });
+  await take('build', { ...build, extra: [...(await itemsFit(page)), ...(screen.locked ? await fillsWindow(page) : [])] });
   await tryPopouts(page, screen, (n, o) => take(n, { ...build, ...o }));
   await tryBag(page, screen, (n, o) => take(n, { ...build, ...o }));
   await tryClear(page, (n, o) => take(n, { ...build, ...o }));
@@ -358,6 +370,13 @@ export async function tour(page: Page, screen: Screen, take: Take) {
   await page.getByRole('button', { name: 'Hide sidebar' }).click();
   await take('build-no-sidebar', build);
   await tryCompare(page, screen, 'build-compare-no-sidebar', take);
+  // The strip changes mode with one click and stays on the same page.
+  const strip = page.getByRole('navigation', { name: 'Sections' });
+  await strip.getByRole('button', { name: 'Arena: Battle' }).or(strip.getByRole('button', { name: 'Arena', exact: true })).first().click();
+  await strip.getByRole('button', { name: 'Arena: Battle' }).click();
+  await take('battle-no-sidebar');
+  await strip.getByRole('button', { name: 'Chapters', exact: true }).click();
+  await strip.getByRole('button', { name: 'Chapters: Build' }).click();
   await page.getByRole('button', { name: 'Show sidebar' }).click();
 
   await goTo(page, 'Profile');
@@ -397,7 +416,24 @@ export async function firstVisit(page: Page, screen: Screen, take: Take) {
 export async function gearList(page: Page, screen: Screen, take: Take) {
   if (screen.name === 'phone') return;
   await page.waitForSelector('.bag .item-cell');
-  await take('build-gear-list', { locked: screen.locked });
+  await take('build-gear-list', { locked: screen.locked, extra: screen.locked ? await fillsWindow(page) : [] });
+}
+
+/** A 1920 × 935 window at other browser zoom levels (tester, 2026-12-25): balanced zoomed out, never the phone page zoomed in. */
+export async function zoomed(page: Page, screen: Screen, take: Take) {
+  if (screen.name !== 'wide') return;
+  await page.waitForSelector('.bag .item-cell');
+  for (const zoom of [50, 67, 150, 175, 200, 250, 300]) {
+    await page.setViewportSize({ width: Math.round(192000 / zoom), height: Math.round(93500 / zoom) });
+    await settle(page);
+    const locked = zoom < 100;
+    const extra: Problem[] = locked ? await fillsWindow(page) : [];
+    if (await page.locator('.phone-bar').count()) extra.push({ rule: 'phone-on-computer', what: `zoom ${zoom}%`, detail: 'the phone steps are showing' });
+    await take(`zoom-${zoom}`, { locked, extra });
+  }
+  // The strip's ☰ opens the whole sidebar over the page.
+  await page.getByRole('button', { name: 'Show sidebar' }).click();
+  await take('zoom-300-menu');
 }
 
 export async function look(page: Page, locked: boolean): Promise<Problem[]> {
