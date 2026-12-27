@@ -277,7 +277,7 @@ export function validateLoadout(loadout: Loadout, battle: LayoutData['battle'] |
       const limit = Math.min(lastingMax, round?.number ?? lastingMax);
       if (n <= limit) continue;
       const name = data.items.get(s.stays_as)?.name ?? s.stays_as;
-      const why = round && limit < lastingMax ? `by ${round.kind} ${round.number} you can have ${limit}` : `you can have up to ${lastingMax}`;
+      const why = round && limit < lastingMax ? `by ${round.kind === 'wave' ? 'round' : round.kind} ${round.number} you can have ${limit}` : `you can have up to ${lastingMax}`;
       warn('pet_lasting_spawns', `${n} ${name}s${s.count ? `, counting this round's ${data.items.get(s.item)?.name ?? s.item}` : ''}: ${why} (${pet.name} works once per round).`, undefined, p.id);
     }
   }

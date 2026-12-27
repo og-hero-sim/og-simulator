@@ -21,7 +21,7 @@ const entry = `
 `;
 
 describe('data/chapter_monsters.yaml (filled by the Discord bot)', () => {
-  it('loads without warnings, one entry per chapter-wave', () => {
+  it('loads without warnings, one entry per round', () => {
     // The bot's data PRs fill this file, so it can hold any number of monsters.
     const r = loadGameDataFromDir('data');
     expect(r.issues.filter((i) => i.file === 'chapter_monsters.yaml')).toEqual([]);

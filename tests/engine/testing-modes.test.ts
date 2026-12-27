@@ -46,7 +46,7 @@ describe('Endless Tower and Double Up', () => {
       expect(() => runBattle(lo, resolveEnemies(data, battle({ mode, enemy: 'target_dummy' })), { mode })).toThrow(/isn't simulated yet/);
     }
   });
-  it('Endless Tower: 4 waves a line, 7 lines, then from monster 1 again at wave 29; stats ×1.3 a wave (compounding)', () => {
+  it('Endless Tower: 4 rounds a line, 7 lines, then from monster 1 again at round 29; stats ×1.3 a round (compounding)', () => {
     const cfg = data.config!.endless_tower!;
     expect(cfg).toMatchObject({ waves: 100, line_length: 4, lines: 7, stat_growth_pct: 30, stat_growth: 'compound', heroes: 2 });
     expect(endlessWave(cfg, 1)).toMatchObject({ line: 1, monster: 1, statPct: 100 });

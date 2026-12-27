@@ -76,7 +76,7 @@ describe('sidebar', () => {
     const et = screen.getByRole('region', { name: 'Endless Tower' });
     expect(et.textContent).toMatch(/No monster data yet/);
     expect(within(et).getAllByLabelText(/^Monster \d$/)).toHaveLength(7);
-    fireEvent.change(within(et).getByLabelText('Wave'), { target: { value: '29' } });
+    fireEvent.change(within(et).getByLabelText('Round'), { target: { value: '29' } });
     expect(et.textContent).toMatch(/line 8 · monster 1/);
     expect(screen.getByText(/Endless Tower isn't simulated yet/)).toBeTruthy();
     goTo('Battle', 'Double Up');

@@ -231,7 +231,7 @@ The same path for every kind of damage (weapon, skill, status, effect):
 |---|---|
 | **Burn** | When the holder is hit by a weapon (or skill), a **50% chance** (wiki, unconfirmed) to deal stacks × 0.1 × the **inflicter's** ATK. [you: 0.1×] One roll per hit for all stacks. Doesn't decay by itself; only timed stacks expire. |
 | **Poison** | Every 2s on the global timer, deals stacks × 0.1 × the inflicter's ATK. [you] |
-| **Spike** | When the holder is hit by a weapon, a **50% chance** to deal stacks × 0.1 × the **holder's** ATK to the attacker. [you: 0.1×] Ring of Chaotic Spikes (Mythic): each time the enemy takes Spike damage, from any item or from being hit, 50% chance for one more activation. The extra activation doesn't roll again, and both hits of a Spike crit doubled by Spiral Spear's Mythic get the chance. [you] Two rings add up to 100%: one sure extra activation. [your assumption, not seen in game: the battle warns about it] |
+| **Spike** | When the holder is hit by a weapon, a **50% chance** to deal stacks × 0.1 × the **holder's** ATK to the attacker. [you: 0.1×] Ring of Chaotic Spikes (Mythic): each time the enemy takes Spike damage, from any item or from being hit, 50% chance for one more activation. The extra activation doesn't roll again, and both hits of a Spike crit doubled by Spiral Spear's Mythic get the chance. Two rings add up to 100%: one sure extra activation. [you] |
 | **Vamp** | On the holder's weapon hits, a **50% chance** to heal stacks × 0.5% of the holder's max HP. [you] |
 | **Regen** | Every 2s on the global timer, heals stacks × 0.5% of max HP. [you] |
 | **Freeze** | Cooldown × (1 + stacks ÷ 100), items only, no cap. |
@@ -411,7 +411,7 @@ Other modes:
 - Pets ignore Haste and Freeze: their timers are fixed. [you]
 - Values shown in game include your unlocked stars. Star lines always **add** to the skill's numbers. [you]
 - Each pet's skill is entered per star tier in `data/pets.yaml` (each pet's `star_effects` and effects). Activation cost changes from stars are applied.
-- **Venomous Spider's big spiders add up** (owner, 2026-12-24): the Hefty Egg Sack's Large Venomous Spider lasts across chapters and stays hatched. The ones from earlier rounds start the fight hatched, with the pet's star bonuses; this round's sack comes on top. Switching the pet off only takes out this round's sacks. More than the wave number, or more than 8, only gets a warning.
+- **Venomous Spider's big spiders add up** (owner, 2026-12-24): the Hefty Egg Sack's Large Venomous Spider lasts across chapters and stays hatched. The ones from earlier rounds start the fight hatched, with the pet's star bonuses; this round's sack comes on top. Switching the pet off only takes out this round's sacks. More than the round number, or more than 8, only gets a warning.
 - **Open readings, each shown as a warning in battle:**
   - Pet attacks can crit. [you] Pet ATK hits (Raccoon, Golem, Polar Bear, Wolf Captain, Yeti's counter):
     - crit with **your Crit Rate** + the pet's own bonus (Raccoon / Polar Bear 4★: +50%) and **your Crit DMG**, like a normal weapon hit [you]

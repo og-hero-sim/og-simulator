@@ -353,7 +353,7 @@ export function MonsterMaker({ data, linkCode }: { data: GameData; linkCode?: st
             {m.grade === 'boss' && (
               <>
                 <label>Grade</label>
-                <span className="muted" title="Set from the wave: waves 4, 8 and 12, and every boss rush wave, are boss waves.">Boss (boss wave)</span>
+                <span className="muted" title="Set from the round: rounds 4, 8 and 12, and every boss rush round, are boss rounds.">Boss (boss round)</span>
               </>
             )}
             <label>Combat power</label>

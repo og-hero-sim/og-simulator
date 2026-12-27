@@ -15,9 +15,9 @@ export interface TextDef {
 const lines = (...l: string[]) => l.join('\n');
 
 export const DEFAULT_TEXTS = {
-  'popup.chapter.label': { text: 'Chapter and wave', max: 45, where: 'Chapter-wave popup: box title' },
-  'popup.chapter.hint': { text: "Like 66-1 (chapter 66, wave 1). It's at the top of the game screen.", max: 100, where: 'Chapter-wave popup: hint' },
-  'ask.chapter': { text: "Which **chapter and wave**? Type it like `66-1`. It's at the top of the game screen.", max: 1800, where: 'Step by step: chapter-wave question' },
+  'popup.chapter.label': { text: 'Chapter and round', max: 45, where: 'Chapter and round popup: box title' },
+  'popup.chapter.hint': { text: "Like 66-1 (chapter 66, round 1). It's at the top of the game screen.", max: 100, where: 'Chapter and round popup: hint' },
+  'ask.chapter': { text: "Which **chapter and round**? Type it like `66-1`. It's at the top of the game screen.", max: 1800, where: 'Step by step: round question' },
   'ask.gauntlet': { text: 'Is this a **gauntlet**? (4 monsters in a row, 1-minute timer.)', max: 1800, where: 'Step by step: gauntlet question (Yes / No buttons)' },
   'ask.enemy': {
     text: lines(
@@ -52,7 +52,7 @@ export const DEFAULT_TEXTS = {
   },
   'ask.all': {
     text: lines(
-      'Send all screenshots of this wave (any order), then press **Done**:',
+      'Send all screenshots of this round (any order), then press **Done**:',
       '• **Enemy bag** (bag icon next to the enemy, before the fight) + each modifier icon',
       '• **Every item** (tap it in the enemy bag), no junk',
       '• **Victory screen** (win, tap **View Backpack**)',
@@ -64,13 +64,13 @@ export const DEFAULT_TEXTS = {
   },
   'ask.batch': {
     text: lines(
-      'Send all screenshots of this wave (any order), then press **Next**:',
+      'Send all screenshots of this round (any order), then press **Next**:',
       '• Enemy bag + each modifier • every item (no junk) • victory screen (View Backpack)',
       '[gauntlet] • All 4 monsters of this line; victory screen after the 4th.',
       'Type the **number** of junk items, like `junk 2`.',
     ),
     max: 1800,
-    where: 'Full chapter: each wave',
+    where: 'Full chapter: each round',
   },
   'ask.junk': { text: '**Last step:** type the **number** of junk items in the enemy bag, like `2`. None? Press **None (0)**.', max: 1800, where: 'Step by step: junk question' },
   'ask.fix': { text: "What's wrong? Type it, and send better screenshots if you have them. Then press **Done** and I'll read it again.", max: 1800, where: 'After "Something is wrong"' },

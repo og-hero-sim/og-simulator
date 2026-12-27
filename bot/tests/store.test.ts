@@ -23,7 +23,7 @@ describe('weapon catalogue', () => {
 });
 
 describe('store (SQLite)', () => {
-  it('keeps submissions, finished monsters, documented chapter-waves and samples', () => {
+  it('keeps submissions, finished monsters, documented rounds and samples', () => {
     let t = 1000;
     const s = new Store(':memory:', () => t);
     const id = s.createSubmission('u1', false, 1);

@@ -427,14 +427,14 @@ describe('the Build tab', () => {
     expect(within(opp()).getByText(/Chapter 1's enemies aren't known yet/)).toBeTruthy();
     fireEvent.change(within(opp()).getByLabelText('Chapter'), { target: { value: '35' } });
     expect(within(opp()).getByText(/same enemies as chapter 10/)).toBeTruthy();
-    expect(within(opp()).getAllByTitle(/^Wave \d.*not known yet/).length).toBe(5); // 35 is a Boss Rush: 5 bosses
+    expect(within(opp()).getAllByTitle(/^Round \d.*not known yet/).length).toBe(5); // 35 is a Boss Rush: 5 bosses
     expect(within(opp()).getByText(/of 225/)).toBeTruthy();
     // A normal chapter: 12 waves in 3 lines of 4, the boss at the end of each line; a wave chip picks the enemy.
     fireEvent.change(within(opp()).getByLabelText('Chapter'), { target: { value: '112' } });
     expect(within(opp()).getByText(/same enemies as chapter 12/)).toBeTruthy();
     expect(within(opp()).getAllByLabelText(/^Line \d$/).length).toBe(3);
     expect(within(opp()).getAllByTitle(/\(boss\)/).map((c) => c.textContent)).toEqual(['4 👑', '8 👑', '12 👑']);
-    fireEvent.click(within(opp()).getByTitle(/^Wave 8 /));
+    fireEvent.click(within(opp()).getByTitle(/^Round 8 /));
     expect((within(opp()).getByLabelText('Chapter enemy') as HTMLSelectElement).value).toBe('8');
     fireEvent.change(within(opp()).getByLabelText('Chapter'), { target: { value: '176' } });
     expect(within(opp()).getByText(/same enemies as chapter 151/)).toBeTruthy();

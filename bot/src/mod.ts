@@ -47,7 +47,7 @@ export function reviewButtons(submission: number, state: 'pending' | 'approved' 
 /** The line added under the note after a moderator's call. */
 export function reviewLine(action: 'approve' | 'reject' | 'undo', who: string): string {
   if (action === 'approve') return `✅ Approved by ${who}. It goes into the next data PR (\`!pr\` to send it now).`;
-  if (action === 'reject') return `❌ Rejected by ${who}. The chapter-wave is open again for a new submission.`;
+  if (action === 'reject') return `❌ Rejected by ${who}. The round is open again for a new submission.`;
   return `↩️ ${who} undid that: waiting for Approve or Reject again.`;
 }
 
@@ -300,7 +300,7 @@ export function ticketReport(store: Store, n: number): CommandAnswer {
   const saved = t.pictures.filter((p) => p.file && existsSync(p.file));
   const head = [
     `**Submission #${n}** by <@${sub.user_id}> · ${sub.status}${sub.thread_id ? '' : ' (thread closed)'} · started <t:${Math.round(sub.created_at / 1000)}:f>`,
-    `Chapter-wave: ${t.cw ? `${t.cw.chapter}-${t.cw.wave}` : '?'} · gauntlet: ${t.gauntlet ? 'yes' : 'no'} · junk: ${t.junk ?? '?'}`,
+    `Chapter and round: ${t.cw ? `${t.cw.chapter}-${t.cw.wave}` : '?'} · gauntlet: ${t.gauntlet ? 'yes' : 'no'} · junk: ${t.junk ?? '?'}`,
     `Screenshots: ${t.pictures.length} sent, ${saved.length} saved on the server${t.step.kind === 'cancelled' ? ` · cancelled: ${t.step.reason}` : ''}`,
     ...(t.notes.length ? [`Player said wrong: ${t.notes.join(' / ')}`] : []),
     ...(t.problems?.length ? [`Bot told the player: ${t.problems.join(' / ')}`] : []),

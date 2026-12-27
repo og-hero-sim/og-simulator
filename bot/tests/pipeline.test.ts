@@ -130,12 +130,12 @@ describe('reading a submission', () => {
     expect(out.problems.join(' ')).toMatch(/41-1/);
   });
 
-  it('flags a wave total that disagrees with config.yaml', async () => {
+  it('flags a round total that disagrees with config.yaml', async () => {
     const out = await readTicket(deps(fakeClaude({ ...reading, wave_total: 6 })), ticket(['ch66-bag-tooltip.jpg']));
-    expect(out.flags.join(' ')).toMatch(/6 waves; config.yaml says 12/);
+    expect(out.flags.join(' ')).toMatch(/6 rounds; config.yaml says 12/);
   });
 
-  it('gauntlet: 4 monsters on waves 5-8, power of 1-3 estimated from the weapon catalogue', async () => {
+  it('gauntlet: 4 monsters on rounds 5-8, power of 1-3 estimated from the weapon catalogue', async () => {
     const store = new Store();
     store.finish(store.createSubmission('x', false, 0), [], [{ name: 'Snowball', damage: 100, power: 1000 }]);
     const mon = (name: string, dmg: string, power: string | null) => ({
@@ -161,7 +161,7 @@ describe('reading a submission', () => {
     expect(out.built.map((b) => decodeMonsterCode(b.code).monster?.grade)).toEqual([undefined, undefined, undefined, 'boss']);
   });
 
-  it('saving a confirmed ticket documents its waves and learns weapons from real power only', async () => {
+  it('saving a confirmed ticket documents its rounds and learns weapons from real power only', async () => {
     const store = new Store();
     const id = store.createSubmission('u', true, null);
     const out = await readTicket(deps(fakeClaude(reading), store), ticket(['ch66-bag-tooltip.jpg']));

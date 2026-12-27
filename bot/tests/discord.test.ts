@@ -128,7 +128,7 @@ describe('Discord flow (fake Discord, fake Claude)', () => {
     };
     expect(await press('no', 'someone-else')).toEqual(['Only the player who opened this can answer.']);
     await press('no');
-    expect(d.sent.at(-1)!.content).toMatch(/^📍 \*\*Chapter 66, wave 1\*\*\n\*\*Step 1: the enemy bag\*\*.*\n• Tap the \*\*bag icon\*\* next to the enemy/);
+    expect(d.sent.at(-1)!.content).toMatch(/^📍 \*\*Chapter 66, round 1\*\*\n\*\*Step 1: the enemy bag\*\*.*\n• Tap the \*\*bag icon\*\* next to the enemy/);
     expect(d.sent.at(-1)!.content).not.toMatch(/[Gg]auntlet/);
     const msg = (content: string, files: number, url = 'f') => ({
       author: { id: 'u1', bot: false },
@@ -237,7 +237,7 @@ describe('Discord flow (fake Discord, fake Claude)', () => {
     expect(check.replies[0]!.content).toMatch(/66-1 \(same monsters/);
   });
 
-  it('a full chapter: one thread, a batch per missing wave, then each wave read in turn (wave from the victory screen)', async () => {
+  it('a full chapter: one thread, a batch per missing round, then each round read in turn (round from the victory screen)', async () => {
     const d = fakeDiscord();
     const store = new Store();
     // Wave 2 of chapter 66 is already sent: the run skips it and says so.
@@ -260,16 +260,16 @@ describe('Discord flow (fake Discord, fake Claude)', () => {
       attachments: new Map(Array.from({ length: files }, (_, i) => [String(i), { url: `${url}${i}`, name: `${i}.jpg`, contentType: 'image/jpeg', size: 1 }])),
     });
     await press('no');
-    expect(d.sent.at(-1)!.content).toMatch(/wave 1\*\* \(1 of 11\)/);
+    expect(d.sent.at(-1)!.content).toMatch(/round 1\*\* \(1 of 11\)/);
     await bot.onMessage(msg('junk 0', 1) as never);
     await bot.onMessage(msg('', 1, 'power') as never);
     await press('done');
-    expect(d.sent.at(-1)!.content).toMatch(/Heads up: we just jumped from wave 1 to wave 3\.\*\* Wave 2 is already documented/);
+    expect(d.sent.at(-1)!.content).toMatch(/Heads up: we just jumped from round 1 to round 3\.\*\* Round 2 is already documented/);
     await bot.onMessage(msg('junk 0', 1) as never);
     await bot.onMessage(msg('', 1, 'power') as never);
     await press('done');
     for (let i = 0; i < 9; i++) await press('skip'); // waves 4-12
-    expect(d.sent.at(-1)!.content).toMatch(/Already documented, so I did not ask for them: wave 2\.\*\*/);
+    expect(d.sent.at(-1)!.content).toMatch(/Already documented, so I did not ask for them: round 2\.\*\*/);
     await press('more');
     await bot.onMessage(msg('junk 0', 1) as never);
     await bot.onMessage(msg('', 1, 'power') as never);
@@ -280,11 +280,11 @@ describe('Discord flow (fake Discord, fake Claude)', () => {
     expect(d.sent.at(-1)!.labels).toEqual(['Looks right', 'Something is wrong', 'Cancel']);
     await press('confirm', 3);
     expect(claude.calls).toHaveLength(2);
-    expect(d.sent.some((s) => /sent as wave 3, but the victory screen says wave 4/.test(s.content))).toBe(true);
+    expect(d.sent.some((s) => /sent as round 3, but the victory screen says round 4/.test(s.content))).toBe(true);
     await press('confirm', 4);
     await press('confirm', 5);
     expect([...store.documented()].sort()).toEqual(['66-1', '66-2', '66-3', '66-4']);
-    expect(d.sent.some((s) => /All waves are done/.test(s.content))).toBe(true);
+    expect(d.sent.some((s) => /All rounds are done/.test(s.content))).toBe(true);
     expect(store.getSubmission(2)!.status).toBe('done');
     expect(store.openFor('u1')).toHaveLength(0);
   });

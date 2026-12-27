@@ -6,25 +6,25 @@ a monster code with a test link (Developer → Monster builder), and keeps a lis
 ## How a submission goes
 
 1. The listing message (in the listing channel) shows every chapter still missing (untouched chapters as ranges,
-   partly done ones with their missing waves), with three buttons: **Submit step by step**, **Submit a full chapter**
+   partly done ones with their missing rounds), with three buttons: **Submit step by step**, **Submit a full chapter**
    and **Check a chapter**.
-2. Both submit buttons first ask for the chapter-wave (or just the chapter) and refuse one that's already documented
+2. Both submit buttons first ask for the chapter and round (or just the chapter) and refuse one that's already documented
    or waiting for review, so nobody adds pictures for nothing. Then the bot opens a **private thread** for the
    submission under the listing channel (only the player, the bot and moderators with Manage Threads there can see it).
 3. Step by step asks one question at a time, each picture question with an example screenshot (`samples/`; the
    player's name on the victory screen is blurred). Pictures go in as normal messages, then **Done**; **Redo** throws
    away a wrong one. The junk question asks only how many (the bot places junk in random free cells). **I know what I'm
    doing** switches to quick mode: one short outline, every screenshot in one batch, junk typed along (`junk 2`).
-   **Submit a full chapter** runs quick mode once per missing wave (gauntlets: once per burst). When a known wave is
-   skipped it says so loudly ("we just jumped from wave 5 to wave 7"); at the end it lists the waves it didn't ask
-   for, and **Add another wave** takes one more batch. On **Send all**, each batch is read in turn and takes its wave
-   from its own victory screen, so a batch in the wrong slot still lands on the right wave.
+   **Submit a full chapter** runs quick mode once per missing round (gauntlets: once per burst). When a known round is
+   skipped it says so loudly ("we just jumped from round 5 to round 7"); at the end it lists the rounds it didn't ask
+   for, and **Add another round** takes one more batch. On **Send all**, each batch is read in turn and takes its round
+   from its own victory screen, so a batch in the wrong slot still lands on the right round.
 4. The bot sorts the screenshots itself (battle screen, enemy bag, item card, after-battle screen) by finding the
    bag grid, crops the parts that matter (about 5 times fewer image tokens), and sends them to Claude.
 5. It asks for what it couldn't read (at most twice), then shows the reading with a test link per monster:
    **Looks right** saves it; **Something is wrong** takes a note and new pictures and reads again.
-6. Saved chapter-waves drop off the listing, the moderators' channel gets a note (and any 🔎 flags, such as a
-   possible misspelling or a wave count that disagrees with `config.yaml`), and the thread is deleted after
+6. Saved rounds drop off the listing, the moderators' channel gets a note (and any 🔎 flags, such as a
+   possible misspelling or a round count that disagrees with `config.yaml`), and the thread is deleted after
    10 minutes. Pictures and trait icons stay on the server.
 
 Gauntlets: tick the box and send the bags of all 4 monsters of the burst. Monsters 1-3 get an estimated power from
@@ -35,7 +35,7 @@ monster's real power checks it.
 
 Every saved submission gets a note with **Approve** / **Reject** (then **Undo**). Approved monsters go into
 `data/chapter_monsters.yaml` in a pull request the bot opens once a day (`export` in config.yaml); while that PR is open
-the bot keeps adding to it. Rejecting frees the chapter-wave for a new submission. Commands, typed in #mod-channel:
+the bot keeps adding to it. Rejecting frees the round for a new submission. Commands, typed in #mod-channel:
 
 - `!pending`: monsters waiting for a call, and approved ones not in a PR yet
 - `!pr`: make or update the data PR now
@@ -79,7 +79,7 @@ up to date. A suggestion counts when it's finished (the bot's 👍), has the own
 
 ## Rules and settings
 
-All rules are in [`config.yaml`](config.yaml): waves per chapter, boss rush and gauntlet chapters, the 25-chapter
+All rules are in [`config.yaml`](config.yaml): rounds per chapter, boss rush and gauntlet chapters, the 25-chapter
 cycles, crop positions (in bag cells, so any screen size works), the Claude model and its prices (for the `!usage` estimate; the spending cap is in the Anthropic dashboard).
 Secrets are never in the repo: they live in `/etc/og-bot/env` on the server.
 
