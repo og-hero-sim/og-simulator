@@ -20,6 +20,11 @@ const files = import.meta.glob(
     '../../data/assets/07_UI/Icon/T_UI_Icon_Collection.png',
     '../../data/assets/07_UI/Icon/T_UI_Icon_MailBig*.png',
     '../../data/assets/07_UI/Icon/T_UI_Icon_Setting.png',
+    // The sidebar's Profile, modes and their pages.
+    '../../data/assets/07_UI/Icon/T_UI_Icon_{Job,ClanRaid,EndlessTower,TrainingSmall,Battle,Wrench}.png',
+    '../../data/assets/07_UI/Icon/FundType/T_UI_Icon_FundType_Chapter.png',
+    '../../data/assets/07_UI/Icon/ArenaType/T_UI_Icon_ArenaType_Relay.png',
+    '../../data/assets/07_UI/Icon/LobbyBtn/T_UI_Icon_LobbyBtn_{Stadium,BagPackage_Bag}.png',
     // Portraits the fan kit lacks, from the wiki (Bjorn, Erwen); their `icon:` starts with images/.
     '../../data/images/heroes/*.png',
     '../../data/images/skins/*.png',
@@ -49,6 +54,21 @@ export const statusIcon = (name: string): string => assetUrl(`07_UI/Icon/TMPSpri
 
 /** The game's own menu icons, for the sidebar's tools. */
 export const menuIcon = (name: 'Collection' | 'MailBig(Close)' | 'MailBig(Open)' | 'Setting'): string => assetUrl(`07_UI/Icon/T_UI_Icon_${name}.png`);
+
+/** The game's own icons for the sidebar's Profile, modes and pages. */
+const NAV_ICONS = {
+  profile: 'T_UI_Icon_Job.png',
+  chapter: 'FundType/T_UI_Icon_FundType_Chapter.png',
+  arena: 'LobbyBtn/T_UI_Icon_LobbyBtn_Stadium.png',
+  raid: 'T_UI_Icon_ClanRaid.png',
+  endless: 'T_UI_Icon_EndlessTower.png',
+  double_up: 'ArenaType/T_UI_Icon_ArenaType_Relay.png',
+  testing: 'T_UI_Icon_TrainingSmall.png',
+  bag: 'LobbyBtn/T_UI_Icon_LobbyBtn_BagPackage_Bag.png',
+  battle: 'T_UI_Icon_Battle.png',
+  optimize: 'T_UI_Icon_Wrench.png',
+} as const;
+export const navIcon = (name: keyof typeof NAV_ICONS): string => assetUrl(`07_UI/Icon/${NAV_ICONS[name]}`);
 
 /** The game's blue pet-cost gem: one per activation point. */
 export const petCostIcon = (): string => assetUrl('07_UI/Icon/T_UI_Icon_PetCost_7px.png');
