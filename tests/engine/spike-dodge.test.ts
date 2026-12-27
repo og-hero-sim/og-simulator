@@ -1,4 +1,4 @@
-/** Spike and dodge archetypes (2026-10-17): batch 4 items, evade vs status damage, skill activations through dodge. */
+/** Spike and dodge archetypes (2026-10-17): batch 4 items, evade vs status damage, skills that are evaded or miss. */
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { runBattle } from '../../src/engine/combat/battle';
@@ -42,11 +42,24 @@ describe('evade vs status damage and skills', () => {
       text: `- { id: burn_totem, name: Burn Totem, rarity: rare, tags: [tool], footprint: "#", value: 0, skill: { text: Flare, damage: { ratio: 0.01, scales_with: atk }, interval_s: 1, accuracy: 1000 }, effects: [{ trigger: on_skill_hit, target: enemy, action: trigger_status, status: burn, count: 2 }], source: manual, verified: true }`,
     },
   ]);
-  it("a dodged skill hit still activates its Burn; Evade doesn't stop status damage", () => {
-    const enemy = ENEMY({ hp: '100B', starting_statuses: [{ status: 'evade', stacks: 1, duration: 30 }], ...calm });
-    const r = runBattle(combatLoadout(['burnstart', 'burn_totem@2,0'], '', data), enemy, { durationS: 1.35, log: true });
+  it("an evaded skill hit activates no Burn, like a miss (owner, 2026-12-27); after Evade it does again", () => {
+    const enemy = ENEMY({ hp: '100B', starting_statuses: [{ status: 'evade', stacks: 1, duration: 1.5 }], ...calm });
+    const r = runBattle(combatLoadout(['burnstart', 'burn_totem@2,0'], '', data), enemy, { durationS: 2.35, log: true });
+    const burns = r.log.filter((e) => e.type === 'damage' && e.detail?.includes('(burn)'));
     expect(r.log.some((e) => e.detail?.includes('evades'))).toBe(true);
-    expect(r.log.filter((e) => e.type === 'damage' && e.detail?.includes('(burn)')).length).toBe(2); // activated twice through Evade
+    expect(burns.filter((e) => e.t < 1.5)).toHaveLength(0);
+    expect(burns.filter((e) => e.t >= 1.5).length).toBeGreaterThanOrEqual(2); // the skill's 2, and its hit sets Burn off too
+  });
+  it("Evade doesn't stop status damage that no hit sets off", () => {
+    const timed = combatData([
+      {
+        path: 'items/timedburn.yaml',
+        text: `- { id: burn_clock, name: Burn Clock, rarity: rare, tags: [tool], footprint: "#", value: 0, effects: [{ trigger: timer, interval_s: 1, target: enemy, action: trigger_status, status: burn, count: 1 }], source: manual, verified: true }`,
+      },
+    ]);
+    const enemy = ENEMY({ hp: '100B', starting_statuses: [{ status: 'evade', stacks: 1, duration: 30 }], ...calm });
+    const r = runBattle(combatLoadout(['burnstart', 'burn_clock@2,0'], '', timed), enemy, { durationS: 1.35, log: true });
+    expect(r.log.filter((e) => e.type === 'damage' && e.detail?.includes('(burn)'))).toHaveLength(1);
   });
   it('a skill that misses its accuracy roll activates no Burn (raid recordings, 2026-12-27)', () => {
     const sure = combatData([
