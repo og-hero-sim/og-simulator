@@ -154,6 +154,8 @@ class Battle implements EffectApi {
   private traceCtx: { owner: CombatItem; category: string } | null = null;
   private readonly frac = new FractionalStacks();
   private readonly limitCounts = new Map<string, number>();
+  /** Progress of timers that haste speeds up, in ticks. */
+  private readonly hastedTimers = new Map<string, number>();
   /** The current fight is against a player (PvP rules). */
   private pvp = false;
   private pvpApplied = false;
@@ -161,6 +163,8 @@ class Battle implements EffectApi {
   private spikeWindow = false;
   /** The status damage being emitted comes from an activation that status damage set off (Ring of Chaotic Spikes): it sets off no further one. */
   private repeatedActivation = false;
+  /** The status damage being reported is a crit's repeat (Primal Flame's mythic): effects with skip_crit_repeats don't fire. */
+  private critRepeat = false;
   /** The current enemy's loadout when it has a build (transform_item on its side). */
   private enemyLoadout: Loadout | null = null;
   private enemyPrefixNow = 'enemy:';
@@ -218,6 +222,8 @@ class Battle implements EffectApi {
   private listenerCache: Partial<Record<Side, { stamp: unknown[]; byTrigger: Map<string, Listener[]> }>> = {};
   /** The item whose event set off the effect being run (credited with statuses it helped apply). */
   private assistItem: CombatItem | null = null;
+  /** Stacks the effect being run adds after the inflict bonuses (stacks_flat). */
+  private flatStacks = 0;
   /** The effect being run skips inflict bonuses (ignore_inflict_bonus). */
   private noInflictBonus = false;
   /** Block removed by effects during the trigger being handled (Flesh Burst's bonus). */
@@ -364,7 +370,7 @@ class Battle implements EffectApi {
     const boss = !player && (this.bossFights.has(i + 1) || (input.boss ?? false));
     const e = input.build
       ? buildEnemyFromBuild(this.loadout.data, input, boss, i)
-      : { ...buildEnemy(input, this.cfg.combat.default_crit_damage_pct, boss, i), loadout: null };
+      : { ...buildEnemy(input, this.cfg.combat.default_crit_damage_pct, boss, i, this.tickS), loadout: null };
     this.enemyLoadout = e.loadout;
     this.enemyPrefixNow = enemyPrefix(i);
     if (e.loadout) this.bags.push(snapshotBag(e.loadout, 'enemy', i, this.enemyPrefixNow));
@@ -461,10 +467,9 @@ class Battle implements EffectApi {
     const hit = (base: number, typePct: number) =>
       base * (1 + me.atkPct / 100) * this.modifier(typePct, this.stat(me, 'all_dmg_increase') + this.berserk(me).dmgPct) * (1 + this.finalPct(me, foe) / 100);
     for (const it of me.items) {
-      const haste = it.staticHastePct + this.bonus(it, 'haste_pct') + statusPct(me, this.defs, 'haste') + this.berserk(me).hastePct;
       out.set(it.id, {
         cooldown: Number.isFinite(this.cooldownOf(it)) ? this.cooldownOf(it) : null,
-        hastePct: haste,
+        hastePct: this.hasteOf(it),
         accuracy:
           it.accuracy === null
             ? null
@@ -770,12 +775,17 @@ class Battle implements EffectApi {
     return (c.combatStats[id] ?? 0) + c.timedStats.filter((s) => s.stat === id).reduce((a, s) => a + s.amount, 0);
   }
 
+  /** The item's total haste now, in %: Item Haste, haste from effects, Swift and Berserk. */
+  private hasteOf(it: CombatItem): number {
+    const owner = this.sides[it.side];
+    return it.staticHastePct + this.bonus(it, 'haste_pct') + statusPct(owner, this.defs, 'haste') + this.berserk(owner).hastePct;
+  }
+
   /** cooldown = base / (1 + haste) × (1 + Freeze / 100), clamped to the minimum (SPEC §7.3). */
   cooldownOf(it: CombatItem): number {
     if (it.baseCooldown === null) return Infinity;
     const owner = this.sides[it.side];
-    const haste = it.staticHastePct + this.bonus(it, 'haste_pct') + statusPct(owner, this.defs, 'haste') + this.berserk(owner).hastePct;
-    const div = 1 + haste / 100;
+    const div = 1 + this.hasteOf(it) / 100;
     if (div <= 0) return Infinity;
     const freeze = 1 + statusPct(owner, this.defs, 'slow') / 100;
     return Math.max(this.cfg.timing.min_cooldown_seconds ?? 0, (it.baseCooldown / div) * freeze);
@@ -788,11 +798,26 @@ class Battle implements EffectApi {
     if (this.stunned(this.sides[it.side]) || this.sealed(it)) return;
     const cd = this.cooldownOf(it);
     if (!Number.isFinite(cd)) return;
+    if (it.schedule) return this.advanceSchedule(it, it.baseCooldown / cd);
     it.progress += this.tickS / cd;
     if (it.progress >= 1 - 1e-9) {
       // At most one activation per tick; leftover progress carries over (never a whole cooldown).
       it.progress = Math.min(Math.max(0, it.progress - 1), 1 - 1e-6);
       this.activate(it, 0, true);
+    }
+  }
+
+  /** An enemy weapon with fixed hit times: each attack starts its cast time before its hit lands (`speed` = haste and Freeze). */
+  private advanceSchedule(it: CombatItem, speed: number) {
+    const s = it.schedule!;
+    s.clock += this.tickS * speed;
+    const cast = it.castTicks ?? 0;
+    while (s.next < s.hits.length && s.hits[s.next]!.at_s - cast * this.tickS <= s.clock + 1e-9 && !this.fightOver) {
+      const { powerful, always_hits: sure } = s.hits[s.next++]!;
+      it.attacks++;
+      this.reports[it.id]!.attacks++;
+      this.logOn && this.emitLog({ type: 'attack', side: it.side, source: it.id, detail: `${it.name} attacks${powerful ? ' (Powerful Attack)' : ''}` });
+      this.later(cast, () => this.resolveHit(it, powerful ? 'skill' : 'weapon', 0, sure));
     }
   }
 
@@ -833,9 +858,16 @@ class Battle implements EffectApi {
     this.weaponSlot.set(it.id, Math.max(this.weaponSlot.get(it.id) ?? -Infinity, this.tick + (hits - 1) * this.queueTicks));
   }
 
-  activate(it: CombatItem, depth: number, own = false, extra = false, recast = false, fromQueue = false) {
-    if (this.fightOver || this.sealed(it) || this.dead(it.side)) return;
-    if (!fromQueue && this.queueWeapon(it, () => this.activate(it, 0, own, extra, recast, true))) return;
+  activate(it: CombatItem, depth: number, own = false, extra = false, recast = false, fromQueue = false, cast = false) {
+    if (this.fightOver || (!cast && this.sealed(it)) || this.dead(it.side)) return;
+    // Cast time: the whole activation (On Activation, On Attack, hits) goes off that much later, while the cooldown keeps
+    // running. Extra hits and recasts come out of the same cast.
+    if (it.castTicks && !cast && !extra && !recast) {
+      this.logAttack(it, it.hits);
+      this.later(it.castTicks, () => this.activate(it, 0, own, false, false, false, true));
+      return;
+    }
+    if (!fromQueue && this.queueWeapon(it, () => this.activate(it, 0, own, extra, recast, true, cast))) return;
     if (fromQueue) this.weaponSlot.set(it.id, Math.max(this.weaponSlot.get(it.id) ?? -Infinity, this.tick));
     if (depth > this.cfg.combat.max_chain_depth) {
       this.warnOnce(`Simulator bug: an endless loop of activations (${it.name}) was cut off after ${this.cfg.combat.max_chain_depth} steps. This isn't a game rule; please report the build.`);
@@ -861,7 +893,7 @@ class Battle implements EffectApi {
       this.activationFrames.pop();
       this.actMode = prevMode;
     }
-    if (!this.fightOver && it.damage && !wasted) this.attack(it, depth);
+    if (!this.fightOver && it.damage && !wasted) this.attack(it, depth, true, cast);
     for (const [t, d, r] of queued) this.activate(t, d, false, false, r);
     // "Attack 0 ~ N more time(s)": each extra attack is an activation of its own, one spacing after the last
     // (user, 2026-10-17), so On Activation effects and dot watchers (Witch's Mirror, Wizard's Hat) see it again.
@@ -926,15 +958,26 @@ class Battle implements EffectApi {
     return reads;
   }
 
-  attack(it: CombatItem, depth: number) {
-    if (this.fightOver || !it.damage || this.sealed(it) || this.dead(it.side)) return;
+  /** The log shows an attack when it starts, so its hits come a cast time later. */
+  private logAttack(it: CombatItem, hits: number) {
+    this.logOn && this.emitLog({ type: 'attack', side: it.side, source: it.id, detail: `${it.name} attacks${hits > 1 ? ` (${hits} hits)` : ''}` });
+  }
+
+  /** `cast` = its cast time has passed already (or it has none); `logged` = the log has it from when the cast started. */
+  attack(it: CombatItem, depth: number, cast = !it.castTicks, logged = false) {
+    if (this.fightOver || !it.damage || (!(cast && it.castTicks) && this.sealed(it)) || this.dead(it.side)) return;
+    if (!cast) {
+      this.logAttack(it, it.hits);
+      this.later(it.castTicks!, () => this.attack(it, 0, true, true));
+      return;
+    }
     if (it.maxAttacks !== null && it.attacks >= it.maxAttacks) return;
     it.attacks++;
     this.reports[it.id]!.attacks++;
     this.ctxOutcome('extra_attack', this.itemRef(it), {});
     const hits = it.hits + (it.nextExtraHits ?? 0);
     it.nextExtraHits = 0;
-    this.logOn && this.emitLog({ type: 'attack', side: it.side, source: it.id, detail: `${it.name} attacks${hits > 1 ? ` (${hits} hits)` : ''}` });
+    if (!logged) this.logAttack(it, hits);
     this.emit('on_attack', it.side, it, depth);
     this.bookHits(it, hits);
     this.sequence(hits, () => {
@@ -962,6 +1005,10 @@ class Battle implements EffectApi {
     this.reports[it.id]!.skillActivations++;
     this.logOn && this.emitLog({ type: 'activation', side: it.side, source: it.id, detail: `${it.name}: skill activates` });
     this.emit('on_skill_activation', it.side, it, depth);
+    if (s.takesTurn) {
+      it.progress -= 1;
+      this.emit('on_attack', it.side, it, depth);
+    }
     const hits = s.hits + s.bonusHits + (s.extraHitsStatus ? stacksOf(this.sides[it.side], s.extraHitsStatus) : 0);
     if (!s.damage) return;
     this.sequence(
@@ -972,19 +1019,6 @@ class Battle implements EffectApi {
       },
       s.spacingTicks ?? undefined,
     );
-  }
-
-  /**
-   * A dodged / evaded skill hit still sets off its "Activates <status> N times" (Primal Flame's Burn,
-   * Spiral Spear's Spike): those trigger the status directly instead of hitting like a weapon (user, 2026-10-17).
-   */
-  private skillActivationsThroughDodge(it: CombatItem, depth: number) {
-    for (const { effect, index } of it.effects) {
-      if (effect.trigger !== 'on_skill_hit' || effect.action !== 'trigger_status') continue;
-      if (effect.watch && effect.watch !== 'self') continue;
-      this.runEffect(it, effect, index, depth, it);
-      if (this.fightOver) return;
-    }
   }
 
   /** Run `fn` now, or `ticks` ticks from now (0 = right away). */
@@ -1013,6 +1047,7 @@ class Battle implements EffectApi {
   chargeSkill(it: CombatItem, pct: number, depth: number) {
     this.ctxOutcome('skill_charge', this.itemRef(it), { amount: pct });
     const s = it.skill;
+    if (it.schedule) return; // its Powerful Attacks are in its hit times
     if (s && !s.gauge && s.intervalTicks !== null) {
       s.ticks += Math.round((s.intervalTicks * pct) / 100);
       while (s.ticks >= s.intervalTicks && !this.fightOver) {
@@ -1036,7 +1071,7 @@ class Battle implements EffectApi {
    * One hit of a weapon attack or gear skill: Invincible → accuracy → crit → pre-hit reductions →
    * damage → Vamp / Burn / Spike → item triggers (SPEC §5.2, §7.3).
    */
-  private resolveHit(it: CombatItem, kind: 'weapon' | 'skill', depth: number) {
+  private resolveHit(it: CombatItem, kind: 'weapon' | 'skill', depth: number, sure = false) {
     const isSkill = kind === 'skill';
     const src = isSkill ? it.skill : it;
     if (this.fightOver || !src?.damage || this.dead(it.side)) return;
@@ -1057,12 +1092,11 @@ class Battle implements EffectApi {
       this.emit('on_dodge', def.side, it, depth);
       this.emit('on_miss', att.side, it, depth);
       this.endUntilHit(it);
-      if (isSkill) this.skillActivationsThroughDodge(it, depth);
-      return;
+      return; // the same as a miss: nothing is set off, also not a skill's status activations (owner, 2026-12-27)
     }
 
     const accuracy = isSkill ? it.skill!.accuracy : it.accuracy;
-    const always = isSkill ? it.skill!.alwaysHit : it.alwaysHit;
+    const always = sure || (isSkill ? it.skill!.alwaysHit : it.alwaysHit);
     if (weaponLike && !always && accuracy !== null) {
       const raw =
         accuracy +
@@ -1080,8 +1114,7 @@ class Battle implements EffectApi {
         this.emit('on_dodge', def.side, it, depth);
         this.emit('on_miss', att.side, it, depth);
         this.endUntilHit(it);
-        if (isSkill) this.skillActivationsThroughDodge(it, depth);
-        return;
+        return; // a plain miss sets nothing off, also not a skill's status activations (raid recordings, 2026-12-27)
       }
     }
 
@@ -1100,7 +1133,7 @@ class Battle implements EffectApi {
     const fromBlock =
       (att.block * (this.stat(att, 'weapon_dmg_from_block_pct') + this.bonus(it, 'block_dmg_pct'))) / 100 + (this.atkOf(att) * this.bonus(it, 'atk_dmg_pct')) / 100;
     const amount =
-      ((src.damage.base + (src.damage.pctOfFoeMaxHp ? (def.maxHp * src.damage.pctOfFoeMaxHp) / 100 : 0)) * (1 + att.atkPct / 100) * this.modifier(typePct, allPct) * (crit ? 1 + critDmg / 100 : 1) * (lucky ? 1 + this.stat(att, 'weapon_crit_proc_dmg') / 100 : 1) +
+      (((src.damage.base + (src.damage.pctOfFoeMaxHp ? (def.maxHp * src.damage.pctOfFoeMaxHp) / 100 : 0)) * (1 + att.atkPct / 100) + (this.atkOf(att) * this.bonus(it, 'atk_ratio_pct')) / 100) * this.modifier(typePct, allPct) * (crit ? 1 + critDmg / 100 : 1) * (lucky ? 1 + this.stat(att, 'weapon_crit_proc_dmg') / 100 : 1) +
         fromBlock) *
       (1 + this.finalPct(att, def) / 100);
     rep.hits++;
@@ -1117,8 +1150,25 @@ class Battle implements EffectApi {
       this.hitCtx = null;
     }
     const wasDying = this.dying.has(def.side);
-    this.lastHitDamage = this.damage(att, def, amount, isSkill ? 'skill' : 'weapon', it, { crit, extraReductionPct: extra });
+    const outcome = { evaded: false };
+    this.lastHitDamage = this.damage(att, def, amount, isSkill ? 'skill' : 'weapon', it, {
+      crit,
+      extraReductionPct: extra,
+      ignoresReduction: !!src.damage.pctOfFoeMaxHp && this.cfg.combat.max_hp_hits_ignore_reduction,
+      outcome,
+    });
     if (this.fightOver) return;
+    if (outcome.evaded) {
+      // Evading a killing blow is a dodge like any other: the hit sets nothing off (owner, 2026-12-27).
+      rep.hits--;
+      if (crit) rep.crits--;
+      rep.misses++;
+      if (weaponLike) {
+        this.emit('on_dodge', def.side, it, depth);
+        this.emit('on_miss', att.side, it, depth);
+      }
+      return;
+    }
 
     if (weaponLike) this.statusOnWeaponHit(att, def, !wasDying && this.dying.has(def.side));
     if (this.fightOver) return;
@@ -1154,7 +1204,7 @@ class Battle implements EffectApi {
     amount: number,
     type: DamageType,
     source?: CombatItem,
-    opts: { status?: string; crit?: boolean; ignoresBlock?: boolean; extraReductionPct?: number; /** HP loss already worked out earlier (Bleed): no reduction, Block or delay. */ settled?: boolean } = {},
+    opts: { status?: string; crit?: boolean; ignoresBlock?: boolean; extraReductionPct?: number; /** The target's DMG Reduction doesn't lower it (hits based on max HP). */ ignoresReduction?: boolean; /** HP loss already worked out earlier (Bleed): no reduction, Block or delay. */ settled?: boolean; /** Told when an on_lethal effect evaded the blow. */ outcome?: { evaded: boolean } } = {},
   ): number {
     if (this.fightOver || amount <= 0 || this.dead(from.side)) return 0;
     if (hasBehaviour(to, this.defs, 'invincible')) {
@@ -1164,9 +1214,9 @@ class Battle implements EffectApi {
     const weaponish = type === 'weapon' || type === 'skill';
     let reduction = opts.extraReductionPct ?? 0;
     let vuln = statusPct(to, this.defs, 'vulnerability') + this.stat(to, 'dmg_taken_increase');
-    if (weaponish || type === 'status') reduction += this.combatStat(to, 'dmg_reduction');
+    if (!opts.ignoresReduction && (weaponish || type === 'status')) reduction += this.combatStat(to, 'dmg_reduction');
     if (weaponish) {
-      reduction += this.combatStat(to, 'attack_dmg_reduction');
+      if (!opts.ignoresReduction) reduction += this.combatStat(to, 'attack_dmg_reduction');
       vuln += this.combatStat(to, 'attack_dmg_vulnerability');
     }
     if (opts.status) {
@@ -1199,11 +1249,18 @@ class Battle implements EffectApi {
     const hpNow = left - toBlock - later;
     if (hpNow >= to.hp && to.hp > 0 && !this.dying.has(to.side)) {
       const avoided = this.lethalAvoided(to, source, weaponish);
-      if (avoided === 'avoid') {
+      if (avoided === 'avoid' || avoided === 'evade') {
+        if (avoided === 'evade') {
+          // Evading a killing blow (Raven's Survival Instinct) leaves the Block it went through (owner, 2026-12-27).
+          to.block += toBlock;
+          if (opts.outcome) opts.outcome.evaded = true;
+        }
         this.logOn && this.emitLog({ type: 'note', side: to.side, detail: `${to.name} avoids the killing blow` });
         return 0;
       }
       if (avoided === 'one') {
+        // The whole blow becomes 1 DMG, so the Block it would have gone through stays too (owner, 2026-12-27).
+        to.block += toBlock;
         const one = to.hp > 1 ? 1 : 0;
         to.hp -= one;
         this.logOn && this.emitLog({ type: 'note', side: to.side, detail: `${to.name}: the killing blow is reduced to 1` });
@@ -1365,7 +1422,7 @@ class Battle implements EffectApi {
    * A hit is about to kill `c`: run its on_lethal effects. The blow is avoided if `c` is Invincible
    * afterwards (Celestial Shield), or the enemy died during them (Scream's 1-frame invincibility).
    */
-  private lethalAvoided(c: Combatant, source: CombatItem | undefined, weapon: boolean): 'none' | 'avoid' | 'one' {
+  private lethalAvoided(c: Combatant, source: CombatItem | undefined, weapon: boolean): 'none' | 'avoid' | 'evade' | 'one' {
     if (!this.owners(c).some((it) => it.effects.some(({ effect }) => effect.trigger === 'on_lethal'))) return 'none';
     const foe = other(c.side);
     const foeWasDying = this.dying.has(foe);
@@ -1380,7 +1437,8 @@ class Battle implements EffectApi {
     } finally {
       this.lethalCtx = prev;
     }
-    if (avoid || hasBehaviour(c, this.defs, 'invincible') || (!foeWasDying && this.dying.has(foe))) return 'avoid';
+    if (avoid) return 'evade';
+    if (hasBehaviour(c, this.defs, 'invincible') || (!foeWasDying && this.dying.has(foe))) return 'avoid';
     return toOne ? 'one' : 'none';
   }
 
@@ -1528,6 +1586,7 @@ class Battle implements EffectApi {
     let exact = this.noInflictBonus
       ? stacks
       : stacks * (1 + ((owner ? this.stat(from, `${status}_inflict_increase`) : 0) + tagged + (owner?.inflictPct?.[status] ?? 0)) / 100) * (owner?.inflictMultiplier[status] ?? 1);
+    exact += this.flatStacks;
     // Resistance: <status>_resistance, plus All Debuff Resist for statuses that have a resistance stat (Burn, Poison, Freeze).
     if (owner && this.loadout.data.stats.has(`${status}_resistance`)) {
       const res = this.combatStat(target, `${status}_resistance`) + this.combatStat(target, 'all_debuff_resist');
@@ -1602,14 +1661,17 @@ class Battle implements EffectApi {
     // "Burn that lands as a Critical Hit deals DMG 2 times": each time is its own damage event, a tick apart.
     const times = crit ? 1 + Math.max(0, Math.round(this.stat(dealer, `${status}_crit_repeat`))) : 1;
     const ignoresBlock = this.stat(dealer, 'status_ignores_block') > 0;
-    this.sequence(times, () => {
+    this.sequence(times, (i) => {
       this.damage(dealer, victim, amount, 'status', undefined, { status, crit, ignoresBlock });
       const prev = this.repeatedActivation;
+      const prevRepeat = this.critRepeat;
       this.repeatedActivation = repeated;
+      this.critRepeat = i > 0;
       try {
         this.emit('on_status_damage', dealer.side, undefined, 0, status, amount);
       } finally {
         this.repeatedActivation = prev;
+        this.critRepeat = prevRepeat;
       }
       return 1;
     });
@@ -1713,6 +1775,16 @@ class Battle implements EffectApi {
     this.dying.add(foe.side);
   }
 
+  /** An item's "Every Ns" (owner, 2026-12-26: haste speeds up all of them, only pets and weapon skills are fixed): it gains 1 + haste per tick and is due at the full interval, keeping what's left over. */
+  private hastedTimerDue(it: CombatItem, index: number, intervalS: number): boolean {
+    const key = `${it.side}:${it.id}:${index}`;
+    const full = this.ticksFor(intervalS);
+    const progress = (this.hastedTimers.get(key) ?? 0) + Math.max(0, 1 + this.hasteOf(it) / 100);
+    const due = progress >= full - 1e-9;
+    this.hastedTimers.set(key, due ? progress - full : progress);
+    return due;
+  }
+
   private effectTimers() {
     for (const side of this.order) {
       for (const it of [...this.owners(this.sides[side])]) {
@@ -1720,7 +1792,7 @@ class Battle implements EffectApi {
           if (effect.trigger !== 'timer') continue;
           if (effect.until_s !== undefined && this.tick > Math.round(effect.until_s / this.tickS)) continue;
           const due =
-            (effect.interval_s !== undefined && this.tick % this.ticksFor(effect.interval_s) === 0) ||
+            (effect.interval_s !== undefined && (it.kind !== 'skill' ? this.hastedTimerDue(it, index, effect.interval_s) : this.tick % this.ticksFor(effect.interval_s) === 0)) ||
             (effect.at_s !== undefined && this.tick === Math.max(1, Math.round(effect.at_s / this.tickS)));
           if (!due) continue;
           this.runEffect(it, effect, index, 0);
@@ -1850,6 +1922,7 @@ class Battle implements EffectApi {
           effect.params.status !== status
         )
           continue;
+        if (trigger === 'on_status_damage' && this.critRepeat && effect.skip_crit_repeats) continue;
         if (trigger === 'on_status_damage' && this.repeatedActivation && effect.action === 'trigger_status') continue;
         const only = effect.params?.statuses as string[] | undefined;
         if (only && (!status || !only.includes(status))) continue;
@@ -1941,10 +2014,12 @@ class Battle implements EffectApi {
     this.valueScale = scale;
     const prevAssist = this.assistItem;
     const prevNoBonus = this.noInflictBonus;
+    const prevFlat = this.flatStacks;
     const prevCtx = this.traceCtx;
     this.traceCtx = { owner, category: effectCategory(effect) };
     this.assistItem = ev && ev !== owner && ev.side === owner.side && this.reports[ev.id] ? ev : null;
     this.noInflictBonus = effect.ignore_inflict_bonus ?? false;
+    this.flatStacks = effect.stacks_flat ?? 0;
     try {
       handler(this, owner, scaled, index, depth, ev);
     } finally {
@@ -1952,6 +2027,7 @@ class Battle implements EffectApi {
       this.traceCtx = prevCtx;
       this.assistItem = prevAssist;
       this.noInflictBonus = prevNoBonus;
+      this.flatStacks = prevFlat;
     }
   }
 

@@ -125,3 +125,17 @@ describe('fight results', () => {
     expect(tile.querySelector('.stat-range')!.textContent).toBe(`min ${formatShown(damage.min)} – max ${formatShown(damage.max)}`);
   });
 });
+
+describe("the raid boss's weapons", () => {
+  it('selecting one shows its cast time, marked as an assumption; selecting it again closes it', () => {
+    const boss = DATA.enemies.get('raid_boss')!;
+    const { container } = render(<MonsterSummary enemy={boss} data={DATA} />);
+    for (const [name, cast] of [['Rampaging Claw', '0.4s'], ['Chilling Claw', '0.45s'], ["Fiend's Heart", '0.8s']] as const) {
+      const chip = screen.getByRole('button', { name: new RegExp(name) });
+      expect(container.querySelector('.attack-facts')).toBeNull();
+      fireEvent.click(chip);
+      expect(container.querySelector('.attack-facts')!.textContent).toContain(`Cast time${cast} assumption`);
+      fireEvent.click(chip);
+    }
+  });
+});

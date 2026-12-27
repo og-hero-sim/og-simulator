@@ -280,7 +280,7 @@ async function tryOpponent(page: Page, screen: Screen, take: Take) {
   await take('opponent-build-page', { extra: (await page.locator('.bag:visible').count()) ? [] : [{ rule: 'page-error', what: 'opponent build page', detail: 'the page is empty' }] });
 }
 
-/** The Raid pages: the greyed Pets box on Build, then a run's damage with its lowest and highest run. */
+/** The Raid pages: the greyed Pets box on Build, the boss's box, then a run's damage with its lowest and highest run. */
 export async function raidResult(page: Page, screen: Screen, take: Take) {
   await page.waitForSelector('.bag', { state: 'attached' });
   await goTo(page, 'Raid', 'Build');
@@ -288,6 +288,15 @@ export async function raidResult(page: Page, screen: Screen, take: Take) {
   await page.locator('.pets-off:visible').scrollIntoViewIfNeeded();
   await take('raid-build-no-pets');
   await goTo(page, 'Raid', 'Battle');
+  if (screen.name === 'phone') await page.locator('nav.steps button', { hasText: 'Opponent' }).click();
+  const boss = page.getByText('How hard it hits').first();
+  await boss.waitFor();
+  await boss.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await take('raid-boss');
+  await page.locator('button.attack-chip:visible', { hasText: 'Rampaging Claw' }).click();
+  await page.locator('.attack-facts:visible', { hasText: 'Cast time' }).waitFor();
+  await take('raid-boss-weapon');
+  await page.locator('button.attack-chip:visible', { hasText: 'Rampaging Claw' }).click();
   if (screen.name === 'phone') await page.locator('nav.steps button', { hasText: 'Fight' }).click();
   await page.locator('input[aria-label="Runs"]:visible').fill('100');
   await page.getByRole('button', { name: 'Run 100 battles' }).click();

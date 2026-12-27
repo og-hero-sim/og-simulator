@@ -22,6 +22,10 @@ export interface CombatItem {
   baseCooldown: number | null;
   /** Haste % fixed before combat (item bonuses + Item Haste from Stat Details). */
   staticHastePct: number;
+  /** Cast time in ticks: its attack or activation goes off this much after it starts, and the cooldown keeps running. */
+  castTicks?: number;
+  /** An enemy weapon that hits at fixed times instead of on a cooldown (haste, Freeze and Stun shift them): `clock` in seconds, `next` = index. */
+  schedule?: { hits: { at_s: number; powerful: boolean; always_hits: boolean }[]; clock: number; next: number };
   /** Raw accuracy before evasion, fixed before combat. */
   accuracy: number | null;
   critChancePct: number;
@@ -71,6 +75,8 @@ export interface CombatSkill {
   gauge: boolean;
   /** Cast time in ticks: the skill goes off this long after it activates (0 = at once). */
   castTicks: number;
+  /** An enemy's Powerful Attack that stands in for the weapon's next attack. */
+  takesTurn?: boolean;
   /** Ticks between the skill's hits (null = config timing.hit_queue_seconds). */
   spacingTicks: number | null;
   accuracy: number | null;

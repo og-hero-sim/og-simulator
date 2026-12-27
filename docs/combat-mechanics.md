@@ -83,7 +83,7 @@ All start-of-battle and passive actions run in priority order, lower first [conf
 1. **Berserk** stacks update (§10).
 2. **Queued steps** due this tick run: the next hit of a multi-hit attack, the next activation of "Activates Burn N times", the repeat of a crit Burn (§5).
 3. **Status timers**: Poison and Regen tick on a **global 2s timer from battle start**, not from when the stacks were applied. [you]
-4. **Effect timers** ("Every 4s: …"). These are also counted from battle start and **ignore haste and Freeze**.
+4. **Effect timers** ("Every 4s: …"). These are also counted from battle start. On items and gear, **haste shortens the interval** like a cooldown: 4s at 53% haste is about 2.6s. [you] It uses the item's own total haste (Item Haste, haste from other items, Swift, Berserk). Freeze doesn't slow them (not measured). Pet skills, gear weapon skills and hero skills (Price of the Pact, Instant Casting) are never changed by haste [you]; skin skills are treated the same.
 5. **Execute checks** ("execute the enemy when …").
 6. **For each side, for each item:**
    1. Its gear skill timer advances. A skill that's due activates.
@@ -121,6 +121,7 @@ All start-of-battle and passive actions run in priority order, lower first [conf
 - **Gear skills** are on a fixed timer that haste and Freeze never change. Skill Gauge skills fire at 100% gauge. "Refunds x% Skill Charge" moves a timer skill forward by x% of its interval.
 
 ---
+- **Cast time** (`cast_s`, measured in raid recordings, an assumption): an attack or activation goes off that long after it starts, while the cooldown keeps running. Primal Flame and Archwizard's Ring 0.5 s; Hunter's Bow, Shadow Hunter, Dagger, Archmage's, Wyrdwood and Training Staff 0.4 s; Spark and Thunderstrike 0.3 s after the staff lands, also when the staff misses. Other items have none yet, because they weren't in a recording. Extra hits and recasts add none.
 
 ## 5. Multi-hits and sequences
 
@@ -147,10 +148,11 @@ This order applies to weapon hits and gear skill hits. Gear skill hits count as 
    - Hit chance = item accuracy + accuracy bonuses + Focus (+1% per stack) + Berserk accuracy + accuracy gained in battle − defender's Evasion − Dodge (+1% per stack).
    - It's clamped to **25%–100%**. A miss fires the defender's `on_dodge` (at most once per tick per effect).
    - "Always hits" items skip this roll.
+   - A gear skill that misses or is evaded does nothing at all: Primal Flame's Flame Surge then activates no Burn (raid recordings for a miss; Evade the same [you], 2026-12-27).
 4. **Crit roll**: item crit chance + crit gained in battle − the attacker's Crit Rate Reduction (Phoenix). **Crit Rate has no cap** [you]: at 100% or more every hit crits once, and what scales with Crit Rate keeps growing.
 5. **Damage** =
    - base × (1 + Total ATK % gained in battle)
-   - × (1 + type%) × (1 + All DMG% + Berserk DMG%) [config: `all_dmg_mode: separate`]
+   - × (1 + type% + All DMG% + Berserk DMG%) [config: `all_dmg_mode: additive`, measured in raid recordings]
    - × (1 + Crit DMG%) if it crit
    - × (1 + Hawk Eye bonus) if Hawk Eye procced
    - \+ extra damage from current Block (Rebecca)
@@ -213,7 +215,7 @@ The same path for every kind of damage (weapon, skill, status, effect):
    - tag blessings for the item's tags
    - "items inflict x% more" effects
    - pet multipliers ("Summoned Spiders inflict ×2 Poison")
-   - Effects marked "ignore inflict bonus" skip all of this. Gloves of Plague's "inflict 2 of the most common debuff" gives exactly 2. [you]
+   - Effects marked "ignore inflict bonus" skip all of this. Gloves of Plague isn't one of them: with Primal Flame's Burn Inflict +50% it inflicts 3 Burn, not 2. [you, in game 2026-12-25]
 4. **Resistance**: × (1 − (<status> Resistance + All Debuff Resist)). This applies only to statuses that have a resistance stat: Burn, Poison, Freeze.
 5. **Fractional stacks**: 1.5 per hit gives 2, 1, 2, 1…, rounding up first. [you] Each item keeps its own remainder.
 6. **Timed or permanent**: timed stacks expire on their own; permanent ones stay until removed. Snowball Fight makes timed Burn and Freeze last longer.
@@ -221,6 +223,7 @@ The same path for every kind of damage (weapon, skill, status, effect):
    - "Every 100 Freeze" effects build up across hits, and the leftover carries over.
    - The item whose hit caused it is credited with the "helped" stacks shown in brackets in the results.
 8. **Debuff reflect** (Trixie): part of a debuff given to the holder goes back to the inflicter. It's never reflected twice.
+- Flameheart's +3 Burn (`stacks_flat`) is added after Burn Inflict: 1 × 1.5 + 3 = 4.5 per hit, as on Primal Flame's card.
 
 ### 8.2 What each status does
 
@@ -245,12 +248,12 @@ The same path for every kind of damage (weapon, skill, status, effect):
 
 ### 8.3 Status damage and status crits
 
-- **Damage** = stacks × ratio × ATK (whose ATK: see the table), × (1 + <status> DMG%) × (1 + All DMG% + Berserk DMG%), × crit, × Final DMG vs Bosses.
+- **Damage** = stacks × ratio × ATK (whose ATK: see the table), × (1 + <status> DMG% + All DMG% + Berserk DMG%), × crit, × Final DMG vs Bosses.
 - **Crit chance** = the dealer's Crit Rate + the status's own crit chance + <status> Crit Rate − Crit Rate Reduction.
-  - <status> Crit Rate is gained from Archwizard's Ring legendary: +3% per Burn damage event, with no cap. [you]
+  - <status> Crit Rate is gained from Archwizard's Ring legendary: +3% per Burn that deals damage, with no cap. A crit Burn that Primal Flame deals twice counts once. [you, in game 2026-12-25]
   - At 100% or more, it always crits.
-- **Crit damage** = Crit DMG + <status> Crit DMG + (<status> Crit DMG per Crit Rate × the **gained** Burn Crit Rate only). Archwizard mythic: ×2 of the gained rate, with no cap. [you] [config: `status_crit_dmg_per_rate_from: bonus`]
-- **Crit repeat** (Primal Flame mythic): a crit status hit is dealt again as separate damage events, 0.02s apart (§5). Each event fires `on_status_damage`, so each one builds Archwizard's Burn Crit Rate.
+- **Crit damage** = Crit DMG + <status> Crit DMG + (<status> Crit DMG per Crit Rate × your Crit Rate and Burn Crit Rate together). Archwizard mythic: ×2 of that total, with no cap. [you, in game 2026-12-25] [config: `status_crit_dmg_per_rate_from: total`]
+- **Crit repeat** (Primal Flame mythic): a crit status hit is dealt again as separate damage events, 0.02s apart (§5). Each event fires `on_status_damage`, except for effects marked `skip_crit_repeats` (Archwizard's Burn Crit Rate goes up once per Burn, not again for the repeat).
 - **"Activates <status> N times"**: N separate activations, 0.02s apart, each with the stacks at that moment.
 - The results show each status's damage as its own row with its % of your damage. Items show the stacks they applied, plus the stacks they helped apply in brackets.
 
@@ -298,7 +301,8 @@ These numbers are your observations; they aren't on the wiki.
   - the enemy died during those effects, or
   - `prevent_lethal` pays stacks of a status: it dodges the blow, or takes 1 damage from it instead. The cost grows each time it's used.
   - The order is **Celestial Shield, then paying Spike to survive (Spiral Spear), then Raven's dodge**. Each is only used if nothing before it saved the holder. (Official notes 1.39.0. [you] heard the same about the dodge on 2026-12-24 but haven't seen it, so the battle warns about it.)
-  - Raven's "Call it Survival Instinct" pays Focus and dodges **any** killing blow, not only weapon hits. [you]
+  - Raven's "Call it Survival Instinct" pays Focus and dodges **any** killing blow, not only weapon hits. [you] It's a dodge like any other: no damage, no Block used up, no on-hit effects, and an evaded hit counts as a Successful Evasion. [you, 2026-12-27]
+  - Spiral Spear turns the blow into 1 damage: the hit lands and sets off its on-hit effects. The rest of the blow uses up no Block. [you, 2026-12-27]
   - **Echo** (Banshee's Hairpin) is extra Scream at the start of the battle: 30% of what was charged last round, 60% from 4★. The Battle page has a "Last Scream" box for what was charged last round. [you, 2026-12-24]
   - **Deathrattle's Echoing Pain goes last**: only if nothing else saved the holder, right before death. (Official notes 1.46.0.)
 - **When the time limit defeats you**, Echoing Pain still goes off, and you win if it kills the enemy. (Official notes 1.33.0.) Not in PvP, where HP % decides the winner.
@@ -367,7 +371,7 @@ Other modes:
 
 - **Boss Rush**: one fight like a stage, because there are shop breaks between its bosses. Which chapters: config `chapters.boss_rush`. [you]
 - **Arena**: always PvP (§12.3), even against an enemy set to "a monster" (with a warning). Berserk starts at 15s for both sides. Death wins; at the time limit, the PvP checks decide. [you]
-- **Raid**: when time runs out you're defeated, even while Invincible. What counts is the damage dealt. [you] The boss, Sealed Manticore, attacks as often as in game (51 hits in 15s if nothing slows it). At 12s its heart hits 7 times for about 6% of your max HP each. How hard the claws hit isn't known, so that's a small guess.
+- **Raid**: when time runs out you're defeated, even while Invincible. What counts is the damage dealt. [you] The boss, Sealed Manticore, makes 40 hits in 15s, as in the raid recordings it's based on. The claws' hits land at the times seen in the recordings (`schedule` in data/enemies.yaml: 19 for Rampaging Claw, 13 for Chilling Claw, Powerful Attacks included), so the wings and torches set nothing off on their own. The hits of the claws' fast bursts (at 3.5s, 6.2s and 10.5s) always hit, whatever your Evasion (`always_hits`, measured: 0 of 72 missed); evading every attack, like Raven's opening evade, still works. Freeze and Stun on the boss still delay them. Each weapon has a cast time (`cast_s`: 0.4s, 0.45s, heart 0.8s), an assumption worked out from the recordings: an attack lands that long after it starts, and a Seal in between doesn't stop it. The Battle page shows it when the weapon is selected. Hits take a share of your max HP: Rampaging Claw 1% (Powerful Attack 4%), Chilling Claw 1.5% (Powerful Attack 5.5%), and at 12s the heart attacks, hitting once for 10%, then 7 times for 2% each.
 - **Target dummy**: never attacks and can't be beaten; the result is damage and damage per second.
 - **Endless Tower** and **Double Up** can't be fought yet: their monsters aren't entered.
 - **Chapters**: a chapter's real monsters aren't used yet either, so a stand-in is fought.
@@ -394,6 +398,7 @@ Other modes:
 - **Limits**:
   - "N times per battle"
   - at most one `on_dodge` fire per tick
+  - `cooldown_s`: after firing, not again for that long. Agile Movement's +10% DMG for 2s comes at most once a second (so +20% at most), Winged Boots' Swift once per 0.15s. From two raid recordings.
   - **internal cooldowns** ("can activate every 3s")
   - "every N stacks" thresholds
 - **Passive per-stack bonuses** ("+2% DMG per Burn stack on the enemy", Phoenix's per-Burn debuffs) are worked out live at each hit, with their caps.
@@ -431,14 +436,14 @@ Other modes:
 Each of these is a guess you can change in `data/config.yaml`:
 
 - **Tick length** is 0.02s (measured hit spacing on Primal Flame; other items not yet).
-- **All DMG** multiplies type DMG separately: (1 + type) × (1 + all), not added to it.
+- **All DMG** adds to type DMG: 1 + type + all (measured in raid recordings, 2026-12-26).
 - **Who acts first inside a tick**: your side (`side_order: player_first`). With immediate deaths this decides close fights.
 - **The 50% chance** of Burn, Spike and Vamp per weapon hit comes from the wiki (`data/statuses.yaml`), not from you.
 - **Your own "Lose HP"** can't take you below 1 HP.
 - **Waterdrop Cushion**: a part-percent missing uses a whole stack (`refill_rounding: ceil`).
 - **Bleed**: your own "Lose HP" becomes Bleed too.
 - **Berserk in a chapter fight against a player**: 10s, like other chapter fights.
-- **Archwizard mythic** counts only the Burn Crit Rate gained, not your whole Crit Rate (`status_crit_dmg_per_rate_from: bonus`).
+- **Hits based on your max HP** (the raid boss) ignore your DMG Reduction (`max_hp_hits_ignore_reduction: true`). From two raid recordings.
 - **Tag blessings** (`tag_bonuses_in_stat_details: false`). These are blessings that boost items with a tag, e.g. "[Sword] DMG +x%" or "[Fire] Magic DMG +x%", as opposed to plain stat blessings like "All DMG +x%". My guess is they **don't** show on the Stat Details screen, so the simulator adds them to each matching item. If they do show there, set this to `true`, so they aren't counted twice.
 
 Confirmed and moved out of this list on 2026-10-16: Stun doesn't pause gear skills; re-stuns refresh to the longer duration; Waterdrop Cushion refills HP after Block.
@@ -500,10 +505,11 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `combat.crit_rate_cap_pct` | none |
 | `combat.default_crit_damage_pct` | `100` |
 | `combat.status_crit_rate_cap_pct` | none |
-| `combat.status_crit_dmg_per_rate_from` | `bonus` |
+| `combat.status_crit_dmg_per_rate_from` | `total` |
 | `combat.status_crit_dmg_per_rate_cap_pct` | none |
 | `combat.damage_taken_floor_pct` | `25` |
-| `combat.all_dmg_mode` | `separate` |
+| `combat.max_hp_hits_ignore_reduction` | `true` |
+| `combat.all_dmg_mode` | `additive` |
 | `combat.additional_damage_gets_final_multiplier` | `true` |
 | `combat.self_hp_loss_floor` | `1` |
 | `combat.death_timing` | `immediate` |

@@ -115,6 +115,19 @@ describe('BagGrid', () => {
 });
 
 describe('StatsPanel', () => {
+  it('shows an item\'s cast time, marked as an assumption; an item without one shows none', () => {
+    const loadout = makeLoadout(data, profile, LAYOUT);
+    const stats = aggregateStats(loadout);
+    const s = { ...stats.items.get('sword')!, castS: 0.4 };
+    const syn = buildSynergyReport(loadout).get('sword');
+    const { rerender } = render(<ItemDrawer s={s} syn={syn} start={undefined} names={(id) => id} onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Cast time/ }));
+    expect(screen.getByLabelText('Cast time: where it comes from').textContent).toContain('assumption');
+    expect(screen.getByRole('button', { name: /^Cast time/ }).textContent).toBe('Cast0.4s');
+    rerender(<ItemDrawer s={{ ...s, castS: null }} syn={syn} start={undefined} names={(id) => id} onClose={() => {}} />);
+    expect(screen.queryByRole('button', { name: /^Cast time/ })).toBeNull();
+  });
+
   it('opens the selected item breakdown and synergies in the side panel', () => {
     const loadout = makeLoadout(data, profile, LAYOUT);
     const stats = aggregateStats(loadout);

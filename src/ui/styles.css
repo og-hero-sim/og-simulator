@@ -778,6 +778,10 @@ img.pic { image-rendering: pixelated; object-fit: contain; flex: none; vertical-
 @media (max-width: 900px) { .end-cards { grid-template-columns: minmax(0, 1fr); } }
 .end-card { border: 1px solid var(--border); border-radius: 10px; background: var(--panel); padding: 8px 10px; }
 .attack-chip { white-space: normal; }
+.chip.on .chip-extra { color: inherit; }
+.attack-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; margin: 0; padding: 8px 12px; align-items: center; border: 1px solid var(--accent); border-radius: 10px; background: var(--panel-2); font-size: calc(13px * var(--fs, 1)); }
+.attack-facts dt { color: var(--muted); }
+.attack-facts dd { margin: 0; }
 .fight-bar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
 .fight-field { display: flex; flex-direction: column; gap: 3px; }
 .fight-field.narrow input { width: 80px; }

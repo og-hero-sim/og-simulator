@@ -113,6 +113,7 @@
       action: add_player_stat
       player_stat: burn_crit_rate
       amount: 3
+      skip_crit_repeats: true
       gear_min_rarity: legendary
     - text: Burn Crit DMG increases by 2 times the Burn Crit Rate.
       trigger: passive
@@ -127,14 +128,14 @@
   image_size: {w: 13, h: 13}
   tags: [weapon]
   footprint: "#"
-  basic_attack: {damage: {ratio: 1, scales_with: atk}, cooldown: 6, accuracy: 85, crit_chance: 0, hits: 1}
+  basic_attack: {damage: {ratio: 1, scales_with: atk}, cooldown: 6, cast_s: 0.5, accuracy: 85, crit_chance: 0, hits: 1}
   stat_lines:
     - {rarity: uncommon, stat: atk_pct, amount: 10, text: ATK +10%}
     - {rarity: epic, stat: atk_pct, amount: 15, text: ATK +15%}
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Gear
   verified: false
-  notes: "Gear effects batch 1. Legendary: +3% Burn Crit Rate for the rest of the battle each time my Burn deals damage, uncapped, per ring. Mythic: Burn Crit DMG + 2 × Burn Crit Rate (config combat.status_crit_dmg_per_rate_from picks total or ring-only rate), with no cap: it keeps growing with the uncapped Burn Crit Rate (user, 2026-12-14; config combat.status_crit_dmg_per_rate_cap_pct stays null)."
+  notes: "Gear effects batch 1. Legendary: +3% Burn Crit Rate for the rest of the battle each time my Burn deals damage, uncapped, per ring; a crit Burn dealt twice (Primal Flame) counts once. Mythic: Burn Crit DMG + 2 × (Crit Rate + Burn Crit Rate), per ring, with no cap (config combat.status_crit_dmg_per_rate_from, status_crit_dmg_per_rate_cap_pct). Both read off the in-game Stat Details during a raid (2026-12-25): with two rings and 70% Crit Rate, Burn Crit DMG was +280% at the start and +1984% at +426% Burn Crit Rate."
 
 - id: mighty_warriors_ring
   name: Mighty Warrior's Ring
@@ -380,7 +381,6 @@
       action: apply_status
       pick: most_stacks_debuff
       stacks: 2
-      ignore_inflict_bonus: true
     - text: When enemy HP is below or equal to 50%, increase Burn DMG by 100%.
       trigger: passive
       condition: {who: enemy, hp_below_pct: 50}
@@ -428,7 +428,7 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Gear
   verified: false
-  notes: "Gear effects batch 1. \"Most common debuff\" = the removable stacking debuff with the most stacks (ties random; none = nothing). S gear: the wiki's 50% is the epic value and already includes the rare \"+25%\" line, so that line isn't applied again. Epic \"+2 [dot] Slots\" is the wider glove shape (rings_gloves.yaml)."
+  notes: "Gear effects batch 1. \"Most common debuff\" = the removable stacking debuff with the most stacks (ties random; none = nothing). Burn Inflict +50% counts for it: 3 Burn each time in the in-game breakdown (2026-12-25), replacing the owner's earlier \"exactly 2\". S gear: the wiki's 50% is the epic value and already includes the rare \"+25%\" line, so that line isn't applied again. Epic \"+2 [dot] Slots\" is the wider glove shape (rings_gloves.yaml)."
 
 - id: brawlers_gloves
   name: Brawler's Gloves
@@ -1066,7 +1066,7 @@
       - {stars: 0, text: "On Basic Attack Hit: Burn inflicted increases by 3."}
       - {stars: 4, text: "Flame Surge's Activation interval is reduced by 2s."}
     mods:
-      - {text: "On Basic Attack Hit: Burn inflicted increases by 3.", target: effect, match: {trigger: on_hit, action: apply_status, status: burn}, path: stacks, op: add, value: 3}
+      - {text: "On Basic Attack Hit: Burn inflicted increases by 3.", target: effect, match: {trigger: on_hit, action: apply_status, status: burn}, path: stacks_flat, op: add, value: 3}
       - {text: "Flame Surge's Activation interval is reduced by 2s. (4★)", target: skill, path: interval_s, op: add, value: -2, min_stars: 4}
     ownership_text: "[All] Increase Total ATK by 2% (+2% per star)"
     source: observed
@@ -1100,7 +1100,7 @@
     - {rarity: legendary, stat: burn_inflict_increase, amount: 50, text: Burn inflict +50%}
   bonus: {stat: crit_rate, amount: 12.5, text: Crit Rate +12.5%}
   footprint: .o. / o#o / o#o / .#.
-  basic_attack: {damage: {scales_with: atk, ratio: 1.2}, cooldown: 2, accuracy: 85, crit_chance: 0, hits: 1}
+  basic_attack: {damage: {scales_with: atk, ratio: 1.2}, cooldown: 2, cast_s: 0.5, accuracy: 85, crit_chance: 0, hits: 1}
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Gear
   verified: false
@@ -2017,4 +2017,4 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Gear
   verified: false
-  notes: Gear effects batch 1. Total ATK % raises weapon hits, ATK-scaled effects and Burn/Poison/Spike from then on. Stacks add up (5%, 10%, 15% …).
+  notes: Gear effects batch 1. Total ATK % raises weapon hits, ATK-scaled effects and Burn/Poison/Spike from then on. Stacks add up (5%, 10%, 15% …). Haste shortens the 4s (raid recordings, 2026-12-26), like every timed item effect.

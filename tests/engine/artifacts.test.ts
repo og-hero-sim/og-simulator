@@ -203,8 +203,10 @@ describe('the real artifacts and relics', () => {
     expect(problems).toEqual([]);
   });
 
-  it('Flameheart: basic attack Burn 1 → 4; 4★ skill every 6 s', () => {
-    expect(at('primal_flame', 0).effects.find((e) => e.trigger === 'on_hit')!.stacks).toBe(4);
+  it('Flameheart: basic attack Burn 1 + 3; 4★ skill every 6 s', () => {
+    // 1 Burn, plus 3 that Burn Inflict doesn't raise (the card shows 4.5 at +50%).
+    const burn = at('primal_flame', 0).effects.find((e) => e.trigger === 'on_hit')!;
+    expect([burn.stacks, burn.stacks_flat]).toEqual([1, 3]);
     expect(at('primal_flame', 3).skill!.interval_s).toBe(8);
     expect(at('primal_flame', 4).skill!.interval_s).toBe(6);
   });

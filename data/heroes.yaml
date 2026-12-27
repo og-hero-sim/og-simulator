@@ -256,7 +256,8 @@
           player_stat: all_dmg_increase
           amount: 10
           duration_s: 2
-      notes: '"DMG dealt" read as All DMG. Each dodge adds another +10% for 2s (stacking, not refreshing).'
+          cooldown_s: 1
+      notes: '"DMG dealt" read as All DMG. A dodge adds +10% for 2s (stacking, not refreshing), at most once a second, so +20% at most: read off the Stat Details at 13 pauses in two raid recordings (2026-12-25), against the dodges just before. The text does not mention the once a second.'
     thiefs_hobby: {status: shop, effects: []}
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Acrobat

@@ -13,7 +13,7 @@ import type { Combatant, CombatItem, CombatSkill } from './types';
 /** An enemy from data/enemies or typed into a layout. */
 export type EnemyInput = Omit<EnemyData, 'source' | 'verified' | 'url' | 'observed_with'> & { source?: string; verified?: boolean };
 
-export const zeroDynamic = () => ({ haste_pct: 0, damage_pct: 0, accuracy_pct: 0, crit_chance_pct: 0, crit_damage_pct: 0, skill_damage_pct: 0, block_dmg_pct: 0, atk_dmg_pct: 0 });
+export const zeroDynamic = () => ({ haste_pct: 0, damage_pct: 0, accuracy_pct: 0, crit_chance_pct: 0, crit_damage_pct: 0, skill_damage_pct: 0, block_dmg_pct: 0, atk_dmg_pct: 0, atk_ratio_pct: 0 });
 
 // ---------------------------------------------------------------- pet-spawned items
 
@@ -510,11 +510,12 @@ export function buildPlayer(input: Loadout): { player: Combatant; loadout: Loado
       rarity: entry.kind === 'gear' ? entry.gearRarity : (entry.def as Item).rarity,
       damage: s.damage ? { base: s.damage.base, typePct: s.damage.typePct.total } : null,
       baseCooldown: withCooldownDelta(s.cooldown?.base ?? null, spawn.cooldownDeltas.get(id), cfg.timing.tick_seconds),
-      staticHastePct: s.cooldown?.haste.total ?? 0,
+      staticHastePct: s.haste.total,
       accuracy: s.accuracy?.total ?? null,
       critChancePct: s.critChance?.total ?? 0,
       critDamagePct: s.critDamage?.total ?? stats.detailed.crit_dmg ?? 100,
       hits: raw.hits ?? 1,
+      castTicks: raw.cast_s ? Math.max(1, Math.round(raw.cast_s / cfg.timing.tick_seconds)) : 0,
       randomExtraHits: (raw as Item['stats']).random_extra_hits,
       autoCritWhen: (raw as Item['stats']).auto_crit_when,
       maxAttacks: (raw as Item['stats']).max_attacks ?? null,
@@ -691,10 +692,12 @@ export function buildEnemyFromBuild(data: GameData, enemy: EnemyInput, boss: boo
   return { enemy: c, loadout: p.loadout, warnings };
 }
 
-export function buildEnemy(enemy: EnemyInput, defaultCritDmg: number, boss = enemy.boss ?? false, index = 0): { enemy: Combatant; warnings: string[] } {
+export function buildEnemy(enemy: EnemyInput, defaultCritDmg: number, boss = enemy.boss ?? false, index = 0, tickS = 0.02): { enemy: Combatant; warnings: string[] } {
   const warnings: string[] = [];
   const others = (enemy.traits ?? []).filter((t) => t !== 'short_time_limit');
   if (others.length) warnings.push(`${enemy.name}: traits (${others.join(', ')}) are descriptions only [later].`);
+  const casts = (enemy.attacks ?? []).flatMap((a) => ('cast_s' in a && a.cast_s ? [`${a.name} ${a.cast_s}s`] : []));
+  if (casts.length) warnings.push(`Assumption — cast times of ${enemy.name}'s weapons: ${casts.join(', ')} (worked out from raid recordings).`);
   const hp = parseAbbrev(enemy.hp);
   const prefix = index > 0 ? `enemy${index + 1}` : 'enemy';
   const items: CombatItem[] = (enemy.attacks ?? []).map((a, i) => ({
@@ -706,6 +709,8 @@ export function buildEnemy(enemy: EnemyInput, defaultCritDmg: number, boss = ene
     tags: ['weapon'],
     damage: { base: parseAbbrev(a.damage), typePct: 0, ...(a.pct_max_hp ? { pctOfFoeMaxHp: a.pct_max_hp } : {}) },
     baseCooldown: a.cooldown ?? null,
+    ...('cast_s' in a && a.cast_s ? { castTicks: Math.round(a.cast_s / tickS) } : {}),
+    ...('schedule' in a && a.schedule ? { schedule: { hits: [...a.schedule].sort((x, y) => x.at_s - y.at_s), clock: 0, next: 0 } } : {}),
     staticHastePct: 0,
     accuracy: a.accuracy,
     critChancePct: a.crit_chance ?? 0,
@@ -733,9 +738,10 @@ export function buildEnemy(enemy: EnemyInput, defaultCritDmg: number, boss = ene
       ? {
           damage: { base: parseAbbrev(a.powerful_attack.damage), typePct: 0, ...(a.powerful_attack.pct_max_hp ? { pctOfFoeMaxHp: a.powerful_attack.pct_max_hp } : {}) },
           hits: a.powerful_attack.hits,
+          takesTurn: a.powerful_attack.takes_turn,
           intervalTicks: null,
           gauge: true,
-          castTicks: 0,
+          castTicks: 'cast_s' in a && a.cast_s ? Math.round(a.cast_s / tickS) : 0,
           spacingTicks: null,
           accuracy: a.accuracy,
           critChancePct: a.crit_chance ?? 0,

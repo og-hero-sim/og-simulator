@@ -122,6 +122,8 @@ export const GearSchema = z
       .object({
         damage: ScaledValue.optional(),
         cooldown: z.number().positive().optional(),
+        /** Seconds from starting the attack to its hit (see items.ts): measured, shown as an assumption. */
+        cast_s: z.number().positive().optional(),
         accuracy: z.number().optional(),
         crit_chance: z.number().optional(),
         hits: z.number().int().positive().optional(),

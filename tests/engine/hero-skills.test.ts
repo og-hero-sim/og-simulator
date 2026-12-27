@@ -79,6 +79,36 @@ describe('mechanics for hero skills', () => {
     expect(r.winner).toBe('enemy');
   });
 
+  /** 1M HP and 300K Block against a 5M hit that also inflicts 3 Burn, saved once by `save`. */
+  const savedFromBlow = (save: string) =>
+    fightWith(
+      withSkill([
+        '{ trigger: battle_start, target: player, action: gain_block, value: { ratio: 0.3, scales_with: hp } }',
+        '{ trigger: battle_start, target: player, action: apply_status, status: focus, stacks: 5 }',
+        `{ trigger: on_lethal, target: player, action: prevent_lethal, status: focus, stacks: 5, stacks_growth: 5${save} }`,
+        '{ trigger: on_dodge, target: player, action: apply_status, status: swift, stacks: 1 }',
+      ]),
+      [],
+      { attacks: [{ ...ATK('5M', 1)[0]!, on_hit: [{ status: 'burn', stacks: 3 }] }] },
+      1.5,
+    );
+
+  it('evading a killing blow is a dodge: Block stays, no on-hit effects, and it counts as a Successful Evasion (owner, 2026-12-27)', () => {
+    const r = savedFromBlow(', avoid: true');
+    expect(r.log.filter((e) => e.detail?.includes('to evade the attack'))).toHaveLength(1);
+    expect(r.player).toMatchObject({ hp: 1_000_000, block: 300_000 });
+    expect(r.player.statuses.burn).toBeUndefined();
+    expect(r.player.statuses.swift).toBe(1);
+  });
+
+  it('a killing blow reduced to 1 DMG still lands: on-hit effects go off, Block stays (Spiral Spear; owner, 2026-12-27)', () => {
+    const r = savedFromBlow('');
+    expect(r.log.filter((e) => e.detail?.includes('reduced to 1'))).toHaveLength(1);
+    expect(r.player).toMatchObject({ hp: 999_999, block: 300_000 });
+    expect(r.player.statuses.burn).toBe(3);
+    expect(r.player.statuses.swift).toBeUndefined();
+  });
+
   it('lethal_from weapon: a dodge evades killing weapon hits only, not status damage (user, 2026-12-14)', () => {
     const dodge = (from: string) =>
       withSkill([

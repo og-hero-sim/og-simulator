@@ -51,8 +51,27 @@ export const EnemyAttack = z
 export const EnemyWeapon = EnemyAttack.extend({
   /** Missing: it never attacks on its own. */
   cooldown: z.number().positive().optional(),
-  /** Set off by a tool (`charge_skill` with pct 100). Rolls the weapon's own accuracy, once per hit. */
-  powerful_attack: z.object({ hits: z.number().int().positive().default(1), damage: Abbrev.default(0), pct_max_hp: z.number().nonnegative().optional() }).strict().optional(),
+  /**
+   * Set off by a tool (`charge_skill` with pct 100). Rolls the weapon's own accuracy, once per hit.
+   * takes_turn: it stands in for the weapon's next attack: that one is skipped, and tools count it as an attack.
+   */
+  powerful_attack: z
+    .object({
+      hits: z.number().int().positive().default(1),
+      damage: Abbrev.default(0),
+      pct_max_hp: z.number().nonnegative().optional(),
+      takes_turn: z.boolean().default(false),
+    })
+    .strict()
+    .optional(),
+  /** Seconds from the start of an attack until it lands (an assumption: worked out, not shown in game). A Seal in between doesn't stop it. */
+  cast_s: z.number().positive().optional(),
+  /**
+   * When each of its hits lands, in seconds from the start of the battle, instead of a cooldown (`cooldown` is then only
+   * shown). `powerful`: a hit of its Powerful Attack. Tools don't set anything off on it: their hits are in the list.
+   * `always_hits`: no accuracy roll, so Evasion doesn't help against that hit (Invincible and evading every attack still do).
+   */
+  schedule: z.array(z.object({ at_s: z.number().positive(), powerful: z.boolean().default(false), always_hits: z.boolean().default(false) }).strict()).min(1).optional(),
   /** Its picture in data/images. */
   image: z.string().optional(),
 }).strict();

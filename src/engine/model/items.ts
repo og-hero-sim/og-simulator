@@ -20,6 +20,11 @@ export const ItemStats = z
     damage: ScaledValue.optional(),
     /** Seconds. Only items with a cooldown attack or activate on their own timer. */
     cooldown: z.number().positive().optional(),
+    /**
+     * Seconds from starting an attack (cooldown ready, or set off by something) to its hit. The game doesn't show it:
+     * measured in raid recordings, so it's shown as an assumption. The cooldown keeps running meanwhile.
+     */
+    cast_s: z.number().positive().optional(),
     /** %. */
     accuracy: z.number().optional(),
     /** %, default 0. */

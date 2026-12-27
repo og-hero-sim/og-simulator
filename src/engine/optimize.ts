@@ -392,7 +392,7 @@ export function rolesOf(item: Item): Set<string> {
       case 'add_stat_pct':
         if (e.stat === 'haste_pct' && (e.amount ?? 0) > 0) roles.add('haste');
         if (e.stat === 'crit_chance_pct' || e.stat === 'crit_damage_pct') roles.add('crit');
-        if (e.stat === 'damage_pct' || e.stat === 'atk_dmg_pct') roles.add('boost_weapon');
+        if (e.stat === 'damage_pct' || e.stat === 'atk_dmg_pct' || e.stat === 'atk_ratio_pct') roles.add('boost_weapon');
         break;
       case 'deal_damage':
         roles.add('weapon');

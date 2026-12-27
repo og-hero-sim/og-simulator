@@ -55,13 +55,13 @@ describe('stat aggregation', () => {
     expect(items.get('sword')!.damage!.typePct.parts.filter((p) => p.label === 'Stone')).toHaveLength(1);
   });
 
-  it('builds damage: ratio × ATK × (1 + type%) × (1 + all%)', () => {
+  it('builds damage: ratio × ATK × (1 + type% + all%)', () => {
     const d = items.get('sword')!.damage!;
     expect(d.base).toBe(1_000_000);
     expect(d.typePct.total).toBe(35); // Attack DMG Increase 5 + Stone 30
     expect(d.allPct.total).toBe(10);
-    expect(d.modifier).toBeCloseTo(1.35 * 1.1);
-    expect(d.perHit).toBeCloseTo(1_485_000);
+    expect(d.modifier).toBeCloseTo(1 + 0.35 + 0.1);
+    expect(d.perHit).toBeCloseTo(1_450_000);
     expect(items.get('pup')!.damage!.hits).toBe(2);
   });
 
@@ -89,11 +89,11 @@ describe('stat aggregation', () => {
     expect(items.get('potion')!.cooldown).toBeNull();
   });
 
-  it('can add All DMG into the type bonus instead (config switch)', () => {
+  it('can multiply All DMG with the type bonus instead (config switch)', () => {
     const cfg = structuredClone(data.config!);
-    cfg.combat.all_dmg_mode = 'additive';
+    cfg.combat.all_dmg_mode = 'separate';
     const res = aggregateStats({ ...loadout, data: { ...data, config: cfg } });
-    expect(res.items.get('sword')!.damage!.modifier).toBeCloseTo(1.45);
+    expect(res.items.get('sword')!.damage!.modifier).toBeCloseTo(1.485);
   });
 
   it('has no minimum cooldown (user, 2026-11-06)', () => {

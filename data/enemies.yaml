@@ -32,22 +32,70 @@
   hp: 999999999999B
   atk: 0
   block: 0
-  # Damage per hit (every pct_max_hp here) is made up: the game only says "based on the target's Max HP".
+  # Damage per hit (every pct_max_hp here) and the wings' limit of 2 are from two raid recordings (the owner, 2026-12-25).
+  # The claws' hit times (schedule) are when each hit lands, the same in four recordings. The wings and torches are already in them.
+  # cast_s is an assumption: the first hits land that long after the cooldown (minus the torch's refund) is up, the heart's after its 12 s.
   attacks:
-    - {name: Rampaging Claw, pct_max_hp: 0.05, cooldown: 1, accuracy: 85, powerful_attack: {hits: 4, pct_max_hp: 0.1}, image: enemies/rampaging_claw.png}
-    - {name: Chilling Claw, pct_max_hp: 0.05, cooldown: 1, accuracy: 85, powerful_attack: {hits: 2, pct_max_hp: 0.1}, image: enemies/chilling_claw.png}
-    - {name: "Fiend's Heart", pct_max_hp: 0.05, accuracy: 100, powerful_attack: {hits: 7, pct_max_hp: 6}, image: enemies/fiends_heart.png}
+    - name: Rampaging Claw
+      pct_max_hp: 1
+      cooldown: 1
+      cast_s: 0.4
+      accuracy: 85
+      powerful_attack: {hits: 4, pct_max_hp: 4, takes_turn: true}
+      image: enemies/rampaging_claw.png
+      schedule:
+        - {at_s: 1.14}
+        - {at_s: 2.18}
+        - {at_s: 3.2}
+        - {at_s: 3.54, powerful: true, always_hits: true}
+        - {at_s: 3.58, powerful: true, always_hits: true}
+        - {at_s: 3.62, powerful: true, always_hits: true}
+        - {at_s: 3.66, powerful: true, always_hits: true}
+        - {at_s: 5.14}
+        - {at_s: 6.18}
+        - {at_s: 7.16}
+        - {at_s: 8.2}
+        - {at_s: 9.16}
+        - {at_s: 10.18}
+        - {at_s: 10.54, powerful: true, always_hits: true}
+        - {at_s: 10.56, powerful: true, always_hits: true}
+        - {at_s: 10.6, always_hits: true}
+        - {at_s: 10.68, always_hits: true}
+        - {at_s: 11.18}
+        - {at_s: 12.18}
+    - name: Chilling Claw
+      pct_max_hp: 1.5
+      cooldown: 1
+      cast_s: 0.45
+      accuracy: 85
+      powerful_attack: {hits: 2, pct_max_hp: 5.5, takes_turn: true}
+      image: enemies/chilling_claw.png
+      schedule:
+        - {at_s: 0.96}
+        - {at_s: 1.98}
+        - {at_s: 2.98}
+        - {at_s: 4.86}
+        - {at_s: 5.82}
+        - {at_s: 6.2, powerful: true, always_hits: true}
+        - {at_s: 6.26, powerful: true, always_hits: true}
+        - {at_s: 6.9, powerful: true}
+        - {at_s: 7.9}
+        - {at_s: 8.92}
+        - {at_s: 9.94}
+        - {at_s: 10.96}
+        - {at_s: 11.94}
+    - {name: "Fiend's Heart", pct_max_hp: 10, accuracy: 100, cast_s: 0.8, powerful_attack: {hits: 7, pct_max_hp: 2}, image: enemies/fiends_heart.png}
   tools:
     - name: Fiend's Left Wing
       dots: [Rampaging Claw]
       image: enemies/fiends_left_wing.png
       effects:
-        - {text: "When [dot] Weapon attacks 3 times: Trigger [dot] Weapon's Powerful Attack.", trigger: on_attack, uses_dots: true, watch: dots, every: 3, action: charge_skill, pct: 100, target: items_under_dots}
+        - {text: "When [dot] Weapon attacks 3 times: Trigger [dot] Weapon's Powerful Attack.", trigger: on_attack, uses_dots: true, watch: dots, every: 3, limit: {per_battle: 2}, action: charge_skill, pct: 100, target: items_under_dots}
     - name: Fiend's Right Wing
       dots: [Chilling Claw]
       image: enemies/fiends_right_wing.png
       effects:
-        - {text: "When [dot] Weapon attacks 5 times: Trigger [dot] Weapon's Powerful Attack.", trigger: on_attack, uses_dots: true, watch: dots, every: 5, action: charge_skill, pct: 100, target: items_under_dots}
+        - {text: "When [dot] Weapon attacks 5 times: Trigger [dot] Weapon's Powerful Attack.", trigger: on_attack, uses_dots: true, watch: dots, every: 5, limit: {per_battle: 2}, action: charge_skill, pct: 100, target: items_under_dots}
     - name: Blue Torch
       dots: [Rampaging Claw]
       image: enemies/blue_torch.png
@@ -62,12 +110,14 @@
       dots: ["Fiend's Heart"]
       image: enemies/fiend_shackles.png
       effects:
+        # The attack (10%) sets off the heart's Powerful Attack (7 x 2%). Its cast time makes it land at about 12.8 s, as in the recordings.
+        - {text: "12s After Start of Battle: [dot] Item Attacks!", trigger: timer, at_s: 12, uses_dots: true, action: attack, target: items_under_dots}
         - {text: "12s After Start of Battle: [dot] Item Attacks!", trigger: timer, at_s: 12, uses_dots: true, action: charge_skill, pct: 100, target: items_under_dots}
     - name: Fiend Shackles
       dots: [Rampaging Claw, Chilling Claw]
       image: enemies/fiend_shackles.png
       effects:
-        # The text gives no end, so it lasts past the end of the raid.
+        # The text gives no end, so it lasts past the end of the raid. An attack that started before 12 s still lands (12.18 s in the recordings).
         - {text: "12s After Start of Battle: Seal [dot] Item.", trigger: timer, at_s: 12, uses_dots: true, action: seal_item, duration_s: 999, target: items_under_dots}
   berserk: false
   boss: true
@@ -76,4 +126,4 @@
   image: enemies/sealed_manticore.png
   source: observed
   verified: false
-  notes: "Clan Raid boss, entered from a player's 9 in-game screenshots (Discord suggestions, 2026-12-20). Read from them: the items, their targets, hit counts, cooldowns, accuracy and times. Made up (user, 2026-12-24: 'just choose a small amount'): the damage per hit, 0.05% of my max HP and 0.1% for the claws' stronger hits. The heart's 7 hits take about 6% each (user, 2026-12-24: 'like 6% each'), so about 44% over the fight. Reading of the text: a Powerful Attack comes on top of the attack that sets it off, and the shackled heart's attack at 12 s is its Powerful Attack (7 hits); that adds up to the 51 hits a fight the player reported (12 + 4x4, 12 + 2x2, 7). Not entered: the two trait icons (a skull and a clock), whose text isn't in the screenshots. Unknown: whether raids have Berserk (off). It can't be beaten, ignores Execute and takes nothing from damage based on its HP (user, 2026-10-20)."
+  notes: "Clan Raid boss, entered from a player's 9 in-game screenshots (Discord suggestions, 2026-12-20). Read from them: the items, their targets, hit counts, cooldowns, accuracy and times. From two raid recordings (the owner, 2026-12-25), which agree: 40 attacks in each fight (20 and 21 of them evaded), and each hit takes an exact share of max HP, with 40% All DMG Reduction on: Rampaging Claw 1% (Powerful Attack 4%), Chilling Claw 1.5% (Powerful Attack 5.5%), heart 10% and then 7 hits of 2%. Rampaging Claw hits 19 times (6 of them at 4%), Chilling Claw 13 (3 at 5.5%), the heart 1 + 7. Two more recordings without Evasion (2026-12-26): 40 attacks each, 4 and 2 of the 32 claw attacks missed, none of the heart's 8. The claws' fast bursts (4 hits at 3.5 s, 2 at 6.2 s, 4 at 10.5 s) never missed in eight recordings, 32 hits at 35% Evasion included, although the item card shows 50% accuracy then; only Raven's opening evade avoided them. Their other hits miss as the card says (31 of 74 at 35% Evasion, 14 of 88 without). The claws' hit times are entered as recorded, because the items' texts give slightly different ones. A third build's two raids (breakdown pages) give the same 19 / 13 / 8 split and damage. That replaces the owner's estimate of about 6% per heart hit and an earlier player's count of 51 hits. Not entered: the two trait icons (a skull and a clock), whose text isn't in the screenshots. Unknown: whether raids have Berserk (off). It can't be beaten, ignores Execute and takes nothing from damage based on its HP (user, 2026-10-20)."
