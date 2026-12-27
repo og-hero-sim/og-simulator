@@ -263,3 +263,7 @@ Looked at `https://roguebag.com/en/placement/new` (a similar fan site) for how i
 - Archmage's Staff's card says its Spells "deal an additional 0.4x ATK DMG" (the wiki: +40%). In the recordings that part is multiplied by DMG bonuses and crits (66.70M fits to the last digit, 57.7M if it came after them). Staff of the Sage and Maestro have the same words, so they now work the same way: an assumption, not measured. Other items with extra ATK damage (Erwen's Bow, Blood Frenzy, Meteor, Deep Impact, Hourglass) still add it after them.
 - Spark costs 5 (the wiki had 6), confirmed by the owner.
 - Files changed: data/enemies.yaml, data/config.yaml, data/gear.yaml, data/items.yaml.
+
+## 2026-12-27: four more raid recordings (no web fetch)
+- Two by the Raven build and two by the Mage build, read from stills and their result pages, for checking only: no data changed. The claws' fast bursts hit every time again (12 hits at 35% Evasion, 20 without), so now 0 of 104 missed in twelve recordings, 44 of them at 35% Evasion. 40 boss attacks in both Raven raids (21 and 22 evaded).
+- Half stacks: Archwizard's Ring's 4 hits of 4.5 Burn gave 17 to 19, so the game doesn't strictly round up, then down for each item, as entered here. The average is the same; left as it is.
