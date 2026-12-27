@@ -22,7 +22,7 @@ describe('item effect sentences', () => {
   });
   it('a part repeated word for word is shown once', () => {
     const t = rows('transformation_magic_instant_freeze').join(' ');
-    expect(t.match(/spend 25 Freeze for 0\.25s to Stun\./g)).toHaveLength(1);
+    expect(t.match(/consume 25 Freeze to Stun for 0\.5s\./g)).toHaveLength(1);
   });
   it('no row repeats what an earlier row already says (Hourglass showed its Cleanse twice)', () => {
     expect(rows('hourglass')).toHaveLength(1);

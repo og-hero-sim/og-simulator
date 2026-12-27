@@ -126,6 +126,10 @@ export const ConfigSchema = z
          * (0 = all in the same tick). Rounded to whole ticks, at least one.
          */
         hit_queue_seconds: nonneg,
+        /** [UNVERIFIED] A tool spell activated again by hats: seconds after its last activation (0 = the same tick). */
+        recast_seconds: nonneg,
+        /** [UNVERIFIED] A spell set off by another spell's On Activation (Heavy Rain): seconds later (0 = the same tick). */
+        spell_chain_seconds: nonneg,
         status_timer_seconds: pos,
         /** Max times a trigger fires per tick; triggers not listed are unlimited. */
         trigger_rate_limits: z.record(z.string(), int),
@@ -149,6 +153,10 @@ export const ConfigSchema = z
         max_hp_hits_ignore_reduction: z.boolean().default(true),
         /** [UNVERIFIED] separate: (1 + type%) × (1 + all%); additive: (1 + type% + all%). */
         all_dmg_mode: z.enum(['separate', 'additive']),
+        /** [UNVERIFIED] additive: an enemy's Attack DMG Vulnerability adds to my DMG % bonuses; final: it multiplies the damage it takes. */
+        attack_vulnerability_mode: z.enum(['additive', 'final']),
+        /** A chain of spells that set each other off can come back to a spell that already went off in it. */
+        spell_chain_returns: z.boolean(),
         /** [UNVERIFIED] */
         additional_damage_gets_final_multiplier: z.boolean(),
         /** [UNVERIFIED] "Lose HP" from my own items never takes me below this much HP. */
@@ -161,7 +169,7 @@ export const ConfigSchema = z
         max_chain_depth: int,
         /**
          * "Activate again" (Wizard's / Mage's Hats: On Spell Activation, x% chance to activate it again), user
-         * 2026-10-20: every hat rolls on its own; a tool spell acts again in the same tick, a weapon spell queues.
+         * 2026-10-20: every hat rolls on its own; a tool spell's repeats come timing.recast_seconds apart, a weapon spell queues.
          */
         recast: z
           .object({

@@ -20,6 +20,10 @@ const data = combatData([
     text: `
 - { id: lstaff, name: Left Staff, rarity: common, tags: [weapon, staff], footprint: "o#", stats: { damage: { ratio: 0.5, scales_with: atk }, cooldown: 2, accuracy: 1000 }, effects: [{ trigger: on_attack, uses_dots: true, target: items_under_dots, filter: { tags_any: [spell] }, action: activate_item }], ${P} }
 - { id: tri_spell, name: Tri Spell, rarity: common, tags: [weapon, spell], footprint: "#", stats: { damage: { ratio: 1, scales_with: atk }, accuracy: 1000, hits: 3 }, ${P} }
+- { id: slow_spell, name: Slow Spell, rarity: common, tags: [weapon, spell], footprint: "#", stats: { damage: { ratio: 1, scales_with: atk }, accuracy: 1000, hit_spacing_s: 0.06 }, ${P} }
+- { id: slow_tri, name: Slow Tri Spell, rarity: common, tags: [weapon, spell], footprint: "#", stats: { damage: { ratio: 1, scales_with: atk }, accuracy: 1000, hits: 3, hit_spacing_s: 0.06 }, ${P} }
+- { id: slow_extra, name: Slow Extra Spell, rarity: common, tags: [weapon, spell], footprint: "#", stats: { damage: { ratio: 1, scales_with: atk }, accuracy: 1000, random_extra_hits: 2, hit_spacing_s: 0.06 }, ${P} }
+- { id: recaster, name: Recaster, rarity: common, tags: [armor], footprint: "o / #", stats: {}, effects: [{ trigger: on_activation, watch: dots, watch_filter: { tags_any: [spell] }, chance_pct: 60, target: event_item, action: activate_item }], ${P} }
 `,
   },
 ]);
@@ -44,6 +48,37 @@ describe('the hit queue', () => {
     const log = attacks(['staff@0,0', 'tri_spell@1,0', 'lstaff@2,0']);
     const hits = log.filter((e) => e.type === 'hit' && e.source === 'tri_spell1').map((e) => e.t);
     expect(hits).toEqual([2, 2.02, 2.04, 2.06, 2.08, 2.1]);
+  });
+});
+
+describe("an item's own hit spacing (stats.hit_spacing_s; Thunder Dragon in two chapter recordings, 2026-12-27)", () => {
+  const at = (log: ReturnType<typeof attacks>, type: string, id: string) => log.filter((e) => e.type === type && e.source === id).map((e) => Math.round(e.t * 100) / 100);
+  const gaps = (t: number[]) => t.slice(1).map((x, i) => Math.round((x - t[i]!) * 100) / 100);
+
+  it('two activations at once are that far apart, other items keep 0.02 s', () => {
+    expect(at(attacks(['staff@0,0', 'slow_spell@1,0', 'lstaff@2,0']), 'attack', 'slow_spell1')).toEqual([2, 2.06]);
+    expect(at(attacks(['staff@0,0', 'bolt@1,0', 'lstaff@2,0']), 'attack', 'bolt1')).toEqual([2, 2.02]);
+  });
+
+  it('so are the hits of a multi-hit attack, and the next attack waits for them', () => {
+    expect(at(attacks(['staff@0,0', 'slow_tri@1,0', 'lstaff@2,0']), 'hit', 'slow_tri1')).toEqual([2, 2.06, 2.12, 2.18, 2.24, 2.3]);
+  });
+
+  it('so are "Attack 0 ~ 2 more time(s)" and recasts', () => {
+    const over = (items: string[], id: string) =>
+      Array.from({ length: 20 }, (_, i) => runBattle(combatLoadout(items, '', data), ENEMY({ traits: ['short_time_limit'], hp: '100B' }), { durationS: 3.5, log: true, seed: i + 1 }).log)
+        .map((log) => at(log, 'attack', id))
+        .filter((t) => t.length > 1);
+    const extra = over(['staff@0,0', 'slow_extra@1,0'], 'slow_extra1');
+    const recast = over(['staff@0,0', 'slow_spell@1,0', 'recaster@1,1'], 'slow_spell1');
+    expect(extra.length).toBeGreaterThan(0);
+    expect(recast.length).toBeGreaterThan(0);
+    for (const t of [...extra, ...recast]) expect(new Set(gaps(t))).toEqual(new Set([0.06]));
+  });
+
+  it('only Thunder Dragon has one in the data', () => {
+    const items = loadGameDataFromDir(join(__dirname, '..', '..', 'data')).data.items;
+    expect([...items.values()].filter((i) => i.stats?.hit_spacing_s).map((i) => [i.id, i.stats.hit_spacing_s])).toEqual([['thunder_dragon', 0.06]]);
   });
 });
 

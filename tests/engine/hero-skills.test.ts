@@ -298,13 +298,13 @@ describe('real hero data', () => {
 
 describe('pet battle effects', () => {
   const real = loadGameDataFromDir(join(__dirname, '..', '..', 'data')).data;
-  const run = (stars: number) => {
+  const run = (stars: number, stats = '', boss = false) => {
     const profile = loadProfile(
-      { path: 'p.yaml', text: `basic_stats: { hp: 4M, atk: 1M, initial_block: 0 }\npets: [{ id: red_dragon, stars: ${stars}, active: true }]\n` },
+      { path: 'p.yaml', text: `basic_stats: { hp: 4M, atk: 1M, initial_block: 0 }\n${stats}pets: [{ id: red_dragon, stars: ${stars}, active: true }]\n` },
       real,
     ).profile!;
     const lo = buildLoadout(real, profile, LayoutSchema.parse({ placements: [] }));
-    return runBattle(lo, ENEMY({ hp: '1B', ...calm }), { durationS: 0.1 });
+    return runBattle(lo, ENEMY({ hp: '1B', boss, ...calm }), { durationS: 0.1 });
   };
   it("Red Dragon's Dragon Fire deals % of the enemy's max HP at its star level, shown as its own row", () => {
     const dmg = (stars: number) => Object.values(run(stars).items).find((i) => i.name === 'Red Dragon: Dragon Fire')!.damage;
@@ -312,6 +312,10 @@ describe('pet battle effects', () => {
     expect(dmg(2)).toBeCloseTo(400_000_000);
     expect(dmg(5)).toBeCloseTo(500_000_000);
     expect(run(4).enemy.statuses.burn).toBe(10);
+  });
+  it('Dragon Fire is not raised by All DMG or Final DMG to Bosses (chapter 160 recording, 2026-12-27)', () => {
+    const r = run(4, 'detailed_stats: { all_dmg_increase: 50, final_dmg_boss_increase: 16 }\n', true);
+    expect(Object.values(r.items).find((i) => i.name === 'Red Dragon: Dragon Fire')!.damage).toBeCloseTo(400_000_000);
   });
 });
 

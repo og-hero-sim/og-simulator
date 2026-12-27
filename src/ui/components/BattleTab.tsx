@@ -955,7 +955,7 @@ export function MonsterSummary({ enemy, data, picture }: { enemy: MonsterLike; d
             <>
               <dt>Cast time</dt>
               <dd>
-                <b>{picked.cast_s}s</b> <span className="badge" title="The game doesn't show it. Worked out from raid recordings.">assumption</span>
+                <b>{picked.cast_s}s</b> <span className="badge" title="The game doesn't show it. Worked out from fight recordings.">assumption</span>
               </dd>
             </>
           )}

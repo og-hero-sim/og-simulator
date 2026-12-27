@@ -17,7 +17,7 @@ Every item and gear effect is simulated. These are the readings of texts the wik
 - **Spear**: the Spear itself gains 6% haste per hit.
 - **Staff of the Sage**: Spell Burn and Freeze +20% for the Spells under its dots.
 - **Staff of Vitality**: Healing Power +25% per skill activation, stacking for the rest of the battle; "excess healing" = overheal.
-- **Thunder Dragon**: +7% Crit DMG each time my side stuns the enemy, stacking; always crits while the enemy is stunned.
+- **Thunder Dragon**: +7% Crit DMG each time my side stuns the enemy, stacking, then one extra attack that always crits (card and recording, 2026-12-27). Its other hits on a stunned enemy roll as usual.
 - **True Sight**: the +80% Crit DMG starts the first time I reach 40 Focus and then lasts the whole battle ("Once 40 Focus Reached").
 - **Witch's Mirror**: gains the Block whenever my side removes enemy buffs (not only this mirror's removals). Spending enemy debuffs (Instant Freeze's 25 Freeze) doesn't count.
 

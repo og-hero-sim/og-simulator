@@ -124,6 +124,17 @@ describe('resistances, immunities, vulnerabilities (SPEC §5.3, §7.3)', () => {
     expect(fight(['poisoner'], { immunities: ['poison'], ...calm }, { durationS: 1 }).enemy.statuses.poison).toBeUndefined();
   });
 
+  it("an Attack DMG Vulnerability adds to the attacker's DMG % bonuses (measured, see measured-rules.test.ts); final = it multiplies", () => {
+    const combat = DATA_.config!.combat;
+    const once = () => hits(fight(['blade'], { vulnerabilities: { attack_dmg_vulnerability: 100 }, ...calm }, { durationS: 2, stats: 'attack_dmg_increase: 50' }).log, 'player');
+    const pet = () => hits(fight(['bomb'], { vulnerabilities: { attack_dmg_vulnerability: 100 }, ...calm }, { durationS: 1, stats: 'all_dmg_increase: 50' }).log, 'player');
+    expect([once(), pet()]).toEqual([[250_000], [250_000]]);
+    combat.attack_vulnerability_mode = 'final';
+    const final = [once(), pet()];
+    combat.attack_vulnerability_mode = 'additive';
+    expect(final).toEqual([[300_000], [300_000]]);
+  });
+
   it('typed reductions add to DMG Reduction; vulnerabilities add back; 25% floor', () => {
     expect(hits(fight(['blade'], { damage_reduction: 20, resistances: { attack_dmg_reduction: 30 }, ...calm }, { durationS: 2 }).log, 'player')).toEqual([50_000]);
     expect(hits(fight(['blade'], { vulnerabilities: { attack_dmg_vulnerability: 20 }, ...calm }, { durationS: 2 }).log, 'player')).toEqual([120_000]);

@@ -253,7 +253,6 @@ bag:
 - Only items with a `cooldown` attack or activate on their own timer.
 - **Spells** (tag `spell`) mostly have no cooldown. They activate only when another item activates them through its dots, e.g. a staff's "On Attack: Activate [dot] Spell", Wyrd Branch's "3s after Start of Battle: Activates [dot] Spell", or Wizard's Hat's "On [dot] Spell Activation: 20% chance to activate again". Model this as an `activate_item` action targeting items under the dots, which fires the target's `on_activation` effects and attack. Confirmed in-game.
 - **Some spells also have a cooldown** (e.g. Thunder Dragon is a Creature and a Spell with a 2.5 s cooldown). Those attack on their own timer like any weapon, and can also be activated by other items. An external activation is independent: it doesn't reset or change their cooldown.
-- Some activations have conditions, e.g. Maestro only activates Spells if a Creature is under its dots.
 - Other items without a cooldown act only through their effect triggers (start of battle, every N s, on hit, etc.).
 
 **Pet-spawned items**
@@ -522,9 +521,11 @@ The wiki's *Stats and Effects* page is the main source for status rules. Where i
 
 - Real-time, simulated in **ticks of 0.02 s** (user, 2026-11-06; was 0.1 s). [UNVERIFIED: real frame timing varies by item; keep tick length in config.]
 - **No minimum cooldown** (user, 2026-11-06), but an item acts at most once per tick.
-- **The hit queue** (user, 2026-11-06, measured on Primal Flame only): hits that come at once go out one every 0.02 s (`timing.hit_queue_seconds`): the hits of a multi-hit attack, "Activates Burn N times", crit repeats, and a weapon activated several times at once (by several items, or recast by hats; its second attack's hits wait for the first's). [UNVERIFIED for every other item: to be data-mined.]
-- **Cast time of items and gear** (`stats.cast_s`, `basic_attack.cast_s`; raid recordings, 2026-12-26, an assumption the game doesn't show): the attack or activation goes off that long after it starts, and the cooldown keeps running. On Attack effects go off with it, so a staff's spell starts when the staff lands (a miss too) and adds its own cast time. Extra hits and recasts add none; an attack still being cast at the end is lost. Only measured items have one: Primal Flame and Archwizard's Ring 0.5 s, Hunter's Bow, Shadow Hunter, Dagger, Archmage's, Wyrdwood and Training Staff 0.4 s, Spark and Thunderstrike 0.3 s.
-- `stacks_flat` on apply_status is added after the inflict bonuses (Flameheart's +3 Burn). `atk_ratio_pct` adds points to an item's own ATK ratio (Archmage's Staff on spells: 1.2x becomes 1.6x, measured; Staff of the Sage and Maestro have the same words on their cards and are assumed to do the same).
+- **The hit queue** (user, 2026-11-06, measured on Primal Flame only): hits that come at once go out one every 0.02 s (`timing.hit_queue_seconds`): the hits of a multi-hit attack, "Activates Burn N times", crit repeats, and a weapon activated several times at once (by several items, or recast by hats; its second attack's hits wait for the first's). [UNVERIFIED for every other item: to be data-mined.] An item's own `stats.hit_spacing_s` replaces it for that item's attacks: Thunder Dragon 0.06 s (two chapter recordings, 2026-12-27).
+- **Cast time of items and gear** (`stats.cast_s`, `basic_attack.cast_s`; raid recordings, 2026-12-26, an assumption the game doesn't show): the attack or activation goes off that long after it starts, and the cooldown keeps running. On Attack effects go off with it, so a staff's spell starts when the staff lands (a miss too) and adds its own cast time. Extra hits and recasts add none; an attack still being cast at the end is lost. Only measured items have one: Primal Flame and Archwizard's Ring 0.5 s, Hunter's Bow, Shadow Hunter, Dagger, Archmage's, Wyrdwood and Training Staff 0.4 s, Staff of the Sage, Maestro and Thunder Dragon 0.4 s (two chapter recordings, 2026-12-27), Spark and Thunderstrike 0.3 s. `stats.activated_cast_s` replaces it when another item sets the item off: Thunder Dragon 0.2 s (one recording).
+- **Repeats and chains of spells** (one chapter recording, 2026-12-27) [UNVERIFIED]: a hat's "activate again" on a spell without an attack comes 0.2 s after its last activation, one after the other (`timing.recast_seconds`); a spell set off by another spell's On Activation (Heavy Rain, Drizzle) comes 0.2 s later (`timing.spell_chain_seconds`). Heavy Rain's card: "Even when linked to other "Chain Magic" spells, it cannot activate itself", so such a chain never comes back to a spell already in it (`combat.spell_chain_returns`).
+- **Measured numbers are readings, not facts.** What a recording gave is listed under "How sure we are" in `docs/combat-mechanics.md`, with its source and what would disprove it. My newest in-game evidence beats what's built, and beats the tests: change the rule and its tests, and tell me about the conflict.
+- `stacks_flat` on apply_status is added after the inflict bonuses (Flameheart's +3 Burn). `atk_ratio_pct` adds points to an item's own ATK ratio (Archmage's Staff on spells: 1.2x becomes 1.6x, Maestro's +0.6x and Staff of the Sage's +0.4x too, all measured).
 - **Cast time** (gear skills, `skill.cast_s`): the skill goes off that long after its timer fires, and the timer keeps its rhythm (Primal Flame: 8 s + 1.2 s cast → 9.2 s, 17.2 s …; user, 2026-11-06).
 - **Triggered effects are not rate-limited by default.** Example: an item that gains block "when item under its dots deals damage", touching two weapons that hit in the same tick, gains block twice in that tick.
 - **Exception: `on_dodge`** triggers at most once per tick, even if the player dodges more than once in that tick.
@@ -545,7 +546,7 @@ The exact order is `battle_start_priority` in `data/config.yaml`; ties go in bag
 
 - **Damage types:** weapon damage (with subcategories), skill damage, and status damage. Keep the type and subtype on every damage event so effects can filter on them.
 - **Damage reduction:** a flat percentage that multiplies incoming damage, e.g. 20% → ×0.8. **Multiple sources add together** (10% + 15% = 25% → ×0.75). **Damage taken can't drop below 25%**, so total reduction is capped at 75%. Type-specific reductions (Attack, Burn, Poison, Spike DMG Reduction) add to the general DMG Reduction for that type.
-- **Vulnerability** adds to damage taken: `damage taken × (1 − reduction% + vulnerability%)`, with the 25% floor.
+- **Vulnerability** adds to damage taken: `damage taken × (1 − reduction% + vulnerability%)`, with the 25% floor. Except **Attack DMG Vulnerability** ("Increase DMG taken from Weapon by 100%"), which adds to the attacker's DMG % bonuses instead (one chapter recording, 2026-12-27) [UNVERIFIED: `combat.attack_vulnerability_mode`].
 - **Accuracy:** each weapon has a hidden raw accuracy, which can go above 100%:
   `raw = weapon accuracy + attacker's Accuracy Bonus + attacker's Focus stacks − defender's Evasion (incl. Dodge stacks)`
   `hit chance = clamp(raw, 25%, 100%)`
@@ -702,7 +703,9 @@ Answered questions have been folded into the sections above. Still open:
 
 - [x] **Additional damage** (§7.3): is it multiplied by Final DMG increases? Yes (official notes 1.34.0).
 - [x] **All DMG** adds to the type bonuses (raid recordings of two builds, 2026-12-26: Burn DMG and Attack DMG).
-- [ ] **Hit spacing and cast times** (§7.1): only measured on Primal Flame.
+- [ ] **Hit spacing** (§7.1): measured on Primal Flame (0.02 s) and Thunder Dragon (0.06 s). **Cast times**: only for the items in a recording.
+- [ ] **Hats on a spell that attacks**: how far apart its repeats come (now the hit queue; 0.2 s was measured on Instant Freeze only).
+- [ ] **Thunder Dragon** attacked about 0.3 s into one recorded fight, before any staff, and not in the next one. Not built.
 - [ ] **Berserk in a chapter fight against a player**: 10 s like other chapter fights, or 15 s like the Arena? (Now 10 s.)
 - [ ] **Raid boss** (Sealed Manticore): the text of its two traits, and whether raids have Berserk.
 - [ ] **Scaling between chapter cycles**: is there a cap?

@@ -7,7 +7,28 @@ This is my whole model of a battle: every mechanic, what order things happen in,
 - **[you]**: you told me or measured it in game.
 - **[config]**: an unconfirmed setting in `data/config.yaml` (marked `[UNVERIFIED]` there). Change it there if the game behaves differently.
 - **[reading]**: my reading of item, skill or pet text. A reading that changes a result is also shown as a warning in battle (see §14).
+- **Measured in a recording**: how sure we are, and what would disprove it, is in the table right below.
 - No tag: the rule comes from the SPEC or wiki notes, or the code needs it to work at all.
+
+### How sure we are
+
+These were read from your recordings. They're readings, not facts: **your newest in-game evidence beats this table, the code and the tests.** Whoever sees a conflict tells you, then changes the rule and its test.
+
+| Rule | Where it's set | How sure | From | What would disprove it |
+|---|---|---|---|---|
+| Instant Freeze stuns for 0.5s | its entry in `data/items.yaml` | On the card | card, 2026-12-27 | a card with another number |
+| Heavy Rain can't set itself off through other spells | `spell_chain_returns` | On the card | card, 2026-12-27 | a card without that line |
+| Thunder Dragon on a Stun: +7% Crit DMG and one extra attack that crits, 0.4s later | its entry | On the card; the 0.4s in one fight | card and test fight, 2026-12-27 | a Stun without the extra attack, or a normal hit in it |
+| Red Dragon deals a flat % of max HP, not raised by DMG bonuses | `flat` in `data/pets.yaml` | Measured, two fights | chapter 160 rounds 4 and 5, 2026-12-27 | its first number isn't exactly 40% (4★) of the enemy's max HP |
+| Staff of the Sage, Maestro and Thunder Dragon land 0.4s after they're ready; the cooldown keeps running | `cast_s` | Measured, two fights | the same | a first hit at another time than cooldown ÷ (1 + haste) + 0.4s |
+| Thunder Dragon's extra hits come 0.06s apart | `hit_spacing_s` | Measured, two fights (0.02 to 0.08s) | the same | a slow-motion recording with another gap |
+| Staff of the Sage adds 0.4x ATK to a spell | its entry | Measured, one fight | test fight, 2026-12-27 | a normal hit that doesn't fit |
+| Hats repeat a spell without an attack 0.2s apart | `recast_seconds` | Measured, one fight, only on Instant Freeze (9+ gaps of 0.20 to 0.22s) | the same | two repeats at once, or another gap |
+| Heavy Rain sets off its spell 0.2s later | `spell_chain_seconds` | Measured, one fight, a rough reading | the same | a spell with a visible number that comes at another time |
+| A staff's Thunder Dragon lands 0.2s after the staff | `activated_cast_s` | Measured, one fight, several times | the same | another gap in a new recording |
+| "Increase DMG taken from Weapon by 100%" adds to your DMG % | `attack_vulnerability_mode` | Measured, one fight (three damage numbers) | the same | a normal hit that fits 2x on top |
+
+Assumed along with them: Drizzle works like Heavy Rain, two hats that hit at once repeat one after the other, and Thunder Dragon's extra attack counts as a spell activation for the hats.
 
 ---
 
@@ -107,13 +128,14 @@ All start-of-battle and passive actions run in priority order, lower first [conf
   1. The `on_activation` / "On Use" effects fire.
   2. If the item has damage, it attacks.
   3. Items with "attacks N times per battle" stop after N.
-- "Attack 0 ~ N more time(s)" (Intermediate Magic: Spark, Thunderstrike, Lightning Storm, Firestorm, Thunder Dragon): after each activation, 0 to N more activations at random, 0.02s apart (the hit queue). Each extra attack is an activation of its own, so On Activation effects and dot watchers (Witch's Mirror, Wizard's Hat, "On Spell Activation") see it again (user, 2026-10-17).
+- "Attack 0 ~ N more time(s)" (Intermediate Magic: Spark, Thunderstrike, Lightning Storm, Firestorm, Thunder Dragon): after each activation, 0 to N more activations at random, 0.02s apart (the hit queue; Thunder Dragon 0.06s, see §5). Each extra attack is an activation of its own, so On Activation effects and dot watchers (Witch's Mirror, Wizard's Hat, "On Spell Activation") see it again (user, 2026-10-17).
 - "Activate an item" effects can chain, with no limit (user, 2026-10-17: the game has no chain cap). An item that another activation sets off (Lightning Rod's "On Enemy Stun: Activate [dot] Spell") activates after that activation finishes all of its own effects, in the same tick. So Instant Freeze spends its 25 Freeze before the Stun's Rod activation fires it again, and the Rod → Stun → Instant Freeze chain stops by itself once the enemy has under 25 Freeze.
+- A spell set off by another spell's own On Activation (Heavy Rain, Drizzle) goes off 0.2s later [config: `spell_chain_seconds`], and such a chain never comes back to a spell already in it: "it cannot activate itself" on Heavy Rain's card. [config: `spell_chain_returns`]
 - The only cut-off is a simulator guard against a hang (`combat.max_chain_depth`, 400 steps). It's not a game rule, and hitting it shows as "Simulator bug".
 - **Recasts** ("activate again": Wizard's Hat, Mage's Hat): [you] [config: `combat.recast`]
   - Each hat rolls on its own, and a recast is a spell activation too, so the hats roll on it again.
-  - A spell that attacks puts its recasts in the hit queue, 0.02s apart. Other spells act again in the same tick.
-  - A spell that reads statuses (Instant Freeze, Charm) acts **once per tick**: more activations in that tick are wasted, though Witch's Mirror still sees them.
+  - A spell that attacks puts its recasts in the hit queue, 0.02s apart (not measured). Other spells act again 0.2s after their last activation, one repeat after the other. [config: `recast_seconds`]
+  - A spell that reads statuses (Instant Freeze, Charm) acts **once per tick**: more activations in that tick are wasted, though Witch's Mirror still sees them. Repeats by hats aren't in the same tick any more, so they aren't wasted.
   - At most 50 recasts of one item per tick, a guard against a hang, not a game rule.
 - **An item with several "When HP is below x%" lines** (Wooden Shield: heal, Regen, less DMG taken) uses them all at once: its heal doesn't stop the other lines.
 - **Sealed "When HP is below x%" items** (Black Feather) aren't used up while Sealed: they fire once the Seal ends, if HP is still that low. [you] [config: `hp_below_waits_for_unseal`]
@@ -121,7 +143,7 @@ All start-of-battle and passive actions run in priority order, lower first [conf
 - **Gear skills** are on a fixed timer that haste and Freeze never change. Skill Gauge skills fire at 100% gauge. "Refunds x% Skill Charge" moves a timer skill forward by x% of its interval.
 
 ---
-- **Cast time** (`cast_s`, measured in raid recordings, an assumption): an attack or activation goes off that long after it starts, while the cooldown keeps running. Primal Flame and Archwizard's Ring 0.5 s; Hunter's Bow, Shadow Hunter, Dagger, Archmage's, Wyrdwood and Training Staff 0.4 s; Spark and Thunderstrike 0.3 s after the staff lands, also when the staff misses. Other items have none yet, because they weren't in a recording. Extra hits and recasts add none.
+- **Cast time** (`cast_s`, measured in raid recordings, an assumption): an attack or activation goes off that long after it starts, while the cooldown keeps running. Primal Flame and Archwizard's Ring 0.5 s; Hunter's Bow, Shadow Hunter, Dagger, Archmage's, Wyrdwood and Training Staff 0.4 s; Staff of the Sage, Maestro and Thunder Dragon 0.4 s (Thunder Dragon only 0.2 s when a staff sets it off, `activated_cast_s`); Spark and Thunderstrike 0.3 s after the staff lands, also when the staff misses. Other items have none yet, because they weren't in a recording. Extra hits and recasts add none.
 
 ## 5. Multi-hits and sequences
 
@@ -133,6 +155,8 @@ All start-of-battle and passive actions run in priority order, lower first [conf
 - **crit repeats**: a crit Burn under Primal Flame mythic deals its damage twice, the second time 0.02s later, and the next activation waits for it
   - so 9 activations that all crit = **18 damage events**, matching what you see in game
 - pet attacks that hit several times (White Wolf Captain's 3 hits)
+
+An item can have its own spacing (`hit_spacing_s`) for its extra attacks, recasts and hits that wait in line. Only Thunder Dragon has one, 0.06s. The Burns its hits set off aren't slowed.
 
 A sequence stops if the fight ends. Gauntlet clears queued steps between fights.
 
@@ -157,7 +181,8 @@ This order applies to weapon hits and gear skill hits. Gear skill hits count as 
    - × (1 + Hawk Eye bonus) if Hawk Eye procced
    - \+ extra damage from current Block (Rebecca)
    - all × (1 + Final DMG vs Bosses %) against a boss.
-   - type% also includes "DMG vs Stunned" while the defender is stunned.
+   - type% also includes "DMG vs Stunned" while the defender is stunned, and the defender's Attack DMG Vulnerability (+100% on a base of +10% = 2.1x, not 2.2x).
+   - an attack that "lands a Critical Hit" (Thunder Dragon when the enemy is stunned) skips the crit roll. Its other hits on a stunned enemy roll as usual.
 6. **Before attacked**: the defender's "On Attacked: chance to reduce DMG taken" effects can cut this hit.
 7. **Taking damage** (§7).
 8. **Statuses that react to weapon hits:**
@@ -180,13 +205,13 @@ The same path for every kind of damage (weapon, skill, status, effect):
 1. **Invincible**: no damage.
 2. **Reductions and vulnerabilities**, all added together:
    - DMG Reduction (weapon, skill and status damage)
-   - Attack DMG Reduction / Vulnerability (weapon and skill)
+   - Attack DMG Reduction (weapon and skill). Attack DMG Vulnerability isn't here: it adds to the attacker's DMG % bonuses (§6). [config: `attack_vulnerability_mode`]
    - <status> DMG Reduction / Vulnerability (status damage)
    - Crit Vulnerability on crits
    - Vulnerability statuses
    - DMG Taken Increase (Phoenix 4★)
    - Damage taken can't drop below **25%** of the damage dealt.
-   - "Effect" damage (fixed damage, e.g. Red Dragon, Fire Fox) skips the reductions.
+   - "Effect" damage (fixed damage, e.g. Red Dragon, Fire Fox) skips the reductions. Red Dragon's is also `flat`: All DMG and Final DMG to Bosses don't raise it (measured in a chapter recording). Fire Fox and Raccoon still get those bonuses; not measured.
 3. **Immunities**: an immunity to weapon attacks or to a status sets that damage to 1. "Damage to 1" statuses use up a stack.
 4. **Block** absorbs first.
    - Statuses ignore Block if the dealer has "statuses ignore Block" (Rose's Impale).
@@ -497,6 +522,8 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `timing.tick_seconds` | `0.02` |
 | `timing.min_cooldown_seconds` | none |
 | `timing.hit_queue_seconds` | `0.02` |
+| `timing.recast_seconds` | `0.2` |
+| `timing.spell_chain_seconds` | `0.2` |
 | `timing.status_timer_seconds` | `2` |
 | `timing.trigger_rate_limits.on_dodge` | `1` |
 | `timing.side_order` | `player_first` |
@@ -510,6 +537,8 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `combat.damage_taken_floor_pct` | `25` |
 | `combat.max_hp_hits_ignore_reduction` | `true` |
 | `combat.all_dmg_mode` | `additive` |
+| `combat.attack_vulnerability_mode` | `additive` |
+| `combat.spell_chain_returns` | `false` |
 | `combat.additional_damage_gets_final_multiplier` | `true` |
 | `combat.self_hp_loss_floor` | `1` |
 | `combat.death_timing` | `immediate` |

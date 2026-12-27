@@ -1,6 +1,7 @@
 /**
  * "Activate again" (Wizard's / Mage's Hats), user 2026-10-20: every hat pointing at a spell rolls on its own;
- * a tool spell acts again in the same tick, a weapon spell queues its recasts; a spell that reads statuses
+ * a tool spell's recasts come config timing.recast_seconds apart (measured in one fight, see measured-rules.test.ts),
+ * a weapon spell queues its recasts; a spell that reads statuses
  * (Instant Freeze, Charm) acts once per tick and its extra activations that tick are wasted, while what watches
  * spell activations (Witch's Mirror) still sees each one. Hat spam can't blow up.
  */
@@ -48,13 +49,30 @@ const withChain = <T,>(chain: boolean, fn: () => T): T => {
   }
 };
 
+const gap = data.config!.timing.recast_seconds;
+/** The rule before 2026-12-27, still a setting: tool spells act again in the same tick. */
+const sameTick = <T,>(fn: () => T): T => {
+  data.config!.timing.recast_seconds = 0;
+  try {
+    return fn();
+  } finally {
+    data.config!.timing.recast_seconds = gap;
+  }
+};
+
 describe('activate again', () => {
-  it('every hat rolls on its own: 2 sure hats = 2 recasts of a tool spell, in the same tick', () => {
-    const r = withChain(false, () => run(under('tspell', ['hat100', 'hat100'])));
+  it('every hat rolls on its own: 2 sure hats = 2 recasts of a tool spell, one after the other', () => {
+    const r = withChain(false, () => run(under('tspell', ['hat100', 'hat100']), 1.95));
     expect(r.items.tspell0!.activations).toBe(3); // its own + one per hat
     const again = acts(r.log, 'Tool Spell').filter((e) => e.detail!.includes('again'));
     expect(again).toHaveLength(2);
-    expect(new Set(again.map((e) => e.t))).toEqual(new Set([1]));
+    expect(again.map((e) => Math.round(e.t * 100) / 100)).toEqual([1 + gap, 1 + 2 * gap]);
+  });
+
+  it('with recast_seconds 0 they come in the same tick', () => {
+    const r = sameTick(() => withChain(false, () => run(under('tspell', ['hat100', 'hat100']))));
+    expect(acts(r.log, 'Tool Spell').map((e) => e.t)).toEqual([1, 1]);
+    expect(r.items.tspell0!.activations).toBe(3);
   });
 
   it('a weapon spell queues its recasts: one hit-queue step (0.02 s) apart, each its own attack', () => {
@@ -85,8 +103,11 @@ describe('activate again', () => {
     const perTick = new Map<number, number>();
     for (const e of w.log.filter((x) => x.type === 'attack' && x.detail?.startsWith('Weapon Spell'))) perTick.set(e.t, (perTick.get(e.t) ?? 0) + 1);
     expect(Math.max(...perTick.values())).toBeLessThanOrEqual(2); // its own + one queued
-    // Tool spells act again in the same tick: the guard cuts the chain off and says so.
-    const t = withChain(true, () => run(under('tspell', ['hat100', 'hat100', 'hat100']), 1.05));
+    // Tool spells: one recast every recast_seconds, however many are waiting.
+    const slow = withChain(true, () => run(under('tspell', ['hat100', 'hat100', 'hat100']), 3.01));
+    expect(slow.items.tspell0!.activations).toBeLessThanOrEqual(3 + Math.ceil(2.01 / gap));
+    // All in the same tick (recast_seconds 0): the guard cuts the chain off and says so.
+    const t = sameTick(() => withChain(true, () => run(under('tspell', ['hat100', 'hat100', 'hat100']), 1.05)));
     expect(t.items.tspell0!.activations).toBeLessThanOrEqual(cfg.max_per_tick + 1);
     expect(t.warnings.some((x) => /activated again more than/.test(x))).toBe(true);
     expect(Date.now() - t0).toBeLessThan(10_000);
@@ -94,18 +115,18 @@ describe('activate again', () => {
 
   it('a hat across 2 spells repeats only the spell that activated, with one roll (user, 2026-12-14)', () => {
     // Wide Hat's 2 dots sit on Spell A (every 1 s) and Spell B (every 1.3 s): they never activate in the same tick.
-    const r = withChain(false, () => run(['widehat@0,0', 'spella@0,1', 'spellb@1,1'], 3.05));
+    const r = withChain(false, () => run(['widehat@0,0', 'spella@0,1', 'spellb@1,1'], 3.25));
     const againA = acts(r.log, 'Spell A').filter((e) => e.detail!.includes('again'));
     const againB = acts(r.log, 'Spell B').filter((e) => e.detail!.includes('again'));
-    expect(againA.map((e) => e.t)).toEqual([1, 2, 3]);
-    expect(againB.map((e) => e.t)).toEqual([1.3, 2.6]);
+    expect(againA.map((e) => e.t)).toEqual([1.2, 2.2, 3.2]);
+    expect(againB.map((e) => e.t)).toEqual([1.5, 2.8]);
     expect(r.items.spella1!.activations).toBe(6); // 3 own + 1 repeat each, never one set off by Spell B
     expect(r.items.spellb2!.activations).toBe(4);
   });
 
   it('a spell that reads statuses acts once per tick; Witch\'s Mirror still sees every activation', () => {
     const enemy = { starting_statuses: [{ status: 'spike', stacks: 50 }] };
-    const r = withChain(false, () => run(['charm@0,0', 'hat100@0,1', 'hat100@2,1', 'mirror@1,1'], 1.05, enemy));
+    const r = sameTick(() => withChain(false, () => run(['charm@0,0', 'hat100@0,1', 'hat100@2,1', 'mirror@1,1'], 1.05, enemy)));
     expect(r.items.charm0!.activations).toBe(3);
     expect(acts(r.log, 'Charm').filter((e) => e.detail!.includes('wasted'))).toHaveLength(2);
     const charmRemoves = r.log.filter((e) => e.source?.startsWith('charm') && e.type === 'effect');

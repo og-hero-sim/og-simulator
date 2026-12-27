@@ -112,6 +112,10 @@ timing:
   # several items, or recast by hats) go out one every this many seconds. 0 = all in the same tick.
   # [UNVERIFIED] measured only on Primal Flame's 9 Burns.
   hit_queue_seconds: 0.02
+  # The two below: [UNVERIFIED], each measured in ONE fight (chapter 160 test fight, 2026-12-27). A newer recording
+  # that shows something else wins: change the number here (see "How sure we are" in docs/combat-mechanics.md).
+  recast_seconds: 0.2              # hats: a tool spell's repeats come this far apart (Instant Freeze: 9+ gaps of 0.20-0.22 s). Weapon spells' repeats use the hit queue: not measured. 0 = the same tick (the rule before)
+  spell_chain_seconds: 0.2         # Heavy Rain sets off its spell this much later (rough reading). 0 = the same tick (the rule before)
   status_timer_seconds: 2          # Poison / Regen global timer from battle start
   trigger_rate_limits:             # max fires per tick; triggers not listed are unlimited
     on_dodge: 1
@@ -128,6 +132,8 @@ combat:
   damage_taken_floor_pct: 25
   max_hp_hits_ignore_reduction: true             # [UNVERIFIED] an enemy hit worked out from my max HP (the raid boss) isn't lowered by DMG Reduction: two raid recordings, 2026-12-25, show exact 1 / 1.5 / 2 / 4 / 5.5% hits with 40% All DMG Reduction
   all_dmg_mode: additive                         # in game, 2026-12-26 (damage numbers in two raid recordings, Burn and weapon hits, All DMG +36% to +56%): 1 + type% + all%. separate = (1+type%)×(1+all%), the old guess. Berserk's DMG% is added the same way [UNVERIFIED]
+  attack_vulnerability_mode: additive            # [UNVERIFIED] "Increase DMG taken from Weapon by 100%" adds to my DMG % bonuses (one fight, 2026-12-27: three damage numbers fit). final = multiplies the damage taken (the rule before)
+  spell_chain_returns: false                     # Heavy Rain's card, 2026-12-27: "Even when linked to other "Chain Magic" spells, it cannot activate itself"
   additional_damage_gets_final_multiplier: true  # official notes 1.34.0: (Base x Damage Modifier x Critical + Additional Damage) x Final Damage Increase
   self_hp_loss_floor: 1                          # [UNVERIFIED] "Lose HP" from my own items can't kill me
   death_timing: immediate                        # user, 2026-10-17: whoever lands the killing blow first wins; the dead fighter doesn't act for the rest of the tick (end_of_tick = both finish the tick)
@@ -135,7 +141,7 @@ combat:
   max_chain_depth: 400                          # NOT a game rule (user, 2026-10-17: chains never stop in game): only a guard so a simulator bug can't hang the app; hitting it is reported as a bug
   recast:                                        # "activate again" (Wizard's / Mage's Hats); user 2026-10-20: each hat rolls on its own (2 hats = 2 separate rolls)
     chain: true                                  # confirmed (user, 2026-10-20): a recast is a spell activation too, so the hats roll on it again
-    # Weapon spells' recasts go in the weapon's hit queue (timing.hit_queue_seconds apart; tool spells act again in the same tick).
+    # Weapon spells' recasts go in the weapon's hit queue (timing.hit_queue_seconds apart); tool spells' come timing.recast_seconds apart.
     status_reading_once_per_tick: true           # user 2026-10-20: a spell that reads statuses (Instant Freeze, Charm) acts once per tick; extra activations that tick are wasted (Witch's Mirror still sees them)
     status_reading_actions: [remove_status, steal_status, cleanse, trigger_status, multiply_status]
     max_per_tick: 50                             # NOT a game rule: most recasts of one item in one tick, so hat spam can't hang the app (reported when hit)

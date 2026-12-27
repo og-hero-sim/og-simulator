@@ -1,0 +1,101 @@
+/**
+ * Rules worked out from the owner's recordings of a chapter 160 Boss Rush, 2026-12-27 (two fights).
+ *
+ * These numbers are readings, not facts. If one of these tests fails because a NEWER in-game recording or card says
+ * something else, the newer evidence wins: change the number and this test, tell the owner about the conflict, and
+ * update "How sure we are" in docs/combat-mechanics.md. Don't put the old number back only because this test wants it.
+ */
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { runBattle } from '../../src/engine/combat/battle';
+import { loadGameDataFromDir } from '../../src/engine/loader-node';
+import { ENEMY, combatData, combatLoadout } from '../combat-fixture';
+
+const real = loadGameDataFromDir(join(__dirname, '..', '..', 'data')).data;
+const P = 'value: 1, source: manual, verified: true';
+const chainSpell = (id: string, footprint: string) =>
+  `- { id: ${id}, name: ${id}, rarity: common, tags: [tool, spell], footprint: "${footprint}", effects: [{ trigger: on_activation, uses_dots: true, target: items_under_dots, filter: { tags_any: [spell] }, action: activate_item }], ${P} }`;
+const data = combatData([
+  {
+    path: 'items/measured.yaml',
+    text: `
+${chainSpell('rain', '#o')}
+${chainSpell('rain_back', 'o#')}
+- { id: tool_spell, name: tool_spell, rarity: common, tags: [tool, spell], footprint: "#", effects: [{ trigger: on_activation, target: player, action: gain_block, value: { ratio: 0.01, scales_with: hp } }], ${P} }
+- { id: two_casts, name: two_casts, rarity: common, tags: [weapon, spell], footprint: "#", stats: { damage: { ratio: 1, scales_with: atk }, cooldown: 2.5, cast_s: 0.4, activated_cast_s: 0.2, accuracy: 1000 }, ${P} }
+- { id: stun_once, name: stun_once, rarity: common, tags: [tool], footprint: "#", effects: [{ trigger: timer, at_s: 1, target: enemy, action: apply_status, status: stun, stacks: 1, duration_s: 3 }], ${P} }
+- { id: stun_crit, name: stun_crit, rarity: common, tags: [weapon, spell], footprint: "#", stats: { damage: { ratio: 1, scales_with: atk }, cooldown: 2, cast_s: 0.4, activated_cast_s: 0.2, accuracy: 1000, random_extra_hits: 2 }, effects: [{ trigger: on_stun, watch: any, target: self_item, action: activate_item, always_crit: true }], ${P} }
+`,
+  },
+]);
+const fight = (items: string[], durationS: number, seed = 1) =>
+  runBattle(combatLoadout(items, 'crit_rate: 0', data), ENEMY({ traits: ['short_time_limit'], attacks: [], hp: '100B' }), { durationS, log: true, seed });
+type Log = ReturnType<typeof fight>['log'];
+const at = (log: Log, type: string, id: string) => log.filter((e) => e.type === type && e.source === id).map((e) => Math.round(e.t * 100) / 100);
+
+describe('measured timings (settings in data/config.yaml)', () => {
+  it('hats repeat a tool spell 0.2 s apart (one fight: 9+ gaps of 0.20-0.22 s)', () => {
+    expect(data.config!.timing.recast_seconds).toBe(0.2); // how it works: recast.test.ts
+  });
+
+  it('a spell set off by another spell comes 0.2 s later (one fight, a rough reading)', () => {
+    const { timing } = data.config!;
+    expect(timing.spell_chain_seconds).toBe(0.2);
+    const items = ['staff@0,0', 'rain@1,0', 'tool_spell@2,0'];
+    expect(at(fight(items, 2.5).log, 'activation', 'rain1')).toEqual([2]);
+    expect(at(fight(items, 2.5).log, 'activation', 'tool_spell2')).toEqual([2.2]);
+    timing.spell_chain_seconds = 0;
+    const before = at(fight(items, 2.5).log, 'activation', 'tool_spell2');
+    timing.spell_chain_seconds = 0.2;
+    expect(before).toEqual([2]);
+  });
+
+  it('two spells that point at each other don\'t loop: "it cannot activate itself" (Heavy Rain\'s card)', () => {
+    const { combat } = data.config!;
+    const items = ['staff@0,0', 'rain@1,0', 'rain_back@2,0'];
+    const r = fight(items, 3.9);
+    expect(at(r.log, 'activation', 'rain1')).toEqual([2]);
+    expect(at(r.log, 'activation', 'rain_back2')).toEqual([2.2]);
+    combat.spell_chain_returns = true;
+    const loop = at(fight(items, 3.1).log, 'activation', 'rain1');
+    combat.spell_chain_returns = false;
+    expect(loop).toEqual([2, 2.4, 2.8]);
+  });
+
+  it("a spell can have another cast time when a staff sets it off than on its own cooldown (Thunder Dragon: 0.2 s and 0.4 s)", () => {
+    const { cast_s, activated_cast_s } = real.items.get('thunder_dragon')!.stats;
+    expect([cast_s, activated_cast_s]).toEqual([0.4, 0.2]);
+    expect(at(fight(['staff@0,0', 'two_casts@1,0'], 3).log, 'hit', 'two_casts1')).toEqual([2.2, 2.9]);
+  });
+});
+
+describe('on the cards', () => {
+  it('Instant Freeze: 3 Freeze, then 25 Freeze for a 0.5 s Stun', () => {
+    const e = real.items.get('transformation_magic_instant_freeze')!.effects;
+    expect(e.map((x) => [x.action, x.status, x.stacks ?? x.count, x.duration_s])).toEqual([
+      ['apply_status', 'freeze', 3, undefined],
+      ['apply_status', 'stun', 1, 0.5],
+      ['remove_status', 'freeze', 25, undefined],
+    ]);
+  });
+
+  it('Thunder Dragon on a Stun: one extra attack that crits, 0.4 s later; its other hits on a stunned enemy don\'t have to', () => {
+    const dragon = real.items.get('thunder_dragon')!;
+    expect(dragon.stats.auto_crit_when).toBeUndefined();
+    expect(dragon.effects.filter((e) => e.trigger === 'on_stun').map((e) => [e.action, e.amount, e.always_crit])).toEqual([['add_stat_pct', 7, undefined], ['activate_item', undefined, true]]);
+    let more = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const hits = fight(['stun_once@0,0', 'stun_crit@1,0'], 3, seed).log.filter((e) => e.type === 'hit' && e.source === 'stun_crit1');
+      const extra = hits.filter((e) => e.t < 2);
+      expect(extra[0]!.t).toBeCloseTo(1.4, 6);
+      expect(extra.every((e) => e.crit)).toBe(true); // its "0 ~ 2 more" too
+      more += extra.length - 1;
+      expect(hits.filter((e) => e.t >= 2.4).some((e) => e.crit)).toBe(false); // its own attack, enemy still stunned
+    }
+    expect(more).toBeGreaterThan(0);
+  });
+
+  it("Maestro's text doesn't ask for a Creature", () => {
+    expect(real.items.get('maestro')!.effect_text).not.toMatch(/only activate/);
+  });
+});

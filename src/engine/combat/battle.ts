@@ -131,6 +131,26 @@ interface PerStatusBonus {
   max?: number;
 }
 
+/** What kind of activation it is. */
+interface ActivationKind {
+  /** Its own cooldown. */
+  own?: boolean;
+  /** One of its "Attack 0 ~ N more times". */
+  extra?: boolean;
+  /** "Activate again" (hats). */
+  recast?: boolean;
+  /** Its turn in the hit queue came. */
+  fromQueue?: boolean;
+  /** Its cast time has passed. */
+  cast?: boolean;
+  /** Set off by its own effect ("On Enemy Stun: … land a Critical Hit"). */
+  bySelf?: boolean;
+  /** Every hit crits. */
+  sureCrit?: boolean;
+  /** The items that led to it (Battle.chain). */
+  chain?: readonly string[];
+}
+
 class Battle implements EffectApi {
   private readonly cfg: Config;
   private readonly defs: ReadonlyMap<string, StatusData>;
@@ -182,6 +202,9 @@ class Battle implements EffectApi {
   private actMode: { recast: boolean; muted: CombatItem | null } = { recast: false, muted: null };
   /** Work queued for a later tick: the next hit of a multi-hit, the next activation of "Activates Burn 9 times", a crit repeat. */
   private scheduled: { tick: number; run: () => void }[] = [];
+  /** Config timing.recast_seconds and timing.spell_chain_seconds in ticks: 0 = in the same tick. */
+  private readonly recastTicks: number;
+  private readonly chainTicks: number;
   /** The hit queue (config timing.hit_queue_seconds) in ticks: 0 = everything in the same tick. */
   private readonly queueTicks: number;
   /** Each weapon's hit queue: the last tick it has an activation (or a hit of one) booked for. */
@@ -214,7 +237,11 @@ class Battle implements EffectApi {
   /** Stacks each side removed or stole from the other, by status (amount_from.removed). */
   private readonly removedFromFoe: Record<Side, Record<string, number>> = { player: {}, enemy: {} };
   /** Activations waiting for the activation that set them off to finish (see activate). */
-  private readonly activationFrames: [CombatItem, number, boolean][][] = [];
+  private readonly activationFrames: (() => void)[][] = [];
+  /** The items whose On Activation led to the activation happening now, itself last (combat.spell_chain_returns). */
+  private chain: readonly string[] = [];
+  /** Per tool spell: the tick its last waiting repeat goes off (timing.recast_seconds). */
+  private readonly recastAt = new Map<string, number>();
   /** Item bonuses that follow a live value (Forbidden Power: up to +25% as HP goes missing). */
   private scaledBonuses: { target: CombatItem; owner: CombatItem; effect: ItemEffect }[] = [];
   /** One chance roll per (item, roll_group) while an event is handled. */
@@ -248,6 +275,9 @@ class Battle implements EffectApi {
     this.defs = input.data.statuses;
     this.rng = new Rng(opts.seed ?? 1);
     this.tickS = cfg.timing.tick_seconds;
+    const ticksOf = (s: number) => (s > 0 ? Math.max(1, Math.round(s / this.tickS)) : 0);
+    this.recastTicks = ticksOf(cfg.timing.recast_seconds);
+    this.chainTicks = ticksOf(cfg.timing.spell_chain_seconds);
     this.queueTicks = cfg.timing.hit_queue_seconds > 0 ? Math.max(1, Math.round(cfg.timing.hit_queue_seconds / this.tickS)) : 0;
     this.logOn = opts.log ?? false;
     this.trace = opts.trace === false ? new NoTrace() : new BattleTrace();
@@ -803,7 +833,7 @@ class Battle implements EffectApi {
     if (it.progress >= 1 - 1e-9) {
       // At most one activation per tick; leftover progress carries over (never a whole cooldown).
       it.progress = Math.min(Math.max(0, it.progress - 1), 1 - 1e-6);
-      this.activate(it, 0, true);
+      this.activate(it, 0, { own: true });
     }
   }
 
@@ -835,6 +865,11 @@ class Battle implements EffectApi {
 
   // ---------------------------------------------------------------- activations, attacks, skills
 
+  /** Ticks between this item's own queued hits (stats.hit_spacing_s, or the hit queue's). */
+  private spacingOf(it: CombatItem): number {
+    return it.hitSpacingTicks || this.queueTicks;
+  }
+
   /**
    * The weapon hit queue (user, 2026-11-06): a weapon activated again while it still has hits to send (this tick,
    * or queued) waits its turn, config timing.hit_queue_seconds after the last. True = queued, run later.
@@ -846,7 +881,7 @@ class Battle implements EffectApi {
       this.weaponSlot.set(it.id, this.tick);
       return false;
     }
-    const at = last + this.queueTicks;
+    const at = last + this.spacingOf(it);
     this.weaponSlot.set(it.id, at);
     this.later(at - this.tick, run);
     return true;
@@ -855,19 +890,21 @@ class Battle implements EffectApi {
   /** A weapon's attack takes its queue slots for all its hits, so the next activation's hits come after them. */
   private bookHits(it: CombatItem, hits: number) {
     if (this.queueTicks <= 0 || hits <= 1) return;
-    this.weaponSlot.set(it.id, Math.max(this.weaponSlot.get(it.id) ?? -Infinity, this.tick + (hits - 1) * this.queueTicks));
+    this.weaponSlot.set(it.id, Math.max(this.weaponSlot.get(it.id) ?? -Infinity, this.tick + (hits - 1) * this.spacingOf(it)));
   }
 
-  activate(it: CombatItem, depth: number, own = false, extra = false, recast = false, fromQueue = false, cast = false) {
+  activate(it: CombatItem, depth: number, how: ActivationKind = {}) {
+    const { own, extra, recast, fromQueue, cast } = how;
     if (this.fightOver || (!cast && this.sealed(it)) || this.dead(it.side)) return;
     // Cast time: the whole activation (On Activation, On Attack, hits) goes off that much later, while the cooldown keeps
     // running. Extra hits and recasts come out of the same cast.
-    if (it.castTicks && !cast && !extra && !recast) {
+    const castTicks = own || how.bySelf ? it.castTicks : (it.activatedCastTicks ?? it.castTicks);
+    if (castTicks && !cast && !extra && !recast) {
       this.logAttack(it, it.hits);
-      this.later(it.castTicks, () => this.activate(it, 0, own, false, false, false, true));
+      this.later(castTicks, () => this.activate(it, 0, { ...how, cast: true }));
       return;
     }
-    if (!fromQueue && this.queueWeapon(it, () => this.activate(it, 0, own, extra, recast, true, cast))) return;
+    if (!fromQueue && this.queueWeapon(it, () => this.activate(it, 0, { ...how, fromQueue: true }))) return;
     if (fromQueue) this.weaponSlot.set(it.id, Math.max(this.weaponSlot.get(it.id) ?? -Infinity, this.tick));
     if (depth > this.cfg.combat.max_chain_depth) {
       this.warnOnce(`Simulator bug: an endless loop of activations (${it.name}) was cut off after ${this.cfg.combat.max_chain_depth} steps. This isn't a game rule; please report the build.`);
@@ -883,18 +920,21 @@ class Battle implements EffectApi {
     if (!own) this.logOn && this.emitLog({ type: 'activation', side: it.side, source: it.id, detail: `${it.name} activated${recast ? ' again' : ''}${wasted ? ' (wasted: it already acted this tick)' : ''}` });
     // Items this activation sets off (Lightning Rod on the Stun it causes) go after it finishes its own
     // effects, in the same tick: Instant Freeze spends its 25 Freeze before it can be activated again.
-    const queued: [CombatItem, number, boolean][] = [];
+    const queued: (() => void)[] = [];
     this.activationFrames.push(queued);
     const prevMode = this.actMode;
-    this.actMode = { recast, muted: wasted ? it : null };
+    this.actMode = { recast: !!recast, muted: wasted ? it : null };
+    const prevChain = this.chain;
+    this.chain = [...(how.chain ?? []), it.id];
     try {
       this.emit('on_activation', it.side, it, depth);
     } finally {
       this.activationFrames.pop();
       this.actMode = prevMode;
+      this.chain = prevChain;
     }
-    if (!this.fightOver && it.damage && !wasted) this.attack(it, depth, true, cast);
-    for (const [t, d, r] of queued) this.activate(t, d, false, false, r);
+    if (!this.fightOver && it.damage && !wasted) this.attack(it, depth, true, cast, how.sureCrit);
+    for (const go of queued) go();
     // "Attack 0 ~ N more time(s)": each extra attack is an activation of its own, one spacing after the last
     // (user, 2026-10-17), so On Activation effects and dot watchers (Witch's Mirror, Wizard's Hat) see it again.
     if (!extra && it.randomExtraHits && !this.fightOver) {
@@ -903,22 +943,32 @@ class Battle implements EffectApi {
       this.trace.roll(it.side, it.id, it.name, 'attack', 'extra_hits', { value: n, mean: it.randomExtraHits / 2, variance: (k * k - 1) / 12 });
       if (n > 0) {
         this.logOn && this.emitLog({ type: 'note', side: it.side, source: it.id, detail: `${it.name} attacks ${n} more time${n > 1 ? 's' : ''}` });
-        this.later(this.queueTicks, () =>
-          this.sequence(n, () => {
-            this.activate(it, depth, false, true);
-            return 1;
-          }),
+        const spacing = this.spacingOf(it);
+        this.later(spacing, () =>
+          this.sequence(
+            n,
+            () => {
+              this.activate(it, depth, { extra: true, sureCrit: how.sureCrit, chain: how.chain });
+              return 1;
+            },
+            spacing,
+          ),
         );
       }
     }
   }
 
   /**
-   * "Activate [dot] Spell" from an effect: right away, or after the activation that caused it. A recast
-   * ("activate again", one per hat that rolls it) of a tool spell acts again in the same tick; a weapon spell's
-   * recasts go in its hit queue (config timing.hit_queue_seconds apart).
+   * "Activate [dot] Spell" from an effect: right away, or after the activation that caused it. Set off by another
+   * spell's own On Activation (`chained`), it comes timing.spell_chain_seconds later. A recast ("activate again", one
+   * per hat that rolls it) of a tool spell comes timing.recast_seconds after the last one; a weapon spell's recasts go
+   * in its hit queue.
    */
-  triggerActivation(it: CombatItem, depth: number, recast = false) {
+  triggerActivation(it: CombatItem, depth: number, how: { recast?: boolean; chained?: boolean; bySelf?: boolean; sureCrit?: boolean } = {}) {
+    const { recast, chained, bySelf, sureCrit } = how;
+    const chain = this.chain;
+    // "Even when linked to other spells, it cannot activate itself."
+    if (chained && !this.cfg.combat.spell_chain_returns && chain.includes(it.id)) return;
     this.ctxOutcome('activate', this.itemRef(it), {});
     if (recast) {
       const rc = this.cfg.combat.recast;
@@ -933,15 +983,26 @@ class Battle implements EffectApi {
         // Behind whatever the weapon already has queued (it acted this tick: it caused this recast). A new tick:
         // the chain starts over (it isn't a loop inside one tick).
         const last = Math.max(this.weaponSlot.get(it.id) ?? -Infinity, this.tick);
-        const at = last + this.queueTicks;
+        const at = last + this.spacingOf(it);
         this.weaponSlot.set(it.id, at);
-        this.later(at - this.tick, () => this.activate(it, 0, false, false, true, true));
+        this.later(at - this.tick, () => this.activate(it, 0, { recast: true, fromQueue: true, chain }));
+        return;
+      }
+      if (this.recastTicks > 0) {
+        const at = Math.max(this.recastAt.get(it.id) ?? -Infinity, this.tick) + this.recastTicks;
+        this.recastAt.set(it.id, at);
+        this.later(at - this.tick, () => this.activate(it, 0, { recast: true, chain }));
         return;
       }
     }
+    const kind: ActivationKind = { recast, bySelf, sureCrit, chain: recast || chained ? chain : [] };
+    if (chained && this.chainTicks > 0) {
+      this.later(this.chainTicks, () => this.activate(it, 0, kind));
+      return;
+    }
     const frame = this.activationFrames.at(-1);
-    if (frame) frame.push([it, depth, recast]);
-    else this.activate(it, depth, false, false, recast);
+    if (frame) frame.push(() => this.activate(it, depth, kind));
+    else this.activate(it, depth, kind);
   }
 
   /** The item's own On Activation effects read statuses: a condition on one, or removing / stealing / triggering them (config). */
@@ -964,11 +1025,11 @@ class Battle implements EffectApi {
   }
 
   /** `cast` = its cast time has passed already (or it has none); `logged` = the log has it from when the cast started. */
-  attack(it: CombatItem, depth: number, cast = !it.castTicks, logged = false) {
+  attack(it: CombatItem, depth: number, cast = !it.castTicks, logged = false, sureCrit = false) {
     if (this.fightOver || !it.damage || (!(cast && it.castTicks) && this.sealed(it)) || this.dead(it.side)) return;
     if (!cast) {
       this.logAttack(it, it.hits);
-      this.later(it.castTicks!, () => this.attack(it, 0, true, true));
+      this.later(it.castTicks!, () => this.attack(it, 0, true, true, sureCrit));
       return;
     }
     if (it.maxAttacks !== null && it.attacks >= it.maxAttacks) return;
@@ -980,10 +1041,14 @@ class Battle implements EffectApi {
     if (!logged) this.logAttack(it, hits);
     this.emit('on_attack', it.side, it, depth);
     this.bookHits(it, hits);
-    this.sequence(hits, () => {
-      this.resolveHit(it, 'weapon', depth);
-      return 1;
-    });
+    this.sequence(
+      hits,
+      () => {
+        this.resolveHit(it, 'weapon', depth, false, sureCrit);
+        return 1;
+      },
+      this.spacingOf(it),
+    );
   }
 
   /** A gear skill activates: with a cast time (config-free, per skill: Primal Flame 1.2 s) it goes off that much later. */
@@ -1071,7 +1136,7 @@ class Battle implements EffectApi {
    * One hit of a weapon attack or gear skill: Invincible → accuracy → crit → pre-hit reductions →
    * damage → Vamp / Burn / Spike → item triggers (SPEC §5.2, §7.3).
    */
-  private resolveHit(it: CombatItem, kind: 'weapon' | 'skill', depth: number, sure = false) {
+  private resolveHit(it: CombatItem, kind: 'weapon' | 'skill', depth: number, sure = false, sureCrit = false) {
     const isSkill = kind === 'skill';
     const src = isSkill ? it.skill : it;
     if (this.fightOver || !src?.damage || this.dead(it.side)) return;
@@ -1122,10 +1187,10 @@ class Battle implements EffectApi {
       c.crit_rate_cap_pct ?? Infinity,
       (isSkill ? it.skill!.critChancePct : it.critChancePct) + this.bonus(it, 'crit_chance_pct') - this.stat(att, 'crit_rate_reduction'),
     );
-    const crit = (it.autoCritWhen !== undefined && this.conditionHolds(it, it.autoCritWhen)) || this.rolled(critChance, it.side, it.id, it.name, 'attack', 'crit');
+    const crit = sureCrit || (it.autoCritWhen !== undefined && this.conditionHolds(it, it.autoCritWhen)) || this.rolled(critChance, it.side, it.id, it.name, 'attack', 'crit');
     const critDmg = it.critDamagePct + this.bonus(it, 'crit_damage_pct');
     const typePct =
-      src.damage.typePct + this.bonus(it, isSkill ? 'skill_damage_pct' : 'damage_pct') + (this.stunned(def) ? this.stat(att, 'dmg_vs_stunned') : 0);
+      src.damage.typePct + this.bonus(it, isSkill ? 'skill_damage_pct' : 'damage_pct') + (this.stunned(def) ? this.stat(att, 'dmg_vs_stunned') : 0) + this.weaponWeakness(def);
     const allPct = this.stat(att, 'all_dmg_increase') + this.berserk(att).dmgPct;
     // Hawk Eye: a chance for a weapon crit to deal more.
     const lucky = crit && this.stat(att, 'weapon_crit_proc_chance') > 0 && this.rolled(this.stat(att, 'weapon_crit_proc_chance'), it.side, it.id, it.name, 'attack', 'crit');
@@ -1187,6 +1252,11 @@ class Battle implements EffectApi {
     return this.cfg.combat.all_dmg_mode === 'separate' ? (1 + typePct / 100) * (1 + allPct / 100) : 1 + (typePct + allPct) / 100;
   }
 
+  /** Attack DMG Vulnerability that adds to the attacker's DMG % bonuses (config; final = it multiplies the damage taken instead). */
+  private weaponWeakness(def: Combatant): number {
+    return this.cfg.combat.attack_vulnerability_mode === 'additive' ? this.combatStat(def, 'attack_dmg_vulnerability') : 0;
+  }
+
   /** Final DMG multipliers: vs bosses (PvP comes with Arena). */
   private finalPct(att: Combatant, def: Combatant): number {
     return (def.boss ? (att.stats.final_dmg_boss_increase ?? 0) : 0) + (this.pvp ? (att.stats.final_dmg_pvp_increase ?? 0) : 0);
@@ -1217,7 +1287,7 @@ class Battle implements EffectApi {
     if (!opts.ignoresReduction && (weaponish || type === 'status')) reduction += this.combatStat(to, 'dmg_reduction');
     if (weaponish) {
       if (!opts.ignoresReduction) reduction += this.combatStat(to, 'attack_dmg_reduction');
-      vuln += this.combatStat(to, 'attack_dmg_vulnerability');
+      if (this.cfg.combat.attack_vulnerability_mode === 'final') vuln += this.combatStat(to, 'attack_dmg_vulnerability');
     }
     if (opts.status) {
       reduction += this.combatStat(to, `${opts.status}_dmg_reduction`);
@@ -1406,7 +1476,7 @@ class Battle implements EffectApi {
     if (lost > 0) this.emit('on_hp_lost', target.side, undefined, 0, undefined, lost);
   }
 
-  effectDamage(owner: CombatItem, target: Combatant, amount: number, type: 'effect' | 'weapon' = 'effect', canCrit?: { bonusPct: number }) {
+  effectDamage(owner: CombatItem, target: Combatant, amount: number, type: 'effect' | 'weapon' = 'effect', canCrit?: { bonusPct: number }, flat = false) {
     const from = this.sides[owner.side];
     const allPct = this.stat(from, 'all_dmg_increase') + this.berserk(from).dmgPct;
     // Pet attacks crit with my Crit Rate (+ their own bonus) and my Crit DMG.
@@ -1415,7 +1485,7 @@ class Battle implements EffectApi {
       this.rolled(Math.min(this.cfg.combat.crit_rate_cap_pct ?? Infinity, this.stat(from, 'crit_rate') + canCrit.bonusPct - this.stat(from, 'crit_rate_reduction')), owner.side, owner.id, owner.name, 'effect_damage', 'crit');
     const critMult = crit ? 1 + (from.stats.crit_dmg ?? this.cfg.combat.default_crit_damage_pct) / 100 : 1;
     if (crit) this.reports[owner.id]!.crits++;
-    this.damage(from, target, amount * this.modifier(0, allPct) * critMult * (1 + this.finalPct(from, target) / 100), type, owner, { crit });
+    this.damage(from, target, (flat ? amount : amount * this.modifier(type === 'weapon' ? this.weaponWeakness(target) : 0, allPct) * (1 + this.finalPct(from, target) / 100)) * critMult, type, owner, { crit });
   }
 
   /**

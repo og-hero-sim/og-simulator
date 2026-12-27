@@ -4028,7 +4028,7 @@
   tags: [weapon, staff]
   class_restriction: [wizard]
   footprint: .o.o / o#o. / .#.. / .#.. / .#..
-  stats: {damage: {ratio: 0.5, scales_with: atk}, cooldown: 2.3, accuracy: 85}
+  stats: {damage: {ratio: 0.5, scales_with: atk}, cooldown: 2.3, cast_s: 0.4, accuracy: 85}
   effect_text: "Start of Battle: Increase [dot] Spell DMG by 0.4x ATK. On Attack: Activate [dot] Spell. Increase [dot] Spell Burn and Freeze by 20%."
   value: 20
   value_unknown: false
@@ -4041,7 +4041,7 @@
       filter: {tags_any: [spell]}
       target: items_under_dots
       action: add_stat_pct
-      stat: atk_ratio_pct  # assumed: multiplied by DMG bonuses and crits like Archmage's Staff's, whose card has the same words
+      stat: atk_ratio_pct  # like Archmage's Staff's: measured in one fight, 2026-12-27 (Thunder Dragon hit for 2.2x ATK, not 1.8x)
       amount: 40
     - {text: "On Attack: Activate [dot] Spell.", trigger: on_attack, uses_dots: true, filter: {tags_any: [spell]}, target: items_under_dots, action: activate_item}
     - text: Increase [dot] Spell Burn and Freeze by 20%.
@@ -4880,22 +4880,22 @@
   tags: [tool, spell, ice]
   class_restriction: [wizard]
   footprint: "# / #"
-  effect_text: "On Activation: After inflicting 3 Freeze, spend 25 Freeze for 0.25s to Stun."
+  effect_text: "On Activation: Inflict 3 Freeze, then consume 25 Freeze to Stun for 0.5s."
   value: 5
   value_unknown: false
   merges_into: [frozen_dog, advanced_magic_crystal_fall, frost_mages_hat]
   components: []
   effects:
-    - {text: "On Activation: After inflicting 3 Freeze,", trigger: on_activation, target: enemy, action: apply_status, status: freeze, stacks: 3}
-    - text: spend 25 Freeze for 0.25s to Stun.
+    - {text: "On Activation: Inflict 3 Freeze,", trigger: on_activation, target: enemy, action: apply_status, status: freeze, stacks: 3}
+    - text: then consume 25 Freeze to Stun for 0.5s.
       trigger: on_activation
       condition: {who: enemy, status: freeze, min_stacks: 25}
       target: enemy
       action: apply_status
       status: stun
       stacks: 1
-      duration_s: 0.25
-    - text: spend 25 Freeze for 0.25s to Stun.
+      duration_s: 0.5
+    - text: then consume 25 Freeze to Stun for 0.5s.
       trigger: on_activation
       condition: {who: enemy, status: freeze, min_stacks: 25}
       target: enemy
@@ -4915,6 +4915,8 @@
     Spends 25 of the enemy's Freeze only when it has them.
   corrections:
     - {field: tags, wiki: [weapon, spell, ice], source: observed, verified: true}
+    - {field: effect_text, wiki: "On Activation: After inflicting 3 Freeze, spend 25 Freeze for 0.25s to Stun.", source: observed, verified: true}
+    - {field: "effects.stun.duration_s", wiki: 0.25, source: observed, verified: true}
 
 - id: intermediate_magic_ignite
   name: "Intermediate Magic: Ignite"
@@ -5864,7 +5866,7 @@
   tags: [tool, spell]
   class_restriction: [wizard]
   footprint: ".o. / ### / .#."
-  effect_text: "On Activation: Activate [dot] Spell."
+  effect_text: "On Activation: Activate [dot] Spell. (Even when linked to other \"Chain Magic\" spells, it cannot activate itself.)"
   value: 10
   value_unknown: false
   merges_into: []
@@ -5877,7 +5879,7 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
-  notes: 'corrections.md §2/§3 — renamed in-game from "Transformation Magic: Deluge"; merges into nothing (the wiki listed itself). No-damage spell, a Tool not a Weapon.'
+  notes: 'corrections.md §2/§3 — renamed in-game from "Transformation Magic: Deluge"; merges into nothing (the wiki listed itself). No-damage spell, a Tool not a Weapon. Its card called it "Chain Magic: Heavy Rain" on 2026-12-27; the name is unchanged until the owner decides.'
   old_ids: [transformation_magic_deluge]
   corrections:
     - {field: name, wiki: "Transformation Magic: Deluge", source: observed, verified: true}
@@ -5892,8 +5894,8 @@
   tags: [weapon, staff]
   class_restriction: [wizard]
   footprint: .oo. / o##o / o##o / .oo.
-  stats: {damage: {ratio: 0.5, scales_with: atk}, cooldown: 2.2, accuracy: 85}
-  effect_text: "Start of Battle: [dot] Creatures and Spells deal 0.6x ATK additional DMG. On Attack: haste [dot] Creatures by 7%, then activate [dot] Spells. Spells only activate if a Creature is under its dots."
+  stats: {damage: {ratio: 0.5, scales_with: atk}, cooldown: 2.2, cast_s: 0.4, accuracy: 85}
+  effect_text: "Start of Battle: [dot] Creatures and Spells deal 0.6x ATK additional DMG. On Attack: haste [dot] Creatures by 7%, then activate [dot] Spells."
   value: 16
   value_unknown: false
   merges_into: []
@@ -5906,7 +5908,7 @@
       filter: {tags_any: [creature, spell]}
       target: items_under_dots
       action: add_stat_pct
-      stat: atk_ratio_pct  # assumed: multiplied by DMG bonuses and crits like Archmage's Staff's, whose card has the same words
+      stat: atk_ratio_pct  # multiplied by DMG bonuses and crits, like Archmage's Staff's: measured on Thunder Dragon's hits, 2026-12-27
       amount: 60
     - text: "On Attack: haste [dot] Creatures by 7%,"
       trigger: on_attack
@@ -5926,6 +5928,7 @@
   notes: |-
     corrections.md §2 — the wiki's "+60% DMG" is really +0.6x ATK additional damage.
     2.2s in game (wiki 2.1).
+    "Spells only activate if a Creature is under its dots" was taken out of the text: it set off Instant Freeze and Heavy Rain with no Creature (in game, 2026-12-27).
   corrections:
     - field: effect_text
       wiki: "Start of Battle: Increases DMG for Creature and Spell by 60%. On Attack: After hasting Creature by 7%, immediately activate Spell."
@@ -5971,8 +5974,8 @@
   tags: [weapon, creature, spell, lightning]
   class_restriction: [wizard]
   footprint: o##. / .##o
-  stats: {damage: {ratio: 1.8, scales_with: atk}, cooldown: 2.5, accuracy: 90, random_extra_hits: 2, auto_crit_when: {who: enemy, status: stun}}
-  effect_text: "Attack 0 ~ 2 more time(s). Start of Battle: [dot] Staff Haste increases by 15%. On Enemy Stun: Increase Crit DMG by 7% and Attacks deal Critical Hit."
+  stats: {damage: {ratio: 1.8, scales_with: atk}, cooldown: 2.5, cast_s: 0.4, activated_cast_s: 0.2, hit_spacing_s: 0.06, accuracy: 90, random_extra_hits: 2}
+  effect_text: "Attack 0 ~ 2 more time(s). Start of Battle: [dot] Staff Haste increases by 15%. On Enemy Stun: Crit DMG increases by 7%, then land a Critical Hit with a Attack."
   value: 25
   value_unknown: false
   merges_into: []
@@ -5986,15 +5989,20 @@
       target: items_under_dots
       stat: haste_pct
       amount: 15
-    - {text: "On Enemy Stun: Increase Crit DMG by 7%", trigger: on_stun, watch: any, target: self_item, action: add_stat_pct, stat: crit_damage_pct, amount: 7}
+    - {text: "On Enemy Stun: Crit DMG increases by 7%,", trigger: on_stun, watch: any, target: self_item, action: add_stat_pct, stat: crit_damage_pct, amount: 7}
+    - {text: "then land a Critical Hit with a Attack.", trigger: on_stun, watch: any, target: self_item, action: activate_item, always_crit: true}
   effects_status: complete
   image: items/thunder_dragon.png
   image_size: {w: 29, h: 29}
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
+  notes: |-
+    Timings are worked out from recordings, not shown in game; a newer recording wins. cast_s and hit_spacing_s: two chapter fights (2026-12-27). activated_cast_s: one fight (it lands about 0.2 s after the staff that set it off).
+    On Enemy Stun is one extra attack that crits, 0.4 s after the Stun (seen on both Stuns of one fight, with its 0 ~ 2 more hits); its other hits on a stunned enemy don't have to crit.
   corrections:
     - {field: value, wiki: 26, source: observed, verified: true}
+    - {field: effect_text, wiki: "Attack 0 ~ 2 more time(s). Start of Battle: [dot] Staff Haste increases by 15%. On Enemy Stun: Increase Crit DMG by 7% and Attacks deal Critical Hit.", source: observed, verified: true}
 
 - id: witchs_mirror
   name: Witch's Mirror
