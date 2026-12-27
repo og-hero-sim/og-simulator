@@ -148,6 +148,7 @@ This order applies to weapon hits and gear skill hits. Gear skill hits count as 
    - Hit chance = item accuracy + accuracy bonuses + Focus (+1% per stack) + Berserk accuracy + accuracy gained in battle − defender's Evasion − Dodge (+1% per stack).
    - It's clamped to **25%–100%**. A miss fires the defender's `on_dodge` (at most once per tick per effect).
    - "Always hits" items skip this roll.
+   - A gear skill that misses here does nothing at all: Primal Flame's Flame Surge then activates no Burn (raid recordings, 2026-12-27). Only a skill stopped by **Evade** still activates its statuses [you].
 4. **Crit roll**: item crit chance + crit gained in battle − the attacker's Crit Rate Reduction (Phoenix). **Crit Rate has no cap** [you]: at 100% or more every hit crits once, and what scales with Crit Rate keeps growing.
 5. **Damage** =
    - base × (1 + Total ATK % gained in battle)

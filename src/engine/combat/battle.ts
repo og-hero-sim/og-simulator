@@ -1024,8 +1024,9 @@ class Battle implements EffectApi {
   }
 
   /**
-   * A dodged / evaded skill hit still sets off its "Activates <status> N times" (Primal Flame's Burn,
+   * A skill hit that Evade stops still sets off its "Activates <status> N times" (Primal Flame's Burn,
    * Spiral Spear's Spike): those trigger the status directly instead of hitting like a weapon (user, 2026-10-17).
+   * A skill that fails its accuracy roll doesn't: see resolveHit.
    */
   private skillActivationsThroughDodge(it: CombatItem, depth: number) {
     for (const { effect, index } of it.effects) {
@@ -1130,8 +1131,7 @@ class Battle implements EffectApi {
         this.emit('on_dodge', def.side, it, depth);
         this.emit('on_miss', att.side, it, depth);
         this.endUntilHit(it);
-        if (isSkill) this.skillActivationsThroughDodge(it, depth);
-        return;
+        return; // a plain miss sets nothing off, also not a skill's status activations (raid recordings, 2026-12-27)
       }
     }
 

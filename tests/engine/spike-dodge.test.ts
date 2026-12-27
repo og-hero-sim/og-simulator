@@ -48,6 +48,26 @@ describe('evade vs status damage and skills', () => {
     expect(r.log.some((e) => e.detail?.includes('evades'))).toBe(true);
     expect(r.log.filter((e) => e.type === 'damage' && e.detail?.includes('(burn)')).length).toBe(2); // activated twice through Evade
   });
+  it('a skill that misses its accuracy roll activates no Burn (raid recordings, 2026-12-27)', () => {
+    const sure = combatData([
+      {
+        path: 'items/skillmiss.yaml',
+        text: `- { id: burn_totem, name: Burn Totem, rarity: rare, tags: [tool], footprint: "#", value: 0, skill: { text: Flare, damage: { ratio: 0.01, scales_with: atk }, interval_s: 1, accuracy: 0 }, effects: [{ trigger: on_skill_hit, target: enemy, action: trigger_status, status: burn, count: 2 }], source: manual, verified: true }`,
+      },
+    ]);
+    // The lowest hit chance is 25%, so look at a few seeds: at least 2 Burns after a hit, none after a miss.
+    const seen = { hit: 0, missed: 0 };
+    for (let seed = 1; seed <= 12; seed++) {
+      const r = runBattle(combatLoadout(['burnstart', 'burn_totem@2,0'], '', sure), ENEMY({ hp: '100B', ...calm }), { durationS: 1.35, log: true, seed });
+      const missed = r.log.some((e) => e.detail?.includes('skill missed'));
+      seen[missed ? 'missed' : 'hit']++;
+      const burns = r.log.filter((e) => e.type === 'damage' && e.detail?.includes('(burn)')).length;
+      if (missed) expect(burns).toBe(0);
+      else expect(burns).toBeGreaterThanOrEqual(2);
+    }
+    expect(seen.hit).toBeGreaterThan(0);
+    expect(seen.missed).toBeGreaterThan(0);
+  });
 });
 
 describe('limits on dodge effects (two raid recordings, 2026-12-25)', () => {

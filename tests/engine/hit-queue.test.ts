@@ -49,13 +49,13 @@ describe('the hit queue', () => {
 
 describe("Primal Flame's cast time (user, 2026-11-06)", () => {
   const real = loadGameDataFromDir(join(__dirname, '..', '..', 'data')).data;
-  const fightWith = (durationS: number) => {
+  const fightWith = (durationS: number, seed?: number) => {
     const profile = loadProfile(
       { path: 'p.yaml', text: 'basic_stats: { hp: 4M, atk: 1M, initial_block: 0 }\ndetailed_stats: { crit_rate: 0 }\ngear:\n  weapon: { id: primal_flame, rarity: common, tier: 0 }\n' },
       real,
     ).profile!;
     const lo = buildLoadout(real, profile, LayoutSchema.parse({ placements: [{ item: 'primal_flame', x: 0, y: 0, rotation: 0 }] }));
-    return runBattle(lo, ENEMY({ hp: '900B', traits: ['short_time_limit'] }), { durationS, log: true });
+    return runBattle(lo, ENEMY({ hp: '900B', traits: ['short_time_limit'] }), { durationS, log: true, seed });
   };
 
   it('the skill hit lands 1.2 s after the 8 s timer, and the timer keeps its 8 s rhythm (9.2 s, 17.2 s)', () => {
@@ -67,7 +67,8 @@ describe("Primal Flame's cast time (user, 2026-11-06)", () => {
   });
 
   it('its 9 Burns start at 9.2 s and go out 0.02 s apart', () => {
-    const log = fightWith(9.6).log;
+    const log = fightWith(9.6, 2).log; // a seed where the skill hits: a miss burns nothing
+    expect(log.some((e) => e.detail?.includes('skill missed'))).toBe(false);
     const burns = log.filter((e) => e.type === 'damage' && e.detail?.includes('(burn)') && e.t >= 9.2).map((e) => e.t);
     expect(burns).toHaveLength(9);
     burns.forEach((t, i) => expect(t).toBeCloseTo(9.2 + i * 0.02, 6));
