@@ -51,6 +51,7 @@ post, every message with who sent it, and every picture. Download it and send it
 reading. The bot uses no Claude tokens for this.
 
 - The owner's messages (`SUGGESTIONS_REVIEWER_IDS`) are marked `[OWNER]`.
+- When the file is done, the message with it (the last one, if there are several parts) pings the owner.
 - Posts the owner or the bot already reacted to come last, under "Posts marked before".
 - Pictures over Discord's size limit for one file go into `-part2.zip` and so on (`suggestions.max_file_mb`).
 - Anything that could not be copied is listed in the bot's message and at the top of `suggestions.md`.
@@ -104,7 +105,7 @@ journalctl -u og-bot -f        # "Logged in as …" means it works
 | `LISTING_CHANNEL_ID` | The channel for the listing (right-click → Copy Channel ID, with Developer Mode on) |
 | `MOD_CHANNEL_ID` | Optional: a private channel for saved submissions and flags |
 | `SUGGESTIONS_FORUM_ID` | Optional: the suggestions forum channel, for `!suggestions`. The bot needs View Channel, Read Message History, Add Reactions and Manage Posts there; it says in #mod-channel as it starts when one is missing. |
-| `SUGGESTIONS_REVIEWER_IDS` | Optional: Discord user ids (comma-separated) whose reaction on a suggestion means it's already handled |
+| `SUGGESTIONS_REVIEWER_IDS` | Optional: Discord user ids (comma-separated) whose reaction on a suggestion means it's already handled. The bot pings them when the `!suggestions` file is done |
 | `GITHUB_TOKEN` | Optional: a fine-grained token for this repo only, with Contents and Pull requests read/write. Lets the bot open data PRs. |
 
 What install.sh sets up:

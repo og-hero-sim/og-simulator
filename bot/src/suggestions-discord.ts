@@ -34,7 +34,8 @@ export interface DoneMemory {
 
 /** #mod-channel: send a message, with files. */
 export interface ModChannel {
-  send(msg: { content: string; files?: { name: string; data: Buffer }[] }): Promise<unknown>;
+  /** `ping`: the only user ids this message may notify. */
+  send(msg: { content: string; files?: { name: string; data: Buffer }[]; ping?: string[] }): Promise<unknown>;
 }
 
 export interface SuggestionDeps {
@@ -47,7 +48,7 @@ export interface SuggestionDeps {
   now?: () => number;
 }
 
-/** `!suggestions`: copies the forum into ZIP files and sends them. */
+/** `!suggestions`: copies the forum into ZIP files and sends them. The last one pings the owner (2026-12-27): it's done. */
 export async function exportSuggestions(d: SuggestionDeps): Promise<void> {
   if (!d.forum) return void (await d.mod.send({ content: "The suggestions forum isn't set up yet (SUGGESTIONS_FORUM_ID in /etc/og-bot/env)." }));
   await d.mod.send({ content: '⏳ Copying every post and picture from the suggestions forum. This can take a few minutes.' });
@@ -58,7 +59,9 @@ export async function exportSuggestions(d: SuggestionDeps): Promise<void> {
   const r = await buildExport(forum, { ownerIds: d.cfg.reviewer_ids, botId: d.botId, maxFileMb: d.cfg.max_file_mb, doneEmoji: d.cfg.done_emoji, now: d.now?.() ?? Date.now(), fetchBytes: d.fetchBytes });
   // One file per message: Discord's size limit can count for the whole message.
   for (const [i, f] of r.files.entries()) {
-    await d.mod.send({ content: i === 0 ? exportMessage(r, d.cfg.reviewer_ids.length > 0) : `Part ${i + 1} of ${r.files.length}`, files: [f] });
+    const text = i === 0 ? exportMessage(r, d.cfg.reviewer_ids.length > 0) : `Part ${i + 1} of ${r.files.length}`;
+    const ping = i === r.files.length - 1 ? d.cfg.reviewer_ids : [];
+    await d.mod.send({ content: [...ping.map((id) => `<@${id}>`), text].join(' ').slice(0, 2000), files: [f], ...(ping.length ? { ping } : {}) });
   }
 }
 

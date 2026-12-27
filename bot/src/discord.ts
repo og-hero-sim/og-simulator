@@ -699,7 +699,7 @@ export class Bot {
     return {
       cfg: this.ctx.cfg.suggestions,
       forum: this.ctx.suggestionsForum ?? null,
-      mod: { send: (msg) => ch.send({ content: msg.content, files: (msg.files ?? []).map((f) => ({ attachment: f.data, name: f.name })), allowedMentions: { parse: [] } }) },
+      mod: { send: (msg) => ch.send({ content: msg.content, files: (msg.files ?? []).map((f) => ({ attachment: f.data, name: f.name })), allowedMentions: { parse: [], users: msg.ping ?? [] } }) },
       botId: this.ctx.client.user?.id ?? '',
       fetchBytes: this.ctx.fetchBytes,
     };
