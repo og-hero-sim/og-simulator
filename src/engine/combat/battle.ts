@@ -1152,12 +1152,25 @@ class Battle implements EffectApi {
       this.hitCtx = null;
     }
     const wasDying = this.dying.has(def.side);
+    const outcome = { evaded: false };
     this.lastHitDamage = this.damage(att, def, amount, isSkill ? 'skill' : 'weapon', it, {
       crit,
       extraReductionPct: extra,
       ignoresReduction: !!src.damage.pctOfFoeMaxHp && this.cfg.combat.max_hp_hits_ignore_reduction,
+      outcome,
     });
     if (this.fightOver) return;
+    if (outcome.evaded) {
+      // Evading a killing blow is a dodge like any other: the hit sets nothing off (owner, 2026-12-27).
+      rep.hits--;
+      if (crit) rep.crits--;
+      rep.misses++;
+      if (weaponLike) {
+        this.emit('on_dodge', def.side, it, depth);
+        this.emit('on_miss', att.side, it, depth);
+      }
+      return;
+    }
 
     if (weaponLike) this.statusOnWeaponHit(att, def, !wasDying && this.dying.has(def.side));
     if (this.fightOver) return;
@@ -1193,7 +1206,7 @@ class Battle implements EffectApi {
     amount: number,
     type: DamageType,
     source?: CombatItem,
-    opts: { status?: string; crit?: boolean; ignoresBlock?: boolean; extraReductionPct?: number; /** The target's DMG Reduction doesn't lower it (hits based on max HP). */ ignoresReduction?: boolean; /** HP loss already worked out earlier (Bleed): no reduction, Block or delay. */ settled?: boolean } = {},
+    opts: { status?: string; crit?: boolean; ignoresBlock?: boolean; extraReductionPct?: number; /** The target's DMG Reduction doesn't lower it (hits based on max HP). */ ignoresReduction?: boolean; /** HP loss already worked out earlier (Bleed): no reduction, Block or delay. */ settled?: boolean; /** Told when an on_lethal effect evaded the blow. */ outcome?: { evaded: boolean } } = {},
   ): number {
     if (this.fightOver || amount <= 0 || this.dead(from.side)) return 0;
     if (hasBehaviour(to, this.defs, 'invincible')) {
@@ -1238,11 +1251,18 @@ class Battle implements EffectApi {
     const hpNow = left - toBlock - later;
     if (hpNow >= to.hp && to.hp > 0 && !this.dying.has(to.side)) {
       const avoided = this.lethalAvoided(to, source, weaponish);
-      if (avoided === 'avoid') {
+      if (avoided === 'avoid' || avoided === 'evade') {
+        if (avoided === 'evade') {
+          // Evading a killing blow (Raven's Survival Instinct) leaves the Block it went through (owner, 2026-12-27).
+          to.block += toBlock;
+          if (opts.outcome) opts.outcome.evaded = true;
+        }
         this.logOn && this.emitLog({ type: 'note', side: to.side, detail: `${to.name} avoids the killing blow` });
         return 0;
       }
       if (avoided === 'one') {
+        // The whole blow becomes 1 DMG, so the Block it would have gone through stays too (owner, 2026-12-27).
+        to.block += toBlock;
         const one = to.hp > 1 ? 1 : 0;
         to.hp -= one;
         this.logOn && this.emitLog({ type: 'note', side: to.side, detail: `${to.name}: the killing blow is reduced to 1` });
@@ -1404,7 +1424,7 @@ class Battle implements EffectApi {
    * A hit is about to kill `c`: run its on_lethal effects. The blow is avoided if `c` is Invincible
    * afterwards (Celestial Shield), or the enemy died during them (Scream's 1-frame invincibility).
    */
-  private lethalAvoided(c: Combatant, source: CombatItem | undefined, weapon: boolean): 'none' | 'avoid' | 'one' {
+  private lethalAvoided(c: Combatant, source: CombatItem | undefined, weapon: boolean): 'none' | 'avoid' | 'evade' | 'one' {
     if (!this.owners(c).some((it) => it.effects.some(({ effect }) => effect.trigger === 'on_lethal'))) return 'none';
     const foe = other(c.side);
     const foeWasDying = this.dying.has(foe);
@@ -1419,7 +1439,8 @@ class Battle implements EffectApi {
     } finally {
       this.lethalCtx = prev;
     }
-    if (avoid || hasBehaviour(c, this.defs, 'invincible') || (!foeWasDying && this.dying.has(foe))) return 'avoid';
+    if (avoid) return 'evade';
+    if (hasBehaviour(c, this.defs, 'invincible') || (!foeWasDying && this.dying.has(foe))) return 'avoid';
     return toOne ? 'one' : 'none';
   }
 

@@ -269,3 +269,8 @@ Looked at `https://roguebag.com/en/placement/new` (a similar fan site) for how i
 - Half stacks: Archwizard's Ring's 4 hits of 4.5 Burn gave 17 to 19, so the game doesn't strictly round up, then down for each item, as entered here. The average is the same; left as it is.
 - Two more by a second Mage build (weaker, 5★ Meow Mage), read from stills, its gear and blessing screens and one result page. The claws' fast bursts hit every time again (20 hits without Evasion): 0 of 124 in fourteen recordings.
 - In both raids the second Flame Surge (13.2 s) showed MISS and no row of Burns followed, while a surge that hits is followed by 9 double Burns within about 0.4 s. So a skill that fails its accuracy roll activates no Burn. The simulator let the Burns through, from an owner's rule of 2026-10-17. The owner (2026-12-27): Evade and dodge are the same thing, so an evaded skill does nothing either. No data changed.
+
+## 2026-12-27: Raven's Call it Survival Instinct (wiki)
+- https://overgearedhero.fandom.com/wiki/Raven (wiki API): "When receiving a lethal attack: Consume 5 Focus to evade the attack. The cost increases by 5 with each activation." The same as entered. It doesn't say that the damage becomes 1; that wording is Spiral Spear's ("reduce that DMG to 1").
+- The official update notes don't mention the skill. The owner: the evaded blow uses up no Block and sets off no on-hit effects, because it's evaded. A blow that Spiral Spear reduces to 1 still sets them off.
+- No data changed.

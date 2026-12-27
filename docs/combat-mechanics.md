@@ -301,7 +301,8 @@ These numbers are your observations; they aren't on the wiki.
   - the enemy died during those effects, or
   - `prevent_lethal` pays stacks of a status: it dodges the blow, or takes 1 damage from it instead. The cost grows each time it's used.
   - The order is **Celestial Shield, then paying Spike to survive (Spiral Spear), then Raven's dodge**. Each is only used if nothing before it saved the holder. (Official notes 1.39.0. [you] heard the same about the dodge on 2026-12-24 but haven't seen it, so the battle warns about it.)
-  - Raven's "Call it Survival Instinct" pays Focus and dodges **any** killing blow, not only weapon hits. [you]
+  - Raven's "Call it Survival Instinct" pays Focus and dodges **any** killing blow, not only weapon hits. [you] It's a dodge like any other: no damage, no Block used up, no on-hit effects, and an evaded hit counts as a Successful Evasion. [you, 2026-12-27]
+  - Spiral Spear turns the blow into 1 damage: the hit lands and sets off its on-hit effects. The rest of the blow uses up no Block. [you, 2026-12-27]
   - **Echo** (Banshee's Hairpin) is extra Scream at the start of the battle: 30% of what was charged last round, 60% from 4★. The Battle page has a "Last Scream" box for what was charged last round. [you, 2026-12-24]
   - **Deathrattle's Echoing Pain goes last**: only if nothing else saved the holder, right before death. (Official notes 1.46.0.)
 - **When the time limit defeats you**, Echoing Pain still goes off, and you win if it kills the enemy. (Official notes 1.33.0.) Not in PvP, where HP % decides the winner.
