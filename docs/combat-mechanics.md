@@ -322,7 +322,7 @@ These numbers are your observations; they aren't on the wiki.
 - With `death_timing: end_of_tick` instead, both finish the tick, and if both die, a seeded coin flip decides. [config: `mutual_kill_winner: random`]
 - **Spike 1 HP bug** (a real game bug, simulated): when a weapon hit would kill a fighter who has Spike, their Spike still activates against the attacker first. If that Spike damage kills the attacker, the Spike holder survives on **1 HP** and wins. If the Spike doesn't kill the attacker, the holder dies as normal. It works both ways: you, or an enemy, can be the Spike holder. [you]
 - **Before a killing blow lands**, the holder's `on_lethal` effects run. The blow is avoided if:
-  - the holder is Invincible afterwards (Celestial Shield), or
+  - the holder is Invincible afterwards (Celestial Shield; the Block the blow went through stays [you, 2026-12-28]), or
   - the enemy died during those effects, or
   - `prevent_lethal` pays stacks of a status: it dodges the blow, or takes 1 damage from it instead. The cost grows each time it's used.
   - The order is **Celestial Shield, then paying Spike to survive (Spiral Spear), then Raven's dodge**. Each is only used if nothing before it saved the holder. (Official notes 1.39.0. [you] heard the same about the dodge on 2026-12-24 but haven't seen it, so the battle warns about it.)
