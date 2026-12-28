@@ -410,6 +410,8 @@ export function ItemDrawer({ s, syn, start, names, image, worth, look, note, onC
   if (s.critDamage) stats.push({ key: 'critdmg', label: 'Crit DMG', icon: 'critical_dmg_vulnerability', bag: s.critDamage.total, start: start?.critDamagePct, fmt: (n) => `+${pct(n)}`, why: s.critDamage.parts.length ? <Parts stat={s.critDamage} /> : undefined });
   for (const [k, v] of Object.entries(s.effectValues))
     stats.push({ key: `fx-${k}`, label: cap(k.replace(/_/g, ' ')), bag: v.value, fmt: formatShown, why: <div className="small muted">{v.ratio.ratio !== null ? Number(v.ratio.ratio.toFixed(4)) : '?'}× {v.scalesWith.toUpperCase()}</div> });
+  // An item's effect on itself (Friendly Dog's extra attack) is under "What it does": it isn't boosted by itself.
+  const boosts = syn?.receives.filter((r) => r.from !== s.instanceId) ?? [];
   return (
     <aside className={`item-drawer${docked ? ' docked' : ''}${pinned ? ' pinned' : ''}`} aria-label={pinned ? `Pinned: ${s.name}` : 'Item details'} style={{ ['--rc' as string]: look?.color ?? 'var(--border)' }}>
       <header className="idr-head">
@@ -477,11 +479,11 @@ export function ItemDrawer({ s, syn, start, names, image, worth, look, note, onC
 
       {artifact && <ArtifactSection a={artifact} />}
 
-      {syn && syn.receives.length > 0 && (
+      {boosts.length > 0 && (
         <section className="idr-section" aria-label="Boosted by">
           <h3>Boosted by</h3>
           <ul className="idr-effects">
-            {syn.receives.map((r, i) => (
+            {boosts.map((r, i) => (
               <li key={i}>
                 <Chip id={r.from} onFlash={onFlash}>{r.fromName}</Chip> <span><IconText text={r.text} /></span>
               </li>

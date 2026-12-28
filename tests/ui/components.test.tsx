@@ -146,6 +146,20 @@ describe('StatsPanel', () => {
     fireEvent.click(screen.getByLabelText('Close item details'));
     expect(onClose).toHaveBeenCalled();
   });
+
+  it("doesn't list an item as boosted by itself (owner, 2026-12-28: Friendly Dog)", () => {
+    const text = 'On [dot] Weapon Hit: 50% chance to Attack.';
+    const dogs = { ...data, items: new Map([...data.items, ['sword', { ...data.items.get('sword')!, effects: [{ text, trigger: 'on_weapon_hit', watch: 'dots', chance_pct: 50, target: 'self_item', action: 'attack' }] } as never]]) };
+    const loadout = makeLoadout(dogs, profile, LAYOUT);
+    const s = aggregateStats(loadout).items.get('sword')!;
+    const syn = buildSynergyReport(loadout).get('sword')!;
+    expect(syn.receives.some((r) => r.from === 'sword')).toBe(true); // it's in the report …
+    const { unmount } = render(<ItemDrawer s={s} syn={syn} start={undefined} names={(id) => id} onClose={() => {}} />);
+    expect([...screen.getByRole('region', { name: 'Boosted by' }).querySelectorAll('.idr-chip')].map((c) => c.textContent)).toEqual(['Glove']);
+    unmount();
+    render(<ItemDrawer s={s} syn={{ ...syn, receives: syn.receives.filter((r) => r.from === 'sword') }} start={undefined} names={(id) => id} onClose={() => {}} />);
+    expect(screen.queryByRole('region', { name: 'Boosted by' })).toBeNull(); // … but not in the box
+  });
 });
 
 describe('ItemBrowser', () => {
