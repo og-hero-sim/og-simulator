@@ -28,6 +28,7 @@ import { finishTicket, keepPictures, readTicket } from './pipeline';
 import { type Input, type Picture, type Ticket, advance, afterReading, handle, newRun, newTicket, runPlan } from './session';
 import { type SuggestionDeps, type SuggestionForum, exportSuggestions } from './suggestions-discord';
 import { CLEAR, type ClearList, clearTicked, clearView, isDoneReply, newClearList, setTicks } from './suggestions-done';
+import type { VideoSubmissions } from './videos-discord';
 import { type CheckMode, ID, checkChapter, closeRow, redoRow, checkChapterWave, checkModal, listingView, modNote, parseTicketButton, ticketView } from './ui';
 
 export interface BotContext extends Deps {
@@ -39,6 +40,8 @@ export interface BotContext extends Deps {
   github?: GitHub | null;
   /** null when SUGGESTIONS_FORUM_ID isn't set: `!suggestions` says so. */
   suggestionsForum?: SuggestionForum | null;
+  /** The video submissions forum. */
+  videos?: VideoSubmissions | null;
 }
 
 /** Where a submission runs: a private thread (ones opened before 2026-12-24 have a channel of their own, until they're finished). */
@@ -63,6 +66,9 @@ const FORUM_NEEDS: [bigint, string][] = [
   [PermissionFlagsBits.AddReactions, 'Add Reactions'],
   [PermissionFlagsBits.ManageThreads, 'Manage Posts'],
 ];
+
+/** What the bot needs in the video submissions forum. */
+const VIDEO_NEEDS = FORUM_NEEDS.slice(0, 3);
 
 /** What a player needs there to answer in their thread (a thread takes its permissions from its channel). */
 const PLAYER_NEEDS: [bigint, string][] = [
@@ -236,6 +242,7 @@ export class Bot {
       return this.updateLeaderboard();
     }
     if (m.author.bot) return;
+    if (this.ctx.videos?.onMessage(m)) return;
     if (this.ctx.modChannelId && m.channelId === this.ctx.modChannelId) {
       if (/^!suggestions\s*$/i.test(m.content.trim())) {
         await exportSuggestions(this.suggestionDeps(m.channel as TextChannel));
@@ -536,6 +543,9 @@ export class Bot {
     if (cant.length) await this.mod(`⚠️ Submissions won't work until I have these permissions in <#${this.ctx.listingChannelId}>: **${cant.join(', ')}**`);
     const forumCant = await this.missingInForum();
     if (forumCant.length) await this.mod(`⚠️ I can't mark or clear finished suggestions until I have these permissions in <#${this.ctx.suggestionsForum!.id}>: **${forumCant.join(', ')}**`);
+    const videos = this.ctx.videos?.forum();
+    const videoCant = videos ? lacking(videos.permissionsFor(this.ctx.client.user!), VIDEO_NEEDS) : [];
+    if (videoCant.length) await this.mod(`⚠️ I can't save video submissions until I have these permissions in <#${videos!.id}>: **${videoCant.join(', ')}**`);
     await this.mod(`🟢 Bot started on \`${this.ctx.cfg.claude.model}\`${this.ctx.github ? '' : ' (no GitHub token: data PRs are off)'}. Type \`!help\` for commands, \`!usage\` for cost.`);
   }
 

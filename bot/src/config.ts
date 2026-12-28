@@ -68,6 +68,19 @@ export const ConfigSchema = z.object({
     done_emoji: z.string().min(1),
     leaderboard: z.object({ show: z.number().int().positive(), count_owner_thumb: z.boolean(), include_owner: z.boolean(), every_min: z.number().positive() }),
   }),
+  videos: z.object({
+    forum_name: z.string().min(1),
+    wait_min: z.number().nonnegative(),
+    max_file_mb: z.number().positive(),
+    small_file_mb: z.number().positive(),
+    min_video_mb: z.number().positive(),
+    pictures_mb: z.number().positive(),
+    max_side: z.number().int().positive(),
+    max_fps: z.number().positive(),
+    warn_kbps: z.number().nonnegative(),
+    timeout_min: z.number().positive(),
+    saved_emoji: z.string().min(1),
+  }),
 });
 export type BotConfig = z.infer<typeof ConfigSchema>;
 

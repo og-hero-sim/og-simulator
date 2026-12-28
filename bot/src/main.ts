@@ -1,8 +1,11 @@
 /** Starts the monster-data bot. Run on the server by systemd (deploy/og-bot.service). */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { createWriteStream, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import type { ReadableStream } from 'node:stream/web';
 import Anthropic from '@anthropic-ai/sdk';
-import { Client, Events, GatewayIntentBits, Partials } from 'discord.js';
+import { Client, Events, GatewayIntentBits, Partials, type TextChannel } from 'discord.js';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { loadConfig } from './config';
 import { Bot } from './discord';
@@ -10,6 +13,8 @@ import { readEnv } from './env';
 import { GitHub } from './github';
 import { Store } from './store';
 import { discordForum } from './suggestions-discord';
+import { ffmpegShrinker } from './video-shrink';
+import { VideoSubmissions } from './videos-discord';
 
 const log = (msg: string) => console.log(`${new Date().toISOString()} ${msg}`);
 
@@ -24,9 +29,34 @@ async function main() {
   const client = new Client({
     intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
     partials: [Partials.Channel],
+    // Sending a ZIP of videos takes longer than the usual 15 seconds.
+    rest: { timeout: 180_000 },
   });
   const claude = new Anthropic({ apiKey: env.anthropicKey });
+  const modChannelId = env.modChannelId;
+  const modSend = async (msg: Parameters<TextChannel['send']>[0]) => ((await client.channels.fetch(modChannelId!)) as TextChannel).send(msg);
+  const videoDir = join(env.dataDir, 'video-work');
+  // Left over when the bot was stopped in the middle of a video: that post is done again.
+  rmSync(videoDir, { recursive: true, force: true });
+  const videos = modChannelId
+    ? new VideoSubmissions({
+        cfg: cfg.videos,
+        client,
+        memory: store,
+        ownerIds: cfg.suggestions.reviewer_ids,
+        workDir: videoDir,
+        shrink: ffmpegShrinker(cfg.videos),
+        mod: { send: (m) => modSend({ content: m.content, files: (m.files ?? []).map((f) => ({ attachment: f.data, name: f.name })), allowedMentions: { parse: [], users: m.ping ?? [] } }) },
+        problem: (text) => modSend({ content: text, allowedMentions: { parse: [] } }),
+        download: async (url, path) => {
+          const res = await fetch(url);
+          if (!res.ok || !res.body) throw new Error(`Download failed (${res.status}).`);
+          await pipeline(Readable.fromWeb(res.body as ReadableStream), createWriteStream(path));
+        },
+      })
+    : null;
   const bot = new Bot({
+    videos,
     cfg,
     data: loaded.data,
     store,
@@ -59,6 +89,9 @@ async function main() {
     const closing = () => void bot.closeDue().catch((e) => bot.error('deleting finished threads', e));
     closing();
     setInterval(closing, 5_000);
+    const videoCatchUp = () => void videos?.catchUp().catch((e) => bot.error('looking for video submissions', e));
+    videoCatchUp();
+    setInterval(videoCatchUp, 60 * 60_000);
     // Approved monsters → a data PR, once a day (config export.every_hours).
     setInterval(() => void bot.exportIfDue().catch((e) => bot.error('making the data PR', e)), 60 * 60_000);
   });

@@ -114,3 +114,28 @@ suggestions:
     include_owner: false
     # How often the forum and the audit log are checked for changes.
     every_min: 60
+
+# Video submissions (owner, 2026-12-28): the bot makes the videos of each new forum post smaller, sends them with the
+# pictures as one ZIP to #mod-channel (pinging SUGGESTIONS_REVIEWER_IDS), and reacts to the post. No Claude tokens.
+videos:
+  # The forum channel's name (spaces, dashes and capitals don't matter). The bot finds it by itself.
+  forum_name: video submissions
+  # Wait until a post has had no new files for this long, so files sent one after the other end up in one ZIP.
+  wait_min: 2
+  # One ZIP per post. The owner needs a post under 30 MB in total, and Discord takes 20 MB per file from bots
+  # (docs.discord.com/developers/reference, read 2026-12-28; it was 10 before, so small_file_mb is tried when it refuses).
+  max_file_mb: 19
+  small_file_mb: 9
+  # With many videos in a post, a second ZIP is better than going below this per video.
+  min_video_mb: 6
+  # Pictures over this in total become JPEGs.
+  pictures_mb: 6
+  # Shrunk videos: longest side in pixels, highest frame rate.
+  max_side: 1404
+  max_fps: 30
+  # The message warns when a long video had to go below this many kbit/s.
+  warn_kbps: 500
+  # Give up on a video after this long (the server has one slow core).
+  timeout_min: 40
+  # The bot's reaction once a post's files are sent.
+  saved_emoji: "✅"
