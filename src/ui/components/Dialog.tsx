@@ -7,8 +7,8 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 interface Props {
   title: string;
   children?: ReactNode;
-  /** Buttons, the main one first. */
-  actions: { label: string; onClick: () => void; kind?: 'primary' | 'danger'; disabled?: boolean }[];
+  /** Buttons, the main one first. `go` is a green main one: it keeps your work and goes on. */
+  actions: { label: string; onClick: () => void; kind?: 'primary' | 'go' | 'danger'; disabled?: boolean }[];
   onCancel: () => void;
   /** Extra class on the box ("wide"). */
   className?: string;
@@ -61,10 +61,10 @@ export function Dialog({ title, children, actions, onCancel, className, cancelLa
         {!anchor && <h2>{title}</h2>}
         {children}
         {/* Three buttons or more: equal ones in one line, the main one last (owner, 2026-12-27). */}
-        <div className={`row dialog-actions${even ? ' even' : ''}`}>
+        <div className={`row dialog-actions${even ? ` even n${actions.length + 1}` : ''}`}>
           <button onClick={onCancel}>{cancelLabel}</button>
           {(even ? [...actions].reverse() : actions).map((a) => (
-            <button key={a.label} className={a.kind ?? ''} disabled={a.disabled} onClick={a.onClick}>
+            <button key={a.label} className={a.kind === 'go' ? 'primary go' : (a.kind ?? '')} disabled={a.disabled} onClick={a.onClick}>
               {a.label}
             </button>
           ))}

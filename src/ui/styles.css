@@ -74,6 +74,8 @@ button:hover { border-color: var(--border-strong); background: color-mix(in srgb
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
 button.primary:hover { background: color-mix(in srgb, var(--accent) 88%, white); border-color: var(--accent); }
+button.primary.go { background: var(--ok); border-color: var(--ok); }
+button.primary.go:hover { background: color-mix(in srgb, var(--ok) 88%, white); border-color: var(--ok); }
 button:disabled { opacity: 0.5; cursor: default; }
 input, select, textarea {
   background: var(--input-bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 4px 8px;
@@ -621,7 +623,7 @@ img.pic { image-rendering: pixelated; object-fit: contain; flex: none; vertical-
 .dialog-actions { justify-content: flex-end; margin-top: 12px; }
 .dialog-actions.even { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 .dialog-actions.even > button { min-width: 0; padding-inline: 14px; white-space: nowrap; }
-@media (min-width: 821px) { .dialog:has(> .dialog-actions.even) { width: min(580px, 100%); } }
+@media (min-width: 821px) { .dialog:has(> .dialog-actions.even) { width: min(580px, 100%); } .dialog:has(> .dialog-actions.n4) { width: min(750px, 100%); } }
 /* A narrow Build box shows the modes as pictures only, so the lists stay beside its buttons. */
 .build-picker.tight .mode-list .side-label { display: none; }
 .build-picker.tight .mode-list .slide-item { padding: 5px 8px; }
@@ -629,8 +631,8 @@ img.pic { image-rendering: pixelated; object-fit: contain; flex: none; vertical-
   .dialog-actions.even { grid-auto-flow: row; }
   .dialog-actions.even > .primary { order: -2; }
   .dialog-actions.even > .danger { order: -1; }
+  .dialog-actions.even > button:first-child { order: 1; }
 }
-.keep-items { display: flex; align-items: center; gap: 8px; width: fit-content; }
 /* A question asked right at its button: the page stays as it is, the answer is a tiny mouse move away. */
 .dialog-backdrop.at-button { background: none; display: block; }
 .at-button > .dialog { position: fixed; display: flex; flex-direction: column; gap: 6px; width: 230px; padding: 8px; border-color: var(--border-strong); }

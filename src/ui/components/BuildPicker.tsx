@@ -159,8 +159,6 @@ export function BuildPicker(p: Props) {
     setNewMode(p.mode ?? null);
     setAsk({ kind: 'name', ...(then ? { then } : {}) });
   };
-  /** New build: start from this build's bag instead of an empty one. */
-  const [keepItems, setKeepItems] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   /** Too narrow for the mode names beside the buttons (the lists on the page). */
   const [tight, setTight] = useState(false);
@@ -175,9 +173,7 @@ export function BuildPicker(p: Props) {
   const isTemp = !active && !p.noTemp;
   /** A copy needs a build to copy (the temp build would only copy itself). */
   const canCopy = !!p.onCopy && !!active && !p.noTemp;
-  const startNew = () => (canCopy && keepItems ? p.onCopy!() : p.onNew());
   const askNew = () => {
-    setKeepItems(false);
     setAsk({ kind: 'new' });
   };
 
@@ -249,7 +245,7 @@ export function BuildPicker(p: Props) {
   };
   /** The main choice and the one that loses the changes, for a question about going somewhere else ("open", "start"). */
   const leaveActions = (go: () => void, verb: string) => [
-    { label: `Save and ${verb}${active ? '' : '…'}`, kind: 'primary' as const, onClick: () => void saveThen(go) },
+    { label: `Save and ${verb}${active ? '' : '…'}`, kind: 'go' as const, onClick: () => void saveThen(go) },
     { label: `${verb[0]!.toUpperCase()}${verb.slice(1)} without saving`, kind: 'danger' as const, onClick: () => (go(), done()) },
   ];
 
@@ -424,17 +420,16 @@ export function BuildPicker(p: Props) {
         <Dialog
           title="Start a new build?"
           onCancel={done}
-          actions={dirty ? leaveActions(startNew, 'start') : [{ label: 'Start new build', kind: 'primary', onClick: () => (startNew(), done()) }]}
+          // Cancel, copy, red, green (owner, 2026-12-28); a copy loses nothing: the saved build stays as it was saved.
+          actions={[
+            ...(dirty ? leaveActions(p.onNew, 'start') : [{ label: 'Start new build', kind: 'go' as const, onClick: () => (p.onNew(), done()) }]),
+            ...(canCopy ? [{ label: 'Copy this build', onClick: () => (p.onCopy!(), done()) }] : []),
+          ]}
         >
           <p>
-            Your hero, gear, pets and skins stay as they are.{!canCopy && ' The bag starts empty.'}
+            Your hero, gear, pets and skins stay as they are. The bag starts empty{canCopy ? ', or with a copy of this one' : ''}.
             {dirty ? ` ${unsaved}` : isTemp && p.tempHasItems ? ' What the temp build has now is replaced.' : ''}
           </p>
-          {canCopy && (
-            <label className="keep-items">
-              <input type="checkbox" checked={keepItems} onChange={(e) => setKeepItems(e.target.checked)} /> Keep the items in the bag
-            </label>
-          )}
         </Dialog>
       )}
       {ask?.kind === 'import' && (
