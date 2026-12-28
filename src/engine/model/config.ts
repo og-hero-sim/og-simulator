@@ -157,6 +157,8 @@ export const ConfigSchema = z
         attack_vulnerability_mode: z.enum(['additive', 'final']),
         /** A chain of spells that set each other off can come back to a spell that already went off in it. */
         spell_chain_returns: z.boolean(),
+        /** What a "Refunds x% of Cooldown" gives past a full cooldown counts for the next one (false: it's lost). */
+        refund_carries_over: z.boolean(),
         /** [UNVERIFIED] */
         additional_damage_gets_final_multiplier: z.boolean(),
         /** [UNVERIFIED] "Lose HP" from my own items never takes me below this much HP. */

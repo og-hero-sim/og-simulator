@@ -2396,9 +2396,10 @@ class Battle implements EffectApi {
 
   /** Give back pct % of the cooldown, or of what's left of it (pct_of: remaining). */
   refund(item: CombatItem, pct: number, ofRemaining = false) {
-    const share = ofRemaining ? ((1 - item.progress) * pct) / 100 : pct / 100;
+    const share = ofRemaining ? (Math.max(0, 1 - item.progress) * pct) / 100 : pct / 100;
     const before = item.progress;
-    item.progress = Math.min(1 - 1e-6, item.progress + share);
+    // Past a full cooldown: the item goes off on the next tick and `advance` keeps the rest, like any leftover progress.
+    item.progress = this.cfg.combat.refund_carries_over ? before + share : Math.min(1 - 1e-6, before + share);
     // Amount: % of a cooldown actually given back.
     this.ctxOutcome('cooldown', this.itemRef(item), { amount: 100 * (item.progress - before) });
   }

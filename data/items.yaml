@@ -189,7 +189,7 @@
   tags: [weapon, creature]
   class_restriction: []
   footprint: ..# / o##
-  stats: {damage: {ratio: 1.1, scales_with: atk}, cooldown: 3.7, accuracy: 85}
+  stats: {damage: {ratio: 1.1, scales_with: atk}, cooldown: 3.7, cast_s: 0.4, accuracy: 85}
   effect_text: "On [dot] Weapon Hit: 50% chance to Attack."
   value: 4
   value_unknown: false
@@ -210,7 +210,7 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
-  notes: Effects batch 2 (awaiting review).
+  notes: "Effects batch 2 (awaiting review). Damage, cooldown, accuracy, crit rate and text match the in-game card (2026-12-28). cast_s is worked out from one chapter recording (2026-12-28), not shown in game; a newer recording wins."
 
 - id: fairy
   name: Fairy

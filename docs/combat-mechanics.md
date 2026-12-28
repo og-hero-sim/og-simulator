@@ -26,6 +26,9 @@ These were read from your recordings. They're readings, not facts: **your newest
 | Hats repeat a spell without an attack 0.2s apart | `recast_seconds` | Measured, one fight, only on Instant Freeze (9+ gaps of 0.20 to 0.22s) | the same | two repeats at once, or another gap |
 | Heavy Rain sets off its spell 0.2s later | `spell_chain_seconds` | Measured, one fight, a rough reading | the same | a spell with a visible number that comes at another time |
 | A staff's Thunder Dragon lands 0.2s after the staff | `activated_cast_s` | Measured, one fight, several times | the same | another gap in a new recording |
+| Friendly Dog lands 0.4s after it starts, on its own cooldown and when a hit sets it off; the cooldown keeps running | `cast_s` | Measured, one fight (all 4 hits) | chapter recording, 2026-12-28 | a dog hit at another time than 0.4s after the hit that set it off |
+| "On Weapon Hit" counts each hit of a multi-hit attack | the engine | Measured on Dagger's refund, four raids; Friendly Dog's 50% has the same words, but one fight (4 extra attacks on 12 hits) is too short to check it | raid recordings, read 2026-12-28 | many Shadow Hunter hits with clearly fewer extra dog attacks than half |
+| What a cooldown refund gives past a full cooldown counts for the next one | `refund_carries_over` | Measured on Dagger, four raids: 19, 20, 20 and 20 hits on 56, 58, 58 and 60 Shadow Hunter hits, exactly what the simulator gives (17 to 18 when it's lost) | the same | a Dagger with fewer hits than that |
 | "Increase DMG taken from Weapon by 100%" adds to your DMG % | `attack_vulnerability_mode` | Measured, one fight (three damage numbers) | the same | a normal hit that fits 2x on top |
 
 Assumed along with them: Drizzle works like Heavy Rain, two hats that hit at once repeat one after the other, and Thunder Dragon's extra attack counts as a spell activation for the hats.
@@ -119,7 +122,7 @@ All start-of-battle and passive actions run in priority order, lower first [conf
 - **Cooldown** = base ÷ (1 + haste%) × (1 + Freeze stacks ÷ 100), with no minimum since 2026-11-06 (an item still acts at most once per tick).
   - **Haste** = Item Haste + haste from effects + Swift stacks (+1% each) + Berserk haste.
   - **Freeze** slows only bag items, not gear skill timers. It has no cap.
-- An item fills its cooldown each tick. When full it activates. At most **one activation per tick**, and leftover progress carries over to the next cooldown.
+- An item fills its cooldown each tick. When full it activates. At most **one activation per tick**, and leftover progress carries over to the next cooldown. That goes for "Refunds x% of Cooldown" too. [config: `refund_carries_over`]
 - **Stun** stops all of the holder's cooldowns from progressing.
   - It does **not** pause gear skill timers. [you]
   - Stunned while already stunned: the stun refreshes to whichever duration is longer. [you]
@@ -143,7 +146,7 @@ All start-of-battle and passive actions run in priority order, lower first [conf
 - **Gear skills** are on a fixed timer that haste and Freeze never change. Skill Gauge skills fire at 100% gauge. "Refunds x% Skill Charge" moves a timer skill forward by x% of its interval.
 
 ---
-- **Cast time** (`cast_s`, measured in raid recordings, an assumption): an attack or activation goes off that long after it starts, while the cooldown keeps running. Primal Flame and Archwizard's Ring 0.5 s; Hunter's Bow, Shadow Hunter, Dagger, Archmage's, Wyrdwood and Training Staff 0.4 s; Staff of the Sage, Maestro and Thunder Dragon 0.4 s (Thunder Dragon only 0.2 s when a staff sets it off, `activated_cast_s`); Spark and Thunderstrike 0.3 s after the staff lands, also when the staff misses. Other items have none yet, because they weren't in a recording. Extra hits and recasts add none.
+- **Cast time** (`cast_s`, measured in raid recordings, an assumption): an attack or activation goes off that long after it starts, while the cooldown keeps running. Primal Flame and Archwizard's Ring 0.5 s; Hunter's Bow, Shadow Hunter, Dagger, Friendly Dog, Archmage's, Wyrdwood and Training Staff 0.4 s; Staff of the Sage, Maestro and Thunder Dragon 0.4 s (Thunder Dragon only 0.2 s when a staff sets it off, `activated_cast_s`); Spark and Thunderstrike 0.3 s after the staff lands, also when the staff misses. Other items have none yet, because they weren't in a recording. Extra hits and recasts add none.
 
 ## 5. Multi-hits and sequences
 
@@ -539,6 +542,7 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `combat.all_dmg_mode` | `additive` |
 | `combat.attack_vulnerability_mode` | `additive` |
 | `combat.spell_chain_returns` | `false` |
+| `combat.refund_carries_over` | `true` |
 | `combat.additional_damage_gets_final_multiplier` | `true` |
 | `combat.self_hp_loss_floor` | `1` |
 | `combat.death_timing` | `immediate` |
