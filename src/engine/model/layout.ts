@@ -56,6 +56,10 @@ export const LayoutBattleSchema = z
   })
   .strict();
 
+/** The game modes a saved build can be marked for (the sidebar's modes). */
+export const GameModeSchema = z.enum(['chapter', 'arena', 'raid', 'endless', 'double_up', 'testing']);
+export type GameMode = z.infer<typeof GameModeSchema>;
+
 export const LayoutSchema = z
   .object({
     name: z.string().optional(),
@@ -84,6 +88,8 @@ export const LayoutSchema = z
     /** The setup this build is played with; loading the build puts it into the profile. */
     setup: LayoutSetupSchema.optional(),
     battle: LayoutBattleSchema.optional(),
+    /** The game mode the build was made for: only sorts the build list. Left out = any mode. */
+    game_mode: GameModeSchema.optional(),
   })
   .strict();
 export type LayoutData = z.infer<typeof LayoutSchema>;

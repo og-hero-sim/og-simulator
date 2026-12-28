@@ -74,6 +74,10 @@ export interface Settings {
   compactCols: number;
   /** Wide screens: the left sidebar folded away for more room (tester's Discord suggestion, 2026-12-13). */
   sidebarHidden: boolean;
+  /** The mode and page lists on the page instead of in the sidebar (tester, 2026-12-27). */
+  navOnPage: boolean;
+  /** Wide screens: the item list's width in px, dragged with the border beside the bag; null = shared out by itself (tester, 2026-12-27). */
+  itemsWidth: number | null;
   /** What a click on an item in the item list does (tester, 2026-12-14); Ctrl+click and Shift+click do the other two (clickAction). */
   itemClick: ItemClick;
   /** When an item's details show in the Item box: on hover, or only on click (tester, 2026-12-14). */
@@ -133,6 +137,8 @@ export interface ThemeColors {
 
 /** The dark palette's own two colours, where Custom starts. */
 /** The skill-link slot's in-game blue (sampled from the user's screenshot, 2026-12-13). */
+/** The item list's filters need at least this much width. */
+export const MIN_ITEMS = 300;
 export const DEFAULT_LINK_COLOR = '#162357';
 
 export const DEFAULT_THEME_COLORS: ThemeColors = { base: '#0d1017', accent: '#e3a94b' };
@@ -153,6 +159,8 @@ export const DEFAULT_SETTINGS: Settings = { animateRotation: false, rotationMs: 
   abbrevSearch: true,
   compactCols: COMPACT_FIT,
   sidebarHidden: false,
+  navOnPage: false,
+  itemsWidth: null,
   itemClick: 'place',
   itemDetails: 'hover',
   showSelectedName: true,
@@ -255,6 +263,8 @@ function fromStored(stored: Stored | null): Settings {
       linkColor: isHex(raw.linkColor) ? raw.linkColor : null,
       abbrevSearch: raw.abbrevSearch !== false,
       sidebarHidden: raw.sidebarHidden === true,
+      navOnPage: raw.navOnPage === true,
+      itemsWidth: typeof raw.itemsWidth === 'number' && Number.isFinite(raw.itemsWidth) ? Math.max(MIN_ITEMS, Math.round(raw.itemsWidth)) : null,
       itemClick: ITEM_CLICKS.includes(raw.itemClick as ItemClick) ? (raw.itemClick as ItemClick) : 'place',
       itemDetails: raw.itemDetails === 'click' ? 'click' : 'hover',
       showSelectedName: raw.showSelectedName !== false,

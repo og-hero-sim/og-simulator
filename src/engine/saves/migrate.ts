@@ -28,6 +28,8 @@
  * didn't list (ARTIFACT_WEAPONS_V10) at 0★, and plays exactly as before. Builds don't change.
  * Version 12 (2026-12-24): a build's pet can have lasting spawns from earlier rounds (kept: Large Venomous Spiders).
  * Left out = none, so nothing older changes.
+ * Version 13 (2026-12-28): a build can say which game mode it was made for (game_mode). Left out = any, so nothing
+ * older changes.
  */
 import { DEFAULT_BASIC_STATS } from './files';
 import { type Cell, type Rotation, rotateCell } from '../bag';
@@ -321,4 +323,11 @@ export function buildV10toV11(raw: Raw): Raw {
 /** v11 → v12 (account or build): one new optional setting on a build's pets (kept), so nothing to change but the number. */
 export function v11toV12(raw: Raw): Raw {
   return { ...raw, version: 12 };
+}
+
+// ------------------------------------------------------------------ v12 → v13
+
+/** v12 → v13 (account or build): one new optional build setting (game_mode), so nothing to change but the number. */
+export function v12toV13(raw: Raw): Raw {
+  return { ...raw, version: 13 };
 }

@@ -31,7 +31,8 @@ import { BattlePanel, playerEnemy } from './BattlePanel';
 import { DetailedStats } from './DetailedStats';
 import { StatsEditor } from './ProfileEditor';
 import { LockPic, Pic } from './Pic';
-import { assetUrl, classIcon, statusIcon } from '../assets';
+import { assetUrl, classIcon, navIcon, statusIcon } from '../assets';
+import { MODES } from './Sidebar';
 import { Panel } from './Panel';
 import { blessingValue } from '../state/blessingText';
 import { artifactMainStat, artifactStarsOf } from '../../engine/artifacts';
@@ -67,6 +68,8 @@ const KIND_TEXT: Record<BattleKind, string> = {
 const KIND_LABEL: Record<BattleKind, string> = { arena: 'Arena', raid: 'Raid', chapter: 'Chapter', endless: 'Endless Tower', double_up: 'Double Up', sandbox: 'Sandbox', dummy: 'Target dummy' };
 
 interface Props {
+  /** Phones: change the game mode from here (Discord suggestion, 2026-12-27); wide screens have the sidebar beside it. */
+  onMode?: (mode: Section) => void;
   data: GameData;
   /** My open build, and my profile with it put in. */
   layout: UiLayout;
@@ -192,6 +195,16 @@ export function BattleTab(p: Props) {
   const shownKinds: BattleKind[] = sectionKinds ?? ['arena', 'raid', 'chapter'];
   const modeBar = (
     <Panel id="battle.mode" title={p.section ? `${SECTION_TITLE[p.section]}: Battle` : 'Battle'} className="battle-mode">
+      {p.onMode && (
+        <div className="mode-picks" role="radiogroup" aria-label="Game mode">
+          {MODES.map((m) => (
+            <button key={m.id} role="radio" aria-checked={p.section === m.id} className={`small${p.section === m.id ? ' active' : ''}`} onClick={() => p.onMode!(m.id)}>
+              <img src={navIcon(m.id)} alt="" aria-hidden="true" />
+              {m.label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="row">
         {shownKinds.length > 1 && (
           <div className="tabs" role="tablist" aria-label="Kind of battle">

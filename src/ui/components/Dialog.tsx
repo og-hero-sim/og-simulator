@@ -38,7 +38,7 @@ export function Dialog({ title, children, actions, onCancel, className, cancelLa
   const cancel = useRef(onCancel);
   cancel.current = onCancel;
   useEffect(() => {
-    box.current?.querySelector<HTMLElement>('input, button.primary, button.danger, button')?.focus();
+    box.current?.querySelector<HTMLElement>('input:not([type=checkbox]), button.primary, button.danger, button')?.focus();
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && cancel.current();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

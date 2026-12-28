@@ -6,7 +6,7 @@
  * Beside it: Save (to the open build, or under a new name), New build, Import and Export (build codes, 2026-11-24).
  */
 import { matches, typing } from '../keybinds';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BUILD_NAME_RE, BUILD_NAME_RULE } from '../../engine/saves/names';
 import { nameMatches } from '../state/browser';
 import type { CodeParts } from '../../engine/saves/buildCode';
@@ -14,6 +14,9 @@ import { ExportCodeDialog, ImportCodeDialog } from './CodeDialogs';
 import { Dialog } from './Dialog';
 import { SearchInput } from './SearchInput';
 import { useHoverClose } from '../hoverClose';
+import type { GameMode } from '../../engine/model';
+import { navIcon } from '../assets';
+import { MODES } from './Sidebar';
 
 interface Props {
   builds: string[];
@@ -28,6 +31,8 @@ interface Props {
   previews?: boolean;
   /** More buttons at the end of the row (the Preview bag toggle, user 2026-12-13: beside the bar, not far right). */
   extraButtons?: ReactNode;
+  /** The mode and page lists, at the right of the box (Settings). */
+  nav?: ReactNode;
   /** The box's name, before the build list on its line. */
   label?: ReactNode;
   /** Buttons after the build list, on its line (Preview bag). */
@@ -44,9 +49,12 @@ interface Props {
   noTemp?: boolean;
   onLoad: (name: string) => void;
   onOpenTemp?: () => void;
+  /** The game mode each build was made for (none = any mode), and the mode that's open: its builds come first. */
+  modes?: Record<string, GameMode>;
+  mode?: GameMode;
   /** Save what's being edited as this name (new or over an existing build); false = it couldn't be saved. */
-  onSave: (name: string) => void | boolean | Promise<void | boolean>;
-  onRename?: (from: string, to: string) => void;
+  onSave: (name: string, mode?: GameMode | null) => void | boolean | Promise<void | boolean>;
+  onRename?: (from: string, to: string, mode: GameMode | null) => void;
   onDelete: (name: string) => void;
   onNew: () => void;
   /** New build as a copy of this one, unsaved changes included (user, 2026-11-06); it goes in the temp build. */
@@ -116,6 +124,27 @@ function NameField({ value, onChange, onEnter, taken }: { value: string; onChang
   );
 }
 
+/** Which game mode a build is for: its builds come first in the list while that mode is open (Discord suggestion, 2026-12-27). */
+function ModeField({ value, onChange }: { value: GameMode | null; onChange: (m: GameMode | null) => void }) {
+  return (
+    <div className="build-mode">
+      <div className="small">Made for</div>
+      <div className="build-mode-picks" role="radiogroup" aria-label="Made for">
+        <button className={`small${value === null ? ' active' : ''}`} role="radio" aria-checked={value === null} onClick={() => onChange(null)}>
+          Any mode
+        </button>
+        {MODES.map((m) => (
+          <button key={m.id} className={`small${value === m.id ? ' active' : ''}`} role="radio" aria-checked={value === m.id} onClick={() => onChange(m.id)}>
+            <img src={navIcon(m.id)} alt="" aria-hidden="true" />
+            {m.label}
+          </button>
+        ))}
+      </div>
+      <div className="small muted">In that mode it comes first in your build list.</div>
+    </div>
+  );
+}
+
 export function BuildPicker(p: Props) {
   const { builds, active, dirty, saveEnabled = false, what = 'your build', previews = false } = p;
   const [open, setOpen] = useState(false);
@@ -123,9 +152,26 @@ export function BuildPicker(p: Props) {
   const [ask, setAsk] = useState<Ask | null>(null);
   const [newName, setNewName] = useState('');
   const [query, setQuery] = useState('');
+  /** The game mode chosen in the name question. */
+  const [newMode, setNewMode] = useState<GameMode | null>(null);
+  const modeOf = (b: string) => p.modes?.[b] ?? null;
+  const askName = (then?: () => void) => {
+    setNewMode(p.mode ?? null);
+    setAsk({ kind: 'name', ...(then ? { then } : {}) });
+  };
   /** New build: start from this build's bag instead of an empty one. */
   const [keepItems, setKeepItems] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  /** Too narrow for the mode names beside the buttons (the lists on the page). */
+  const [tight, setTight] = useState(false);
+  const withNav = !!p.nav;
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!withNav || !el || typeof ResizeObserver === 'undefined') return;
+    const seen = new ResizeObserver(() => setTight(el.clientWidth < 1080));
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [withNav]);
   const isTemp = !active && !p.noTemp;
   /** A copy needs a build to copy (the temp build would only copy itself). */
   const canCopy = !!p.onCopy && !!active && !p.noTemp;
@@ -138,7 +184,7 @@ export function BuildPicker(p: Props) {
   // Save / New build / Import / Export from the keyboard (Settings › Keybinds, user 2026-12-13).
   const hot = useRef<() => Record<string, () => void>>(() => ({}));
   hot.current = () => ({
-    'build.save': () => (active && !dirty && !saveEnabled ? undefined : setAsk(active ? { kind: 'save' } : { kind: 'name' })),
+    'build.save': () => (active && !dirty && !saveEnabled ? undefined : (active ? setAsk({ kind: 'save' }) : askName())),
     'build.new': () => (dirty || (isTemp && p.tempHasItems) || canCopy ? askNew() : p.onNew()),
     'build.import': () => setAsk({ kind: 'import' }),
     'build.export': () => setAsk({ kind: 'export' }),
@@ -178,6 +224,11 @@ export function BuildPicker(p: Props) {
   const unsaved = active ? `"${active}" has unsaved changes.` : 'The temp build has changes you haven\'t saved.';
   const taken = (name: string, except?: string) => builds.some((b) => b !== except && b.toLowerCase() === name.trim().toLowerCase());
   const nameOk = BUILD_NAME_RE.test(newName.trim());
+  const canRename = (from: string) => nameOk && (newName.trim() !== from || newMode !== modeOf(from)) && !taken(newName, from);
+  const rename = (from: string) => {
+    p.onRename?.(from, newName.trim(), newMode);
+    done();
+  };
 
   /**
    * Save what's being edited first, then go on (user, 2026-10-20: the main choice when changes would be lost):
@@ -186,7 +237,7 @@ export function BuildPicker(p: Props) {
   const saveThen = async (then: () => void) => {
     if (!active) {
       setNewName('');
-      setAsk({ kind: 'name', then });
+      askName(then);
       return;
     }
     done();
@@ -194,7 +245,7 @@ export function BuildPicker(p: Props) {
   };
   const saveAs = async (name: string, then?: () => void) => {
     done();
-    if ((await p.onSave(name)) !== false) then?.();
+    if ((await p.onSave(name, newMode)) !== false) then?.();
   };
   /** The main choice and the one that loses the changes, for a question about going somewhere else ("open", "start"). */
   const leaveActions = (go: () => void, verb: string) => [
@@ -211,7 +262,18 @@ export function BuildPicker(p: Props) {
     else p.onLoad(name);
   };
   const q = query.trim().toLowerCase();
-  const shown = builds.filter((b) => nameMatches(b, q));
+  const found = builds.filter((b) => nameMatches(b, q));
+  // This mode's builds first, the others under them (Discord suggestion, 2026-12-27).
+  const forMode = p.mode ? found.filter((b) => modeOf(b) === p.mode) : [];
+  const shown = [...forMode, ...found.filter((b) => !forMode.includes(b))];
+  const heading = (b: string) =>
+    forMode.length === 0 || (b !== forMode[0] && b !== shown[forMode.length]) ? null : (
+      <div className="picker-heading small muted">{b === forMode[0] ? `Made for ${MODES.find((m) => m.id === p.mode)!.label}` : 'Other builds'}</div>
+    );
+  const modeMark = (b: string) => {
+    const m = MODES.find((x) => x.id === modeOf(b));
+    return m && <img className="picker-mode" src={navIcon(m.id)} alt={m.label} title={`Made for ${m.label}`} />;
+  };
   const showTemp = !p.noTemp && nameMatches('Temp build', q);
 
   const icons = (b: string) => (
@@ -220,10 +282,11 @@ export function BuildPicker(p: Props) {
         <button
           className="icon-button rename"
           aria-label={`Rename ${b}`}
-          title={`Rename "${b}"`}
+          title={`Rename "${b}" or change its game mode`}
           onClick={() => {
             setOpen(false);
             setNewName(b);
+            setNewMode(modeOf(b));
             setAsk({ kind: 'rename', name: b });
           }}
         >
@@ -256,7 +319,8 @@ export function BuildPicker(p: Props) {
   );
 
   return (
-    <div className="build-picker" ref={box} {...hover}>
+    <div className={`build-picker${p.nav ? ` with-nav${tight ? ' tight' : ''}` : ''}`} ref={box} {...hover}>
+      {p.nav && <div className="picker-nav">{p.nav}</div>}
       {/* Line 1: the box's name, the build list, then its own buttons (Preview bag); line 2: Save, New, Import, Export (user, 2026-12-13). */}
       <div className="row picker-bar picker-line">
         {p.label && <h2 className="picker-label">{p.label}</h2>}
@@ -272,7 +336,7 @@ export function BuildPicker(p: Props) {
         <button
           className="primary"
           disabled={!!active && !dirty && !saveEnabled}
-          onClick={() => setAsk(active ? { kind: 'save' } : { kind: 'name' })}
+          onClick={() => (active ? setAsk({ kind: 'save' }) : askName())}
           title={active ? `Save the changes to "${active}"` : 'Save the temp build under a name (it joins your list)'}
         >
           Save
@@ -316,10 +380,13 @@ export function BuildPicker(p: Props) {
               ))}
             {builds.length === 0 && <div className="small muted" style={{ padding: 8 }}>No saved builds yet: save the temp build to start your list.</div>}
             {builds.length > 0 && shown.length === 0 && <div className="small muted" style={{ padding: 8 }}>No build matches "{query}".</div>}
-            {shown.map((b) =>
-              previews ? (
-                <div key={b} className={`picker-card${b === active ? ' current' : ''}`} role="option" aria-selected={b === active}>
+            {shown.map((b) => (
+              <Fragment key={b}>
+              {heading(b)}
+              {previews ? (
+                <div className={`picker-card${b === active ? ' current' : ''}`} role="option" aria-selected={b === active}>
                   <div className="picker-caption">
+                    {modeMark(b)}
                     <button className="picker-name" onClick={() => pick(b)} title={`Open "${b}"`}>
                       {b}
                     </button>
@@ -330,14 +397,16 @@ export function BuildPicker(p: Props) {
                   </button>
                 </div>
               ) : (
-                <div key={b} className={`picker-row${b === active ? ' current' : ''}`} role="option" aria-selected={b === active}>
+                <div className={`picker-row${b === active ? ' current' : ''}`} role="option" aria-selected={b === active}>
+                  {modeMark(b)}
                   <button className="picker-name" onClick={() => pick(b)} title={`Open "${b}"`}>
                     {b}
                   </button>
                   {icons(b)}
                 </div>
-              ),
-            )}
+              )}
+              </Fragment>
+            ))}
           </div>
         </div>
       )}
@@ -414,14 +483,15 @@ export function BuildPicker(p: Props) {
           onCancel={done}
           actions={[
             {
-              label: 'Rename',
+              label: newName.trim() === ask.name && newMode !== modeOf(ask.name) ? 'Save' : 'Rename',
               kind: 'primary',
-              disabled: !nameOk || newName.trim() === ask.name || taken(newName, ask.name),
-              onClick: () => (p.onRename?.(ask.name, newName.trim()), done()),
+              disabled: !canRename(ask.name),
+              onClick: () => rename(ask.name),
             },
           ]}
         >
-          <NameField value={newName} onChange={setNewName} taken={false} onEnter={() => newName.trim() !== ask.name && !taken(newName, ask.name) && (p.onRename?.(ask.name, newName.trim()), done())} />
+          <NameField value={newName} onChange={setNewName} taken={false} onEnter={() => canRename(ask.name) && rename(ask.name)} />
+          <ModeField value={newMode} onChange={setNewMode} />
           {taken(newName, ask.name) && <div className="field-error">A build called "{newName.trim()}" exists already.</div>}
         </Dialog>
       )}
@@ -432,6 +502,7 @@ export function BuildPicker(p: Props) {
           actions={[{ label: taken(newName) ? 'Save over it' : 'Save', kind: 'primary', disabled: !nameOk, onClick: () => void saveAs(newName.trim(), ask.then) }]}
         >
           <NameField value={newName} onChange={setNewName} taken={taken(newName)} onEnter={() => void saveAs(newName.trim(), ask.then)} />
+          <ModeField value={newMode} onChange={setNewMode} />
           {isTemp && <div className="small muted">It joins your saved builds; the temp build starts empty again.</div>}
         </Dialog>
       )}

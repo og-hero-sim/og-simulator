@@ -16,6 +16,8 @@ const files = import.meta.glob(
     '../../data/assets/07_UI/Icon/Star/T_UI_Icon_Star_12px.png',
     // The game's blue pet-cost gem (compact Pets box, user 2026-12-13).
     '../../data/assets/07_UI/Icon/T_UI_Icon_PetCost_7px.png',
+    // Hero skills (the hero window in Profile).
+    '../../data/assets/07_UI/Icon/Skill/Character/*.png',
     // The sidebar's tools: Tutorial, Export / Import account, Settings.
     '../../data/assets/07_UI/Icon/T_UI_Icon_Collection.png',
     '../../data/assets/07_UI/Icon/T_UI_Icon_MailBig*.png',

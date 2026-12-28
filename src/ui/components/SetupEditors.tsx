@@ -6,6 +6,7 @@
 import { IconText } from '../keywordIcons';
 import { artifactMainStat, artifactStarsOf, setArtifactStars } from '../../engine/artifacts';
 import { useCallback, useEffect, useState } from 'react';
+import { PHONE, useMedia } from '../useMedia';
 import { Chips, PicGrid, PicGroups, SlotHost, StarChips, ToggleChip } from './SlotPopout';
 import { computeAccountStats, weaponBonusValue } from '../../engine/accountStats';
 import { lastingSpawns } from '../../engine/combat/setup';
@@ -364,6 +365,46 @@ function BlessingsPopout({ hero, owned, profile, data, update, account, choices,
     ['Any hero', choices.filter((c) => c.kind === 'common')],
   ];
   const unit = (d: typeof def) => (d?.unit === 'pct' ? '%' : d?.unit === 'seconds' ? 's' : '');
+  const phone = useMedia(PHONE);
+  const importButton = (
+    <BlessingImportButton
+      onClick={() => {
+        close();
+        setImporting(true);
+      }}
+    />
+  );
+  const slotButtons = Array.from({ length: slots }, (_, i) => {
+    const x = equipped[i];
+    const d = x ? data.blessings.get(x.id) : undefined;
+    const isSel = openAt === i || (x === undefined && openAt !== null && openAt >= equipped.length && i === equipped.length);
+    return (
+      <button
+        key={i}
+        role="tab"
+        aria-selected={isSel}
+        disabled={!x && i > equipped.length}
+        className={`blessing-slot${isSel ? ' on' : ''}${x ? '' : ' empty'}`}
+        style={x ? ({ ['--rc' as string]: rarityColor(x.rarity) } as React.CSSProperties) : undefined}
+        onClick={() => setOpenAt(i)}
+      >
+        {x ? (
+          <>
+            <span className="blessing-slot-name">
+              {d?.kind === 'unique' ? '★ ' : ''}
+              {d?.name ?? x.id}
+            </span>
+            <span className="blessing-slot-val">
+              {x.value}
+              {unit(d)}
+            </span>
+          </>
+        ) : (
+          <span className="muted">+ Empty slot</span>
+        )}
+      </button>
+    );
+  });
   const names = equipped.map((x) => `${data.blessings.get(x.id)?.kind === 'unique' ? '★ ' : ''}${data.blessings.get(x.id)?.name ?? x.id}`).join(' · ');
   return (
     <>
@@ -371,7 +412,18 @@ function BlessingsPopout({ hero, owned, profile, data, update, account, choices,
       <SlotHost
         className="blessing-host"
         tiles={
-          <button
+          phone ? (
+            // Phones have the room: all five are always there, and tapping one opens its picker (Discord suggestion, 2026-12-27).
+            <div className="blessing-slots on-page">
+              <div className="small">
+                <b>Blessings</b> {equipped.length} / {slots}
+              </div>
+              <div className="blessing-slots" role="tablist" aria-label="Blessing slots">
+                {slotButtons}
+              </div>
+              {importButton}
+            </div>
+          ) : <button
             className={`blessing-line small${openAt !== null ? ' open' : ''}`}
             aria-label="Blessings"
             aria-expanded={openAt !== null}
@@ -387,45 +439,12 @@ function BlessingsPopout({ hero, owned, profile, data, update, account, choices,
         onClose={close}
       >
         <div className="blessing-pop">
-          <div className="blessing-slots" role="tablist" aria-label="Blessing slots">
-            {Array.from({ length: slots }, (_, i) => {
-              const x = equipped[i];
-              const d = x ? data.blessings.get(x.id) : undefined;
-              const isSel = openAt === i || (x === undefined && openAt !== null && openAt >= equipped.length && i === equipped.length);
-              return (
-                <button
-                  key={i}
-                  role="tab"
-                  aria-selected={isSel}
-                  disabled={!x && i > equipped.length}
-                  className={`blessing-slot${isSel ? ' on' : ''}${x ? '' : ' empty'}`}
-                  style={x ? ({ ['--rc' as string]: rarityColor(x.rarity) } as React.CSSProperties) : undefined}
-                  onClick={() => setOpenAt(i)}
-                >
-                  {x ? (
-                    <>
-                      <span className="blessing-slot-name">
-                        {d?.kind === 'unique' ? '★ ' : ''}
-                        {d?.name ?? x.id}
-                      </span>
-                      <span className="blessing-slot-val">
-                        {x.value}
-                        {unit(d)}
-                      </span>
-                    </>
-                  ) : (
-                    <span className="muted">+ Empty slot</span>
-                  )}
-                </button>
-              );
-            })}
-            <BlessingImportButton
-              onClick={() => {
-                close();
-                setImporting(true);
-              }}
-            />
-          </div>
+          {!phone && (
+            <div className="blessing-slots" role="tablist" aria-label="Blessing slots">
+              {slotButtons}
+              {importButton}
+            </div>
+          )}
           <div className="blessing-edit">
             {groups.map(([name, list]) =>
               list.length ? (
@@ -1080,6 +1099,7 @@ export function LinksEditor({ data, profile, update, partnerId = null, compact =
             {partner && !compact && <div className="small"><b>{h.name}</b></div>}
             {/* A hero I don't own: just the locked slots (the Hero box already says they aren't owned, user 2026-12-13). */}
             {compact || !owned ? (
+              <>
               <SlotHost
                 className="link-host"
                 tiles={<SlotTiles label={partner ? `${h.name} link slots` : 'Link slots'} className="link-slots" tiles={tiles} open={owned ? openSlot : null} onOpen={owned ? setOpenSlot : () => {}} />}
@@ -1089,6 +1109,8 @@ export function LinksEditor({ data, profile, update, partnerId = null, compact =
               >
                 {owned && openSlot?.startsWith(`${h.id}:`) && <LinkPicker anyLink={anyLink} data={data} profile={profile} update={update} hero={h} owned={owned} slot={Number(openSlot.split(':')[1])} note={dualSlot ? `Double up: ${h.name} uses one link slot here, opening at ${cfg.dual_hero.link_slot_stars[dualSlot]}★ (their first link).` : undefined} />}
               </SlotHost>
+              <SlotNotes notes={(owned?.links ?? []).slice(0, open).map((l) => ({ name: data.skills.get(l)?.name ?? l, ...linkInfo(data, l) }))} />
+              </>
             ) : (
               body
             )}
@@ -1103,7 +1125,33 @@ export function LinksEditor({ data, profile, update, partnerId = null, compact =
  * A link slot's picker: every same-class hero's link as that hero's picture; links whose hero isn't at the
  * needed stars yet are greyed out under a faded lock (user, 2026-12-13: show everything).
  */
+/** Whose skill a link is, and what it does. */
+const linkInfo = (data: GameData, skill: string) => {
+  const from = [...data.heroes.values()].find((h) => h.skills.some((s) => s.id === skill));
+  return { from: from?.name ?? '', text: from?.skills.find((s) => s.id === skill)?.text ?? '' };
+};
+
+/** Phones: under the slots, each picked one's name and what it does, since there's no hovering to read it (Discord suggestion, 2026-12-27). */
+export function SlotNotes({ notes }: { notes: { name: string; from: string; text?: string }[] }) {
+  if (!useMedia(PHONE) || !notes.length) return null;
+  return (
+    <div className="slot-notes">
+      {notes.map((n) => (
+        <div key={n.name}>
+          <b>{n.name}</b> <span className="muted">{n.from}</span>
+          {n.text && (
+            <div className="muted slot-note-text">
+              <IconText text={n.text} />
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function LinkPicker({ data, profile, update, hero, owned, slot, note, anyLink = false }: { anyLink?: boolean; data: GameData; profile: Profile; update: Update; hero: Hero; owned: OwnedHero; slot: number; note?: string }) {
+  const phone = useMedia(PHONE);
   const ownedStars = new Map(profile.heroes.map((h) => [h.id, h.stars]));
   const current = owned.links[slot] ?? null;
   const options = [...data.heroes.values()]
@@ -1144,6 +1192,11 @@ function LinkPicker({ data, profile, update, hero, owned, slot, note, anyLink = 
       {current && (
         <div className="popout-details small">
           <b>{data.skills.get(current)?.name ?? current}</b> <span className="muted">from {from?.name ?? '?'}</span>
+          {phone && (
+            <div className="muted">
+              <IconText text={linkInfo(data, current).text} />
+            </div>
+          )}
         </div>
       )}
       {note && <div className="small muted">{note}</div>}
@@ -1296,6 +1349,7 @@ export function SkinsEditor({ data, profile, update, account = false, partnerId 
         p[key] = on ? [...list, s!.id] : list;
       });
     return (
+      <>
       <SlotHost
         className="skin-host"
         tiles={<SlotTiles label="Skin slots" className="skin-slots" tiles={tiles} open={openSlot} onOpen={setOpenSlot} />}
@@ -1345,6 +1399,8 @@ export function SkinsEditor({ data, profile, update, account = false, partnerId 
           </div>
         )}
       </SlotHost>
+      <SlotNotes notes={equipped.flatMap((id) => { const k = data.skins.get(id); return k?.skill ? [{ name: k.name, from: k.skill.name, text: k.skill.reward }] : []; })} />
+      </>
     );
   }
   const listOpen = !compact || !!openSlot?.startsWith('skin');

@@ -13,7 +13,7 @@ import { applySetup } from '../../src/engine/layoutSetup';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { buildLoadout } from '../../src/engine/loadout';
 import { type LayoutData, LayoutSchema, type Profile, ProfileSchema } from '../../src/engine/model';
-import { SAVE_VERSION, adoptLegacy, readAccount, readBuild, writeAccount, writeBuild } from '../../src/engine/saves';
+import { SAVE_VERSION, adoptLegacy, gameModeOf, readAccount, readBuild, writeAccount, writeBuild } from '../../src/engine/saves';
 import { ARTIFACT_WEAPONS_V10 } from '../../src/engine/saves/migrate';
 
 const ROOT = join(__dirname, '..', '..');
@@ -356,6 +356,26 @@ describe('frozen version-12 saves (big spiders from earlier rounds, 2026-12-24)'
       if (yamls('v11', 'builds').includes(f)) expect(r.layout, f).toEqual(readBuild(read('v11', 'builds', f), { data: d }).layout);
     }
     expect(readBuild(read('v12', 'builds', 'big spiders.yaml'), { data: d }).layout.setup!.pets![0]).toEqual({ id: 'venomous_spider', active: true, kept: 3 });
+  });
+});
+
+describe('frozen version-13 saves (the game mode a build is for, 2026-12-28)', () => {
+  it('every one loads without notes, and version 12 loads the same apart from the number', () => {
+    const acc = readAccount(read('v13', 'profile.yaml'));
+    expect(acc.version).toBe(13);
+    expect(acc.notes).toEqual([]);
+    expect(acc.profile).toEqual(readAccount(read('v12', 'profile.yaml')).profile);
+    for (const f of yamls('v13', 'builds')) {
+      const r = readBuild(read('v13', 'builds', f), { data: d });
+      expect(r.version, f).toBe(13);
+      expect(r.notes, f).toEqual([]);
+      if (yamls('v12', 'builds').includes(f)) expect(r.layout, f).toEqual(readBuild(read('v12', 'builds', f), { data: d }).layout);
+    }
+    const raid = read('v13', 'builds', 'raid only.yaml');
+    expect(readBuild(raid, { data: d }).layout.game_mode).toBe('raid');
+    expect(gameModeOf(raid)).toBe('raid');
+    expect(gameModeOf(writeBuild(readBuild(raid, { data: d }).layout))).toBe('raid');
+    expect(gameModeOf(read('v13', 'builds', 'raven.yaml'))).toBeUndefined();
   });
 });
 

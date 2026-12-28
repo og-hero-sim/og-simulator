@@ -79,6 +79,8 @@ describe('settings persist across updates', () => {
       abbrevSearch: false,
       compactCols: 17,
       sidebarHidden: true,
+      navOnPage: true,
+      itemsWidth: 420,
       itemClick: 'hold',
       itemDetails: 'click',
       showSelectedName: false,

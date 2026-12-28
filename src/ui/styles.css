@@ -620,7 +620,11 @@ img.pic { image-rendering: pixelated; object-fit: contain; flex: none; vertical-
 .dialog-backdrop { backdrop-filter: none; }
 .dialog-actions { justify-content: flex-end; margin-top: 12px; }
 .dialog-actions.even { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
-.dialog-actions.even > button { min-width: 0; padding-inline: 6px; }
+.dialog-actions.even > button { min-width: 0; padding-inline: 14px; white-space: nowrap; }
+@media (min-width: 821px) { .dialog:has(> .dialog-actions.even) { width: min(580px, 100%); } }
+/* A narrow Build box shows the modes as pictures only, so the lists stay beside its buttons. */
+.build-picker.tight .mode-list .side-label { display: none; }
+.build-picker.tight .mode-list .slide-item { padding: 5px 8px; }
 @media (max-width: 820px) {
   .dialog-actions.even { grid-auto-flow: row; }
   .dialog-actions.even > .primary { order: -2; }
@@ -1038,7 +1042,7 @@ select.field-warn { border-color: var(--warn); background: var(--warn-bg); }
 .issue + .issue { margin-top: 6px; }
 
 /* The weapon's artifact in the Item box (user, 2026-12-12). */
-.idr-artifact h3 { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.idr-artifact h3 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .idr-art-name { color: var(--r-legendary); font-weight: 600; }
 .idr-art-stars { color: #fbbf24; font-weight: 600; }
 .idr-art-need { display: inline-block; min-width: 24px; color: #fbbf24; font-weight: 600; }
@@ -1392,12 +1396,12 @@ kbd, .kb-chip { font: inherit; font-size: calc(11px * var(--fs, 1)); line-height
   .main.build > .build-gear.compact { justify-self: start; contain: none; overflow: visible; max-width: 100%; }
   .build-gear.compact > .setup-gear > .panel > .panel-body { align-items: center; }
   /* Exactly as wide as the Hero / Pets / Skins / Skill links boxes above it, slots centred (user, 2026-12-14). */
-  .main.build.slim-left > .build-gear.compact { grid-column: 1; justify-self: stretch; }
-  .main.build.slim-left > .build-gear.compact > .setup-gear > .panel > .panel-body { justify-content: center; }
+  .main.build.slim-left .build-gear.compact { grid-column: 1; justify-self: stretch; }
+  .main.build.slim-left .build-gear.compact > .setup-gear > .panel > .panel-body { justify-content: center; }
   /* Its picker opens beside the box, not over the box's right edge. */
-  .main.build.slim-left > .build-gear.compact > .setup-gear > .panel { position: relative; }
-  .main.build.slim-left > .build-gear.compact .gear-host { position: static; }
-  .main.build.slim-left > .build-gear.compact .gear-host .slot-popout::before { width: 64px; }
+  .main.build.slim-left .build-gear.compact > .setup-gear > .panel { position: relative; }
+  .main.build.slim-left .build-gear.compact .gear-host { position: static; }
+  .main.build.slim-left .build-gear.compact .gear-host .slot-popout::before { width: 64px; }
 }
 
 /* The one slot picker (SlotPopout.tsx): a box beside the slots with every choice as a picture, then chips. */
@@ -1578,18 +1582,18 @@ button.idr-stat.on { border-color: var(--rc); background: color-mix(in srgb, var
    by side with smaller slots, the bag runs down beside the Gear box, and every box in the left column shares the
    height, so the Gear box fits on screen and the bottoms line up. */
 @media (min-width: 1481px) and (max-height: 819px) {
-  .main.build.slim-left:has(> .build-gear.compact) > .build-setup { flex-direction: row; flex-wrap: wrap; gap: 8px; align-content: stretch; }
-  .main.build.slim-left:has(> .build-gear.compact) > .build-setup > * { display: flex; flex-direction: column; }
-  .main.build.slim-left:has(> .build-gear.compact) > .build-setup > :is(.setup-hero, .setup-pets) { flex: 1 0 100%; }
-  .main.build.slim-left:has(> .build-gear.compact) > .build-setup > :is(.setup-skins, .setup-links) { flex: 1 1 0; min-width: 0; }
-  .main.build.slim-left:has(> .build-gear.compact) > .build-setup > :is(.setup-skins, .setup-links) > .panel { padding-left: 10px; padding-right: 10px; }
-  .main.build.slim-left:has(> .build-gear.compact) > .build-setup > :is(.setup-skins, .setup-links) .panel-tools { display: none; }
-  .main.build.slim-left:has(> .build-gear.compact) > .build-setup > :is(.setup-skins, .setup-links) h2 { white-space: nowrap; }
-  .main.build.slim-left:has(> .build-gear.compact) > .build-setup > :is(.setup-skins, .setup-links) .slot-tile { width: 44px; height: 44px; padding: 3px; }
-  .main.build.slim-left:has(> .build-gear.compact) > .build-setup > * > .panel { flex: 1; display: flex; flex-direction: column; }
-  .main.build.slim-left:has(> .build-gear.compact) > .build-setup > * > .panel > .panel-body { flex: 1; display: flex; flex-direction: column; justify-content: center; }
-  .main.build.slim-left:has(> .build-gear.compact) > .build-setup > .setup-pets > .panel > .panel-head { display: flex; align-self: stretch; }
-  .main.build.slim-left:has(> .build-gear.compact) > .build-gear { margin-top: 0; }
+  .main.build.slim-left.gear-in > .build-setup { flex-direction: row; flex-wrap: wrap; gap: 8px; align-content: stretch; }
+  .main.build.slim-left.gear-in > .build-setup > * { display: flex; flex-direction: column; }
+  .main.build.slim-left.gear-in > .build-setup > :is(.setup-hero, .setup-pets) { flex: 1 0 100%; }
+  .main.build.slim-left.gear-in > .build-setup > :is(.setup-skins, .setup-links) { flex: 1 1 0; min-width: 0; }
+  .main.build.slim-left.gear-in > .build-setup > :is(.setup-skins, .setup-links) > .panel { padding-left: 10px; padding-right: 10px; }
+  .main.build.slim-left.gear-in > .build-setup > :is(.setup-skins, .setup-links) .panel-tools { display: none; }
+  .main.build.slim-left.gear-in > .build-setup > :is(.setup-skins, .setup-links) h2 { white-space: nowrap; }
+  .main.build.slim-left.gear-in > .build-setup > :is(.setup-skins, .setup-links) .slot-tile { width: 44px; height: 44px; padding: 3px; }
+  .main.build.slim-left.gear-in > .build-setup > * > .panel { flex: 1; display: flex; flex-direction: column; }
+  .main.build.slim-left.gear-in > .build-setup > * > .panel > .panel-body { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .main.build.slim-left.gear-in > .build-setup > .setup-pets > .panel > .panel-head { display: flex; align-self: stretch; }
+  .main.build.slim-left.gear-in > .build-gear { margin-top: 0; }
 }
 
 /* Wide screens: the boxes fill the window, so no space is left empty under the bag and the Gear box, and nothing keeps
@@ -1599,8 +1603,8 @@ button.idr-stat.on { border-color: var(--rc); background: color-mix(in srgb, var
 @media (min-width: 1481px) {
   .main.build.slim-left { --slot: clamp(52px, 5.5vh, 156px); grid-template-columns: max(236px, calc(3 * var(--slot) + 44px)) max-content minmax(300px, 1fr); }
   .app.locked .main.build.slim-left { grid-template-rows: auto minmax(min-content, 1fr) auto; }
-  .app.locked .main.build.slim-left:has(> .build-gear.compact) { grid-template-rows: auto minmax(0, 1fr) auto; }
-  .app.locked .main.build.slim-left:has(> .build-gear.compact) > .build-bag { grid-row: 2 / span 2; }
+  .app.locked .main.build.slim-left.gear-in { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .app.locked .main.build.slim-left.gear-in > .build-bag { grid-row: 2 / span 2; }
   .main.build.slim-left > .build-gear { margin-top: 0; }
   .main.build.slim-left > .build-setup > .setup-pets.compact > .panel { display: flex; align-items: stretch; }
   /* The item list takes the height it gets: its own length never counts for the rows beside it. */
@@ -1649,4 +1653,110 @@ button.idr-stat.on { border-color: var(--rc); background: color-mix(in srgb, var
   .dialog.blessing-shot:has(.blessing-shot-rows) { width: min(640px, 100%); }
   .blessing-shot-rows li { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 10px; align-items: end; }
   .blessing-shot-read { min-height: 38px; align-items: center; align-content: center; }
+}
+
+/* A wide table scrolls in its own box, never the page (Discord suggestion, 2026-12-27). */
+.x-scroll { overflow-x: auto; max-width: 100%; overscroll-behavior-x: contain; }
+.form-grid > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+
+/* The hero window: Blessings and Skills in boxes of their own. */
+.hero-part { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--panel-2); }
+.hero-part.skills { background: color-mix(in srgb, var(--accent) 7%, var(--panel)); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+.hero-part > h3 { margin: 0 0 8px; }
+.hero-part > .blessings { margin-top: 0 !important; }
+.hero-skills { display: flex; flex-direction: column; gap: 10px; }
+.hero-skill { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: start; }
+.hero-skill-pic { display: block; width: 44px; height: 44px; border-radius: var(--radius-sm); overflow: hidden; }
+.hero-skill-pic img { display: block; image-rendering: pixelated; }
+
+@media (max-width: 820px) {
+  .max-all-chip { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; width: 100%; box-sizing: border-box; white-space: normal; padding: 5px 6px 5px 10px; }
+  .max-all-chip > button { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+  .blessing-slots.on-page { margin-top: 10px; }
+  .blessing-slots.on-page .blessing-slot { padding: 9px 10px; font-size: calc(13px * var(--fs, 1)); }
+  .slot-notes { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: calc(13px * var(--fs, 1)); }
+  .slot-note-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .mode-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+  .mode-picks button { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 8px 2px; white-space: nowrap; font-size: calc(11.5px * var(--fs, 1)); }
+  .mode-picks button.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .mode-picks img { width: 16px; height: 16px; object-fit: contain; image-rendering: pixelated; }
+  .shell.mobile .storage-slot { display: flex; align-items: flex-end; gap: 6px; }
+  .storage-slot > .bin { flex: none; box-sizing: border-box; width: 44px; height: 44px; min-height: 0; }
+}
+
+/* The sidebar's two lists, mode and page, each with one pill that slides to the pick: it starts gently, slows down, goes
+   a hair too far and settles (standard motion for tabs: under a third of a second, only moving, never redrawing). */
+.slide-list { position: relative; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.slide-list.across { flex-direction: row; }
+.slide-pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: var(--radius-sm); background: var(--accent); transition: transform 0.28s cubic-bezier(0.4, 0.1, 0.2, 1.12), width 0.28s, height 0.28s; will-change: transform; pointer-events: none; }
+.mode-list .slide-pill { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.slide-list.idle .slide-pill { background: none; box-shadow: inset 0 0 0 1px var(--border-strong); }
+@media (prefers-reduced-motion: reduce) { .slide-pill { transition: none; } }
+.slide-item { position: relative; z-index: 1; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 10px; text-align: left; font-weight: 600; color: var(--text); background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); transition: none; white-space: nowrap; }
+.slide-item:hover { background: var(--panel-2); border-color: transparent; }
+.slide-item.on:hover { background: transparent; }
+.mode-list:not(.idle) .slide-item.on { color: var(--accent); }
+.page-list .slide-item.on { color: var(--on-accent); }
+.slide-item .side-icon { margin: -2px 0; }
+.page-list .slide-item.on .side-icon.white { filter: brightness(0); }
+.side-lists { flex: 0 1 auto; min-height: 60px; overflow-y: auto; }
+.side-lists .page-list, .rail-nav .page-list { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.side-main { flex: none; min-height: 0; overflow: visible; }
+.shell.small .side-lists { flex: none; overflow: visible; }
+.slide-list.small .slide-item { width: 34px; height: 32px; padding: 0; justify-content: center; }
+.slide-list.small .slide-item .side-icon { margin: 0; }
+.rail-nav .mode-list { margin-top: 8px; padding-top: 0; }
+/* The same lists on the page (Settings). */
+.page-nav { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 6px 10px; margin: 12px 16px 0; }
+.slide-list.across .slide-item { width: auto; padding: 5px 10px; }
+.build-picker.with-nav { position: relative; }
+.picker-nav { float: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin-left: 12px; }
+
+/* The border between the bag and the item list: in the gap, seen when the mouse is near. */
+.column-drag { display: none; }
+@media (min-width: 1481px) {
+  .column-drag { display: block; grid-column: 3; grid-row: 1 / -1; justify-self: start; align-self: stretch; position: relative; z-index: 20; width: var(--gap, 12px); margin-left: calc(-1 * var(--gap, 12px)); cursor: col-resize; touch-action: none; }
+  .column-drag::before { content: ''; position: absolute; left: calc(50% - 2px); top: calc(50% - 28px); width: 4px; height: 56px; border-radius: 4px; background: var(--border-strong); }
+  .column-drag:hover::before, .column-drag:active::before, .column-drag:focus-visible::before { top: 0; height: 100%; background: var(--accent); }
+  .column-drag:focus-visible { outline: none; }
+  .main.build.slim-left.sized { grid-template-columns: max(236px, calc(3 * var(--slot) + 44px)) minmax(560px, 1fr) minmax(300px, var(--items-w)); }
+}
+
+/* Compact Gear in the left column: a box like the ones above it. */
+@media (min-width: 1481px) {
+  .main.build.slim-left.gear-in > .build-setup { grid-row: 2 / span 2; }
+  .main.build.slim-left > .build-setup > .build-gear.compact { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .main.build.slim-left > .build-setup > .build-gear.compact > .setup-gear { flex: 1; display: flex; flex-direction: column; }
+  .main.build.slim-left > .build-setup > .build-gear.compact > .setup-gear > .panel { flex: 1; display: flex; flex-direction: column; }
+  .main.build.slim-left > .build-setup > .build-gear.compact > .setup-gear > .panel > .panel-body { flex: 1; }
+}
+@media (min-width: 1481px) and (max-height: 819px) {
+  .main.build.slim-left.gear-in > .build-setup > .build-gear.compact { flex: 1 0 100%; }
+}
+
+/* The Item box has no title bar: the item's name is the first line. */
+.item-panel > .panel-head { display: none; }
+.panel.item-panel.has-item .idr-head { padding-top: 8px; }
+.idr-boost { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; }
+.idr-boost .kw-icon { margin: 0; }
+
+.side-version { padding: 6px 10px 0; font-size: calc(11px * var(--fs, 1)); }
+
+/* The game mode a saved build is for: a small picture before its name, that mode's builds first in the list. */
+.picker-mode { flex: none; width: 18px; height: 18px; object-fit: contain; image-rendering: pixelated; }
+.picker-heading { grid-column: 1 / -1; padding: 8px 6px 2px; font-weight: 600; }
+.build-mode { margin-top: 12px; display: grid; gap: 6px; }
+.build-mode-picks { display: grid; grid-template-columns: auto repeat(3, minmax(0, auto)); gap: 6px; }
+.build-mode-picks button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 4px; white-space: nowrap; }
+.build-mode-picks button:first-child { grid-row: span 2; padding-inline: 12px; }
+.build-mode-picks button.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.build-mode-picks img { width: 18px; height: 18px; object-fit: contain; image-rendering: pixelated; }
+@media (max-width: 820px) {
+  .build-mode-picks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .build-mode-picks button:first-child { grid-row: auto; grid-column: 1 / -1; }
+}
+
+/* Two heroes on a short window: the Hero box is taller, so the Gear pictures give a little. */
+@media (min-width: 1481px) and (max-height: 819px) {
+  .main.build.slim-left.gear-in > .build-setup:has([aria-label="Second hero"]) > .build-gear.compact { --slot: 44px; }
 }

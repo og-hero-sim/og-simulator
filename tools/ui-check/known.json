@@ -4,10 +4,5 @@
     "cut-off: div.build-gear.list \"Gear\" scrolls"
   ],
   "laptop": [],
-  "phone": [
-    "off-screen: button.small \"Turn off\" in Build",
-    "off-screen: input \"Enemy name\" in Opponent",
-    "off-screen: select \"Enemy is\" in Opponent",
-    "page-scroll: page sideways"
-  ]
+  "phone": []
 }

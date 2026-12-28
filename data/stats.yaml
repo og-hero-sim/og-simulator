@@ -63,7 +63,7 @@ stats:
   - { id: healing_power_enhance, name: Healing Power Enhance, unit: pct, group: detailed, notes: "Appears once unlocked (blessings). Adds to all healing; counters Heal Amount Reduction." }
   - { id: block_gain, name: Block Gain, unit: pct, group: detailed, notes: "Appears once unlocked (blessings). Increases block gained." }
   - { id: vamp_recovery_amount, name: Vamp Recovery Amount, unit: pct, group: detailed, notes: "Appears once unlocked (blessings). Increases Vamp healing." }
-  - { id: dmg_vs_stunned, name: DMG against Stunned enemies, unit: pct, group: detailed, notes: "Appears once unlocked (blessings). Type bonus against a stunned target." }
+  - { id: dmg_vs_stunned, name: DMG against Stunned Enemies, unit: pct, group: detailed, notes: "Appears once unlocked (blessings). Type bonus against a stunned target." }
   - { id: final_dmg_pvp_increase, name: Final DMG dealt in PvP Increase, unit: pct, group: detailed, notes: "Separate final multiplier, arena only." }
 
   # ---------------------------------------------------------------- Economy [LATER]

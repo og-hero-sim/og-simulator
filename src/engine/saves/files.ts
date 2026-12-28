@@ -24,10 +24,11 @@ import {
   LayoutPlacementSchema,
   type Profile,
   ProfileSchema,
+  GameModeSchema,
 } from '../model';
 import { BagMaskSchema, EnhancedCellsSchema, StoredItemSchema } from '../model/placement';
 
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 
 /** HP / ATK / Block before they're entered (an account with these hasn't entered its stats yet). */
 export const DEFAULT_BASIC_STATS = { hp: '1M', atk: '100K', initial_block: 0 } as { hp: z.infer<typeof Abbrev>; atk: z.infer<typeof Abbrev>; initial_block: z.infer<typeof Abbrev> };
@@ -124,6 +125,8 @@ export const BuildFileSchema = z
     /** Items set aside in the storage box beside the bag (not in battle). */
     storage: z.array(StoredItemSchema).optional(),
     battle: LayoutBattleSchema.optional(),
+    /** Version 13: the game mode the build was made for (left out = any). */
+    game_mode: GameModeSchema.optional(),
     legacy: LegacySetupSchema.optional(),
   })
   .strict();
@@ -186,6 +189,7 @@ export function buildFileToLayout(f: BuildFile): LayoutData {
       ...(skins.length ? { skins } : {}),
     },
     ...(f.battle ? { battle: f.battle } : {}),
+    ...(f.game_mode ? { game_mode: f.game_mode } : {}),
   };
 }
 
@@ -210,5 +214,6 @@ export function layoutToBuildFile(l: LayoutData): BuildFile {
     placements: structuredClone(l.placements),
     ...(l.storage?.length ? { storage: structuredClone(l.storage) } : {}),
     ...(l.battle ? { battle: structuredClone(l.battle) } : {}),
+    ...(l.game_mode ? { game_mode: l.game_mode } : {}),
   };
 }

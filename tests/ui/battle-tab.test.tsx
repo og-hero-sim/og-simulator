@@ -93,7 +93,7 @@ describe('build picker', () => {
     fireEvent.change(screen.getByLabelText('Build name'), { target: { value: 'my temp' } });
     fireEvent.click(dialog('Save the temp build').getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(t.onLoad).toHaveBeenCalledWith('trixie spike'));
-    expect(t.onSave).toHaveBeenCalledWith('my temp');
+    expect(t.onSave).toHaveBeenCalledWith('my temp', null);
   });
 
   it('opens a build straight away without unsaved changes; Save is off until something changes', () => {
@@ -115,7 +115,7 @@ describe('build picker', () => {
     d.getByText(/exists: saving replaces it/);
     fireEvent.change(d.getByLabelText('Build name'), { target: { value: 'trixie burn' } });
     fireEvent.keyDown(d.getByLabelText('Build name'), { key: 'Enter' });
-    expect(p.onSave).toHaveBeenCalledWith('trixie burn');
+    expect(p.onSave).toHaveBeenCalledWith('trixie burn', null);
   });
 });
 
@@ -145,7 +145,7 @@ describe('build picker: temp build, rename, search, previews', () => {
     expect((d.getByRole('button', { name: 'Rename' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(d.getByLabelText('Build name'), { target: { value: 'trixie spikes' } });
     fireEvent.click(d.getByRole('button', { name: 'Rename' }));
-    expect(onRename).toHaveBeenCalledWith('trixie spike', 'trixie spikes');
+    expect(onRename).toHaveBeenCalledWith('trixie spike', 'trixie spikes', null);
   });
 
   it('searching the list shows the builds whose name matches as I type', () => {

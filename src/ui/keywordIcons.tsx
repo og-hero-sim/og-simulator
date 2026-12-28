@@ -38,14 +38,18 @@ export const KEYWORD_ICONS: [string, string][] = [
 const RE = new RegExp(`\\[dot\\]\\s*([A-Za-z]+)|\\b(${KEYWORD_ICONS.map(([k]) => k.replace(/ /g, '\\s')).join('|')})\\b`, 'g');
 
 /** Effect text for places that can't show pictures (tooltips): "[dot]" as a dot character. */
-export const plainDots = (text: string): string => text.replace(/\[dot\]\s*/g, '● ');
+export const plainDots = (text: string): string => plainText(text).replace(/\[dot\]\s*/g, '● ');
+
+/** The wiki's _emphasis_ marks taken off: they showed as stray underscores (Discord suggestion, 2026-12-27). */
+export const plainText = (text: string): string => text.replace(/(^|[\s(])_(?=\S)/g, '$1').replace(/(\S)_(?=$|[\s.,;:)])/g, '$1');
 const ICON = new Map(KEYWORD_ICONS.map(([k, f]) => [k, f]));
 
 /** URL of a Stats and Effects icon by its file name ('' if missing). */
 export const statIcon = (name: string): string => assetUrl(`images/stats/${name}.png`);
 
 /** The text with a small icon before each keyword. */
-export function IconText({ text }: { text: string }): ReactNode {
+export function IconText({ text: raw }: { text: string }): ReactNode {
+  const text = plainText(raw);
   const out: ReactNode[] = [];
   let last = 0;
   for (const m of text.matchAll(RE)) {

@@ -33,6 +33,7 @@ export function DetailedStats({ loadout, label, shown, onShown }: { loadout: Loa
       {items.length === 0 ? (
         <div className="small muted">The bag is empty.</div>
       ) : (
+        <div className="x-scroll">
         <table className="stats compact" aria-label={`${label} items`}>
           <thead>
             <tr>
@@ -57,6 +58,7 @@ export function DetailedStats({ loadout, label, shown, onShown }: { loadout: Loa
             ))}
           </tbody>
         </table>
+        </div>
       )}
       {sel && (
         <div className="hero-card" style={{ marginTop: 6 }}>
