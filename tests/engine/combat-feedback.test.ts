@@ -57,6 +57,13 @@ describe('the hit that would kill me', () => {
     expect(fight(['angel', 'harself'], { attacks: ATK('2M', 1), ...calm }, { durationS: 1.5 }).player.hp).toBe(1_000_000);
   });
 
+  it('Celestial Shield style: the Block the blow went through stays (owner, 2026-12-28)', () => {
+    // 500K Block against one 2M hit, which would have gone through all of it.
+    const r = fight(['shield', 'angel'], { attacks: ATK('2M', 1), ...calm }, { durationS: 1.5 });
+    expect(r.log.some((e) => e.detail?.includes('avoids the killing blow'))).toBe(true);
+    expect(r.player).toMatchObject({ hp: 1_000_000, block: 500_000 });
+  });
+
   it('only once per battle', () => {
     const r = fight(['angel'], { attacks: ATK('2M', 1), ...calm }, { durationS: 5 });
     expect(r).toMatchObject({ winner: 'enemy', reason: 'death' });

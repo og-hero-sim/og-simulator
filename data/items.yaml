@@ -5859,8 +5859,8 @@
     Effects batch 2 (awaiting review).
 
 - id: transformation_magic_heavy_rain
-  name: "Transformation Magic: Heavy Rain"
-  aliases: ["Big Cloud", "Cloud"]  # community nicknames for search (user, 2026-12-12)
+  name: "Chain Magic: Heavy Rain"
+  aliases: ["Big Cloud", "Cloud", "Transformation Magic: Heavy Rain"]  # community nicknames for search (user, 2026-12-12)
   kind: item
   rarity: epic
   tags: [tool, spell]
@@ -5879,7 +5879,7 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
-  notes: 'corrections.md §2/§3 — renamed in-game from "Transformation Magic: Deluge"; merges into nothing (the wiki listed itself). No-damage spell, a Tool not a Weapon. Its card called it "Chain Magic: Heavy Rain" on 2026-12-27; the name is unchanged until the owner decides.'
+  notes: 'corrections.md §2/§3 — renamed in-game from "Transformation Magic: Deluge"; merges into nothing (the wiki listed itself). No-damage spell, a Tool not a Weapon. It was "Transformation Magic: Heavy Rain" here until 2026-12-28; its card says "Chain Magic: Heavy Rain".'
   old_ids: [transformation_magic_deluge]
   corrections:
     - {field: name, wiki: "Transformation Magic: Deluge", source: observed, verified: true}
