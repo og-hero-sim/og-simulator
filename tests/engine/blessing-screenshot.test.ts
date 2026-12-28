@@ -64,6 +64,24 @@ describe('blessings from a screenshot', () => {
     expect(read(desktop)).toEqual({ hero, rows });
   });
 
+  // A player's profile in the Arena (Discord suggestion, 2026-12-27): wider boxes, no locks, and the page scrolls.
+  const ARENA = ['raven_evasion mythic 15', 'healing_power_enhance mythic 12.06', 'raven_outlaw_tactics mythic 2', 'bow_weapon_dmg legendary 15.07', 'hp mythic 14.63'];
+  it('reads a profile in the Arena, hero included', () => {
+    expect(read(picture('arena-raven'))).toEqual({ hero: 'raven', rows: ARENA });
+  });
+
+  it.each([0, 25, 50, 75, 100, 125, 150, 175])('the Arena profile scrolled by %i: every whole box is read, and none is read wrong', (by) => {
+    const page = picture('arena-raven');
+    const seen = crop(page, 0, 0, 540, 1170);
+    // What's between the header and the bottom bar moves up under the header.
+    blit(seen, crop(page, 30, 595 + by, 480, 412 - by), 30, 595);
+    fillRect(seen, 52, 595 + 412 - by, 440, by, [24, 16, 30]);
+    const { rows } = read(seen, 'raven');
+    const whole = ARENA.filter((_, i) => 620.5 + i * 87 - 25 - by > 595);
+    expect(rows).toEqual(expect.arrayContaining(whole));
+    for (const r of rows) if (!ARENA.includes(r)) expect(r).toMatch(/^nothing|\?$/);
+  });
+
   it('cropped to the boxes: the hero comes from a skill, or is the one it is read for', () => {
     const boxes = (f: string) => crop(picture(f), 20, 550, 505, 440);
     expect(read(boxes('trixie'), 'kai').hero).toBe('trixie');

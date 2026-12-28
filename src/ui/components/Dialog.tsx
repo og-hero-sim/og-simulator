@@ -54,14 +54,16 @@ export function Dialog({ title, children, actions, onCancel, className, cancelLa
       window.removeEventListener('scroll', place, true);
     };
   }, [anchor]);
+  const even = !anchor && actions.length > 1;
   return (
     <div className={`dialog-backdrop${anchor ? ' at-button' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
       <div ref={box} className={`dialog panel${className ? ` ${className}` : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         {!anchor && <h2>{title}</h2>}
         {children}
-        <div className="row dialog-actions">
+        {/* Three buttons or more: equal ones in one line, the main one last (owner, 2026-12-27). */}
+        <div className={`row dialog-actions${even ? ' even' : ''}`}>
           <button onClick={onCancel}>{cancelLabel}</button>
-          {actions.map((a) => (
+          {(even ? [...actions].reverse() : actions).map((a) => (
             <button key={a.label} className={a.kind ?? ''} disabled={a.disabled} onClick={a.onClick}>
               {a.label}
             </button>

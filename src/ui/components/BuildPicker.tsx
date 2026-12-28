@@ -123,16 +123,23 @@ export function BuildPicker(p: Props) {
   const [ask, setAsk] = useState<Ask | null>(null);
   const [newName, setNewName] = useState('');
   const [query, setQuery] = useState('');
+  /** New build: start from this build's bag instead of an empty one. */
+  const [keepItems, setKeepItems] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const isTemp = !active && !p.noTemp;
   /** A copy needs a build to copy (the temp build would only copy itself). */
   const canCopy = !!p.onCopy && !!active && !p.noTemp;
+  const startNew = () => (canCopy && keepItems ? p.onCopy!() : p.onNew());
+  const askNew = () => {
+    setKeepItems(false);
+    setAsk({ kind: 'new' });
+  };
 
   // Save / New build / Import / Export from the keyboard (Settings › Keybinds, user 2026-12-13).
   const hot = useRef<() => Record<string, () => void>>(() => ({}));
   hot.current = () => ({
     'build.save': () => (active && !dirty && !saveEnabled ? undefined : setAsk(active ? { kind: 'save' } : { kind: 'name' })),
-    'build.new': () => (dirty || (isTemp && p.tempHasItems) || canCopy ? setAsk({ kind: 'new' }) : p.onNew()),
+    'build.new': () => (dirty || (isTemp && p.tempHasItems) || canCopy ? askNew() : p.onNew()),
     'build.import': () => setAsk({ kind: 'import' }),
     'build.export': () => setAsk({ kind: 'export' }),
   });
@@ -168,7 +175,7 @@ export function BuildPicker(p: Props) {
     setAsk(null);
     setNewName('');
   };
-  const lost = dirty ? ` Your unsaved changes${active ? ` to "${active}"` : ''} will be lost.` : '';
+  const unsaved = active ? `"${active}" has unsaved changes.` : 'The temp build has changes you haven\'t saved.';
   const taken = (name: string, except?: string) => builds.some((b) => b !== except && b.toLowerCase() === name.trim().toLowerCase());
   const nameOk = BUILD_NAME_RE.test(newName.trim());
 
@@ -189,9 +196,9 @@ export function BuildPicker(p: Props) {
     done();
     if ((await p.onSave(name)) !== false) then?.();
   };
-  /** The main choice and the one that loses the changes, for a question about going somewhere else. */
+  /** The main choice and the one that loses the changes, for a question about going somewhere else ("open", "start"). */
   const leaveActions = (go: () => void, verb: string) => [
-    { label: active ? `Save "${active}" and ${verb}` : `Save and ${verb}…`, kind: 'primary' as const, onClick: () => void saveThen(go) },
+    { label: `Save and ${verb}${active ? '' : '…'}`, kind: 'primary' as const, onClick: () => void saveThen(go) },
     { label: `${verb[0]!.toUpperCase()}${verb.slice(1)} without saving`, kind: 'danger' as const, onClick: () => (go(), done()) },
   ];
 
@@ -271,8 +278,8 @@ export function BuildPicker(p: Props) {
           Save
         </button>
         <button
-          onClick={() => (dirty || (isTemp && p.tempHasItems) || canCopy ? setAsk({ kind: 'new' }) : p.onNew())}
-          title={canCopy ? 'Start over in the temp build (same hero, gear, pets and skins, empty bag), or copy this build into it' : 'Start over in the temp build: same hero, gear, pets and skins, empty bag'}
+          onClick={() => (dirty || (isTemp && p.tempHasItems) || canCopy ? askNew() : p.onNew())}
+          title="Start over in the temp build, with the same hero, gear, pets and skins"
         >
           New build
         </button>
@@ -339,28 +346,26 @@ export function BuildPicker(p: Props) {
         <Dialog
           title={ask.name === null ? 'Open the temp build?' : `Open "${ask.name}"?`}
           onCancel={done}
-          actions={leaveActions(() => (ask.name === null ? p.onOpenTemp?.() : p.onLoad(ask.name)), 'open it')}
+          actions={leaveActions(() => (ask.name === null ? p.onOpenTemp?.() : p.onLoad(ask.name)), 'open')}
         >
-          <p>{lost.trim()}</p>
+          <p>{unsaved}</p>
         </Dialog>
       )}
       {ask?.kind === 'new' && (
         <Dialog
           title="Start a new build?"
           onCancel={done}
-          actions={[
-            ...(canCopy ? [{ label: 'Copy this build', kind: 'primary' as const, onClick: () => (p.onCopy!(), done()) }] : []),
-            ...(dirty
-              ? leaveActions(() => p.onNew(), 'start one').map((a) => (canCopy && a.kind === 'primary' ? { ...a, kind: undefined } : a))
-              : [{ label: canCopy ? 'Empty bag' : 'New build', kind: canCopy ? undefined : ('primary' as const), onClick: () => (p.onNew(), done()) }]),
-          ]}
+          actions={dirty ? leaveActions(startNew, 'start') : [{ label: 'Start new build', kind: 'primary', onClick: () => (startNew(), done()) }]}
         >
           <p>
-            It starts in the temp build with an empty bag (same hero, gear, pets and skins).
-            {isTemp && p.tempHasItems ? ' What the temp build has now is replaced.' : ''}
-            {canCopy ? ` Or copy this build into it, bag${dirty ? ' and unsaved changes' : ''} included${active ? `: "${active}" stays as it was saved` : ''}.` : ''}
-            {canCopy ? '' : lost}
+            Your hero, gear, pets and skins stay as they are.{!canCopy && ' The bag starts empty.'}
+            {dirty ? ` ${unsaved}` : isTemp && p.tempHasItems ? ' What the temp build has now is replaced.' : ''}
           </p>
+          {canCopy && (
+            <label className="keep-items">
+              <input type="checkbox" checked={keepItems} onChange={(e) => setKeepItems(e.target.checked)} /> Keep the items in the bag
+            </label>
+          )}
         </Dialog>
       )}
       {ask?.kind === 'import' && (
@@ -380,8 +385,8 @@ export function BuildPicker(p: Props) {
         />
       )}
       {ask?.kind === 'import-leave' && (
-        <Dialog title="Import the build code?" onCancel={done} actions={leaveActions(() => p.onImportCode(ask.code, ask.useAccount), 'import it')}>
-          <p>{lost.trim()}</p>
+        <Dialog title="Import the build code?" onCancel={done} actions={leaveActions(() => p.onImportCode(ask.code, ask.useAccount), 'import')}>
+          <p>{unsaved}</p>
         </Dialog>
       )}
       {ask?.kind === 'export' && <ExportCodeDialog title={`Export ${active ? `"${active}"` : 'the temp build'}`} makeCode={p.makeCode} allowAccount={!!p.allowAccount} onClose={done} {...(p.bagImage ? { bagImage: { make: p.bagImage, filename: `${(active || 'temp-build').replace(/[^\w-]+/g, '_')}-bag.png` } } : {})} />}
