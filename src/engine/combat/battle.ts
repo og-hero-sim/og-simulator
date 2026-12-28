@@ -1320,11 +1320,9 @@ class Battle implements EffectApi {
     if (hpNow >= to.hp && to.hp > 0 && !this.dying.has(to.side)) {
       const avoided = this.lethalAvoided(to, source, weaponish);
       if (avoided === 'avoid' || avoided === 'evade') {
-        if (avoided === 'evade') {
-          // Evading a killing blow (Raven's Survival Instinct) leaves the Block it went through (owner, 2026-12-27).
-          to.block += toBlock;
-          if (opts.outcome) opts.outcome.evaded = true;
-        }
+        // An avoided killing blow leaves the Block it went through (owner: an evade 2026-12-27, Celestial Shield 2026-12-28).
+        to.block += toBlock;
+        if (avoided === 'evade' && opts.outcome) opts.outcome.evaded = true;
         this.logOn && this.emitLog({ type: 'note', side: to.side, detail: `${to.name} avoids the killing blow` });
         return 0;
       }

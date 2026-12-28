@@ -28,7 +28,9 @@ describe('nicknames from the community glossary', () => {
     ['swift boots', 'Air Walker'],
     ['flame bow', 'Flaming Trail'],
     ['small cloud', 'Transformation Magic: Drizzle'],
-    ['big cloud', 'Transformation Magic: Heavy Rain'],
+    ['big cloud', 'Chain Magic: Heavy Rain'],
+    ['heavy rain', 'Chain Magic: Heavy Rain'],
+    ['transformation magic: heavy rain', 'Chain Magic: Heavy Rain'], // its name until 2026-12-28
     ['amp spell', 'Transformation Magic: Spell Amplification'],
     ['drake', 'Thunder Dragon'],
     ['ED', 'Thunder Dragon'],

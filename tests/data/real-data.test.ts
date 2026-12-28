@@ -56,10 +56,10 @@ describe('real game data', () => {
     expect(fromCorrections.every((o) => o.source === 'observed' && o.verified)).toBe(true);
   });
 
-  it('renames Deluge to Heavy Rain and redirects its references', () => {
+  it('renames Deluge to Heavy Rain ("Chain Magic" on its card, 2026-12-27) and redirects its references', () => {
     expect(d.items.has('transformation_magic_deluge')).toBe(false);
     const rain = d.items.get('transformation_magic_heavy_rain')!;
-    expect(rain.name).toBe('Transformation Magic: Heavy Rain');
+    expect(rain.name).toBe('Chain Magic: Heavy Rain');
     expect(rain.merges_into).toEqual([]);
     expect(rain.tags).toEqual(['tool', 'spell']);
     expect(d.items.get('transformation_magic_drizzle')!.merges_into).toEqual(['transformation_magic_heavy_rain']);

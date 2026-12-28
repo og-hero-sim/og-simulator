@@ -295,3 +295,8 @@ Looked at `https://roguebag.com/en/placement/new` (a similar fan site) for how i
 - Maestro set off spells with no Creature under its dots; that line was taken out of its text.
 - The same bag in the simulator (150 runs) against the fight: Thunder Dragon 32.3 attacks (32 landed hits in game), Instant Freeze 19.4 (19), Staff of the Sage 8.2 (8), Maestro 7.6 (6), 10.6 s (10.7 s).
 - Files changed: data/items.yaml, data/config.yaml.
+
+## 2026-12-28: the owner's answers (no web fetch)
+- "Transformation Magic: Heavy Rain" is now "Chain Magic: Heavy Rain", as on its card (seen 2026-12-27). Only this item; the old name still finds it in the search. Its id is unchanged, so saved builds keep it.
+- When Celestial Shield saves you from a killing blow, you keep the Block the blow went through.
+- Files changed: data/items.yaml.
