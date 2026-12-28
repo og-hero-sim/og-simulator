@@ -1,0 +1,6 @@
+version: 14
+name: Violet assassin
+hero: raven
+placements:
+  - { id: up, item: violet_assassin, x: 0, y: 0 }
+  - { id: side, item: violet_assassin, x: 2, y: 0, rotation: 90 }

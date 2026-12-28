@@ -13,7 +13,7 @@ const tools: SideTools = { onTutorial: () => {}, onExport: () => {}, exportTitle
 describe('the folded sidebar', () => {
   const strip = (section: Parameters<typeof SideRail>[0]['section'], page: Parameters<typeof SideRail>[0]['page']) => {
     const onGo = vi.fn();
-    render(<SideRail section={section} page={page} onGo={onGo} tools={tools} onShow={() => {}} />);
+    render(<SideRail section={section} mode={section === 'profile' || section === 'dev' ? 'chapter' : section} page={page} onGo={onGo} tools={tools} onShow={() => {}} />);
     return { onGo, nav: within(screen.getByRole('navigation', { name: 'Sections' })) };
   };
 
@@ -28,9 +28,9 @@ describe('the folded sidebar', () => {
     const { nav, onGo } = strip('chapter', 'battle');
     fireEvent.click(nav.getByRole('button', { name: 'Raid' }));
     expect(onGo).toHaveBeenCalledWith('raid', 'battle');
-    fireEvent.click(nav.getByRole('button', { name: 'Chapters: Optimize' }));
+    fireEvent.click(nav.getByRole('button', { name: 'Optimize' }));
     expect(onGo).toHaveBeenLastCalledWith('chapter', 'optimize');
-    expect(nav.queryByRole('button', { name: 'Raid: Build' })).toBeNull();
+    expect(nav.getAllByRole('button', { name: 'Build' })).toHaveLength(1);
   });
 
   it('opens a mode on its Build page from Profile', () => {
@@ -53,6 +53,12 @@ describe("the bag's cells on a wide window", () => {
   it('fit the height, also with an item sticking out of the bag', () => {
     expect(growCellSize(3000, 480, 8)).toBe(60);
     expect(growCellSize(3000, 480, 10)).toBe(48);
+  });
+
+  it('fit the width too once the border beside the bag was dragged', () => {
+    const free = growCellSize(2400, 1100, 8);
+    expect(growCellSize(2400, 1100, 8, 700)).toBeLessThan(free);
+    expect(growCellSize(2400, 1100, 8, 3000)).toBeGreaterThanOrEqual(free);
   });
 
   it('only grow where the page allows it, and go back', () => {

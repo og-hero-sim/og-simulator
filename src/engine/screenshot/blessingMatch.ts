@@ -65,9 +65,9 @@ const DIGITS: Readonly<Record<string, string>> = { I: '1', l: '1', B: '8', O: '0
 /** "Crit DMG +6.97% (Unique)" → its words, value and whether it's a hero's own. */
 export function splitBlessingText(text: string): { words: string; value: number | null; unique: boolean } {
   const unique = /\(\s*[Ul]/.test(text);
-  // A faint decimal point can read as a space.
-  const m = /([+-])\s*([\dIlBOZS]+(?:[.\s][\dIlBOZS]+)?)\s*(%|sec)?/.exec(text);
-  const value = m ? Number(m[1] + m[2]!.replace(/\s/, '.').replace(/[IlBOZS]/g, (c) => DIGITS[c]!)) : null;
+  // A faint decimal point can read as a space or a comma.
+  const m = /([+-])\s*([\dIlBOZS]+(?:[.,\s][\dIlBOZS]+)?)\s*(%|sec)?/.exec(text);
+  const value = m ? Number(m[1] + m[2]!.replace(/[,\s]/, '.').replace(/[IlBOZS]/g, (c) => DIGITS[c]!)) : null;
   const words = text.replace(/\([^)]*\)?\s*$/, '');
   return { words: m ? words.replace(m[0], ' ') : words, value, unique };
 }

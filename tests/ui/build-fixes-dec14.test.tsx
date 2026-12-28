@@ -158,7 +158,7 @@ describe('short screens: the Gear box fits (user, 2026-12-14: nothing cut off, n
   it('Skins and Skill links go side by side and the bag runs down beside the Gear box', () => {
     const block = css.slice(css.indexOf('@media (min-width: 1481px) and (max-height: 819px)'));
     expect(block.length).toBeGreaterThan(100);
-    expect(block).toMatch(/:has\(> \.build-gear\.compact\) > \.build-bag \{ grid-row: 2 \/ span 2; \}/);
+    expect(block).toMatch(/\.gear-in > \.build-bag \{ grid-row: 2 \/ span 2; \}/);
     expect(block).toMatch(/> \.build-setup \{ flex-direction: row; flex-wrap: wrap;/);
     expect(block).toMatch(/:is\(\.setup-skins, \.setup-links\) \{ flex: 1 1 0; min-width: 0; \}/);
   });

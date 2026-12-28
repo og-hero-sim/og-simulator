@@ -7,8 +7,8 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 interface Props {
   title: string;
   children?: ReactNode;
-  /** Buttons, the main one first. */
-  actions: { label: string; onClick: () => void; kind?: 'primary' | 'danger'; disabled?: boolean }[];
+  /** Buttons, the main one first. `go` is a green main one: it keeps your work and goes on. */
+  actions: { label: string; onClick: () => void; kind?: 'primary' | 'go' | 'danger'; disabled?: boolean }[];
   onCancel: () => void;
   /** Extra class on the box ("wide"). */
   className?: string;
@@ -38,7 +38,7 @@ export function Dialog({ title, children, actions, onCancel, className, cancelLa
   const cancel = useRef(onCancel);
   cancel.current = onCancel;
   useEffect(() => {
-    box.current?.querySelector<HTMLElement>('input, button.primary, button.danger, button')?.focus();
+    box.current?.querySelector<HTMLElement>('input:not([type=checkbox]), button.primary, button.danger, button')?.focus();
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && cancel.current();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -54,15 +54,17 @@ export function Dialog({ title, children, actions, onCancel, className, cancelLa
       window.removeEventListener('scroll', place, true);
     };
   }, [anchor]);
+  const even = !anchor && actions.length > 1;
   return (
     <div className={`dialog-backdrop${anchor ? ' at-button' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
       <div ref={box} className={`dialog panel${className ? ` ${className}` : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         {!anchor && <h2>{title}</h2>}
         {children}
-        <div className="row dialog-actions">
+        {/* Three buttons or more: equal ones in one line, the main one last (owner, 2026-12-27). */}
+        <div className={`row dialog-actions${even ? ` even n${actions.length + 1}` : ''}`}>
           <button onClick={onCancel}>{cancelLabel}</button>
-          {actions.map((a) => (
-            <button key={a.label} className={a.kind ?? ''} disabled={a.disabled} onClick={a.onClick}>
+          {(even ? [...actions].reverse() : actions).map((a) => (
+            <button key={a.label} className={a.kind === 'go' ? 'primary go' : (a.kind ?? '')} disabled={a.disabled} onClick={a.onClick}>
               {a.label}
             </button>
           ))}

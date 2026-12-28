@@ -7,8 +7,8 @@ import { type GameData, type Gear, type Item, loadGameData, loadProfile } from '
 import { enginePool } from './workers/pool';
 import { applySetup, setupFromProfile, withHeroSkins, withPetStars } from '../engine/layoutSetup';
 import { type Loadout, type LoadoutIssue, buildLoadout, buildValue, nextGearDef } from '../engine/loadout';
-import type { EnemyBuild, LayoutData, Profile } from '../engine/model';
-import { type SaveNote, accountToProfile, adoptLegacy, profileToAccount, readAccount, readBuild, writeAccount, writeBuild } from '../engine/saves';
+import type { EnemyBuild, GameMode, LayoutData, Profile } from '../engine/model';
+import { gameModeOf, type SaveNote, accountToProfile, adoptLegacy, profileToAccount, readAccount, readBuild, writeAccount, writeBuild } from '../engine/saves';
 import { aggregateStats } from '../engine/stats';
 import { assetUrl, classIcon, petCostIcon } from './assets';
 import { bagImageBlob, copyImage, downloadBlob } from './bagImage';
@@ -28,7 +28,8 @@ import { ANCHORS, ITEM_CLICKS, type ItemClick, otherClicks, COMPACT_FIT, COMPACT
 import { FIXED_SHORTCUTS, KEY_ACTIONS, comboOf, conflicts, keysFor, matches, rebindKeys, showCombo, typing } from './keybinds';
 import { type DragItem, DragLayer, beginDrag, dragJustEnded, dragUnder, nearestBox, useDragLook, useDropElsewhere, useDropTarget } from './drag';
 import { type Landing, dropInBag, dropInBin, gearLanding, groupLanding, keyOnGroup, keyOnSelected, landing, lookOf, missingGear, stashedIds, turnedCells } from './state/bagEdit';
-import { Storage, type StoredView } from './components/Storage';
+import { ColumnDrag } from './components/ColumnDrag';
+import { Bin, Storage, type StoredView } from './components/Storage';
 import { bagSizesFor, enhancerOf, toggleEnhancedCell, reclassMask, sizeOf } from './state/bagSizes';
 import { type ArtifactInfo, type ItemLook, ItemDrawer } from './components/ItemDrawer';
 import { artifactMainStat, artifactStars, artifactStarsOf } from '../engine/artifacts';
@@ -39,7 +40,7 @@ import { solidLayout, syncSpawnPlacements, wantedSpawns, withoutPets, withoutSpa
 import { resolveEnemy } from '../engine/combat/montecarlo';
 import { BattleTab } from './components/BattleTab';
 import { playerEnemy } from './components/BattlePanel';
-import { MODES, type NavSection, type Page, Sidebar, SideRail, type SideTools } from './components/Sidebar';
+import { MODES, ModeAndPage, type NavSection, type Page, Sidebar, SideRail, type SideTools } from './components/Sidebar';
 import type { Section } from './components/BattleTab';
 import { DataPanel } from './components/DataPanel';
 import { EnemyItemEditor } from './components/EnemyItemEditor';
@@ -190,6 +191,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   /** The account text last saved (or loaded), so only real changes are written. */
   const savedAccount = useRef<string | null>(null);
   const [builds, setBuilds] = useState<string[]>([]);
+  /** The game mode each saved build was made for (builds without one aren't in it). */
+  const [buildModes, setBuildModes] = useState<Record<string, GameMode>>({});
   /** What loading or importing a file had to change or drop. */
   const [notice, setNotice] = useState<{ title: string; notes: SaveNote[] } | null>(null);
   const [importing, setImporting] = useState<(AccountImport & { file: string; replaceAccount: boolean }) | null>(null);
@@ -1248,16 +1251,20 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       const next = toggleEnhancedCell(cells, x, y, enhancer?.count ?? 0);
       return next === cells ? l : { ...l, enhanced_cells: next };
     });
+  const setBuildMode = (name: string, mode: GameMode | undefined) =>
+    setBuildModes(({ [name]: _, ...rest }) => (mode ? { ...rest, [name]: mode } : rest));
   const addBuildName = (name: string) => setBuilds((b) => (b.includes(name) ? b : [...b, name].sort()));
 
   /** Save the enemy's build as its own build (so it can be loaded for either side later). */
-  const doSaveEnemyBuild = async (name: string): Promise<boolean> => {
+  const doSaveEnemyBuild = async (name: string, picked?: GameMode | null): Promise<boolean> => {
     if (!enemyBuild) return false;
     try {
-      const file: LayoutData = { name, placements: enemyBuild.placements, bag: enemyBuild.bag, enhanced_cells: enemyBuild.enhanced_cells, setup: setupFromProfile(enemyBuild.profile) };
+      const mode = picked === undefined ? buildModes[name] : (picked ?? undefined);
+      const file: LayoutData = { name, ...(mode ? { game_mode: mode } : {}), placements: enemyBuild.placements, bag: enemyBuild.bag, enhanced_cells: enemyBuild.enhanced_cells, setup: setupFromProfile(enemyBuild.profile) };
       await store.writeBuild(name, writeBuild(file));
       setEnemyBuild((b) => ({ ...b, source_layout: name }));
       addBuildName(name);
+      setBuildMode(name, mode);
       say(`Saved ${enemyName}'s build to ${store.where(name)}`);
       return true;
     } catch (e) {
@@ -1281,9 +1288,11 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     }
   };
 
-  const doSaveLayout = async (name: string): Promise<boolean> => {
+  /** `picked`: the game mode chosen while naming it (null = any); left out, the saved build keeps the one it has. */
+  const doSaveLayout = async (name: string, picked?: GameMode | null): Promise<boolean> => {
     try {
-      const next = { ...layout, name };
+      const mode = picked === undefined ? buildModes[name] : (picked ?? undefined);
+      const next = { ...layout, name, game_mode: mode };
       await store.writeBuild(name, writeBuild(next));
       // Saving the temp build under a name moves it into the list.
       if (!layoutName) tempBuild.write(null);
@@ -1292,6 +1301,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       setLayoutDirty(false);
       lastBuild.set(name);
       addBuildName(name);
+      setBuildMode(name, mode);
       say(`Saved ${store.where(name)}`);
       return true;
     } catch (e) {
@@ -1300,31 +1310,33 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     }
   };
 
-  /** Rename a saved build (the file is written under the new name, then the old one is deleted). */
-  const doRename = async (from: string, to: string) => {
+  /** Rename a saved build (the file is written under the new name, then the old one is deleted), and set its game mode. */
+  const doRename = async (from: string, to: string, mode: GameMode | null) => {
     try {
       // The file is copied as it is (an older build keeps its own values until it's opened), with the new name.
       const raw: unknown = parseYaml(await store.readBuild(from));
       const obj = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Raw) : {};
-      await store.writeBuild(to, stringify({ ...obj, name: to }, { lineWidth: 0 }));
-      await store.deleteBuild(from);
+      const { game_mode: _old, ...kept } = obj;
+      await store.writeBuild(to, stringify({ ...kept, name: to, ...(mode ? { game_mode: mode } : {}) }, { lineWidth: 0 }));
+      if (to !== from) await store.deleteBuild(from);
+      if (to !== from) setBuildMode(from, undefined);
+      setBuildMode(to, mode ?? undefined);
       setBuilds((b) => [...b.filter((x) => x !== from && x !== to), to].sort());
       if (layoutName === from) {
         setLayoutName(to);
-        setLayout((l) => ({ ...l, name: to }));
+        setLayout((l) => ({ ...l, name: to, game_mode: mode ?? undefined }));
         lastBuild.set(to);
       }
       setPreviewTexts((t) => {
         const { [from]: text, ...rest } = t;
         return text ? { ...rest, [to]: text } : rest;
       });
-      say(`Renamed "${from}" to "${to}".`);
+      say(to === from ? `"${to}" is now for ${mode ? MODES.find((m) => m.id === mode)!.label : 'any game mode'}.` : `Renamed "${from}" to "${to}".`);
     } catch (e) {
       say(`Couldn't rename "${from}": ${(e as Error).message}`, true);
     }
   };
   const loadPreviews = async () => {
-    if (!previewOn) return;
     const names = await store.listBuilds().catch(() => [] as string[]);
     const out: Record<string, string> = {};
     for (const n of names) {
@@ -1334,7 +1346,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         /* no preview for it */
       }
     }
-    setPreviewTexts(out);
+    if (previewOn) setPreviewTexts(out);
+    setBuildModes(Object.fromEntries(Object.entries(out).flatMap(([n, text]) => (gameModeOf(text) ? [[n, gameModeOf(text)!]] : []))));
   };
 
   /**
@@ -1520,7 +1533,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     const fit = () => {
       if (!wideBuild || mobile || !frame || !page) return setCellSize(fitCellSize(el.clientWidth, bagCellsAcross + (mobile ? 0 : STORAGE_CELLS)));
       const left = page.querySelector<HTMLElement>('.build-setup')?.offsetWidth ?? 0;
-      setCellSize(growCellSize(page.clientWidth - left, frame.clientHeight, bagCellsDown), undefined, BIG_SIZE);
+      setCellSize(growCellSize(page.clientWidth - left, frame.clientHeight, bagCellsDown, settings.itemsWidth ? frame.clientWidth : undefined), undefined, BIG_SIZE);
     };
     fit();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
@@ -1528,7 +1541,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     if (frame) ro?.observe(frame);
     if (page) ro?.observe(page);
     return () => ro?.disconnect();
-  }, [mobile, wideBuild, bagCellsAcross, bagCellsDown, tab, step]);
+  }, [mobile, wideBuild, bagCellsAcross, bagCellsDown, tab, step, settings.itemsWidth]);
   if (!snap || !loaded || !data || !profile || !bagProfile || !loadout || !playerLoadout || !stats) return <div style={{ padding: 24 }}>Loading game data…</div>;
 
   const dataErrors = loaded.errors.length;
@@ -1565,10 +1578,10 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
               return (
                 // One connected box (tester, 2026-12-14: the "Item" title and the card looked disconnected): the card
                 // has no frame of its own, its rarity colour runs along the box's top and behind the title.
+                // No title bar: the item's name comes first, so nothing jumps when comparing (tester, 2026-12-27).
                 <Panel
-                  id="battle.item"
+                  tourId="battle.item"
                   title="Item"
-                  aside={pin && shown ? 'comparing' : pin ? 'pinned' : undefined}
                   className={`item-panel${pin || shown ? (pin && shown ? ' has-item compare' : ' has-item') : ''}`}
                   style={pin && shown ? undefined : ({ ['--rc' as string]: (pin ?? shown)?.look?.color ?? 'var(--border)' } as CSSProperties)}
                 >
@@ -1714,6 +1727,24 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     }
   };
 
+  // On a phone, a page opens its first step (or stays on the current one if it's on that page): see `step`.
+  const goPage = (sec: NavSection, t: Page) => {
+    setSection(sec);
+    if (t === 'data') setDataFocus(false);
+    setTab(t);
+    setMenuOpen(false);
+  };
+  // The mode and page lists on the page (Settings): in the Build box on the Build page, in a bar of their own elsewhere.
+  const navOnPage = settings.navOnPage && !mobile;
+  const pageNav = <ModeAndPage section={section} mode={modeSection} page={tab} onGo={goPage} across />;
+  const navInBox = navOnPage && tab === 'bag' && !editingEnemy;
+  /** What the bag and the item list share now, for the border between them. */
+  const columnRoom = () => {
+    const width = (sel: string) => document.querySelector<HTMLElement>(`.main.build > ${sel}`)?.offsetWidth ?? 0;
+    const items = width('.build-items');
+    return { room: width('.build-bag') + items, items };
+  };
+
   const buildPanel = (
     <Panel
       id="battle.build"
@@ -1742,12 +1773,14 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
             onChange={(v) => (v === 'compact') !== previewOn && togglePreview()}
           />
         }
+        nav={navInBox ? pageNav : undefined}
         extraButtons={
           <>
             {settings.maxEverything && !editingEnemy && (
               // Max everything is on: in the build bar, no extra height (user, 2026-12-13).
               <span className="max-all-chip" role="alert" title="Builds act as if you own every hero, pet and skin at max stars, so this build may use things you don't own (e.g. a 3★ starting item with a 2★ hero) and may not work in game.">
-                ⚠ Max everything on: may use things you don't own
+                <b>⚠ Max Everything is on</b>
+                <span className="max-all-why">may use things you don't own</span>
                 <button className="small" onClick={() => setSettings({ maxEverything: false })}>
                   Turn off
                 </button>
@@ -1757,8 +1790,10 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         }
         renderPreview={previewOf}
         onOpenList={() => void loadPreviews()}
-        onSave={(n) => (editingEnemy ? doSaveEnemyBuild(n) : doSaveLayout(n))}
-        onRename={(from, to) => void doRename(from, to)}
+        modes={buildModes}
+        mode={modeSection}
+        onSave={(n, mode) => (editingEnemy ? doSaveEnemyBuild(n, mode) : doSaveLayout(n, mode))}
+        onRename={(from, to, mode) => void doRename(from, to, mode)}
         onDelete={(n) => void doDeleteLayout(n)}
         onOpenTemp={openTemp}
         onLoad={(n) => {
@@ -1824,13 +1859,6 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       void doPickAccountFile(f);
     },
     onSettings: fromMenu(() => setShowSettings(true)),
-  };
-  // On a phone, a page opens its first step (or stays on the current one if it's on that page): see `step`.
-  const goPage = (sec: NavSection, t: Page) => {
-    setSection(sec);
-    if (t === 'data') setDataFocus(false);
-    setTab(t);
-    setMenuOpen(false);
   };
   const linksHero = bagProfile.heroes.find((h) => h.id === bagProfile.active_hero);
   const linksAside = `${linksHero?.links.length ?? 0} / ${linksHero ? data.config!.heroes.skill_link_stars.filter((st) => st <= linksHero.stars).length : 0}`;
@@ -1922,10 +1950,12 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         </div>
       )}
       <div className={`shell${mobile ? ' mobile' : ''}${menuOpen ? ' menu-open' : ''}${small ? ' small' : ''}${rail ? ' no-sidebar' : ''}`}>
-      {rail && <SideRail section={section} page={tab} onGo={goPage} tools={sideTools} onShow={() => (small ? setMenuOpen(true) : setSettings({ sidebarHidden: false }))} />}
+      {rail && <SideRail section={section} mode={modeSection} lists={!navOnPage} page={tab} onGo={goPage} tools={sideTools} onShow={() => (small ? setMenuOpen(true) : setSettings({ sidebarHidden: false }))} />}
       {sidebarShown && (
         <Sidebar
           section={section}
+          mode={modeSection}
+          lists={!navOnPage}
           page={tab}
           dataErrors={dataErrors}
           tools={sideTools}
@@ -1934,6 +1964,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         />
       )}
       <div className="content">
+      {navOnPage && !navInBox && <div className="page-nav panel">{pageNav}</div>}
       {showGuide && tab === 'bag' && (
         <Guide
           empty={(account?.heroes.length ?? 0) === 0}
@@ -2138,7 +2169,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         </Dialog>
       )}
       {tab === 'bag' && (
-        <div className={`main build${editingEnemy ? ' editing-enemy' : ''}${wideBuild && !mobile ? ' slim-left' : ''}`}>
+        <div className={`main build${editingEnemy ? ' editing-enemy' : ''}${wideBuild && !mobile ? ` slim-left${gearView === 'compact' ? ' gear-in' : ''}${settings.itemsWidth ? ' sized' : ''}` : ''}`} style={settings.itemsWidth && wideBuild && !mobile ? ({ ['--items-w']: `${settings.itemsWidth}px` } as CSSProperties) : undefined}>
           <div className="build-strip" style={showIf(['hero', 'gear', 'pets', 'skins', 'items'])}>
             {buildPanel}
           </div>
@@ -2266,6 +2297,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                     top={mobile ? 0 : bagMargin * cell}
                     flash={flash ?? undefined}
                   />
+                  {/* Phones: a trash can beside the storage; off the bag still works too (Discord suggestion, 2026-12-27). */}
+                  {mobile && <Bin onDrop={onTrash} />}
                 </div>
               </div>
               <div className="row small bag-tools" style={{ marginTop: 6 }}>
@@ -2447,6 +2480,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                 {petsBox}
                 {skinsBox}
                 {linksBox}
+                {/* Compact Gear shares the column's free height with them, so every box has the same space round its pictures (tester, 2026-12-27). */}
+                {gearView === 'compact' && <div className="build-gear compact">{gearBox()}</div>}
               </>
             ) : (
               <>
@@ -2469,7 +2504,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
               </>
             )}
           </div>
-          {wideBuild && !mobile && <div className={`build-gear ${gearView}`}>{gearBox()}</div>}
+          {wideBuild && !mobile && gearView === 'list' && <div className="build-gear list">{gearBox()}</div>}
+          {wideBuild && !mobile && <ColumnDrag room={columnRoom} onWidth={(w) => setSettings({ itemsWidth: w })} />}
         </div>
       )}
 
@@ -2477,6 +2513,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       <div style={tab === 'battle' ? undefined : { display: 'none' }}>
         <BattleTab
           onProfile={openProfile}
+          onMode={mobile ? (m) => goPage(m, 'battle') : undefined}
           visible={tab === 'battle'}
           runRequest={runRequest}
           onRunRequestHandled={() => setRunRequest(0)}
@@ -2801,6 +2838,11 @@ function SettingsDialog({ settings, onClose }: { settings: Settings; onClose: ()
               </button>
             </div>
           )}
+          {/* Discord suggestion, 2026-12-27: the two lists where the page is, for those who fold the sidebar away. */}
+          <label className="check-line small" style={{ marginTop: 8 }}>
+            <input type="checkbox" checked={settings.navOnPage} onChange={(e) => setSettings({ navOnPage: e.target.checked })} />
+            Game modes and pages at the top of the page instead of in the sidebar
+          </label>
           {/* Warning colours (user, 2026-12-12). */}
           <div className="row warn-colors" style={{ gap: 14, marginTop: 8 }}>
             {warnColor('warn', 'Warnings')}
@@ -3155,9 +3197,10 @@ const STORAGE_CELLS = 3;
  * Cell size (px) for the Build page on a wide window: as big as fits a frame `height` px tall and `down` cells, while
  * the bag and its storage take a bit over half of `room` (what the left column leaves); the item list keeps the rest.
  */
-export function growCellSize(room: number, height: number, down: number): number {
+export function growCellSize(room: number, height: number, down: number, frame?: number): number {
   if (!(room > 0) || !(height > 0) || down <= 0) return BASE_SIZE;
-  const across = (room * 0.55 - 70) / (8 + 2 + STORAGE_CELLS);
+  // `frame`: the bag's own width, once its border with the item list was dragged somewhere.
+  const across = (frame ? frame - 24 : room * 0.55 - 70) / (8 + 2 + STORAGE_CELLS);
   return Math.max(BASE_SIZE, Math.min(BIG_SIZE, Math.floor(Math.min(across, height / down))));
 }
 

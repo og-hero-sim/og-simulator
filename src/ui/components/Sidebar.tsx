@@ -1,12 +1,12 @@
 /**
- * The sidebar (user, 2026-12-12), in place of the old top tabs: Profile, then one entry per game mode, each
- * opening into its own Build, Battle and Optimize pages, and a Developer entry (Item editor, Data) at the bottom.
- * The chevron on a mode turns when it's open; clicking anywhere on the row opens or closes it.
+ * The sidebar (user, 2026-12-12), in place of the old top tabs: Profile, a list to pick the game mode, a list to pick
+ * the page (Build, Battle, Optimize), and a Developer entry (Item editor, Data) at the bottom, which opens and closes.
  * It also has what the top bar had (tester, 2026-12-15): the name, Tutorial, Export / Import account and Settings.
  */
 import { useEffect, useState } from 'react';
 import { menuIcon, navIcon } from '../assets';
 import type { Section } from './BattleTab';
+import { SlideList } from './SlideList';
 
 export type Page = 'bag' | 'battle' | 'optimize' | 'profile' | 'editor' | 'data' | 'monster';
 /** Where the app is: the mode (or Profile / Developer) and the page in it. */
@@ -34,11 +34,17 @@ const DEV_PAGES: { page: Page; label: string }[] = [
 
 interface Props {
   section: NavSection;
+  /** The mode that is open, or the last one from Profile and Developer. */
+  mode: Section;
+  /** Off: the mode and page lists are on the page instead (Settings). */
+  lists?: boolean;
   page: Page;
   onGo: (section: NavSection, page: Page) => void;
   /** Shown next to Data (problems in the game data). */
   dataErrors?: number;
   tools: SideTools;
+  /** The day of the last update ("2026-12-28"). */
+  version?: string | null;
   /** Folds the sidebar away (phones: closes the menu). */
   onHide: () => void;
 }
@@ -97,13 +103,28 @@ export function SideToolButtons({ tools: t, small = false }: { tools: SideTools;
 
 const NavIcon = ({ name }: { name: Parameters<typeof navIcon>[0] }) => <img className={`side-icon${name === 'profile' || name === 'optimize' ? ' white' : ''}`} src={navIcon(name)} alt="" aria-hidden="true" />;
 
+const MODE_ITEMS = MODES.map((m) => ({ ...m, icon: <NavIcon name={m.id} /> }));
+const PAGE_ITEMS = MODE_PAGES.map((p) => ({ id: p.page, label: p.label, icon: <NavIcon name={p.page} /> }));
+const isMode = (s: NavSection): s is Section => s !== 'profile' && s !== 'dev';
+
 /**
- * The sidebar folded away: a thin strip of its own that covers nothing, with ☰ to bring it back and the same tools.
- * Profile and every mode are one click away here too (tester, 2026-12-25: changing mode meant opening the sidebar
- * first). A mode opens on the page you're on, so Arena's Build goes to Raid's Build; its pages are under its icon.
+ * Two lists: which mode, and which page of it (Discord suggestion, 2026-12-27: Build, Battle and Optimize were listed
+ * again under every mode). A mode opens on the page you're on, so Arena's Build goes to Raid's Build. In the sidebar,
+ * in the thin strip, and with a setting on the page itself (`across`).
  */
-export function SideRail({ section, page, onGo, tools, onShow }: { section: NavSection; page: Page; onGo: (section: NavSection, page: Page) => void; tools: SideTools; onShow: () => void }) {
-  const same = MODE_PAGES.some((p) => p.page === page) ? page : 'bag';
+export function ModeAndPage({ section, mode, page, onGo, small = false, across = false }: { section: NavSection; mode: Section; page: Page; onGo: (section: NavSection, page: Page) => void; small?: boolean; across?: boolean }) {
+  const open = isMode(section);
+  const here = open ? (page as 'bag' | 'battle' | 'optimize') : null;
+  return (
+    <>
+      <SlideList label="Game mode" className="mode-list" items={MODE_ITEMS} value={open ? section : mode} idle={!open} onPick={(m) => onGo(m, here ?? 'bag')} small={small} across={across} />
+      <SlideList label="Pages" className="page-list" items={PAGE_ITEMS} value={here} current="page" onPick={(p) => onGo(open ? section : mode, p)} small={small} across={across} />
+    </>
+  );
+}
+
+/** The sidebar folded away: a thin strip of its own that covers nothing, with ☰ to bring it back, the same lists and the same tools. */
+export function SideRail({ section, mode, page, onGo, tools, onShow, lists = true }: { section: NavSection; mode: Section; page: Page; onGo: (section: NavSection, page: Page) => void; tools: SideTools; onShow: () => void; lists?: boolean }) {
   return (
     <div className="side-rail" role="toolbar" aria-label="Quick controls" aria-orientation="vertical">
       <button className="menu-button" aria-label="Show sidebar" title="Show sidebar" aria-expanded={false} onClick={onShow}>
@@ -113,27 +134,18 @@ export function SideRail({ section, page, onGo, tools, onShow }: { section: NavS
         <button className={`rail-item${section === 'profile' ? ' active' : ''}`} aria-label="Profile" title="Profile" aria-current={section === 'profile' ? 'page' : undefined} onClick={() => onGo('profile', 'profile')}>
           <NavIcon name="profile" />
         </button>
-        {MODES.map((m) => {
-          const here = section === m.id;
-          return (
-            <div key={m.id} className={`rail-mode${here ? ' current' : ''}`}>
-              <button className="rail-item" aria-label={m.label} title={m.label} aria-current={here ? 'true' : undefined} onClick={() => onGo(m.id, same)}>
-                <NavIcon name={m.id} />
-              </button>
-              {here &&
-                MODE_PAGES.map((p) => (
-                  <button key={p.page} className={`rail-item rail-page${page === p.page ? ' active' : ''}`} aria-label={`${m.label}: ${p.label}`} title={`${m.label}: ${p.label}`} aria-current={page === p.page ? 'page' : undefined} onClick={() => onGo(m.id, p.page)}>
-                    <NavIcon name={p.page} />
-                  </button>
-                ))}
-            </div>
-          );
-        })}
+        {lists && <ModeAndPage section={section} mode={mode} page={page} onGo={onGo} small />}
       </nav>
       <SideToolButtons tools={tools} small />
     </div>
   );
 }
+
+declare const __LAST_CHANGE__: string | undefined;
+/** The day this version is from, filled in when the site is built ("2026-12-28"); tests have none. */
+const LAST_CHANGE = typeof __LAST_CHANGE__ === 'string' ? __LAST_CHANGE__ : null;
+/** "28 Dec 2026", the same for everyone (no time zone moves it to another day). */
+export const versionText = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 const Chevron = ({ open }: { open: boolean }) => (
   <svg className={`side-chevron${open ? ' open' : ''}`} viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
@@ -141,8 +153,8 @@ const Chevron = ({ open }: { open: boolean }) => (
   </svg>
 );
 
-export function Sidebar({ section, page, onGo, dataErrors = 0, tools, onHide }: Props) {
-  // Open groups: the current one starts open; each row toggles its own.
+export function Sidebar({ section, mode, page, onGo, dataErrors = 0, tools, onHide, lists = true, version = LAST_CHANGE }: Props) {
+  // Developer opens into its pages; it starts open when one of them is shown.
   const [open, setOpen] = useState<Set<NavSection>>(() => new Set([section]));
   // A page opened some other way (the tour, a link to the Data page) opens its group.
   useEffect(() => setOpen((o) => (o.has(section) ? o : new Set([...o, section]))), [section]);
@@ -158,7 +170,6 @@ export function Sidebar({ section, page, onGo, dataErrors = 0, tools, onHide }: 
     return (
       <li key={id}>
         <button className={`side-item${section === id ? ' current' : ''}`} aria-expanded={isOpen} onClick={() => toggle(id)}>
-          {id !== 'dev' && id !== 'profile' && <NavIcon name={id} />}
           <span className="side-label">{label}</span>
           <Chevron open={isOpen} />
         </button>
@@ -195,11 +206,20 @@ export function Sidebar({ section, page, onGo, dataErrors = 0, tools, onHide }: 
             <span className="side-label">Profile</span>
           </button>
         </li>
-        {MODES.map((m) => group(m.id, m.label, MODE_PAGES))}
       </ul>
+      {lists && (
+        <div className="side-lists">
+          <ModeAndPage section={section} mode={mode} page={page} onGo={onGo} />
+        </div>
+      )}
       <div className="side-bottom">
         <ul>{group('dev', 'Developer', DEV_PAGES)}</ul>
         <SideToolButtons tools={tools} />
+        {version && (
+          <div className="side-version small muted" title="The day of the simulator's last update. If it's older than the newest patch notes, reload the page.">
+            Updated {versionText(version)}
+          </div>
+        )}
       </div>
     </nav>
   );

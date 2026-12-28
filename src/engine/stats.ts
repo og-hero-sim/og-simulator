@@ -57,6 +57,8 @@ export interface ItemFinalStats {
     /** base / (1 + haste), clamped to the minimum cooldown. Freeze / Swift apply in combat. */
     final: number;
     clamped: boolean;
+    /** The shortest a cooldown can get. */
+    min: number;
   };
   /** Raw accuracy before evasion; can exceed 100. */
   accuracy: PctStat | null;
@@ -119,6 +121,11 @@ const pct = (parts: Contribution[]): PctStat => ({ total: parts.reduce((s, p) =>
 function itemStatsOf(entry: PlacedEntry) {
   if (entry.kind === 'item') return (entry.def as Item).stats;
   return (entry.def as Gear).basic_attack ?? {};
+}
+
+/** A cooldown (seconds) with some more haste, which adds to the haste it already has (a boost that only works for a while). */
+export function cooldownWithHaste(base: number, now: number, haste: number, min = 0): number {
+  return now > 0 ? Math.max(base / (base / now + haste / 100), min) : now;
 }
 
 export function aggregateStats(loadout: Loadout): StatsResult {
@@ -245,7 +252,7 @@ export function aggregateStats(loadout: Loadout): StatsResult {
       const min = config.timing.min_cooldown_seconds ?? 0;
       const base = Math.max(min || config.timing.tick_seconds, st.cooldown + (cooldownShift.get(id) ?? 0));
       const raw = div > 0 ? base / div : Infinity;
-      result.cooldown = { base, haste, final: Math.max(raw, min), clamped: raw < min };
+      result.cooldown = { base, haste, final: Math.max(raw, min), clamped: raw < min, min };
       if (div <= 0) issues.push({ level: 'warning', code: 'haste_below_minus_100', message: `${entry.def.name} has ${haste.total}% haste and never activates.`, instanceIds: [id] });
     }
 

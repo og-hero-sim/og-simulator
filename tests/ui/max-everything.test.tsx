@@ -45,7 +45,7 @@ describe('in the app', () => {
     await screen.findByRole('button', { name: 'Settings' }, { timeout: 10000 });
     expect(screen.queryByRole('alert')).toBeNull();
     s.setSettings({ maxEverything: true });
-    expect((await screen.findByRole('alert')).textContent).toMatch(/Max everything on/);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Max Everything is on/);
     fireEvent.click(screen.getByRole('button', { name: 'Turn off' }));
     expect(s.getSettings().maxEverything).toBe(false);
   }, 30000);

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** The sidebar (user, 2026-12-12): Profile, the game modes each opening Build / Battle / Optimize, Developer at the bottom. */
+/** The sidebar (user, 2026-12-12): Profile, the game modes the pages Build / Battle / Optimize, Developer at the bottom. */
 import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,6 +15,7 @@ vi.mock('../../src/ui/api', () => ({
 }));
 import { App } from '../../src/ui/App';
 import { browserStore, lastBuild } from '../../src/ui/saves';
+import { setSettings } from '../../src/ui/settings';
 
 afterEach(cleanup);
 beforeEach(() => localStorage.clear());
@@ -30,16 +31,19 @@ async function start() {
 const side = () => within(screen.getByRole('navigation', { name: 'Sections' }));
 
 describe('sidebar', () => {
-  it('lists Profile, the modes in order with chevrons, and Developer at the bottom; no top tabs', async () => {
+  it('lists Profile, the modes, the pages once, and Developer at the bottom; no top tabs', async () => {
     await start();
     expect(document.querySelector('.topbar')).toBeNull();
+    const names = (list: string) => within(side().getByRole('list', { name: list })).getAllByRole('button').map((b) => b.textContent);
     const rows = [...screen.getByRole('navigation', { name: 'Sections' }).querySelectorAll('.side-item:not(.side-tool)')].map((b) => b.textContent);
-    expect(rows).toEqual(['Profile', 'Chapters', 'Arena', 'Raid', 'Endless Tower', 'Double Up', 'Testing', 'Developer']);
-    expect(side().getByRole('button', { name: 'Arena' }).querySelector('.side-chevron')).toBeTruthy();
-    expect(side().getByRole('button', { name: 'Profile' }).querySelector('.side-chevron')).toBeNull();
-    // A mode opens into Build, Battle and Optimize.
+    expect(rows).toEqual(['Profile', 'Developer']);
+    expect(names('Game mode')).toEqual(['Chapters', 'Arena', 'Raid', 'Endless Tower', 'Double Up', 'Testing']);
+    expect(names('Pages')).toEqual(['Build', 'Battle', 'Optimize']);
+    // A mode keeps the page you're on (Discord suggestion, 2026-12-27).
+    goTo('Optimize');
     fireEvent.click(side().getByRole('button', { name: 'Raid' }));
-    expect(within(side().getByRole('list', { name: 'Raid pages' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Build', 'Battle', 'Optimize']);
+    expect(currentPage()).toBe('Optimize');
+    expect(side().getByRole('button', { name: 'Raid' }).getAttribute('aria-current')).toBe('true');
     goTo('Item editor');
     expect(currentPage()).toBe('Item editor');
     goTo('Profile');
@@ -146,6 +150,20 @@ describe('sidebar', () => {
     expect(screen.queryByLabelText('Double up (2 heroes)')).toBeNull();
     goTo('Build', 'Arena');
     expect(screen.queryByLabelText('Second hero')).toBeNull();
+  }, 30000);
+
+  it('with the setting on, the two lists are on the page instead: in the Build box, and in a bar on the other pages', async () => {
+    setSettings({ navOnPage: true });
+    await start();
+    expect(side().queryByRole('list', { name: 'Game mode' })).toBeNull();
+    const box = within(screen.getByRole('region', { name: 'Build' }));
+    fireEvent.click(within(box.getByRole('list', { name: 'Game mode' })).getByRole('button', { name: 'Raid' }));
+    fireEvent.click(within(box.getByRole('list', { name: 'Pages' })).getByRole('button', { name: 'Battle' }));
+    expect(screen.getByRole('region', { name: 'Raid boss' })).toBeTruthy();
+    const bar = document.querySelector<HTMLElement>('.page-nav')!;
+    fireEvent.click(within(bar).getByRole('button', { name: 'Build' }));
+    expect(document.querySelector('.page-nav')).toBeNull();
+    setSettings({ navOnPage: false });
   }, 30000);
 
   it('the Monster builder sits under Developer (user, 2026-12-12: a dev tool, not a player page)', async () => {

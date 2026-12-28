@@ -193,7 +193,6 @@ export function Bin({ scope = 'build', onDrop }: { scope?: string; onDrop: (drag
   return (
     <div ref={ref} className={`bin${over ? ' over' : ''}`} role="region" aria-label="Bin" title="Drop an item here to remove it">
       <TrashIcon />
-      <span className="small">Drop here to remove</span>
     </div>
   );
 }

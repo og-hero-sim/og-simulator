@@ -24,14 +24,14 @@ describe('compact Gear box', () => {
     expect(lines('.slot-tiles.pet-slots {')[0]).toMatch(/justify-content: center/);
   });
   it('fills the left column on the wide Build page, so it is exactly as wide as Hero / Pets / Skins / Skill links', () => {
-    const box = lines('.main.build.slim-left > .build-gear.compact {').join('\n');
+    const box = lines('.main.build.slim-left .build-gear.compact {').join('\n');
     expect(box).toMatch(/grid-column: 1;/);
     expect(box).toMatch(/justify-self: stretch/);
-    expect(lines('.main.build.slim-left > .build-gear.compact > .setup-gear > .panel > .panel-body {')[0]).toMatch(/justify-content: center/);
+    expect(lines('.main.build.slim-left .build-gear.compact > .setup-gear > .panel > .panel-body {')[0]).toMatch(/justify-content: center/);
   });
   it('opens its picker beside the box, with a hover bridge from the slots', () => {
-    expect(lines('.main.build.slim-left > .build-gear.compact > .setup-gear > .panel {')[0]).toMatch(/position: relative/);
-    expect(lines('.main.build.slim-left > .build-gear.compact .gear-host {')[0]).toMatch(/position: static/);
-    expect(lines('.main.build.slim-left > .build-gear.compact .gear-host .slot-popout::before {')[0]).toMatch(/width: 64px/);
+    expect(lines('.main.build.slim-left .build-gear.compact > .setup-gear > .panel {')[0]).toMatch(/position: relative/);
+    expect(lines('.main.build.slim-left .build-gear.compact .gear-host {')[0]).toMatch(/position: static/);
+    expect(lines('.main.build.slim-left .build-gear.compact .gear-host .slot-popout::before {')[0]).toMatch(/width: 64px/);
   });
 });

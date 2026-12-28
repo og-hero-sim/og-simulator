@@ -251,6 +251,7 @@ export function BattleBreakdown({ single, names, enemyTitle, data }: { single: B
       {!tab.luck && tab.damage > 0 && <div className="small muted bd-tabluck">Total damage: {fmt(tab.damage)}.</div>}
       {tab.kind === 'modifier' && open === null && <TargetBags pics={pics} tab={tab} targets={mergeTargets(tab.rows.flatMap((r) => r.targets))} cell={26} />}
 
+      <div className="x-scroll">
       <table className="stats compact bd-table" aria-label={`${side === 'player' ? 'My' : enemyTitle} ${tab.label}`}>
         <TabHead tab={tab} />
         <tbody>
@@ -277,6 +278,7 @@ export function BattleBreakdown({ single, names, enemyTitle, data }: { single: B
           )}
         </tbody>
       </table>
+      </div>
       <div className="small muted" style={{ marginTop: 4 }}>
         Click an item to see exactly what it did. Luck 0–100: 50 is exactly as expected, higher is luckier (rates show what came up / what was expected).
       </div>
@@ -404,6 +406,7 @@ function Drill({ tab, r, goTo, pics }: { tab: BreakdownTab; r: BreakdownRow; goT
     return (
       <div className="bd-drill-row">
       {where}
+      <div className="x-scroll">
       <table className="stats compact bd-sub" aria-label={`${r.name} in detail`}>
         <thead>
           <tr>
@@ -433,6 +436,7 @@ function Drill({ tab, r, goTo, pics }: { tab: BreakdownTab; r: BreakdownRow; goT
         </tbody>
       </table>
       </div>
+      </div>
     );
   }
   const summary = [
@@ -451,6 +455,7 @@ function Drill({ tab, r, goTo, pics }: { tab: BreakdownTab; r: BreakdownRow; goT
       )}
       <TargetBags pics={pics} tab={tab} targets={r.targets} source={r.source.startsWith('status:') ? undefined : r.source} cell={26} />
       {r.targets.length > 0 ? (
+        <div className="x-scroll">
         <table className="stats compact bd-sub" aria-label={`What ${r.name} affected`}>
           <thead>
             <tr>
@@ -476,6 +481,7 @@ function Drill({ tab, r, goTo, pics }: { tab: BreakdownTab; r: BreakdownRow; goT
             ))}
           </tbody>
         </table>
+        </div>
       ) : (
         tab.kind !== 'attack' && <div className="small muted">Nothing it affected is tracked for this kind of effect.</div>
       )}

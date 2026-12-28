@@ -9,7 +9,8 @@ import type { LoadoutIssue } from '../../engine/loadout';
 import { CLASSES, type Profile } from '../../engine/model';
 import { formatShown, parseAbbrev } from '../../engine/numbers';
 import { IssueLine } from './StatsPanel';
-import { AbbrevInput, ArtifactStars, BlessingsEditor, SkillLinksEditor, sortPets } from './SetupEditors';
+import { AbbrevInput, ArtifactStars, BlessingsEditor, sortPets } from './SetupEditors';
+import { IconText } from '../keywordIcons';
 import { GearIcon, rarityColor } from './BagGrid';
 import { artifactMainStat, artifactStarsOf } from '../../engine/artifacts';
 import { LockPic, Pic } from './Pic';
@@ -134,7 +135,7 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
           <div className="small muted">
             {editingEnemy
               ? "The enemy's heroes, stars, skill links and blessings (saved with this build)."
-              : "Click a hero to mark it owned, set its stars, Dragon's Blessings and skill links."}
+              : "Click a hero to mark it as owned and set its stars and Dragon's Blessings."}
           </div>
           {issues.map((i, k) => (
             <div key={k} className={`issue ${i.level === 'info' ? '' : i.level}`}>
@@ -420,23 +421,36 @@ function HeroPopup({ hero, owned, data, profile, update, onClose }: { hero: Hero
         </div>
         {owned ? (
           <>
-            <BlessingsEditor hero={hero} owned={owned} profile={profile} data={data} update={update} open />
+            {/* Two boxes, so what you set (Blessings) is told apart from what the hero has (Skills); skill links are the build's (Discord suggestion, 2026-12-27). */}
+            <section className="hero-part">
+              <BlessingsEditor hero={hero} owned={owned} profile={profile} data={data} update={update} open />
+            </section>
+            <section className="hero-part skills">
             <h3>Skills</h3>
-            {hero.skills.map((sk) => {
-              const sim = hero.skill_effects[sk.id];
-              const label = !sim ? 'not entered' : sim.status === 'complete' ? 'simulated' : sim.status === 'partial' ? 'partly simulated' : sim.status === 'shop' ? 'shop only' : 'needs numbers';
-              return (
-                <div key={sk.id} className="small" title={sim?.notes ?? ''}>
-                  <b>{sk.name}</b> <span className={`badge${sim?.status === 'complete' ? '' : ' muted'}`}>{label}</span>
-                  <div className="muted">{sk.text}</div>
-                </div>
-              );
-            })}
-            <h3>Skill links</h3>
-            <SkillLinksEditor hero={hero} owned={owned} data={data} profile={profile} update={update} />
+            <div className="hero-skills">
+              {hero.skills.map((sk) => {
+                const sim = hero.skill_effects[sk.id];
+                // Only what the simulator leaves out is marked (owner, 2026-12-27).
+                const left = !sim || sim.status === 'shop' || sim.status === 'needs_values';
+                return (
+                  <div key={sk.id} className="hero-skill" title={sim?.notes ?? ''}>
+                    <span className="hero-skill-pic">
+                      <Pic icon={sk.icon ?? hero.icon} size={44} />
+                    </span>
+                    <div>
+                      <b>{sk.name}</b> {left && <span className="badge muted">Un-Simulated</span>}
+                      <div className="small muted">
+                        <IconText text={sk.text} />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            </section>
           </>
         ) : (
-          <p className="small muted">Tick "I own {hero.name}" to set its stars, Dragon's Blessings and skill links.</p>
+          <p className="small muted">Tick "I own {hero.name}" to set its stars and Dragon's Blessings.</p>
         )}
       </div>
     </div>
@@ -454,7 +468,7 @@ function MaxEverythingToggle() {
     <label className={`check-line small max-all-toggle${maxEverything ? ' on' : ''}`} title="For trying things out: builds act as if you own every hero, pet and skin at max stars. Your own stars here stay as they are.">
       <input type="checkbox" checked={maxEverything} onChange={(e) => setSettings({ maxEverything: e.target.checked })} />
       <span>
-        <b>Max everything</b> <span className="muted">(builds act as if you own every hero, pet and skin at max stars)</span>
+        <b>Max Everything</b> <span className="muted">(The simulator acts as if you own every hero, pet and skin at max stars)</span>
       </span>
     </label>
   );

@@ -124,7 +124,8 @@ describe('Profile: hero cards and pictures (user, 2026-12-12)', () => {
     const pop = screen.getByRole('dialog', { name: 'Raven' });
     expect(pop.closest('.dialog-backdrop')).toBeTruthy();
     expect(within(pop).getByLabelText('Raven stars')).toBeTruthy();
-    expect(within(pop).getByText('Skill links')).toBeTruthy();
+    // Skill links are picked on the Build page only (Discord suggestion, 2026-12-27).
+    expect(within(pop).queryByText('Skill links')).toBeNull();
     fireEvent.change(within(pop).getByLabelText('Raven stars'), { target: { value: '5' } });
     expect((onChange.mock.calls[0]![0] as Profile).heroes.find((h) => h.id === 'raven')!.stars).toBe(5);
     fireEvent.keyDown(window, { key: 'Escape' });

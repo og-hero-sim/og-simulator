@@ -14,7 +14,7 @@ export const HeroSchema = z
     /** As listed on the wiki; checked against config. */
     base_supply_ability: z.number().int().nonnegative(),
     /** Skill ids are global, so other heroes can link them. Their battle effects are in skill_effects. */
-    skills: z.array(z.object({ id: Id, name: z.string().min(1), text: z.string() }).strict()).default([]),
+    skills: z.array(z.object({ id: Id, name: z.string().min(1), text: z.string(), /** The game's own picture of the skill (fan kit). */ icon: z.string().optional() }).strict()).default([]),
     /** Which of this hero's skills other heroes can link, at which star level. */
     skill_links: z.array(z.object({ stars: z.number().int().min(0), skill: Id }).strict()).default([]),
     exclusive_items: z.array(z.object({ item: Id, note: z.string().optional() }).strict()).default([]),

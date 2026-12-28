@@ -75,7 +75,7 @@ describe('feedback 2026-11-06', () => {
     expect((screen.getByLabelText('weapon 1') as HTMLSelectElement).value).toBe('elderwood_bow');
   }, 45000);
 
-  it('New build can copy the open build (unsaved changes included) into the temp build; the saved one stays', async () => {
+  it('New build can copy the open build (unsaved changes included) in the temp build; the saved one stays', async () => {
     const store = await start('version: 8\nhero: erwen\nplacements: [{ id: "rock#1", item: rock, x: 0, y: 0 }]\n');
     // An unsaved change: a second rock.
     fireEvent.click(cellsOf('Rock')[0]!);
@@ -83,13 +83,17 @@ describe('feedback 2026-11-06', () => {
     expect(cellsOf('Rock')).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'New build' }));
     const dialog = within(screen.getByRole('dialog', { name: 'Start a new build?' }));
-    fireEvent.click(dialog.getByRole('button', { name: 'Copy this build' }));
+    // In this order, the last one green and the one before it red (owner, 2026-12-28).
+    const buttons = dialog.getAllByRole('button');
+    expect(buttons.map((b) => b.textContent)).toEqual(['Cancel', 'Copy this build', 'Start without saving', 'Save and start']);
+    expect(buttons.map((b) => b.className)).toEqual(['', '', 'danger', 'primary go']);
+    fireEvent.click(buttons[1]!);
     expect(cellsOf('Rock')).toHaveLength(2);
     expect(document.querySelector('.picker-button')!.textContent).toMatch(/Temp build/);
     expect(await store.readBuild('bows')).not.toMatch(/rock#2/);
-    // Empty bag is still there as the other choice.
+    // A plain start is an empty bag.
     fireEvent.click(screen.getByRole('button', { name: 'New build' }));
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'Start a new build?' })).getByRole('button', { name: /New build|Start one/ }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Start a new build?' })).getByRole('button', { name: 'Start new build' }));
     expect(cellsOf('Rock')).toHaveLength(0);
   }, 45000);
 

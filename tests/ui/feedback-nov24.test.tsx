@@ -119,7 +119,7 @@ describe('build codes', () => {
     fireEvent.click(ex.getByRole('button', { name: 'Cancel' }));
     // Empty the bag, then import the code.
     fireEvent.click(screen.getByRole('button', { name: 'New build' }));
-    fireEvent.click(dialog('Start a new build?').getByRole('button', { name: /Empty bag|New build/ }));
+    fireEvent.click(dialog('Start a new build?').getByRole('button', { name: 'Start new build' }));
     expect(cellsOf('Rock')).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Import' }));
     const im = dialog('Import a build code');

@@ -441,15 +441,18 @@
   verified: false
 
 - id: dmg_against_stunned_enemies
-  name: DMG against Stunned enemies
+  name: DMG against Stunned Enemies
   kind: common
-  effect_text: DMG against Stunned enemies
+  effect_text: DMG against Stunned Enemies
   unit: pct
   values: {uncommon: {min: 3, max: 5}, rare: {min: 5, max: 7}, epic: {min: 7, max: 10}, legendary: {min: 10, max: 20}, mythic: {min: 20, max: 25}}
   stat: dmg_vs_stunned
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Dragon's_Blessing
   verified: false
+  corrections:
+    - {field: name, wiki: DMG against Stunned enemies, source: observed, verified: true}
+    - {field: effect_text, wiki: DMG against Stunned enemies, source: observed, verified: true}
 
 - id: poison_dmg
   name: Poison DMG

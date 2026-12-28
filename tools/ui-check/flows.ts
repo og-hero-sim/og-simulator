@@ -33,10 +33,10 @@ type Take = (name: string, opts?: { locked?: boolean; extra?: Problem[] }) => Pr
 const GEAR_VIEW = 'og-sim/box-view/gear';
 
 /** What the browser remembers before the page opens: a returning player with the example build and everything owned. */
-export const returning = (gear: 'compact' | 'list'): Record<string, string> => ({
+export const returning = (gear: 'compact' | 'list', settings: Record<string, unknown> = {}): Record<string, string> => ({
   'og-sim/guide-done': '1',
   'og-sim/last-build': 'example',
-  'og-sim/settings': JSON.stringify({ maxEverything: true }),
+  'og-sim/settings': JSON.stringify({ maxEverything: true, ...settings }),
   [GEAR_VIEW]: gear,
 });
 
@@ -211,14 +211,17 @@ async function tryBag(page: Page, screen: Screen, take: Take) {
   await page.keyboard.press('Escape');
 }
 
-/** Go to a page through the sidebar (or, on phones, its menu). */
+/** Go to a page through the sidebar's two lists (or, on phones, its menu, which closes after each pick). */
 async function goTo(page: Page, mode: string, label?: string) {
   const nav = page.getByRole('navigation', { name: 'Sections' });
-  if (!(await nav.isVisible())) await page.getByRole('button', { name: 'Menu' }).click();
-  const row = nav.getByRole('button', { name: mode, exact: true });
-  if (!label) return row.click();
-  if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
-  await nav.getByRole('list', { name: `${mode} pages` }).getByRole('button', { name: new RegExp(`^${label}`) }).click();
+  const menu = async () => {
+    if (!(await nav.isVisible())) await page.getByRole('button', { name: 'Menu' }).click();
+  };
+  await menu();
+  await nav.getByRole('button', { name: mode, exact: true }).click();
+  if (!label) return;
+  await menu();
+  await nav.getByRole('list', { name: 'Pages' }).getByRole('button', { name: label, exact: true }).click();
 }
 
 /** A hero's popup on the Profile page, with all 5 blessings filled in, so every row can be read. */
@@ -284,7 +287,7 @@ async function tryOpponent(page: Page, screen: Screen, take: Take) {
     await take(`battle-opponent-${what.toLowerCase().replace(/ slots?$/, '').replace(/\W+/g, '-')}`, { extra: extra.splice(0) });
     await page.keyboard.press('Escape');
   }
-  await foe.locator('.blessing-line').click();
+  await foe.locator('.blessing-line, .blessing-slots.on-page .blessing-slot').first().click();
   await take('battle-opponent-blessings');
   await page.keyboard.press('Escape');
   if (screen.name !== 'phone') return;
@@ -326,8 +329,8 @@ async function phoneTour(page: Page, take: Take) {
     const label = (await steps.nth(i).innerText()).replace(/^\d+\. /, '');
     await steps.nth(i).click();
     await take(`step-${label.toLowerCase().replace(/\W+/g, '-')}`);
-    const blessings = page.locator('.blessing-line');
-    if (await blessings.isVisible()) {
+    const blessings = page.locator('.setup-hero .blessing-slots.on-page .blessing-slot:visible').first();
+    if (await blessings.count()) {
       await blessings.click();
       await page.locator('.blessing-group .chip:enabled').first().click();
       await take('blessings-open');
@@ -372,11 +375,11 @@ export async function tour(page: Page, screen: Screen, take: Take) {
   await tryCompare(page, screen, 'build-compare-no-sidebar', take);
   // The strip changes mode with one click and stays on the same page.
   const strip = page.getByRole('navigation', { name: 'Sections' });
-  await strip.getByRole('button', { name: 'Arena: Battle' }).or(strip.getByRole('button', { name: 'Arena', exact: true })).first().click();
-  await strip.getByRole('button', { name: 'Arena: Battle' }).click();
+  await strip.getByRole('button', { name: 'Battle' }).click();
+  await strip.getByRole('button', { name: 'Arena' }).click();
   await take('battle-no-sidebar');
-  await strip.getByRole('button', { name: 'Chapters', exact: true }).click();
-  await strip.getByRole('button', { name: 'Chapters: Build' }).click();
+  await strip.getByRole('button', { name: 'Chapters' }).click();
+  await strip.getByRole('button', { name: 'Build' }).click();
   await page.getByRole('button', { name: 'Show sidebar' }).click();
 
   await goTo(page, 'Profile');
@@ -390,6 +393,79 @@ export async function tour(page: Page, screen: Screen, take: Take) {
   await take('optimize');
   await goTo(page, 'Double Up', 'Build');
   await take('build-two-heroes', build);
+}
+
+/** The windows of the build list: starting over with unsaved changes, naming a build with its game mode, the list itself. */
+export async function buildWindows(page: Page, screen: Screen, take: Take) {
+  await page.waitForSelector('.bag', { state: 'attached' });
+  if (screen.name === 'phone') await page.locator('nav.steps button', { hasText: 'Hero' }).click();
+  const picker = page.locator('.build-picker:visible').first();
+  await picker.locator('.picker-button').click();
+  await page.getByRole('listbox', { name: 'Saved builds' }).getByRole('button', { name: /^Rename / }).first().click();
+  await page.getByRole('radio', { name: 'Raid' }).click();
+  await take('build-rename-mode');
+  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
+  await goTo(page, 'Raid', 'Build');
+  if (screen.name === 'phone') await page.locator('nav.steps button', { hasText: 'Hero' }).click();
+  await picker.locator('.picker-button').click();
+  await page.locator('.picker-heading').first().waitFor();
+  await take('build-list-modes');
+  await page.keyboard.press('Escape');
+  // Something changed, then New build: every choice of that window shows.
+  if (screen.name === 'phone') await page.locator('nav.steps button', { hasText: 'Items' }).click();
+  await page.locator('.bag .item-cell').first().scrollIntoViewIfNeeded();
+  await page.locator('.bag .item-cell').first().click();
+  await page.keyboard.press('Delete');
+  if (screen.name === 'phone') await page.locator('nav.steps button', { hasText: 'Hero' }).click();
+  await picker.getByRole('button', { name: 'New build' }).click();
+  const buttons = page.locator('.dialog-actions button');
+  const boxes = await buttons.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width) })));
+  // One row of equal buttons, or on a phone one column of them (the owner, 2026-12-28: "4 un aligned buttons flopped onto the page").
+  const lined = boxes.length > 2 && new Set(boxes.map((b) => b.w)).size === 1 && (new Set(boxes.map((b) => b.y)).size === 1 || new Set(boxes.map((b) => b.x)).size === 1);
+  await take('build-new', { extra: lined ? [] : [{ rule: 'uneven', what: 'New build buttons', detail: JSON.stringify(boxes) }] });
+  await page.keyboard.press('Escape');
+}
+
+/** A finished fight's own tables (Chapters), and on phones the game mode picked on the Opponent step. */
+export async function fightResult(page: Page, screen: Screen, take: Take) {
+  await page.waitForSelector('.bag', { state: 'attached' });
+  await goTo(page, 'Chapters', 'Battle');
+  if (screen.name === 'phone') {
+    await page.locator('nav.steps button', { hasText: 'Opponent' }).click();
+    await page.locator('.mode-picks').waitFor();
+    await take('mode-picks');
+    await page.getByRole('radio', { name: 'Raid' }).click();
+    await page.locator('nav.steps button', { hasText: 'Fight' }).click();
+  } else await goTo(page, 'Raid', 'Battle');
+  await page.getByRole('button', { name: /^Run (battle|[\d,]+ battles)$/ }).first().click();
+  const table = page.locator('.x-scroll:visible').first();
+  await table.waitFor({ timeout: 60000 });
+  await table.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await take('fight-result');
+}
+
+/** The mode and page lists on the page (Settings), and the border between the bag and the items dragged both ways. */
+export async function navOnPage(page: Page, screen: Screen, take: Take) {
+  if (screen.name === 'phone') return;
+  await page.waitForSelector('.bag .item-cell');
+  await page.getByRole('button', { name: 'Hide sidebar' }).click();
+  await take('nav-on-page-build', { locked: screen.locked });
+  await page.locator('.picker-nav').getByRole('button', { name: 'Battle' }).click();
+  await take('nav-on-page-battle');
+  await page.locator('.page-nav').getByRole('button', { name: 'Build' }).click();
+  const border = page.locator('.column-drag');
+  if (!(await border.isVisible())) return;
+  for (const [name, by] of [['wide-bag', 2000], ['wide-items', -2000]] as const) {
+    const b = (await border.boundingBox())!;
+    const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(Math.max(5, Math.min(screen.width - 5, x + by)), y, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+    await take(`border-${name}`, { locked: screen.locked });
+  }
+  await border.dblclick();
 }
 
 /** Someone who has never been here: the welcome box is open and the account is empty. */
