@@ -11,6 +11,9 @@ BRANCH=main
 as() { runuser -u ogbot -- "$@"; }
 log() { echo "og-bot-update: $*"; }
 
+# Programs the bot needs that older installs don't have (ffmpeg makes video submissions smaller).
+command -v ffmpeg >/dev/null || { apt-get update -qq && apt-get install -y --no-install-recommends ffmpeg >/dev/null; } || log "could not install ffmpeg"
+
 cd "$REPO"
 as git fetch --quiet origin "$BRANCH"
 old=$(as git rev-parse HEAD)

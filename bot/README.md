@@ -78,6 +78,26 @@ up to date. A suggestion counts when it's finished (the bot's 👍), has the own
 - `!leaderboard` shows the totals, and the deleted posts whose author can't be found. Fix those with
   `!credit <post number> @player` or `!credit <post number> nobody`. `!credit @player 3` adds older ones.
 
+## Video submissions
+
+Players post recordings and stat screenshots in the **video-submissions** forum (`videos.forum_name` in config.yaml; the
+bot finds it by name, there is nothing to set up on the server). For every new post the bot:
+
+1. waits until no new file has come in for 2 minutes,
+2. makes the videos smaller with ffmpeg, so a post with two videos and a few pictures fits in one 19 MB ZIP (a ZIP on its
+   own doesn't make a video smaller), and adds `post.txt` with the title, the player and what they wrote,
+3. sends the ZIP to #mod-channel and pings the owner (`SUGGESTIONS_REVIEWER_IDS`),
+4. reacts ✅ to every message whose files were all sent.
+
+- Files the player adds to the post later are sent as a new ZIP. Files in other people's comments are ignored, and so are
+  links to videos on other sites.
+- Posts made while the bot was off are picked up when it starts. A download or upload that fails is tried again every hour.
+- A post with many videos gets more than one ZIP. The message warns when a long video lost a lot of quality, and names
+  any file that couldn't be saved.
+- In the forum the bot needs View Channel, Read Message History and Add Reactions (Manage Posts too, to react in a post
+  Discord has archived).
+- The server installs ffmpeg by itself, a few minutes after the update that brought this.
+
 ## Rules and settings
 
 All rules are in [`config.yaml`](config.yaml): rounds per chapter, boss rush and gauntlet chapters, the 25-chapter

@@ -100,7 +100,7 @@ async function toMessage(m: Message, all: ReadonlyMap<string, Message>): Promise
 }
 
 /** Every message of a post, oldest first (Discord gives 100 at a time, newest first). */
-async function fetchAll(t: ThreadChannel): Promise<Message[]> {
+export async function fetchAll(t: ThreadChannel): Promise<Message[]> {
   const found = new Map<string, Message>();
   let before: string | undefined;
   for (;;) {
@@ -121,6 +121,31 @@ async function allMessages(t: ThreadChannel): Promise<ForumMessage[]> {
   return out;
 }
 
+/** Every post of a forum, open and archived. */
+export async function allThreads(ch: ForumChannel): Promise<Map<string, ThreadChannel>> {
+  const threads = new Map<string, ThreadChannel>();
+  for (const t of (await ch.threads.fetchActive()).threads.values()) if (t.parentId === ch.id) threads.set(t.id, t);
+  let before: ThreadChannel | undefined;
+  for (;;) {
+    const r = await ch.threads.fetchArchived({ limit: 100, ...(before ? { before } : {}) });
+    for (const t of r.threads.values()) threads.set(t.id, t);
+    if (!r.hasMore || !r.threads.size) break;
+    before = r.threads.last()!;
+  }
+  return threads;
+}
+
+/** Reacts to a message in a post. Discord refuses reactions in an archived post: it's opened for a moment. */
+export async function reactIn(t: ThreadChannel, m: Message, emoji: string): Promise<void> {
+  const archived = t.archived === true;
+  if (archived) await t.setArchived(false);
+  try {
+    await m.react(emoji);
+  } finally {
+    if (archived) await t.setArchived(true);
+  }
+}
+
 const why = (e: unknown) => String((e as Error)?.message ?? e).slice(0, 120);
 const postUrl = (t: ThreadChannel) => `https://discord.com/channels/${t.guildId}/${t.id}`;
 
@@ -129,19 +154,10 @@ const postUrl = (t: ThreadChannel) => `https://discord.com/channels/${t.guildId}
  * posts, and Manage Threads to delete them (and to mark one Discord has archived).
  */
 export function discordForum(client: Client, forumId: string, doneEmoji: string, memory: DoneMemory): SuggestionForum {
-  const allThreads = async () => {
+  const posts = async () => {
     const ch = (await client.channels.fetch(forumId)) as ForumChannel | null;
     if (!ch || !('threads' in ch)) throw new Error('SUGGESTIONS_FORUM_ID is not a forum the bot can see.');
-    const threads = new Map<string, ThreadChannel>();
-    for (const t of (await ch.threads.fetchActive()).threads.values()) if (t.parentId === ch.id) threads.set(t.id, t);
-    let before: ThreadChannel | undefined;
-    for (;;) {
-      const r = await ch.threads.fetchArchived({ limit: 100, ...(before ? { before } : {}) });
-      for (const t of r.threads.values()) threads.set(t.id, t);
-      if (!r.hasMore || !r.threads.size) break;
-      before = r.threads.last()!;
-    }
-    return { ch, threads };
+    return { ch, threads: await allThreads(ch) };
   };
   /** The post's first message, straight from Discord; null when its author deleted it. */
   const firstMessage = async (t: ThreadChannel): Promise<Message | null> => {
@@ -162,16 +178,7 @@ export function discordForum(client: Client, forumId: string, doneEmoji: string,
     if (!first) memory.set(key, replyId);
     if (!first) throw new Error("its first message is gone, so there's nothing to react to");
     const fresh = !isMarked(first);
-    if (fresh) {
-      // Discord refuses reactions in an archived post: open it for a moment.
-      const archived = t.archived === true;
-      if (archived) await t.setArchived(false);
-      try {
-        await first.react(doneEmoji);
-      } finally {
-        if (archived) await t.setArchived(true);
-      }
-    }
+    if (fresh) await reactIn(t, first, doneEmoji);
     memory.set(key, replyId);
     return fresh;
   };
@@ -188,7 +195,7 @@ export function discordForum(client: Client, forumId: string, doneEmoji: string,
     async catchUp() {
       let marked = 0;
       const failed: string[] = [];
-      for (const t of (await allThreads()).threads.values()) {
+      for (const t of (await posts()).threads.values()) {
         try {
           const done = (await fetchAll(t)).filter(isDoneReply).at(-1);
           if (done && (await mark(t, done.id))) marked++;
@@ -201,14 +208,14 @@ export function discordForum(client: Client, forumId: string, doneEmoji: string,
 
     async finished() {
       const out: FinishedPost[] = [];
-      const threads = [...(await allThreads()).threads.values()].sort((a, b) => (a.createdTimestamp ?? 0) - (b.createdTimestamp ?? 0));
+      const threads = [...(await posts()).threads.values()].sort((a, b) => (a.createdTimestamp ?? 0) - (b.createdTimestamp ?? 0));
       for (const t of threads) if (isMarked(await firstMessage(t))) out.push({ id: t.id, title: t.name, url: postUrl(t) });
       return out;
     },
 
     async approvals(thumbsFrom) {
       const out: LivePost[] = [];
-      for (const t of (await allThreads()).threads.values()) {
+      for (const t of (await posts()).threads.values()) {
         let approved: boolean | null = null;
         try {
           const first = await firstMessage(t);
@@ -232,13 +239,13 @@ export function discordForum(client: Client, forumId: string, doneEmoji: string,
     },
 
     async read() {
-      const { ch, threads } = await allThreads();
+      const { ch, threads: all } = await posts();
       const tagName = new Map(ch.availableTags.map((t) => [t.id, t.name]));
-      const posts: ForumPost[] = [];
+      const out: ForumPost[] = [];
       const failed: string[] = [];
-      for (const t of threads.values()) {
+      for (const t of all.values()) {
         try {
-          posts.push({
+          out.push({
             id: t.id,
             title: t.name,
             url: postUrl(t),
@@ -250,7 +257,7 @@ export function discordForum(client: Client, forumId: string, doneEmoji: string,
           failed.push(`Could not read the post "${t.name}": ${why(e)}`);
         }
       }
-      return { posts, failed };
+      return { posts: out, failed };
     },
   };
 }

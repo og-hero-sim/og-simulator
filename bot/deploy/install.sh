@@ -6,7 +6,7 @@ set -euo pipefail
 REPO_URL=https://github.com/og-hero-sim/og-simulator.git
 
 command -v node >/dev/null || { echo "Install Node 22 first (see the runbook)."; exit 1; }
-apt-get install -y --no-install-recommends git build-essential python3 >/dev/null
+apt-get install -y --no-install-recommends git build-essential python3 ffmpeg >/dev/null
 
 id ogbot >/dev/null 2>&1 || useradd --system --create-home --home-dir /opt/og-bot --shell /usr/sbin/nologin ogbot
 install -d -o ogbot -g ogbot -m 750 /var/lib/og-bot
