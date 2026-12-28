@@ -300,3 +300,8 @@ Looked at `https://roguebag.com/en/placement/new` (a similar fan site) for how i
 - "Transformation Magic: Heavy Rain" is now "Chain Magic: Heavy Rain", as on its card (seen 2026-12-27). Only this item; the old name still finds it in the search. Its id is unchanged, so saved builds keep it.
 - When Celestial Shield saves you from a killing blow, you keep the Block the blow went through.
 - Files changed: data/items.yaml.
+
+## 2026-12-28: Violet Assassin and Broom, reported by players and confirmed by the owner (no web fetch)
+- Violet Assassin takes up 3x2 cells in the game's bag (a player's screenshot), not a T (`### / .#. / .#.`, from the wiki). Its picture is unchanged.
+- Broom: a 3 s cooldown (wiki 5.5 s) and 0.20x Block (wiki 0.05x). The player's own Broom reads 0.2018. Its card hasn't been seen, so the rest of its text is still the wiki's.
+- Files changed: data/items.yaml.

@@ -11,7 +11,7 @@
 import { parse, stringify } from 'yaml';
 import { type GameMode, GameModeSchema, type LayoutData, type Profile } from '../model';
 import { AccountFileSchema, BuildFileSchema, SAVE_VERSION, accountToProfile, buildFileToLayout, layoutToBuildFile, profileToAccount } from './files';
-import { accountV1toV2, accountV2toV3, buildV1toV2, buildV2toV3, v3toV4, v4toV5, v5toV6, v6toV7, v7toV8, v8toV9, buildV9toV10, accountV9toV10, accountV10toV11, buildV10toV11, v11toV12, v12toV13, type ReshapedPlacement, versionOf } from './migrate';
+import { accountV1toV2, accountV2toV3, buildV1toV2, buildV2toV3, v3toV4, v4toV5, v5toV6, v6toV7, v7toV8, v8toV9, buildV9toV10, accountV9toV10, accountV10toV11, buildV10toV11, v11toV12, v12toV13, accountV13toV14, buildV13toV14, type ReshapedPlacement, versionOf } from './migrate';
 import { settleReshaped } from './reshape';
 import type { GameData } from '../loader';
 import { type SaveNote, parseSalvaging } from './salvage';
@@ -67,6 +67,7 @@ export function readAccount(text: string | null | undefined): AccountLoad {
   if (versionOf(raw) === 10 && isObj(raw)) raw = accountV10toV11(raw);
   if (versionOf(raw) === 11 && isObj(raw)) raw = v11toV12(raw);
   if (versionOf(raw) === 12 && isObj(raw)) raw = v12toV13(raw);
+  if (versionOf(raw) === 13 && isObj(raw)) raw = accountV13toV14(raw);
   const file = parseSalvaging(AccountFileSchema, raw, notes, 'Account');
   return { profile: accountToProfile(file), migratedFromV1: file.migrated_from_v1 ?? null, version, notes };
 }
@@ -104,6 +105,7 @@ export function readBuild(text: string, ctx: { v1Profile?: Raw | null; data?: Ga
   if (versionOf(raw) === 10 && isObj(raw)) raw = buildV10toV11(raw);
   if (versionOf(raw) === 11 && isObj(raw)) raw = v11toV12(raw);
   if (versionOf(raw) === 12 && isObj(raw)) raw = v12toV13(raw);
+  if (versionOf(raw) === 13 && isObj(raw)) raw = buildV13toV14(raw, notes, reshaped, what);
   const file = parseSalvaging(BuildFileSchema, raw, notes, what);
   const layout = buildFileToLayout(file);
   return { layout: ctx.data ? settleReshaped(layout, reshaped, ctx.data, notes, what) : layout, version, notes };

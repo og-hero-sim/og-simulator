@@ -379,6 +379,22 @@ describe('frozen version-13 saves (the game mode a build is for, 2026-12-28)', (
   });
 });
 
+describe('frozen version-14 saves (Violet Assassin takes up 3x2, 2026-12-28)', () => {
+  const d = loadGameDataFromDir(join(ROOT, 'data')).data;
+  it('every one loads without notes, the same as its version-13 file', () => {
+    const acc = readAccount(read('v14', 'profile.yaml'));
+    expect(acc.version).toBe(14);
+    expect(acc.notes).toEqual([]);
+    expect(acc.profile).toEqual(readAccount(read('v13', 'profile.yaml')).profile);
+    for (const f of yamls('v14', 'builds')) {
+      const r = readBuild(read('v14', 'builds', f), { data: d });
+      expect(r.version, f).toBe(14);
+      expect(r.notes, f).toEqual([]);
+      if (yamls('v13', 'builds').includes(f)) expect(r.layout, f).toEqual(readBuild(read('v13', 'builds', f), { data: d }).layout);
+    }
+  });
+});
+
 describe('older builds\' own values move into the account', () => {
   const base = readAccount(null).profile;
   const v2 = `version: 2

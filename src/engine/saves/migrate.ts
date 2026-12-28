@@ -30,6 +30,9 @@
  * Left out = none, so nothing older changes.
  * Version 13 (2026-12-28): a build can say which game mode it was made for (game_mode). Left out = any, so nothing
  * older changes.
+ * Version 14 (2026-12-28): Violet Assassin takes up 3x2, not a T (RESHAPED_ITEMS_V14). A placed copy keeps the T's
+ * stem and fills the column on one side of it, or on the other side if that one is blocked; readBuild moves it to
+ * the storage box if neither side is free (reshape.ts).
  */
 import { DEFAULT_BASIC_STATS } from './files';
 import { type Cell, type Rotation, rotateCell } from '../bag';
@@ -249,6 +252,10 @@ export interface ReshapedPlacement {
   y: number;
   rotation: Rotation;
   added: Cell[];
+  /** What the notes say about the new shape, after the item's name ("is one cell longer now"). */
+  change: string;
+  /** Other places for the new shape, tried in order when the new cells are blocked. */
+  alternatives?: { x: number; y: number; added: Cell[] }[];
 }
 
 const shapeCells = (footprint: string): Cell[] =>
@@ -270,10 +277,12 @@ export function reshapedOrigin(change: { from: string; to: string }, x: number, 
   const before = placed(change.from, 0, 0, rotation);
   const after = placed(change.to, 0, 0, rotation);
   // Any cell both shapes share must land on the same bag cell.
-  const anchor = shapeCells(change.from)[0]!;
-  const j = shapeCells(change.to).findIndex((c) => c.x === anchor.x && c.y === anchor.y);
-  const nx = x + before[0]!.x - after[j]!.x;
-  const ny = y + before[0]!.y - after[j]!.y;
+  const to = shapeCells(change.to);
+  const inBoth = (a: Cell) => to.findIndex((c) => c.x === a.x && c.y === a.y);
+  const i = shapeCells(change.from).findIndex((c) => inBoth(c) >= 0);
+  const j = inBoth(shapeCells(change.from)[i]!);
+  const nx = x + before[i]!.x - after[j]!.x;
+  const ny = y + before[i]!.y - after[j]!.y;
   const old = new Set(placed(change.from, x, y, rotation).map((c) => `${c.x},${c.y}`));
   return { x: nx, y: ny, added: placed(change.to, nx, ny, rotation).filter((c) => !old.has(`${c.x},${c.y}`)) };
 }
@@ -289,7 +298,7 @@ export function buildV9toV10(raw: Raw, notes: SaveNote[], reshaped: ReshapedPlac
     const rotation = (p.rotation ?? 0) as Rotation;
     if (![0, 90, 180, 270].includes(rotation)) return p;
     const r = reshapedOrigin(RESHAPED_ITEMS_V10[p.item]!, p.x, p.y, rotation);
-    reshaped.push({ item: p.item, x: r.x, y: r.y, rotation, added: r.added });
+    reshaped.push({ item: p.item, x: r.x, y: r.y, rotation, added: r.added, change: 'is one cell longer now' });
     grown.add(RESHAPED_ITEMS_V10[p.item]!.name);
     return { ...p, x: r.x, y: r.y };
   });
@@ -330,4 +339,40 @@ export function v11toV12(raw: Raw): Raw {
 /** v12 → v13 (account or build): one new optional build setting (game_mode), so nothing to change but the number. */
 export function v12toV13(raw: Raw): Raw {
   return { ...raw, version: 13 };
+}
+
+// ------------------------------------------------------------------ v13 → v14
+
+/**
+ * Items whose shape changed in version 14, drawn as in RESHAPED_ITEMS_V10. `to`: the ways the new shape can lie over
+ * the old one, best first. Violet Assassin: 3x2 in game, not a T (user, 2026-12-28).
+ */
+export const RESHAPED_ITEMS_V14: Readonly<Record<string, { change: string; name: string; from: string; to: readonly string[] }>> = {
+  violet_assassin: { name: 'Violet Assassin', change: 'takes up 3x2 cells now', from: '### / .#. / .#.', to: ['##. / ##. / ##.', '.## / .## / .##'] },
+};
+
+/** v13 → v14 (build): reshaped items in the bag stay over their old cells (see RESHAPED_ITEMS_V14). */
+export function buildV13toV14(raw: Raw, notes: SaveNote[], reshaped: ReshapedPlacement[] = [], what = 'Build'): Raw {
+  const out: Raw = { ...raw, version: 14 };
+  if (!Array.isArray(raw.placements)) return out;
+  const said = new Set<string>();
+  out.placements = raw.placements.map((p) => {
+    if (!isObj(p) || typeof p.item !== 'string' || !Object.hasOwn(RESHAPED_ITEMS_V14, p.item)) return p;
+    if (typeof p.x !== 'number' || typeof p.y !== 'number') return p;
+    const { x, y } = p as { x: number; y: number };
+    const rotation = (p.rotation ?? 0) as Rotation;
+    if (![0, 90, 180, 270].includes(rotation)) return p;
+    const { name, change, from, to } = RESHAPED_ITEMS_V14[p.item]!;
+    const [first, ...alternatives] = to.map((shape) => reshapedOrigin({ from, to: shape }, x, y, rotation));
+    reshaped.push({ item: p.item, ...first!, rotation, change, alternatives });
+    said.add(`${name} ${change}`);
+    return { ...p, x: first!.x, y: first!.y };
+  });
+  for (const s of said) notes.push({ level: 'info', message: `${what}: ${s}, to match the game. Check its place in the bag.` });
+  return out;
+}
+
+/** v13 → v14 (account): nothing changes but the number. */
+export function accountV13toV14(raw: Raw): Raw {
+  return { ...raw, version: 14 };
 }

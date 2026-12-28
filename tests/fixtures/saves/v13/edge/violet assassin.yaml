@@ -1,0 +1,24 @@
+# A version-13 build with Violet Assassin when it was a T (before 2026-12-28), turned every way.
+version: 13
+name: Violet assassin
+hero: raven
+placements:
+  - id: up
+    item: violet_assassin
+    x: 0
+    y: 0
+  - id: down
+    item: violet_assassin
+    x: 5
+    y: 0
+    rotation: 180
+  - id: right
+    item: violet_assassin
+    x: 0
+    y: 3
+    rotation: 90
+  - id: left
+    item: violet_assassin
+    x: 5
+    y: 3
+    rotation: 270

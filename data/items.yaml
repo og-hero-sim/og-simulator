@@ -506,22 +506,25 @@
   tags: [tool]
   class_restriction: []
   footprint: "# / # / #"
-  effect_text: "Every 5.5s: Cleanse Remove 5 random debuff(s) and gain 0.05x Block."
+  effect_text: "Every 3s: Cleanse Remove 5 random debuff(s) and gain 0.20x Block."
   value: 6
   value_unknown: false
   merges_into: [winged_boots, fairy_forest_twig, midwinter_brush, scorching_firefly]
   components: []
-  stats: {cooldown: 5.5}
+  stats: {cooldown: 3}
   effects:
-    - {text: "Every 5.5s: Cleanse Remove 5 random debuff(s)", trigger: on_activation, target: player, action: cleanse, count: 5}
-    - {text: and gain 0.05x Block., trigger: on_activation, target: player, action: gain_block, value: {ratio: 0.05, scales_with: hp}}
+    - {text: "Every 3s: Cleanse Remove 5 random debuff(s)", trigger: on_activation, target: player, action: cleanse, count: 5}
+    - {text: and gain 0.20x Block., trigger: on_activation, target: player, action: gain_block, value: {ratio: 0.2, scales_with: hp}}
   effects_status: complete
   image: items/broom.png
   image_size: {w: 13, h: 45}
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
-  notes: Effects batch 3 (awaiting review). Wiki text "Cleanse Remove" read as cleanse 5. "Every 5.5s" = cooldown.
+  notes: Effects batch 3 (awaiting review). Wiki text "Cleanse Remove" read as cleanse 5. "Every 3s" = cooldown.
+  corrections:
+    - {field: stats.cooldown, wiki: 5.5, source: observed, verified: true}
+    - {field: effect_text, wiki: "Every 5.5s: Cleanse Remove 5 random debuff(s) and gain 0.05x Block.", source: observed, verified: true}
 
 - id: whetstone
   name: Whetstone
@@ -2575,7 +2578,7 @@
   rarity: legendary
   tags: [weapon, crossbow]
   class_restriction: [ranger]
-  footprint: "### / .#. / .#."
+  footprint: "## / ## / ##"
   stats: {damage: {ratio: 1.75, scales_with: atk}, cooldown: 2.9, accuracy: 65, hits: 2}
   effect_text: "Attack 2 times. Start of Battle Immediately Attack On Hit: Inflict 7 Poison."
   value: 20
@@ -2592,6 +2595,8 @@
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
   notes: Effects batch 2 (awaiting review). "Attack 2 times" → 2 hits per attack.
+  corrections:
+    - {field: footprint, wiki: "### / .#. / .#.", source: observed, verified: true}
 
 - id: triple_crossbow
   name: Triple Crossbow

@@ -382,7 +382,7 @@ aura: aura_of_vitality
 
 Everything saved is editable from the GUI (§8.1).
 
-**The current saved-file version is 13** (`SAVE_VERSION` in `src/engine/saves/files.ts`).
+**The current saved-file version is 14** (`SAVE_VERSION` in `src/engine/saves/files.ts`).
 
 **Version 2 (user, 2026-10-18).** Since version 2 the account and the builds are split:
 
@@ -394,6 +394,7 @@ Everything saved is editable from the GUI (§8.1).
 - **Version 11** (2026-12-13): an artifact can be not owned ("-"). Accounts saved before it keep every artifact at 0★, as they played before. Fixtures: `tests/fixtures/saves/v11/`.
 - **Version 12** (2026-12-24): a build's pet can have lasting spawns from earlier rounds (`kept`: Large Venomous Spiders, §4.7); build codes of version 12 carry it. Left out = none, so older files and codes load unchanged. Fixtures: `tests/fixtures/saves/v12/`.
 - **Version 13** (2026-12-28): a build can say which game mode it was made for (`game_mode`); it only sorts the build list, and build codes leave it out. Left out = any mode, so older files load unchanged. Fixtures: `tests/fixtures/saves/v13/`.
+- **Version 14** (2026-12-28): Violet Assassin takes up 3x2, not a T (`RESHAPED_ITEMS_V14`). A placed copy keeps the T's stem and fills the column on one side of it, or on the other side if that one is blocked; if neither is free, it goes to the storage box with a note. Fixtures: `tests/fixtures/saves/v14/`, `tests/fixtures/saves/v13/edge/violet assassin.yaml`.
 - **Account export / import**: one `.zip` with `profile.yaml` and `builds/*.yaml` (the full backup; kept, user 2026-11-24).
 - **Build codes** (user, 2026-11-24) replace build files: Export shows a build as one line of text (format letter + base-85 bit stream with a check value; 85 keyboard characters, none that Discord formats: no asterisk, underscore, tilde, backtick, pipe, `>`, backslash, `:` or `@`, and no spaces). By default it holds the build (name, hero, bag, items, storage, enhanced cells), gear, pets and skins; the battle settings and the full profile are options. Import takes a pasted code (into the temp build; parts not in the code keep what's open; a code with a profile can replace mine if I tick it); the Arena opponent can be a code too (with its own profile if it has one). Ids and field names are numbers in an append-only table (`src/engine/saves/codeTable.ts`, `npm run code-table`); a code records its save version and opens through the same migrations as saved files. Frozen codes: `tests/fixtures/codes/A/`.
 
