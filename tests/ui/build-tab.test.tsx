@@ -443,17 +443,21 @@ describe('the Build tab', () => {
     fireEvent.change(within(opp()).getByLabelText('Opponent build'), { target: { value: 'b:bows' } });
     await waitFor(() => expect(within(opp()).getByRole('grid', { name: 'Backpack' })).toBeTruthy());
     expect(within(opp()).queryByLabelText('Enemy')).toBeNull();
-    // Opening Detailed stats on one side opens both, to compare (tester, 2026-10-20); closing closes both.
-    const both = () => [me, opp()].map((r) => (r.querySelector('details.detailed-stats') as HTMLDetailsElement).open);
-    expect(both()).toEqual([false, false]);
-    const meDetails = me.querySelector('details.detailed-stats') as HTMLDetailsElement;
-    meDetails.open = true;
-    fireEvent(meDetails, new Event('toggle'));
-    await waitFor(() => expect(both()).toEqual([true, true]));
-    const oppDetails = opp().querySelector('details.detailed-stats') as HTMLDetailsElement;
-    oppDetails.open = false;
-    fireEvent(oppDetails, new Event('toggle'));
-    await waitFor(() => expect(both()).toEqual([false, false]));
+    // Detailed stats opens both sides' in the Fight box's place, bags and setups still there (tester, 2026-10-20 and 2026-12-28).
+    const statsBox = () => document.querySelector('.battle-stats');
+    const fightPlace = () => screen.getByRole('region', { name: 'Fight', hidden: true }).closest('.battle-fight-place') as HTMLElement;
+    expect(statsBox()).toBeNull();
+    expect(fightPlace().hidden).toBe(false);
+    fireEvent.click(within(opp()).getByRole('button', { name: 'Detailed stats' }));
+    expect(statsBox()!.querySelectorAll('[aria-label="Calculated stats"]')).toHaveLength(2);
+    expect(fightPlace().hidden).toBe(true);
+    for (const side of [me, opp()]) {
+      expect(within(side).getByRole('grid', { name: 'Backpack' })).toBeTruthy();
+      expect(within(side).getByRole('button', { name: 'Detailed stats' }).getAttribute('aria-pressed')).toBe('true');
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the fight' }));
+    expect(statsBox()).toBeNull();
+    expect(fightPlace().hidden).toBe(false);
     // Raid: the boss.
     goTo('Battle', 'Raid');
     expect(screen.getByRole('region', { name: 'Raid boss' }).textContent).toMatch(/Sealed Manticore/);

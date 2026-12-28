@@ -72,5 +72,8 @@ const NAV_ICONS = {
 } as const;
 export const navIcon = (name: keyof typeof NAV_ICONS): string => assetUrl(`07_UI/Icon/${NAV_ICONS[name]}`);
 
+/** The game's coin. */
+export const coinIcon = (): string => assetUrl('images/stats/coin.png');
+
 /** The game's blue pet-cost gem: one per activation point. */
 export const petCostIcon = (): string => assetUrl('07_UI/Icon/T_UI_Icon_PetCost_7px.png');

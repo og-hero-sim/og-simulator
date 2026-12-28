@@ -173,6 +173,8 @@ interface Props {
   maskEdit: boolean;
   /** The page around it sizes the cells (Build); otherwise the bag fits itself to a phone's width. */
   sized?: boolean;
+  /** Show the whole bag inside the nearest `.side-bag` box, whatever else is in it (the Battle page's detailed stats). */
+  fit?: boolean;
   onSelect: (id: string | null) => void;
   /** Clicked the selected item again: turn it. */
   onRotate?: (id: string) => void;
@@ -294,6 +296,27 @@ export function BagGrid(p: Props) {
       setCellSize(null, owner);
     };
   }, [phone, p.sized, across]);
+  const down = bag.height + 2 * MARGIN;
+  useLayoutEffect(() => {
+    const el = wrap.current;
+    const box = el?.closest<HTMLElement>('.side-bag');
+    if (!p.fit || phone || !el || !box) return;
+    const owner = {};
+    const measure = () => {
+      const last = box.lastElementChild;
+      if (!last || !box.clientHeight) return;
+      // What's above and below the bag in its box keeps its height.
+      const others = last.getBoundingClientRect().bottom - box.getBoundingClientRect().top + box.scrollTop - el.getBoundingClientRect().height;
+      setCellSize(Math.max(18, Math.floor(Math.min(box.clientWidth / across, (box.clientHeight - others - 8) / down))), owner);
+    };
+    measure();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    ro?.observe(box);
+    return () => {
+      ro?.disconnect();
+      setCellSize(null, owner);
+    };
+  }, [phone, p.fit, across, down]);
   const drawn = (c: Cell) => c.x >= -MARGIN && c.y >= -MARGIN && c.x < bag.width + MARGIN && c.y < bag.height + MARGIN;
   const px = (n: number) => (n + MARGIN) * SIZE;
 

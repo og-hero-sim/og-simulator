@@ -516,3 +516,63 @@ export async function look(page: Page, locked: boolean): Promise<Problem[]> {
   await settle(page);
   return page.evaluate(measure, { locked });
 }
+
+/** What can be tried out and hidden: costs, typed-over stats, the switches and the stats on the Battle page, messages (28 Dec suggestions). */
+export async function tryOuts(page: Page, screen: Screen, take: Take) {
+  const build = { locked: screen.locked };
+  const phone = screen.name === 'phone';
+  await page.waitForSelector('.bag', { state: 'attached' });
+  const step = async (label: string) => phone && (await page.locator('nav.steps button', { hasText: label }).click());
+  await step('Items & bag');
+  await page.locator('.bag .item-cell').first().waitFor();
+  await page.getByRole('switch', { name: 'Show costs' }).click();
+  const list = page.locator('.items-box .list');
+  await list.evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
+  // A cost never lies over its item's picture (owner, 2026-12-28).
+  const covered = await page.locator('.items-box .list.compact .list-row').evaluateAll((rows) =>
+    rows.filter((r) => {
+      const [a, b] = ['.icon img', '.cost'].map((s) => r.querySelector(s)?.getBoundingClientRect());
+      return a && b && a.right > b.left + 1 && a.bottom > b.top + 1;
+    }).map((r) => (r as HTMLElement).innerText),
+  );
+  await take('build-costs', { ...build, extra: [...(await itemsFit(page)), ...(covered.length ? [{ rule: 'covered' as const, what: 'item cost', detail: `over the picture of ${covered.length} items` }] : [])] });
+  if (phone) {
+    // Tapping an item in the shop puts it in the bag and shows its details, on screen.
+    await page.locator('.bag-tools button', { hasText: 'Clear all' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Clear all' }).click();
+    await list.locator('.list-row').nth(3).click();
+    await page.waitForTimeout(900);
+    const at = await page.locator('.item-panel .item-dock').boundingBox();
+    await take('build-bought', { extra: at && at.y < screen.height - 150 ? [] : [{ rule: 'off-screen', what: 'details of a bought item', detail: at ? `${Math.round(at.y)}px down` : 'not there' }] });
+  } else {
+    await page.locator('.items-box').getByRole('radio', { name: 'List view' }).click();
+    await take('build-costs-list', build);
+    await page.locator('.items-box').getByRole('radio', { name: 'Compact view' }).click();
+    await page.keyboard.press('Control+z');
+    await page.locator('.message-toast').waitFor();
+    await take('build-message', build);
+  }
+  await page.getByRole('switch', { name: 'Show costs' }).click();
+  await page.getByRole('tab', { name: 'Stats' }).click();
+  await page.locator('.test-stat input').first().fill('80');
+  await page.locator('.test-stats').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await take('build-stats-tab', build);
+  if (phone) return;
+  await goTo(page, 'Arena', 'Battle');
+  await page.locator('select[aria-label="Opponent build"]:visible').selectOption('b:example');
+  await page.locator('.foe-setup').waitFor();
+  const me = page.getByRole('region', { name: 'You' });
+  for (const s of (await me.getByRole('switch').all()).slice(0, 2)) await s.click();
+  await me.getByRole('switch').first().scrollIntoViewIfNeeded();
+  await take('battle-switches');
+  await me.getByRole('button', { name: 'Detailed stats' }).click();
+  await page.locator('.battle-stats').waitFor();
+  const scrolls = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+  const bags = await page.locator('.battle-tab .bag').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.top >= 0 && r.bottom <= innerHeight).length);
+  await take('battle-detailed-stats', { extra: scrolls > 1 || bags < 2 ? [{ rule: 'page-scroll', what: 'Detailed stats', detail: `${bags} bags in view, the page scrolls ${scrolls}px` }] : [] });
+  await goTo(page, 'Raid', 'Battle');
+  await take('raid-detailed-stats');
+  await goTo(page, 'Profile');
+  const long = await page.locator('.profile-page .panel').evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1).map((e) => `${e.querySelector('h2')?.textContent}: ${e.scrollHeight - e.clientHeight}px`));
+  await take('profile-fits', { extra: long.length ? [{ rule: 'page-scroll', what: 'Profile', detail: long.join(', ') }] : [] });
+}

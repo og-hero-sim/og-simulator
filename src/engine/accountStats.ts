@@ -73,6 +73,19 @@ export function weaponBonusValue(cfg: NonNullable<GameData['config']>, ref: { ra
   return known !== undefined ? { amount: known, from: 'known' } : null;
 }
 
+/**
+ * The profile with some stats at typed-in totals, for trying things out (tester, 2026-12-28): the manual adjustment
+ * makes up the difference to what gear, blessings and auras give, so the total stays put when those change.
+ */
+export function withStatTotals(data: GameData, profile: Profile, heroIds: readonly string[], totals: Readonly<Record<string, number>>): Profile {
+  const ids = Object.keys(totals);
+  if (!ids.length) return profile;
+  const { parts } = computeAccountStats(data, profile, heroIds);
+  const given = (id: string) => parts.filter((p) => p.stat === id && p.label !== 'Manual adjustment').reduce((a, p) => a + p.amount, 0);
+  const typed = Object.fromEntries(ids.map((id) => [id, Math.round((totals[id]! - given(id)) * 1e6) / 1e6]));
+  return { ...profile, detailed_stats: { ...profile.detailed_stats, ...typed } };
+}
+
 const rank = (r: Rarity) => RARITIES.indexOf(r);
 const BASIC_PCT: Record<string, string> = { hp: 'hp_pct', atk: 'atk_pct' };
 

@@ -1228,11 +1228,21 @@ export function SkinsEditor({ data, profile, update, account = false, partnerId 
   const shown = all.filter((s) => skinFor(s, hero) || skinFor(s, partner) || equipped.includes(s.id));
   if (!hero) return <div className="small muted">Pick a hero to see the skins they can use.</div>;
   if (shown.length === 0) return <div className="small muted">No skin skill is available to {hero.name}.</div>;
+  /** A skin whose quest is read from the bag can only be forced on; any other's quest is marked done. */
+  const questKey = (s: Skin) => (s.quest_check && s.quest_check.type !== 'run' ? 'skin_quests_forced' : 'skin_quests_done');
+  const setQuest = (s: Skin, on: boolean) =>
+    update((p) => {
+      const key = questKey(s);
+      const list = (p[key] ?? []).filter((x) => x !== s.id);
+      p[key] = on ? [...list, s.id] : list;
+    });
   const tiles: SlotTile[] = [
     ...[0, 1].map((i): SlotTile => {
       const sk = equipped[i] ? data.skins.get(equipped[i]!) : undefined;
       return sk
-        ? { key: `skin${i}`, label: `Skin ${i + 1}: ${sk.name}`, src: assetUrl(sk.icon), color: (profile.skin_quests_done ?? []).includes(sk.id) || (profile.skin_quests_forced ?? []).includes(sk.id) ? rarityColor(sk.rarity ?? 'legendary') : undefined, frameless: !((profile.skin_quests_done ?? []).includes(sk.id) || (profile.skin_quests_forced ?? []).includes(sk.id)), badge: `${profile.skins?.find((x) => x.id === sk.id)?.stars ?? 0}★` }
+        ? { // Its quest on the picture, like a pet's switch (tester, 2026-12-28).
+            toggle: { on: (profile[questKey(sk)] ?? []).includes(sk.id), tick: true, label: `${sk.name}: ${questKey(sk) === 'skin_quests_forced' ? 'force on' : 'quest done'}`, onChange: (on) => setQuest(sk, on) },
+            key: `skin${i}`, label: `Skin ${i + 1}: ${sk.name}`, src: assetUrl(sk.icon), color: (profile.skin_quests_done ?? []).includes(sk.id) || (profile.skin_quests_forced ?? []).includes(sk.id) ? rarityColor(sk.rarity ?? 'legendary') : undefined, frameless: !((profile.skin_quests_done ?? []).includes(sk.id) || (profile.skin_quests_forced ?? []).includes(sk.id)), badge: `${profile.skins?.find((x) => x.id === sk.id)?.stars ?? 0}★` }
         : { key: `skin${i}`, label: `Skin ${i + 1}: empty`, empty: true, glyph: 'skin' };
     }),
   ];
@@ -1343,11 +1353,6 @@ export function SkinsEditor({ data, profile, update, account = false, partnerId 
         } else list.splice(i, 1);
         p.equipped_skins = list.slice(0, 2);
       });
-    const toggle = (key: 'skin_quests_done' | 'skin_quests_forced', on: boolean) =>
-      update((p) => {
-        const list = (p[key] ?? []).filter((x) => x !== s!.id);
-        p[key] = on ? [...list, s!.id] : list;
-      });
     return (
       <>
       <SlotHost
@@ -1382,11 +1387,11 @@ export function SkinsEditor({ data, profile, update, account = false, partnerId 
             <div className="row small">
               <StarChips label={`${s.name} stars`} max={5} value={stars} onPick={(v) => update((p) => void (p.skins = [...(p.skins ?? []).filter((x) => x.id !== s.id), { id: s.id, stars: v }]))} />
               {s.quest_check && s.quest_check.type !== 'run' ? (
-                <ToggleChip on={(profile.skin_quests_forced ?? []).includes(s.id)} onChange={(v) => toggle('skin_quests_forced', v)} title="Its quest is checked from the bag. Force it on: the skill works even if this bag doesn't meet the quest now">
+                <ToggleChip on={(profile.skin_quests_forced ?? []).includes(s.id)} onChange={(v) => setQuest(s, v)} title="Its quest is checked from the bag. Force it on: the skill works even if this bag doesn't meet the quest now">
                   Force on
                 </ToggleChip>
               ) : (
-                <ToggleChip on={(profile.skin_quests_done ?? []).includes(s.id)} onChange={(v) => toggle('skin_quests_done', v)} title="The skill only works once its quest is done in the run">
+                <ToggleChip on={(profile.skin_quests_done ?? []).includes(s.id)} onChange={(v) => setQuest(s, v)} title="The skill only works once its quest is done in the run">
                   Quest done
                 </ToggleChip>
               )}

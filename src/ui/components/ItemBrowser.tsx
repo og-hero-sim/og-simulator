@@ -3,7 +3,9 @@
  * starting equipment the build's hero can bring (against its Supply Ability), with the same filters. Gear
  * isn't listed: it's put in the bag from the Gear box. Click an item to put it in the bag, or drag it.
  */
-import { type ItemClick, clickAction, getSettings, otherClicks, useSettings } from '../settings';
+import { type ItemClick, clickAction, getSettings, otherClicks, setSettings, useSettings } from '../settings';
+import { coinIcon } from '../assets';
+import { PHONE, useMedia } from '../useMedia';
 import { keysFor, matches, showCombo } from '../keybinds';
 import { mostPerClass, useFitCols } from '../fitCols';
 import { plainDots } from '../keywordIcons';
@@ -58,6 +60,8 @@ interface Props {
   // only: a hero you aren't playing lists just the exclusives your stars unlock as starting equipment (user, 2026-12-13).
   /** Number keys 1 … 9, 0 put the list's first ten items on the cursor (user, 2026-11-24): only where it's on screen. */
   numberKeys?: boolean;
+  /** The Stats tab (left out: no tab); `changed` marks it while stats are typed over. */
+  stats?: { changed: boolean; body: ReactNode };
 }
 
 /** The key that picks row i (1 … 9, then 0), or null past the tenth. */
@@ -312,7 +316,7 @@ export function ViewToggle({ view, onChange, label = 'View', titles = ['List: pi
 /** The searches and filters, kept in this browser over reloads and tab changes (user, 2026-10-20). */
 const SEARCH_KEY = 'og-sim/item-search';
 interface SavedSearch {
-  tab: 'items' | 'starting';
+  tab: 'items' | 'starting' | 'stats';
   f: BrowserFilter & Order;
   sf: BrowserFilter & Order;
   /** The class was picked by hand (else it follows the hero's). */
@@ -327,18 +331,28 @@ function loadSearch(): SavedSearch | null {
   }
 }
 
-/** The box with the items: rows, or pictures sized so that `most` of them fit. */
-function ItemRows({ compact, most, label, children }: { compact: boolean; most: number; label?: string; children: ReactNode }) {
+/** The coin that shows or hides what each shop item costs: grey while off (owner, 2026-12-28). */
+export function CostToggle() {
+  const { shopCosts } = useSettings();
   return (
-    <div className={`list${compact ? ' compact' : ''}`} aria-label={label} {...useFitCols(most, compact)}>
+    <button className={`cost-toggle${shopCosts ? ' on' : ''}`} role="switch" aria-checked={shopCosts} aria-label="Show costs" title={shopCosts ? 'Hide what items cost' : 'Show what items cost'} onClick={() => setSettings({ shopCosts: !shopCosts })}>
+      <img src={coinIcon()} alt="" />
+    </button>
+  );
+}
+
+/** The box with the items: rows, or pictures sized so that `most` of them fit. */
+function ItemRows({ compact, most, label, costs = false, children }: { compact: boolean; most: number; label?: string; /** Each picture leaves room for its cost under it. */ costs?: boolean; children: ReactNode }) {
+  return (
+    <div className={`list${compact ? ' compact' : ''}${costs ? ' costs' : ''}`} aria-label={label} {...useFitCols(most, compact, costs)}>
       {children}
     </div>
   );
 }
 
-export function ItemBrowser({ data, supplyIds, onPick, onEdit, onHover, onShow, showEnemyItems = false, starting, heroClass = null, numberKeys = false, classLocked = false, heroOptions }: Props) {
+export function ItemBrowser({ data, supplyIds, onPick, onEdit, onHover, onShow, showEnemyItems = false, starting, heroClass = null, numberKeys = false, classLocked = false, heroOptions, stats }: Props) {
   const saved = useMemo(loadSearch, []);
-  const [tab, setTab] = useState<'items' | 'starting'>(saved?.tab ?? 'items');
+  const [tab, setTab] = useState<SavedSearch['tab']>(saved?.tab ?? 'items');
   const [view, setViewState] = useState<View>(loadView);
   const setView = (v: View) => {
     setViewState(v);
@@ -379,7 +393,8 @@ export function ItemBrowser({ data, supplyIds, onPick, onEdit, onHover, onShow, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [f, classLocked, heroClass, heroOptions]);
   const sfx = lockCls(sf);
-  const abbrev = useSettings().abbrevSearch;
+  const { abbrevSearch: abbrev, shopCosts } = useSettings();
+  const phone = useMedia(PHONE);
   const shown = useMemo(() => {
     const only = fx.hero ? heroOptions?.find((h) => h.id === fx.hero)?.only : undefined;
     const list = filterEntries(entries, fx, supplyIds, abbrev).filter((e) => !only || only.includes(e.id));
@@ -391,26 +406,35 @@ export function ItemBrowser({ data, supplyIds, onPick, onEdit, onHover, onShow, 
   };
   const heroName = (id: string) => data.heroes.get(id)?.name ?? id;
   const most = useMemo(() => mostPerClass(entries.filter((e) => !data.items.get(e.id)?.enemy_item)), [data, entries]);
+  const onStats = tab === 'stats' && !!stats;
   const onStart = tab === 'starting' && !!starting;
   const shopRows = useRef<(DragItem | null)[]>([]);
   shopRows.current = shown.slice(0, 10).map((e) => (e.needsShape ? null : listItem(e.id)));
-  useNumberKeys(numberKeys && !onStart, shopRows);
+  useNumberKeys(numberKeys && !onStart && !onStats, shopRows);
 
   return (
     <>
       {starting && (
-        <div className="tabs" role="tablist" aria-label="Which items" style={{ marginBottom: 6 }}>
-          <button role="tab" aria-selected={!onStart} className={!onStart ? 'active' : ''} onClick={() => setTab('items')}>
+        <div className="tabs item-tabs" role="tablist" aria-label="Which items" style={{ marginBottom: 6 }}>
+          <button role="tab" aria-selected={!onStart && !onStats} className={!onStart && !onStats ? 'active' : ''} onClick={() => setTab('items')}>
             Shop items
           </button>
-          <button role="tab" aria-selected={onStart} className={onStart ? 'active' : ''} onClick={() => setTab('starting')}>
-            Starting equipment {starting.heroName ? `${starting.used}/${starting.capacity}` : ''}
+          <button role="tab" aria-selected={onStart} className={onStart ? 'active' : ''} onClick={() => setTab('starting')} aria-label={`Starting equipment${starting.heroName ? ` ${starting.used}/${starting.capacity}` : ''}`}>
+            Starting <span className="tab-long">equipment </span>
+            {starting.heroName ? `${starting.used}/${starting.capacity}` : ''}
           </button>
-          <ViewToggle view={view} onChange={setView} />
+          {stats && (
+            <button role="tab" aria-selected={onStats} className={`${onStats ? 'active' : ''}${stats.changed ? ' changed' : ''}`} title={stats.changed ? 'Some stats are typed over' : undefined} onClick={() => setTab('stats')}>
+              Stats
+            </button>
+          )}
+          {!onStats && <ViewToggle view={view} onChange={setView} />}
         </div>
       )}
       {!starting && <ViewToggle view={view} onChange={setView} />}
-      {onStart ? (
+      {onStats ? (
+        stats.body
+      ) : onStart ? (
         <StartingList
           s={starting}
           f={sfx}
@@ -431,13 +455,13 @@ export function ItemBrowser({ data, supplyIds, onPick, onEdit, onHover, onShow, 
           <div className="small muted">
             {shown.length} of {entries.length}. {onShow ? (
               <>
-                <ClickHint />. Or drag it in{numberKeys ? ', or press its number' : ''}.
+                {phone ? 'Tap one to put it in the bag, or drag it in.' : <><ClickHint />. Or drag it in{numberKeys ? ', or press its number' : ''}.</>}
               </>
             ) : (
               `Click one to put it in the bag, or drag it onto the bag or the storage${numberKeys ? '; or press its number, then click where it goes' : ''}.`
             )}
           </div>
-          <ItemRows compact={view === 'compact'} most={most}>
+          <ItemRows compact={view === 'compact'} most={most} costs={shopCosts}>
             {shown.map((e, i) => (
               <div
                 key={`${e.kind}:${e.id}`}
@@ -462,7 +486,14 @@ export function ItemBrowser({ data, supplyIds, onPick, onEdit, onHover, onShow, 
                     starting eq.
                   </span>
                 )}
-                {f.sort === 'value' && <span className="small muted">{e.value ?? '?'}</span>}
+                {shopCosts ? (
+                  <span className="cost" title={e.value === null ? 'Cost not known' : `Costs ${e.value} coins`}>
+                    {e.value ?? '?'}
+                    <img src={coinIcon()} alt="coins" />
+                  </span>
+                ) : (
+                  f.sort === 'value' && <span className="small muted">{e.value ?? '?'}</span>
+                )}
                 {e.needsShape && <span className="badge err">needs shape</span>}
               </div>
             ))}

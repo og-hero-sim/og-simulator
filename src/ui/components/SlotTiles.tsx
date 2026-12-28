@@ -52,13 +52,27 @@ export interface SlotTile {
   /** Empty slot: which game glyph to show (weapon, shield, ring, glove, pet, skin, link). */
   glyph?: string;
   /** A one-click on / off switch in the tile's corner (a pet's Active, user 2026-12-14), so the slot needn't be opened. */
-  toggle?: { on: boolean; onChange: (on: boolean) => void; label: string };
+  toggle?: { on: boolean; onChange: (on: boolean) => void; label: string; /** A tick instead of the power sign (a skin's quest). */ tick?: boolean };
   /** Pressed: it can be dragged (gear into the bag, tester 2026-12-14); a press that doesn't move stays a click. */
   onPointerDown?: (e: ReactPointerEvent) => void;
 }
 
 /** The game's empty-slot glyphs, cut from the user's screenshots (data/images/slots, 2026-12-13). */
 export const slotGlyph = (kind: string): string => assetUrl(`images/slots/${kind}.png`);
+
+/** What a small on / off switch shows: a power sign, or a tick. */
+export const SwitchSign = ({ tick = false }: { tick?: boolean }) => (
+  <svg viewBox="0 0 16 16" aria-hidden="true">
+    {tick ? (
+      <path d="M3.2 8.6l3.2 3.2 6.4-7.2" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    ) : (
+      <>
+        <path d="M8 2.2v5.2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        <path d="M4.6 4.6a5 5 0 1 0 6.8 0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      </>
+    )}
+  </svg>
+);
 
 export function SlotTiles({ tiles, open, onOpen, label, className = '' }: { tiles: SlotTile[]; open: string | null; onOpen: (key: string | null) => void; label: string; className?: string }) {
   return (
@@ -105,10 +119,7 @@ export function SlotTiles({ tiles, open, onOpen, label, className = '' }: { tile
                 tg.onChange(!tg.on);
               }}
             >
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M8 2.2v5.2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                <path d="M4.6 4.6a5 5 0 1 0 6.8 0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-              </svg>
+              <SwitchSign tick={tg.tick} />
             </button>
           </span>
         );

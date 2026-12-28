@@ -119,7 +119,7 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
     s.available?.all ? 'all heroes' : [...(s.available?.heroes ?? []).map((h) => data.heroes.get(h)?.name ?? h), ...(s.available?.classes ?? [])].join(', ');
 
   return (
-    <div className="page profile-page">
+    <div className="page profile-page fit-page">
       {showStats && (
         <div className="panel profile-stats" data-tour="profile.stats">
           <h2>Stats</h2>
@@ -127,12 +127,12 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
         </div>
       )}
       <div className="stack">
-        <div className="panel" data-tour="profile.heroes">
+        <div className="panel profile-heroes" data-tour="profile.heroes">
           <h2>
             Heroes <span className="small muted">{owned.size} of {data.heroes.size} owned</span>
           </h2>
           {!editingEnemy && <MaxEverythingToggle />}
-          <div className="small muted">
+          <div className="small muted panel-note">
             {editingEnemy
               ? "The enemy's heroes, stars, skill links and blessings (saved with this build)."
               : "Click a hero to mark it as owned and set its stars and Dragon's Blessings."}
@@ -146,7 +146,7 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
             <IssueLine key={`l${k}`} issue={i} />
           ))}
           {heroesByClass.map(([c, hs]) => (
-            <div key={c}>
+            <div key={c} className="hero-class">
               <h3 style={{ textTransform: 'capitalize' }}>{c}</h3>
               <div className="hero-grid">
                 {hs.map((h) => (
@@ -163,14 +163,14 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
 
       <div className="stack">
         {!editingEnemy && (
-          <div className="panel" data-tour="profile.pets">
+          <div className="panel profile-pets" data-tour="profile.pets">
             <h2>
               Pets <span className="small muted">{profile.owned_pets.length} of {data.pets.size} owned</span>
             </h2>
-            <div className="small muted">The pets you own and their stars. A build picks up to 3 of them (Build tab, Pets box).</div>
+            <div className="small muted panel-note">The pets you own and their stars. A build picks up to 3 of them (Build tab, Pets box).</div>
             <div className="owned-grid">
               {sortPets([...data.pets.values()]).map((pet) => (
-                <label key={pet.id} className="row small owned-row">
+                <label key={pet.id} className="row small owned-row" title={pet.name}>
                   <span className="pic-frame" style={{ ['--rc' as string]: rarityColor(pet.rarity) }} title={pet.rarity}>
                     <Pic icon={pet.icon} size={26} />
                   </span>
@@ -197,16 +197,16 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
             </div>
           </div>
         )}
-        <div className="panel" data-tour="profile.skins">
+        <div className="panel profile-skins" data-tour="profile.skins">
           <h2>
             Skins <span className="small muted">{profile.skins.length} owned</span>
           </h2>
-          <div className="small muted">{editingEnemy ? "The enemy's skins and their stars." : 'The skins you own and their stars. A build brings up to 2 of their skills (Build tab, Skins box).'}</div>
+          <div className="small muted panel-note">{editingEnemy ? "The enemy's skins and their stars." : 'The skins you own and their stars. A build brings up to 2 of their skills (Build tab, Skins box).'}</div>
           <div className="owned-grid skins-grid">
             {[...data.skins.values()]
               .filter((s) => !s.enemy_only)
               .map((skin) => (
-                <label key={skin.id} className="row small owned-row" title={skin.skill ? `${skin.skill.name}: ${skin.skill.reward}` : 'No skill'}>
+                <label key={skin.id} className="row small owned-row" title={`${skin.name} (${skin.skill ? skinHeroes(skin) || '—' : 'no skill'})${skin.skill ? `\n${skin.skill.name}: ${skin.skill.reward}` : ''}`}>
                   <span className="skin-pic pic-frame" style={{ ['--rc' as string]: rarityColor(skin.rarity ?? 'legendary') }}>
                     <Pic icon={skin.icon} size={40} />
                   </span>
@@ -235,9 +235,10 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
               ))}
           </div>
         </div>
-        <div className="panel" data-tour="profile.auras">
-          <h2>Auras</h2>
-          <div className="small muted">Owned auras add their ownership bonus to every build. The equipped aura's own skill (coins in the shop) isn't simulated.</div>
+        <div className="panel profile-auras" data-tour="profile.auras">
+          <h2 title="Owned auras add their ownership bonus to every build. The equipped aura's own skill isn't simulated.">Auras</h2>
+          <div className="small muted panel-note">Owned auras add their ownership bonus to every build. The equipped aura's own skill (coins in the shop) isn't simulated.</div>
+          <div className="aura-grid">
           {[...data.auras.values()].map((a) => {
             const owned = profile.auras.find((x) => x.id === a.id);
             const o = a.ownership;
@@ -245,8 +246,8 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
             return (
               <div key={a.id} className="row small" style={{ marginTop: 4 }}>
                 <Pic icon={a.icon} />
-                <span style={{ flex: 1 }}>
-                  {a.name} <span className="muted">({a.rarity})</span>
+                <span style={{ flex: 1 }} title={`${a.name} (${a.rarity})${o ? `: ${data.stats.get(o.stat)?.name ?? o.stat}${amount !== null ? ` +${amount}%` : ''}` : ''}`}>
+                  {a.name} <span className="muted aura-rarity">({a.rarity})</span>
                   {o && <span className="muted"> · {data.stats.get(o.stat)?.name ?? o.stat} {amount !== null ? `+${amount}%` : ''}</span>}
                 </span>
                 <select
@@ -267,23 +268,24 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
                     </option>
                   ))}
                 </select>
-                <label title="Equipped (economy, later)">
+                <label title="Equipped">
                   <input
                     type="radio"
                     name="equipped-aura"
                     disabled={!owned}
                     checked={profile.aura === a.id}
                     onChange={() => update((p) => void (p.aura = a.id))}
-                  />{' '}
-                  equipped
+                  />
+                  <span className="aura-equipped-text"> equipped</span>
                 </label>
               </div>
             );
           })}
+          </div>
         </div>
-        <div className="panel" data-tour="profile.artifacts">
-          <h2>Artifacts &amp; Relics</h2>
-          <div className="small muted">
+        <div className="panel profile-artifacts" data-tour="profile.artifacts">
+          <h2 title="Artifacts you own are always on. Owned relics add their stat to every build.">Artifacts &amp; Relics</h2>
+          <div className="small muted panel-note">
             Artifacts you own are always on: each adds its main stat and special ability while its weapon is equipped. Owned relics add their stat to every build. Their Total ATK / HP bonus is already in your HP and ATK.
           </div>
           <h3 className="small" style={{ margin: '6px 0 2px' }}>Artifacts</h3>
@@ -294,7 +296,7 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
               return (
                 <div key={g.id} className={`row small${stars === null ? ' not-owned' : ''}`} style={{ marginTop: 4 }}>
                   {g.artifact!.icon ? <LockPic locked={stars === null} icon={g.artifact!.icon} size={26} alt={g.artifact!.name} /> : <GearIcon icon={g.icon} />}
-                  <span style={{ flex: 1 }} title={g.artifact!.lore}>
+                  <span style={{ flex: 1 }} title={[`${g.artifact!.name} (${g.name})${stars === null ? '' : `: ${g.artifact!.main_stat.text} +${artifactMainStat(data.config!, g.artifact!, stars).amount}%`}`, g.artifact!.lore].filter(Boolean).join('\n')}>
                     {g.artifact!.name} <span className="muted">({g.name})</span>
                     {stars !== null && (
                       <span className="muted">
@@ -315,7 +317,7 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
             return (
               <div key={r.id} className={`row small${owned ? '' : ' not-owned'}`} style={{ marginTop: 4 }}>
                 <LockPic locked={!owned} icon={r.icon} size={26} alt={r.name} />
-                <span style={{ flex: 1 }} title={r.lore}>
+                <span style={{ flex: 1 }} title={[`${r.name}: ${data.stats.get(r.stat)?.name ?? r.stat}${amount !== null ? ` +${amount}%` : ''}`, r.lore].filter(Boolean).join('\n')}>
                   {r.name}
                   <span className="muted"> · {data.stats.get(r.stat)?.name ?? r.stat} {amount !== null ? `+${amount}%` : ''}</span>
                 </span>
@@ -439,7 +441,7 @@ function HeroPopup({ hero, owned, data, profile, update, onClose }: { hero: Hero
                     </span>
                     <div>
                       <b>{sk.name}</b> {left && <span className="badge muted">Un-Simulated</span>}
-                      <div className="small muted">
+                      <div className="small muted panel-note">
                         <IconText text={sk.text} />
                       </div>
                     </div>
