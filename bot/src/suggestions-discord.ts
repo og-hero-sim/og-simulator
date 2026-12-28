@@ -1,6 +1,6 @@
 /**
- * `!suggestions`: the Discord side (reading the forum, sending the file to #mod-channel). What goes in the file is in
- * suggestions.ts. Also marks finished posts with the bot's 👍 and deletes them on `!clear-suggestions` (suggestions-done.ts).
+ * `/suggestions`: the Discord side (reading the forum, sending the file to #mod-channel). What goes in the file is in
+ * suggestions.ts. Also marks finished posts with the bot's 👍 and deletes them on `/clear-suggestions` (suggestions-done.ts).
  */
 import type { Client, ForumChannel, Message, MessageSnapshot, ThreadChannel } from 'discord.js';
 import type { LivePost } from './leaderboard';
@@ -48,7 +48,7 @@ export interface SuggestionDeps {
   now?: () => number;
 }
 
-/** `!suggestions`: copies the forum into ZIP files and sends them. The last one pings the owner (2026-12-27): it's done. */
+/** `/suggestions`: copies the forum into ZIP files and sends them. The last one pings the owner (2026-12-27): it's done. */
 export async function exportSuggestions(d: SuggestionDeps): Promise<void> {
   if (!d.forum) return void (await d.mod.send({ content: "The suggestions forum isn't set up yet (SUGGESTIONS_FORUM_ID in /etc/og-bot/env)." }));
   await d.mod.send({ content: '⏳ Copying every post and picture from the suggestions forum. This can take a few minutes.' });

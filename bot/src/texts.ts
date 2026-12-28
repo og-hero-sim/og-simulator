@@ -1,7 +1,7 @@
 /**
  * Every player-facing popup and question text, by key, so moderators can change them from #mod-channel
- * (`!text <key> = …`) without a code change. Changes are kept in the bot's database and survive restarts and
- * updates; `!text <key> reset` goes back to the default below.
+ * (`/text change`) without a code change. Changes are kept in the bot's database and survive restarts and
+ * updates; `/text reset` goes back to the default below.
  */
 
 export interface TextDef {

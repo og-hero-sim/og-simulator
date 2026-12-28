@@ -77,6 +77,7 @@ async function main() {
 
   client.once(Events.ClientReady, async (c) => {
     log(`Logged in as ${c.user.tag}`);
+    await bot.registerCommands();
     await bot.announceStart();
     await bot.refreshListing().catch((e) => bot.error('posting the listing', e));
     // update.sh checks this file to decide whether a new version started cleanly.
@@ -96,8 +97,8 @@ async function main() {
     setInterval(() => void bot.exportIfDue().catch((e) => bot.error('making the data PR', e)), 60 * 60_000);
   });
   client.on(Events.InteractionCreate, (i) => {
-    const work = i.isButton() ? bot.onButton(i) : i.isStringSelectMenu() ? bot.onClear(i) : i.isModalSubmit() ? bot.onModal(i) : null;
-    work?.catch((e) => bot.error('handling a button or popup', e));
+    const work = i.isButton() ? bot.onButton(i) : i.isStringSelectMenu() ? bot.onClear(i) : i.isModalSubmit() ? bot.onModal(i) : i.isChatInputCommand() ? bot.onCommand(i) : i.isAutocomplete() ? bot.onAutocomplete(i) : null;
+    work?.catch((e) => bot.error('handling a button, popup or command', e));
   });
   client.on(Events.ThreadDelete, (t) => bot.onThreadDelete(t));
   client.on(Events.MessageCreate, (m) => void bot.onMessage(m).catch((e) => bot.error('handling a message', e)));

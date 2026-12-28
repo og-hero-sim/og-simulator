@@ -58,7 +58,7 @@ claude:
   # Server-side fallback when the model declines (beta). Set false to turn off.
   fallbacks: true
   # No spending stop in the bot: the cap is in the Anthropic dashboard.
-  # Dollars per million tokens, for the usage estimate in !usage (Sonnet 5.5). The instructions are cached:
+  # Dollars per million tokens, for the usage estimate in /usage (Sonnet 5.5). The instructions are cached:
   # writing them to the cache costs 1.25x input, reading them back 0.05x.
   price_in: 2
   price_out: 10
@@ -87,7 +87,7 @@ discord:
 site: https://og-hero-sim.github.io/og-simulator/
 
 # Approved monsters go to the simulator's data in a pull request (needs GITHUB_TOKEN in the server's env file).
-# The bot adds to its open PR until that one is merged, then starts a new one. `!pr` in #mod-channel does it now.
+# The bot adds to its open PR until that one is merged, then starts a new one. `/pr` in #mod-channel does it now.
 export:
   repo: og-hero-sim/og-simulator
   base: main
@@ -95,7 +95,7 @@ export:
   every_hours: 24
   assignee: ogsimulator
 
-# `!suggestions` in #mod-channel (owner, 2026-12-24): copies every post, message and picture of the suggestions forum
+# `/suggestions` in #mod-channel (owner, 2026-12-24): copies every post, message and picture of the suggestions forum
 # into a ZIP for the Claude project, except the finished ones. It uses no Claude tokens.
 suggestions:
   # The owner's Discord user ids: their messages are marked [OWNER], and their reaction means "seen before".
@@ -103,9 +103,9 @@ suggestions:
   reviewer_ids: []
   # Discord refuses bigger uploads from bots (10 MB without server boosts), so more pictures go into a second file.
   max_file_mb: 9
-  # The bot's own reaction on a finished post. `!suggestions` leaves those out, `!clear-suggestions` offers to delete them.
+  # The bot's own reaction on a finished post. `/suggestions` leaves those out, `/clear-suggestions` offers to delete them.
   done_emoji: "👍"
-  # The suggestion leaderboard (owner, 2026-12-24). `!leaderboard #channel` picks its channel. Approved = finished (the
+  # The suggestion leaderboard (owner, 2026-12-24). `/leaderboard channel` picks its channel. Approved = finished (the
   # bot's reaction above), deleted by the owner, or (count_owner_thumb) has the owner's own 👍.
   leaderboard:
     show: 25

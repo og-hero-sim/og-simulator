@@ -4,7 +4,7 @@
  *
  * A suggestion counts as approved when the bot's 👍 is on it (it shipped), when the owner's 👍 is on it
  * (config suggestions.leaderboard.count_owner_thumb), or when the owner deleted the post. Every post is remembered with its
- * author, so the tally survives `!clear-suggestions` and doesn't depend on Discord's audit log, which only keeps 45 days.
+ * author, so the tally survives `/clear-suggestions` and doesn't depend on Discord's audit log, which only keeps 45 days.
  */
 import { pack } from './mod';
 import type { Store, SuggestionPost } from './store';
@@ -93,7 +93,7 @@ export function leaderboardView(list: readonly Standing[], names: ReadonlyMap<st
   ])[0]!;
 }
 
-/** `!leaderboard`: what the count is made of, for the moderators to check. */
+/** `/leaderboard totals`: what the count is made of, for the moderators to check. */
 export function leaderboardReport(store: Store, skip: readonly string[], names: ReadonlyMap<string, string>, channelId: string | null): string[] {
   const counted = store.suggestions().filter((p) => p.approved);
   const nameOf = (id: string) => escape(names.get(id) ?? id);
@@ -101,22 +101,22 @@ export function leaderboardReport(store: Store, skip: readonly string[], names: 
   const unknown = counted.filter((p) => !p.author_id);
   const gone = counted.filter((p) => p.author_id && p.deleted);
   return pack([
-    channelId ? `**Suggestion leaderboard** (shown in <#${channelId}>)` : '**Suggestion leaderboard**: not shown anywhere yet. Type `!leaderboard #channel` to pick its channel.',
+    channelId ? `**Suggestion leaderboard** (shown in <#${channelId}>)` : '**Suggestion leaderboard**: not shown anywhere yet. Type `/leaderboard channel` to pick its channel.',
     ...standings(store, skip).map((s) => `- ${nameOf(s.userId)}: ${s.approved}`),
-    ...(gone.length ? [`**Deleted posts I counted (${gone.length})**. Not a suggestion? \`!credit <post number> nobody\``, ...gone.map((p) => `${line(p)}: ${nameOf(p.author_id!)}`)] : []),
-    ...(unknown.length ? [`**Deleted posts whose author I can't find (${unknown.length})**. Know who it was? \`!credit <post number> @player\``, ...unknown.map(line)] : []),
-    `Discord only remembers deleted posts for ${AUDIT_DAYS} days. For older ones, add a number: \`!credit @player 3\``,
+    ...(gone.length ? [`**Deleted posts I counted (${gone.length})**. Not a suggestion? \`/credit nobody\``, ...gone.map((p) => `${line(p)}: ${nameOf(p.author_id!)}`)] : []),
+    ...(unknown.length ? [`**Deleted posts whose author I can't find (${unknown.length})**. Know who it was? \`/credit post\``, ...unknown.map(line)] : []),
+    `Discord only remembers deleted posts for ${AUDIT_DAYS} days. For older ones, add a number with \`/credit extra\``,
   ]);
 }
 
-/** `!leaderboard all`: every player with every suggestion that counts for them. */
+/** `/leaderboard all`: every player with every suggestion that counts for them. */
 export function leaderboardDetails(store: Store, skip: readonly string[], names: ReadonlyMap<string, string>): string[] {
   const counted = store.suggestions().filter((p) => p.approved);
   const extras = new Map(store.suggestionExtras().map((e) => [e.user_id, e.extra]));
   const list = standings(store, skip);
   if (!list.length) return ['Nobody has an approved suggestion yet.'];
   return pack([
-    `**Every approved suggestion** (${list.length} player${list.length === 1 ? '' : 's'}). Wrong one? \`!credit <post number> nobody\` or \`!credit <post number> @player\``,
+    `**Every approved suggestion** (${list.length} player${list.length === 1 ? '' : 's'}). Wrong one? \`/credit nobody\` or \`/credit post\``,
     ...list.flatMap((s) => [
       `**${escape(names.get(s.userId) ?? s.userId)}: ${s.approved}**`,
       ...counted.filter((p) => p.author_id === s.userId).map((p) => `- ${escape(p.title.slice(0, 80)) || '(no title)'} \`${p.id}\``),
@@ -125,20 +125,16 @@ export function leaderboardDetails(store: Store, skip: readonly string[], names:
   ]);
 }
 
-/** `!credit`: fills in what Discord no longer knows. */
-export function creditCommand(rest: string, store: Store): { text: string; changed: boolean } {
-  const no = (text: string) => ({ text, changed: false });
-  const post = /^(\d{15,25})\s+(?:<@!?(\d{5,25})>|(nobody))$/i.exec(rest.trim());
-  if (post) {
-    const [, id, user, nobody] = post;
-    if (!store.suggestion(id!)) return no(`I don't know a post \`${id}\`. \`!leaderboard\` lists them.`);
-    store.creditSuggestion(id!, nobody ? null : user!);
-    return { text: nobody ? `\`${id}\` no longer counts.` : `\`${id}\` now counts for <@${user}>.`, changed: true };
+/** `/credit`: fills in what Discord no longer knows. */
+export function creditCommand(sub: string | null, opts: Record<string, string>, store: Store): { text: string; changed: boolean } {
+  if (sub === 'extra') {
+    store.setSuggestionExtra(opts.player!, Number(opts.number));
+    return { text: `<@${opts.player}> gets ${opts.number} on top of the posts I know about (this replaces any number you added before).`, changed: true };
   }
-  const extra = /^<@!?(\d{5,25})>\s+(\d{1,3})$/.exec(rest.trim());
-  if (extra) {
-    store.setSuggestionExtra(extra[1]!, Number(extra[2]));
-    return { text: `<@${extra[1]}> gets ${extra[2]} on top of the posts I know about (this replaces any number you added before).`, changed: true };
-  }
-  return no('Use `!credit <post number> @player`, `!credit <post number> nobody` or `!credit @player 3`.');
+  const id = (opts.post ?? '').trim();
+  const post = store.suggestion(id);
+  if (!post) return { text: `I don't know a post \`${id.slice(0, 100)}\`. Pick one from the list, or paste its number from \`/leaderboard totals\`.`, changed: false };
+  const name = `"${escape(post.title.slice(0, 80)) || '(no title)'}"`;
+  store.creditSuggestion(id, sub === 'nobody' ? null : opts.player!);
+  return { text: sub === 'nobody' ? `${name} no longer counts.` : `${name} now counts for <@${opts.player}>.`, changed: true };
 }

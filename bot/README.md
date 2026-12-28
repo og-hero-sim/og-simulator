@@ -35,18 +35,23 @@ monster's real power checks it.
 
 Every saved submission gets a note with **Approve** / **Reject** (then **Undo**). Approved monsters go into
 `data/chapter_monsters.yaml` in a pull request the bot opens once a day (`export` in config.yaml); while that PR is open
-the bot keeps adding to it. Rejecting frees the round for a new submission. Commands, typed in #mod-channel:
+the bot keeps adding to it. Rejecting frees the round for a new submission.
 
-- `!pending`: monsters waiting for a call, and approved ones not in a PR yet
-- `!pr`: make or update the data PR now
-- `!approve 12` / `!reject 12`: the buttons, by submission number
-- `!approve all`: every waiting monster at once
-- `!texts`, `!text <name>`, `!text <name> = <new text>`, `!text <name> reset`: view and change every popup and question
+**Commands** are slash commands: type `/` in #mod-channel, pick one, and Discord suggests what goes in each box (waiting
+monsters, submissions, text names, suggestion posts). `/help` lists them all. They only work in #mod-channel, and only
+people with Manage Threads see them; change that in Server Settings > Integrations > the bot.
+
+- `/pending`: monsters waiting for a call, and approved ones not in a PR yet
+- `/pr`: make or update the data PR now
+- `/approve` / `/reject`: the buttons, for a monster picked from the list; `/approve` can also take every waiting one
+- `/ticket`, `/retry`: look at a submission again, or read it again from its saved screenshots
+- `/usage`: the Claude model and its cost per month, week or day
+- `/texts`, `/text show`, `/text change`, `/text reset`: view and change every popup and question
   text (kept in the bot's database, so updates don't undo them)
 
-## Suggestions forum (`!suggestions`)
+## Suggestions forum (`/suggestions`)
 
-Type `!suggestions` in #mod-channel. The bot copies the suggestions forum into `suggestions-<date>.zip`: every unfinished
+Type `/suggestions` in #mod-channel. The bot copies the suggestions forum into `suggestions-<date>.zip`: every unfinished
 post, every message with who sent it, and every picture. Download it and send it to the Claude project, which does the
 reading. The bot uses no Claude tokens for this.
 
@@ -63,20 +68,20 @@ GitHub Action replies in that post on merge (`.github/workflows/discord-suggesti
 bot's own 👍 means finished: anyone else's doesn't count. The bot catches up on replies it missed when it starts and before
 each command. Took its 👍 off a post? It stays off until the suggestion ships again.
 
-- `!suggestions` leaves finished posts out.
-- `!clear-suggestions` lists them, all ticked. Untick the ones to keep, then **Delete**. Nothing is deleted before that,
+- `/suggestions` leaves finished posts out.
+- `/clear-suggestions` lists them, all ticked. Untick the ones to keep, then **Delete**. Nothing is deleted before that,
   only the person who typed the command can press it, and deleted posts can't be brought back.
 
-**Leaderboard.** `!leaderboard #channel` shows how many suggestions each player had approved, in one message the bot keeps
+**Leaderboard.** `/leaderboard channel` shows how many suggestions each player had approved, in one message the bot keeps
 up to date. A suggestion counts when it's finished (the bot's 👍), has the owner's 👍, or was deleted by the owner
 (`suggestions.leaderboard` in config.yaml). The owner's own suggestions are left out.
 
 - The bot remembers every post and its author, so deleting posts doesn't change the count.
 - Posts deleted before the bot kept count come from Discord's audit log, which goes back 45 days and needs the
   **View Audit Log** permission.
-- `!leaderboard all` lists every player with every suggestion that counts for them.
-- `!leaderboard` shows the totals, and the deleted posts whose author can't be found. Fix those with
-  `!credit <post number> @player` or `!credit <post number> nobody`. `!credit @player 3` adds older ones.
+- `/leaderboard all` lists every player with every suggestion that counts for them.
+- `/leaderboard totals` shows the totals, and the deleted posts whose author can't be found. Fix those with
+  `/credit post` or `/credit nobody`. `/credit extra` adds older ones.
 
 ## Video submissions
 
@@ -101,7 +106,7 @@ bot finds it by name, there is nothing to set up on the server). For every new p
 ## Rules and settings
 
 All rules are in [`config.yaml`](config.yaml): rounds per chapter, boss rush and gauntlet chapters, the 25-chapter
-cycles, crop positions (in bag cells, so any screen size works), the Claude model and its prices (for the `!usage` estimate; the spending cap is in the Anthropic dashboard).
+cycles, crop positions (in bag cells, so any screen size works), the Claude model and its prices (for the `/usage` estimate; the spending cap is in the Anthropic dashboard).
 Secrets are never in the repo: they live in `/etc/og-bot/env` on the server.
 
 ## Server setup (Oracle Ampere, Ubuntu 24.04)
@@ -124,8 +129,8 @@ journalctl -u og-bot -f        # "Logged in as …" means it works
 | `ANTHROPIC_API_KEY` | Claude API key (console.anthropic.com → API keys); set a spend limit there too |
 | `LISTING_CHANNEL_ID` | The channel for the listing (right-click → Copy Channel ID, with Developer Mode on) |
 | `MOD_CHANNEL_ID` | Optional: a private channel for saved submissions and flags |
-| `SUGGESTIONS_FORUM_ID` | Optional: the suggestions forum channel, for `!suggestions`. The bot needs View Channel, Read Message History, Add Reactions and Manage Posts there; it says in #mod-channel as it starts when one is missing. |
-| `SUGGESTIONS_REVIEWER_IDS` | Optional: Discord user ids (comma-separated) whose reaction on a suggestion means it's already handled. The bot pings them when the `!suggestions` file is done |
+| `SUGGESTIONS_FORUM_ID` | Optional: the suggestions forum channel, for `/suggestions`. The bot needs View Channel, Read Message History, Add Reactions and Manage Posts there; it says in #mod-channel as it starts when one is missing. |
+| `SUGGESTIONS_REVIEWER_IDS` | Optional: Discord user ids (comma-separated) whose reaction on a suggestion means it's already handled. The bot pings them when the `/suggestions` file is done |
 | `GITHUB_TOKEN` | Optional: a fine-grained token for this repo only, with Contents and Pull requests read/write. Lets the bot open data PRs. |
 
 What install.sh sets up:
@@ -141,7 +146,7 @@ What install.sh sets up:
 - Developer portal → Bot: turn on **Message Content Intent** (the bot reads answers in its threads).
 - Invite link (Manage Channels, View Audit Log, View Channel, Add Reactions, Send Messages, Embed Links, Attach Files, Read Message History,
   Create Private Threads, Send Messages in Threads, Manage Threads):
-  `https://discord.com/oauth2/authorize?client_id=1581451420878635168&scope=bot&permissions=360777370832`
+  `https://discord.com/oauth2/authorize?client_id=1581451420878635168&scope=bot+applications.commands&permissions=360777370832`
   Manage Threads lets it delete finished threads. Manage Channels is only for submissions opened as channels before
   2026-12-24; it can go once those are finished. When a permission is missing in the listing channel, the bot says
   which one in #mod-channel as it starts.

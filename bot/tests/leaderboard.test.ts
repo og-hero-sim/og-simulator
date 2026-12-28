@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config';
 import { Bot } from '../src/discord';
 import { leaderboardView } from '../src/leaderboard';
-import { HELP } from '../src/mod';
 import { Store } from '../src/store';
 import { discordForum } from '../src/suggestions-discord';
+import { slash } from './helpers';
 
 const OWNER = '900000';
 const ANA = '100001';
@@ -55,7 +55,7 @@ function setup(o: { posts?: Post[]; log?: Entry[]; ownerThumb?: boolean; store?:
   cfg.suggestions.reviewer_ids.push(OWNER);
   if (o.ownerThumb !== undefined) cfg.suggestions.leaderboard.count_owner_thumb = o.ownerThumb;
   const bot = new Bot({ cfg, store, client, modChannelId: 'mod', listingChannelId: 'list', log: () => {}, suggestionsForum: discordForum(client as never, 'forum', '👍', store) } as never);
-  const type = (content: string) => bot.onMessage({ author: { id: OWNER, bot: false, username: 'owner' }, webhookId: null, channelId: 'mod', channel: mod, content, attachments: new Map() } as never);
+  const type = (command: string, opts: Record<string, string> = {}) => slash(bot, mod, command, opts);
   return { world, store, bot, type, mod, board };
 }
 
@@ -68,23 +68,22 @@ describe('suggestion leaderboard', () => {
       posts: [{ id: id(1), author: ANA, thumbs: ['bot'] }, { id: id(2), author: ANA, thumbs: [OWNER] }, { id: id(3), author: ANA, thumbs: [BEN] }, { id: id(4), author: OWNER, thumbs: ['bot'] }],
       log: [made(1, id(5), BEN), del(2, id(5))],
     });
-    await s.type('!leaderboard <#777777>');
+    await s.type('leaderboard channel', { channel: '777777' });
     expect(s.board.sent).toHaveLength(1);
     expect(s.board.sent[0]!.content).toMatch(/🥇 \*\*Ana\\_\\\*\*\*: 2\n🥈 \*\*Ben\*\*: 1\n/);
     expect(s.board.sent[0]!.content).not.toContain('Boss');
     expect(s.board.sent[0]!.allowedMentions).toEqual({ parse: [] });
-    expect(HELP).toContain('`!leaderboard`');
   });
 
   it("can leave the owner's 👍 out (config)", async () => {
     const s = setup({ ownerThumb: false, posts: [{ id: id(1), author: ANA, thumbs: ['bot'] }, { id: id(2), author: ANA, thumbs: [OWNER] }] });
-    await s.type('!leaderboard <#777777>');
+    await s.type('leaderboard channel', { channel: '777777' });
     expect(s.board.sent[0]!.content).toMatch(/: 1\n/);
   });
 
   it('keeps the count after posts are deleted, in one message, even when the audit log has forgotten them', async () => {
     const s = setup({ posts: [{ id: id(1), author: ANA, thumbs: ['bot'] }, { id: id(2), author: ANA, thumbs: [] }] });
-    await s.type('!leaderboard <#777777>');
+    await s.type('leaderboard channel', { channel: '777777' });
     s.world.posts = [];
     s.world.log = [del(5, id(1), 'bot'), del(6, id(2))];
     await s.bot.updateLeaderboard();
@@ -97,38 +96,38 @@ describe('suggestion leaderboard', () => {
 
   it("doesn't count posts others deleted, or private threads", async () => {
     const s = setup({ log: [made(1, id(1), ANA), made(2, id(2), ANA), made(3, id(3), ANA), del(4, id(1), ANA), del(5, id(2), 'bot'), del(6, id(3), OWNER, { kind: 12 })] });
-    await s.type('!leaderboard <#777777>');
+    await s.type('leaderboard channel', { channel: '777777' });
     expect(s.board.sent[0]!.content).toContain('Nobody yet');
   });
 
   it('reads the whole audit log the first time (100 at a time), then only what is new', async () => {
     const log = Array.from({ length: 250 }, (_, i) => [made(i + 1, id(i), ANA), del(i + 1001, id(i))]).flat();
     const s = setup({ log });
-    await s.type('!leaderboard <#777777>');
+    await s.type('leaderboard channel', { channel: '777777' });
     expect(s.board.sent[0]!.content).toMatch(/: 250\n/);
     s.world.pages = 0;
     await s.bot.updateLeaderboard();
     expect(s.world.pages).toBe(1);
   });
 
-  it("lists deleted posts it can't trace instead of guessing, and !credit settles them for good", async () => {
+  it("lists deleted posts it can't trace instead of guessing, and /credit settles them for good", async () => {
     const s = setup({ log: [del(1, id(1), OWNER, { name: 'Old idea' }), made(2, id(2), BEN), del(3, id(2), OWNER, { name: 'Not an idea' })] });
-    await s.type('!leaderboard <#777777>');
+    await s.type('leaderboard channel', { channel: '777777' });
     expect(s.mod.sent.at(-1)!.content).toMatch(/author I can't find \(1\)[\s\S]*Old idea/);
-    await s.type(`!credit ${id(1)} <@${ANA}>`);
-    await s.type(`!credit ${id(2)} nobody`);
-    await s.type(`!credit <@${ANA}> 3`);
+    await s.type('credit post', { post: id(1), player: ANA });
+    await s.type('credit nobody', { post: id(2) });
+    await s.type('credit extra', { player: ANA, number: '3' });
     await s.bot.updateLeaderboard();
     expect(s.board.sent[0]!.content).toMatch(/Ana.*: 4\n/);
     expect(s.board.sent[0]!.content).not.toContain('Ben');
-    await s.type('!credit 12 someone');
-    expect(s.mod.sent.at(-1)!.content).toMatch(/^Use `!credit/);
+    await s.type('credit post', { post: '12', player: ANA });
+    expect(s.mod.sent.at(-1)!.content).toMatch(/^I don't know a post `12`/);
   });
 
   it('says when View Audit Log is missing, still shows the rest, and catches up once it has it', async () => {
     const s = setup({ posts: [{ id: id(1), author: ANA, thumbs: ['bot'] }], log: [made(1, id(2), BEN), del(2, id(2))] });
     s.world.denied = true;
-    await s.type('!leaderboard <#777777>');
+    await s.type('leaderboard channel', { channel: '777777' });
     expect(s.mod.sent.some((m) => m.content.includes('**View Audit Log**'))).toBe(true);
     expect(s.board.sent[0]!.content).toContain('Ana');
     s.world.denied = false;
@@ -136,18 +135,17 @@ describe('suggestion leaderboard', () => {
     expect(s.board.sent[0]!.content).toContain('Ben');
   });
 
-  it('!leaderboard all lists every player and every suggestion, past the 25 shown in the channel', async () => {
+  it('/leaderboard all lists every player and every suggestion, past the 25 shown in the channel', async () => {
     const posts = Array.from({ length: 40 }, (_, i) => ({ id: id(i), author: String(200000 + i), thumbs: ['bot'] }));
     const s = setup({ posts: [...posts, { id: id(50), author: ANA, thumbs: ['bot'] }, { id: id(51), author: ANA, thumbs: [] }] });
-    await s.type(`!credit <@${ANA}> 2`);
+    await s.type('credit extra', { player: ANA, number: '2' });
     s.mod.sent.length = 0;
-    await s.type('!leaderboard all');
+    await s.type('leaderboard all');
     const text = s.mod.sent.map((m) => m.content).join('\n');
     for (const p of posts) expect(text).toContain(p.id);
     expect(text).toMatch(/Ana.*: 3\*\*\n- Idea 0 `150000000000000050`\n- 2 added by hand/);
     expect(text).not.toContain(id(51));
     expect(s.mod.sent.every((m) => m.content.length <= 2000)).toBe(true);
-    expect(HELP).toContain('`!leaderboard all`');
   });
 
   it('puts ties on one line, with a medal only when they all fit on the podium', () => {

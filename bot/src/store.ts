@@ -159,6 +159,11 @@ export class Store {
     return this.db.prepare('SELECT * FROM submissions WHERE id = ?').get(id) as SubmissionRow | undefined;
   }
 
+  /** The newest ones first, for the slash commands' suggestions. */
+  recentSubmissions(limit = 200): SubmissionRow[] {
+    return this.db.prepare('SELECT * FROM submissions ORDER BY id DESC LIMIT ?').all(limit) as SubmissionRow[];
+  }
+
   byThread(threadId: string): SubmissionRow | undefined {
     return this.db.prepare('SELECT * FROM submissions WHERE thread_id = ? ORDER BY id DESC LIMIT 1').get(threadId) as SubmissionRow | undefined;
   }
@@ -355,7 +360,7 @@ export class Store {
 
   // ------------------------------------------------------------------ suggestion leaderboard
 
-  /** Adds or updates a post. Null keeps what was known; a moderator's `!credit` always stays. */
+  /** Adds or updates a post. Null keeps what was known; a moderator's `/credit` always stays. */
   saveSuggestion(p: { id: string; title: string; authorId: string | null; approved: boolean | null; deleted?: boolean }) {
     this.db
       .prepare(
@@ -378,7 +383,7 @@ export class Store {
     return this.db.prepare('SELECT * FROM suggestion_posts ORDER BY length(id), id').all() as SuggestionPost[];
   }
 
-  /** `!credit`: the post counts for this player, or (null) for nobody. */
+  /** `/credit`: the post counts for this player, or (null) for nobody. */
   creditSuggestion(id: string, userId: string | null) {
     this.db.prepare('UPDATE suggestion_posts SET fixed = 1, approved = ?, author_id = COALESCE(?, author_id) WHERE id = ?').run(userId ? 1 : 0, userId, id);
   }

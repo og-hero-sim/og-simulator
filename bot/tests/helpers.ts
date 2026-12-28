@@ -1,3 +1,4 @@
+import type { Bot } from '../src/discord';
 import type { Reading, WireReading } from '../src/extract';
 
 export const EMPTY_READING: Reading = { chapter: null, wave: null, wave_total: null, chapter_name: null, monsters: [], items: [], problems: [] };
@@ -33,4 +34,27 @@ export function toWire(r: Reading): WireReading {
     items: r.items.map((i) => ({ ...i, rarity: s(i.rarity), damage: s(i.damage), cooldown: n(i.cooldown), accuracy: n(i.accuracy), crit_chance: n(i.crit_chance), hits: n(i.hits), block: s(i.block), uses_per_battle: n(i.uses_per_battle), effect_text: s(i.effect_text), unclear: s(i.unclear) })),
     problems: r.problems,
   };
+}
+
+/** Runs a slash command: `slash(bot, mod, 'credit post', { post: '1', player: '2' })`. The answer goes to the channel's `send`. */
+export async function slash(bot: Bot, channel: { id: string; send: (m: never) => Promise<unknown> }, command: string, opts: Record<string, string> = {}, o: { user?: string; expired?: boolean } = {}) {
+  const [name, sub] = command.split(' ');
+  const boxes = Object.entries(opts).map(([k, value]) => ({ name: k, value }));
+  const seen = { deferred: false, private: [] as string[], modal: null as unknown };
+  await bot.onCommand({
+    commandName: name,
+    options: { getSubcommand: () => sub ?? null, data: sub ? [{ name: sub, options: boxes }] : boxes },
+    user: { id: o.user ?? 'owner', username: 'boss' },
+    channelId: channel.id,
+    channel,
+    deferReply: async () => void (seen.deferred = true),
+    editReply: async (m: never) => {
+      if (!seen.deferred) throw new Error('Not deferred');
+      if (o.expired) throw new Error('Invalid Webhook Token');
+      return channel.send(m);
+    },
+    reply: async (m: { content: string }) => void seen.private.push(m.content),
+    showModal: async (m: unknown) => void (seen.modal = m),
+  } as never);
+  return seen;
 }

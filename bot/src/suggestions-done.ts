@@ -1,7 +1,7 @@
 /**
  * Finished suggestions (owner, 2026-12-24). When a suggestion ships, a GitHub workflow answers in its post with "Done!"
  * through a webhook (tools/discord-suggestion-replies.ts). A webhook can't react, so the bot does: its own 👍 on the
- * post means finished. `!suggestions` leaves those posts out, and `!clear-suggestions` lists them, lets the owner untick
+ * post means finished. `/suggestions` leaves those posts out, and `/clear-suggestions` lists them, lets the owner untick
  * any to keep, and deletes the rest.
  *
  * Discord-free like suggestions.ts; suggestions-discord.ts does the reading, reacting and deleting.
@@ -26,7 +26,7 @@ export const MAX_LISTED = 4 * PER_MENU;
 
 export const CLEAR = { menu: (n: number) => `ogb:clear:menu:${n}`, delete: 'ogb:clear:delete', cancel: 'ogb:clear:cancel' };
 
-/** An open `!clear-suggestions` list: what's on it and what is still ticked. */
+/** An open `/clear-suggestions` list: what's on it and what is still ticked. */
 export interface ClearList {
   /** Who typed the command: only they can answer it. */
   userId: string;
@@ -56,7 +56,7 @@ export function clearView(l: ClearList) {
   const kept = l.posts.filter((p) => !l.ticked.has(p.id));
   const lines = [
     `**Finished suggestions: ${n} of ${l.posts.length} ticked to delete.** Open the list to untick any you want to keep.`,
-    ...(l.more ? [`${count(l.more)} more didn't fit: run \`!clear-suggestions\` again after this.`] : []),
+    ...(l.more ? [`${count(l.more)} more didn't fit: run \`/clear-suggestions\` again after this.`] : []),
     'Deleting removes the whole post with its messages and pictures, and can\'t be undone.',
     ...(kept.length ? [`Keeping: ${kept.map((p) => cut(p.title.trim() || '(no title)', 60)).join(', ')}`] : []),
   ];

@@ -1,6 +1,7 @@
-/** #mod-channel: the Approve / Reject buttons under each saved submission, and the `!` commands. */
+/** #mod-channel: the Approve / Reject buttons under each saved submission, and what the slash commands answer (their list: commands.ts). */
 import { existsSync } from 'node:fs';
 import { monsterLink } from './build';
+import { type CommandCall, HELP } from './commands';
 import type { BotConfig } from './config';
 import { toEntry } from './export';
 import { type ExportResult, KEY_LAST } from './exporter';
@@ -17,7 +18,7 @@ export function parseModButton(customId: string): { submission: number; action: 
   return m ? { submission: Number(m[1]), action: m[2] as ModAction } : null;
 }
 
-/** Discord allows 5 boxes per popup: the first 5 unclear items (more are rare; !pending shows them all). */
+/** Discord allows 5 boxes per popup: the first 5 unclear items (more are rare; /pending shows them all). */
 export function explainModal(submission: number, notes: readonly ItemNote[]) {
   const cut = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
   return {
@@ -46,7 +47,7 @@ export function reviewButtons(submission: number, state: 'pending' | 'approved' 
 
 /** The line added under the note after a moderator's call. */
 export function reviewLine(action: 'approve' | 'reject' | 'undo', who: string): string {
-  if (action === 'approve') return `✅ Approved by ${who}. It goes into the next data PR (\`!pr\` to send it now).`;
+  if (action === 'approve') return `✅ Approved by ${who}. It goes into the next data PR (\`/pr\` to send it now).`;
   if (action === 'reject') return `❌ Rejected by ${who}. The round is open again for a new submission.`;
   return `↩️ ${who} undid that: waiting for Approve or Reject again.`;
 }
@@ -66,31 +67,10 @@ export function explainLine(notes: readonly ItemNote[]): string {
   return `📝 Unclear item text explained: ${done}/${notes.length}${done < notes.length ? ' (press Explain; it goes into the data PR)' : ''}`;
 }
 
-export const HELP = [
-  '**Monster bot commands** (this channel only)',
-  '`!pending`: monsters waiting for Approve, and approved ones not in a PR yet',
-  '`!approve <#>` / `!reject <#>`: same as the buttons, by submission number (e.g. `!approve 12`)',
-  '`!approve all`: approve every waiting monster at once',
-  '`!pr`: put the approved monsters into a GitHub PR now',
-  '`!texts`: every popup and question text, with its name',
-  '`!text <name>`: show one text',
-  '`!text <name> = <new text>`: change it (step-by-step texts can have several lines; start a line with `[gauntlet]` to show it only for gauntlets)',
-  '`!text <name> reset`: back to the original',
-  '`!ticket <#>`: everything a submission had (answers, chat, screenshots), also after its thread is deleted',
-  '`!retry <#> [<#> …]`: read submissions again from their saved screenshots (costs a reading each) and post the result here',
-  '`!usage` (or `!model`): which Claude model reads the screenshots, and usage per month',
-  '`!usage-day` / `!usage-week`: usage for each of the last 30 days / 4 weeks',
-  '`!suggestions`: copy every unfinished post, message and picture from the suggestions forum into a file for the Claude project (uses no Claude tokens)',
-  '`!clear-suggestions`: list the finished suggestions (the ones I reacted 👍 to), untick any to keep, then delete the rest',
-  '`!leaderboard`: what the suggestion leaderboard counts; `!leaderboard #channel`: show it in that channel',
-  '`!leaderboard all`: every player with every suggestion that counts for them',
-  '`!credit <post number> @player` / `!credit <post number> nobody` / `!credit @player 3`: fix the leaderboard by hand',
-].join('\n');
-
 const fmt = (x: number) => x.toLocaleString('en-US');
 
 /**
- * `!usage`: the configured model, the one that last answered, and usage per month (newest first). The cost is the
+ * `/usage`: the configured model, the one that last answered, and usage per month (newest first). The cost is the
  * bot's own estimate from the token counts; the Anthropic dashboard has the real bill and the spending cap.
  */
 export function usageReport(store: Store, cfg: BotConfig, now = Date.now()): string {
@@ -132,7 +112,7 @@ const usageLine = (label: string, u: UsageTotals | undefined) => {
 const addUp = (list: (UsageTotals | undefined)[]): UsageTotals =>
   list.reduce<UsageTotals>((a, u) => (u ? { calls: a.calls + u.calls, input: a.input + u.input, cacheRead: a.cacheRead + u.cacheRead, cacheWrite: a.cacheWrite + u.cacheWrite, output: a.output + u.output, usd: a.usd + u.usd } : a), { calls: 0, input: 0, cacheRead: 0, cacheWrite: 0, output: 0, usd: 0 });
 
-/** `!usage-day` (last 30 days) and `!usage-week` (last 4 weeks of 7 days, ending today). Days are UTC, like the game. */
+/** `/usage` per day (last 30 days) and per week (last 4 weeks of 7 days, ending today). Days are UTC, like the game. */
 export function usageByPeriod(store: Store, kind: 'day' | 'week', now = Date.now()): string[] {
   const DAY = 86_400_000;
   const days = kind === 'day' ? 30 : 28;
@@ -169,24 +149,23 @@ export interface CommandDeps {
   who?: string;
 }
 
-/** Answers a `!` command; null when the message isn't one. */
-export async function runCommand(text: string, d: CommandDeps): Promise<CommandAnswer | null> {
-  const m = /^!([\w-]+)\s*([\s\S]*)$/.exec(text.trim());
-  if (!m) return null;
-  const [, cmd, rest] = m as unknown as [string, string, string];
-  switch (cmd.toLowerCase()) {
+/** Answers a slash command. */
+export async function runCommand({ name, sub, opts }: CommandCall, d: CommandDeps): Promise<CommandAnswer> {
+  const who = d.who ?? 'a moderator';
+  const now = d.now?.() ?? Date.now();
+  switch (name) {
     case 'help':
       return HELP;
     case 'pending':
       return pending(d);
     case 'approve':
     case 'reject': {
-      if (cmd.toLowerCase() === 'approve' && /^all$/i.test(rest.trim())) return approveAll(d);
-      const n = Number(/^#?(\d+)$/.exec(rest.trim())?.[1]);
-      if (!n) return `Use \`!${cmd.toLowerCase()} 12\` (the submission number from the note, or from \`!pending\`).`;
-      const action = cmd.toLowerCase() as 'approve' | 'reject';
-      const changed = d.store.review(n, action === 'approve' ? 'approved' : 'rejected', d.who ?? 'a moderator');
-      return changed ? reviewLine(action, d.who ?? 'a moderator') : `Submission #${n} has no monsters that can change (wrong number, or already in a data PR).`;
+      const picked = (opts.submission ?? '').trim();
+      if (name === 'approve' && /^all$/i.test(picked)) return approveAll(d);
+      const n = submissionNumber(picked);
+      if (!n) return PICK_ONE;
+      const changed = d.store.review(n, name === 'approve' ? 'approved' : 'rejected', who);
+      return changed ? `#${n}: ${reviewLine(name, who)}` : `Submission #${n} has no monsters that can change (wrong number, or already in a data PR).`;
     }
     case 'pr': {
       if (!d.exportNow) return 'GitHub isn\'t set up on the server yet (GITHUB_TOKEN in /etc/og-bot/env).';
@@ -198,45 +177,42 @@ export async function runCommand(text: string, d: CommandDeps): Promise<CommandA
         return `The PR failed: ${String((e as Error).message ?? e).slice(0, 300)}`;
       }
     }
-    case 'usage-day':
-      return usageByPeriod(d.store, 'day', d.now?.() ?? Date.now());
-    case 'usage-week':
-      return usageByPeriod(d.store, 'week', d.now?.() ?? Date.now());
     case 'usage':
-    case 'model':
-      return usageReport(d.store, d.cfg, d.now?.() ?? Date.now());
+      return opts.per === 'day' || opts.per === 'week' ? usageByPeriod(d.store, opts.per, now) : usageReport(d.store, d.cfg, now);
     case 'ticket': {
-      const n = Number(/^#?(\d+)$/.exec(rest.trim())?.[1]);
-      if (!n) return 'Use `!ticket 12` (the submission number).';
-      return ticketReport(d.store, n);
+      const n = submissionNumber(opts.submission ?? '');
+      return n ? ticketReport(d.store, n) : PICK_ONE;
     }
     case 'retry': {
-      const nums = [...rest.matchAll(/#?(\d+)/g)].map((x) => Number(x[1]));
-      if (!nums.length) return 'Use `!retry 12` or `!retry 12 13 14` (submission numbers).';
+      const nums = [...(opts.submissions ?? '').matchAll(/#?(\d+)/g)].map((x) => Number(x[1]));
+      if (!nums.length) return 'Type the submission numbers, like `12` or `12 13 14`.';
       if (!d.retry) return 'Retrying needs the bot running on the server.';
       const out: string[] = [];
-      for (const n of nums) out.push(await d.retry(n, d.who ?? 'a moderator'));
+      for (const n of nums) out.push(await d.retry(n, who));
       return out.join('\n');
     }
     case 'texts':
       return [
-        '**Texts** (`!text <name>` to see one). ✏️ = changed from the original.',
+        '**Texts** (`/text show` to see one, `/text change` to change it). ✏️ = changed from the original.',
         ...TEXT_KEYS.map((k) => `\`${k}\`${getOverrides()[k] !== undefined ? ' ✏️' : ''}: ${DEFAULT_TEXTS[k].where}`),
       ].join('\n');
     case 'text':
-      return textCommand(rest, d.store);
+      return sub === 'reset' ? resetText(opts.name ?? '', d.store) : showText(opts.name ?? '');
     default:
-      return `I don't know \`!${cmd}\`.\n${HELP}`;
+      return `I don't know \`/${name}\`.\n${HELP}`;
   }
 }
 
-/** `!approve all`: every monster still waiting for a call. */
+const PICK_ONE = 'Pick a submission from the list, or type its number, like `12`.';
+const submissionNumber = (t: string) => Number(/^#?(\d+)$/.exec(t.trim())?.[1]) || null;
+
+/** `/approve`, "All waiting monsters": every monster still waiting for a call. */
 function approveAll(d: CommandDeps): string[] {
   const waiting = d.store.byReview('pending');
   if (!waiting.length) return ['Nothing is waiting for Approve.'];
   for (const n of new Set(waiting.map((m) => m.submission_id))) d.store.review(n, 'approved', d.who ?? 'a moderator');
   return pack([
-    `✅ ${d.who ?? 'a moderator'} approved ${waiting.length} monster${waiting.length === 1 ? '' : 's'}. They go into the next data PR (\`!pr\` to send it now). Not one of these? \`!reject <#>\`.`,
+    `✅ ${d.who ?? 'a moderator'} approved ${waiting.length} monster${waiting.length === 1 ? '' : 's'}. They go into the next data PR (\`/pr\` to send it now). Not one of these? \`/reject\`.`,
     ...waiting.map((m) => `- #${m.submission_id} ${m.chapter}-${m.wave} ${m.name || '?'}`),
   ]);
 }
@@ -291,7 +267,7 @@ export function monsterDetails(store: Store, cfg: BotConfig, row: StoredMonster)
   return lines.join('\n');
 }
 
-/** `!ticket N`: what was sent, said and read, from the server's copy. */
+/** `/ticket`: what was sent, said and read, from the server's copy. */
 export function ticketReport(store: Store, n: number): CommandAnswer {
   const sub = store.getSubmission(n);
   if (!sub) return `No submission #${n}.`;
@@ -305,7 +281,7 @@ export function ticketReport(store: Store, n: number): CommandAnswer {
     ...(t.notes.length ? [`Player said wrong: ${t.notes.join(' / ')}`] : []),
     ...(t.problems?.length ? [`Bot told the player: ${t.problems.join(' / ')}`] : []),
     monsters.length ? `Monsters: ${monsters.map((m) => `${m.chapter}-${m.wave} ${m.name} (${m.review}${m.pr ? `, PR ${m.pr}` : ''})`).join(', ')}` : 'Monsters: none saved',
-    `\`!retry ${n}\` reads it again from the saved screenshots.`,
+    `\`/retry\` ${n} reads it again from the saved screenshots.`,
   ];
   const log = store.ticketLog(n).map((l) => `> **${l.who}:** ${l.text.replace(/\n+/g, ' ').slice(0, 300)}`);
   const blocks = pack([...head, ...(log.length ? ['**Chat**', ...log] : [])]);
@@ -330,35 +306,60 @@ function pending(d: CommandDeps): string[] {
       ...list(waiting),
       `**Approved, not in a PR yet (${approved.length})**`,
       ...list(approved),
-      approved.length ? `Next automatic PR in about ${nextH} h, or type \`!pr\`.` : '',
+      approved.length ? `Next automatic PR in about ${nextH} h, or type \`/pr\`.` : '',
       pr ? `Latest bot PR: <https://github.com/${d.cfg.export.repo}/pull/${pr}>` : '',
     ].filter(Boolean),
   );
 }
 
-function textCommand(rest: string, store: Store): string {
-  const m = /^([\w.]+)\s*(?:(=)\s*([\s\S]*)|(reset))?\s*$/.exec(rest);
-  if (!m) return 'Use `!text <name>`, `!text <name> = <new text>` or `!text <name> reset`. `!texts` lists the names.';
-  const [, key, eq, value, reset] = m;
-  if (!isTextKey(key!)) return `No text called \`${key}\`. \`!texts\` lists them.`;
-  const save = (o: Record<string, string>) => {
-    setOverrides(o);
-    store.set('texts', JSON.stringify(getOverrides()));
-  };
-  if (reset) {
-    const o = getOverrides() as Record<string, string>;
-    delete o[key];
-    save(o);
-    return `\`${key}\` is back to the original:\n${block(txt(key))}`;
-  }
-  if (eq) {
-    const bad = checkText(key, value ?? '');
-    if (bad) return `Not changed. ${bad}`;
-    save({ ...getOverrides(), [key]: value!.trim() });
-    return `Changed \`${key}\`. Players see this from now on:\n${block(txt(key))}`;
-  }
+const noText = (key: string) => `No text called \`${key}\`. \`/texts\` lists them.`;
+
+function saveTexts(o: Record<string, string>, store: Store) {
+  setOverrides(o);
+  store.set('texts', JSON.stringify(getOverrides()));
+}
+
+function showText(key: string): string {
+  if (!isTextKey(key)) return noText(key);
   const changed = getOverrides()[key] !== undefined;
   return [`\`${key}\`: ${DEFAULT_TEXTS[key].where} (max ${DEFAULT_TEXTS[key].max} characters)${changed ? ', changed' : ''}`, block(txt(key)), changed ? `Original:\n${block(DEFAULT_TEXTS[key].text)}` : ''].filter(Boolean).join('\n');
+}
+
+function resetText(key: string, store: Store): string {
+  if (!isTextKey(key)) return noText(key);
+  const o = getOverrides() as Record<string, string>;
+  delete o[key];
+  saveTexts(o, store);
+  return `\`${key}\` is back to the original:\n${block(txt(key))}`;
+}
+
+/** The popup of `/text change`, with the text players see now in it; a string when there is no such text. */
+export function textModal(key: string) {
+  if (!isTextKey(key)) return noText(key);
+  const oneLine = key.startsWith('popup.');
+  return {
+    custom_id: `ogb:text:${key}`,
+    title: 'Change a text',
+    components: [
+      {
+        type: 18,
+        label: key,
+        description: oneLine ? DEFAULT_TEXTS[key].where.slice(0, 100) : 'Start a line with [gauntlet] to show it only for gauntlets',
+        component: { type: 4, custom_id: 'text', style: oneLine ? 1 : 2, required: true, max_length: DEFAULT_TEXTS[key].max, value: txt(key) },
+      },
+    ],
+  };
+}
+
+export const parseTextModal = (customId: string) => /^ogb:text:([\w.]+)$/.exec(customId)?.[1] ?? null;
+
+/** What was typed in that popup. */
+export function changeText(key: string, value: string, store: Store): string {
+  if (!isTextKey(key)) return noText(key);
+  const bad = checkText(key, value);
+  if (bad) return `Not changed. ${bad}`;
+  saveTexts({ ...getOverrides(), [key]: value.trim() }, store);
+  return `Changed \`${key}\`. Players see this from now on:\n${block(txt(key))}`;
 }
 
 const block = (t: string) => `\`\`\`\n${t.replace(/```/g, "'''")}\n\`\`\``;

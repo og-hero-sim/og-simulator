@@ -13,9 +13,9 @@ export interface Env {
   gameDataDir: string;
   /** Optional: a GitHub token that can push branches and open PRs (approved monsters → data PRs). */
   githubToken: string | null;
-  /** Optional: the suggestions forum channel, for `!suggestions`. */
+  /** Optional: the suggestions forum channel, for `/suggestions`. */
   suggestionsForumId: string | null;
-  /** Optional: the owner's Discord user ids, to mark their messages in the `!suggestions` file. Here, not in the public repo. */
+  /** Optional: the owner's Discord user ids, to mark their messages in the `/suggestions` file. Here, not in the public repo. */
   suggestionsReviewerIds: string[];
 }
 
