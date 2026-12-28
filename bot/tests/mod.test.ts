@@ -3,16 +3,18 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { encodeMonsterCode, emptyMonster } from '../../src/engine/saves/monsterCode';
+import { HELP } from '../src/commands';
 import { loadConfig } from '../src/config';
-import { type CommandReply, loadTexts, pack, parseModButton, reviewButtons, reviewLine, runCommand, withoutReviewLines } from '../src/mod';
+import { changeText, type CommandReply, loadTexts, pack, parseModButton, reviewButtons, reviewLine, runCommand, textModal, withoutReviewLines } from '../src/mod';
 import { Store } from '../src/store';
 import { DEFAULT_TEXTS, setOverrides, txt } from '../src/texts';
 import { checkModal, ticketView } from '../src/ui';
 import { newTicket } from '../src/session';
 
 const cfg = loadConfig();
-const run = (text: string, store = new Store(), exportNow: (() => Promise<{ count: number; pr?: number; url?: string }>) | null = null, retry: ((n: number, who: string) => Promise<string>) | null = null) =>
-  runCommand(text, { store, cfg, exportNow, who: 'mod1', now: () => 0, retry });
+/** `run('text show', { name: 'ask.enemy' })` */
+const run = (command: string, opts: Record<string, string> = {}, store = new Store(), exportNow: (() => Promise<{ count: number; pr?: number; url?: string }>) | null = null, retry: ((n: number, who: string) => Promise<string>) | null = null) =>
+  runCommand({ name: command.split(' ')[0]!, sub: command.split(' ')[1] ?? null, opts }, { store, cfg, exportNow, who: 'mod1', now: () => 0, retry });
 /** All the text of an answer (several messages joined). */
 const all = (a: unknown) => (Array.isArray(a) ? a : [a]).map((x) => (typeof x === 'string' ? x : (x as CommandReply).content)).join('\n');
 
@@ -33,19 +35,19 @@ function frostfang() {
 afterEach(() => setOverrides({}));
 
 describe('mod channel commands', () => {
-  it('!usage shows the model, the one that last answered, and usage per month (no budget)', async () => {
+  it('/usage shows the model, the one that last answered, and usage per month (no budget)', async () => {
     const store = new Store();
-    expect(await run('!model', store)).toMatch(/\*\*Model:\*\* `claude-sonnet-5-5`[\s\S]*no readings yet[\s\S]*- 1970-01: no readings/);
+    expect(await run('usage', {}, store)).toMatch(/\*\*Model:\*\* `claude-sonnet-5-5`[\s\S]*no readings yet[\s\S]*- 1970-01: no readings/);
     store.addSpend('1969-12', 0.5); // from before token counts were kept
     store.addUsage('1970-01', { model: 'claude-sonnet-5-5', input: 6000, cacheRead: 0, cacheWrite: 2000, output: 1500 }, 0.04);
     store.addUsage('1970-01', { model: 'claude-sonnet-5-5', input: 6000, cacheRead: 2000, cacheWrite: 0, output: 1500 }, 0.03);
-    const out = (await run('!usage', store)) as string;
+    const out = (await run('usage', {}, store)) as string;
     expect(out).toMatch(/Last reading answered by:\*\* `claude-sonnet-5-5`/);
     expect(out).toMatch(/- 1970-01: 2 readings · about \$0\.07 · input 16,000 tokens \(13% from cache\) · output 3,000\n- 1969-12: about \$0\.50 \(token counts/);
     expect(out).not.toMatch(/budget/);
   });
 
-  it('!usage-day and !usage-week: the last 30 days and 4 weeks', async () => {
+  it('/usage per day and per week: the last 30 days and 4 weeks', async () => {
     let t = Date.UTC(2026, 11, 13, 12);
     const store = new Store(':memory:', () => t);
     store.addUsage('2026-12', { model: 'claude-sonnet-5-5', input: 6000, cacheRead: 2000, cacheWrite: 0, output: 1500 }, 0.03);
@@ -54,42 +56,42 @@ describe('mod channel commands', () => {
     t = Date.UTC(2026, 9, 1); // too old for both
     store.addUsage('2026-10', { model: 'claude-sonnet-5-5', input: 1, cacheRead: 0, cacheWrite: 0, output: 1 }, 9);
     const now = () => Date.UTC(2026, 11, 13, 20);
-    const day = all(await runCommand('!usage-day', { store, cfg, exportNow: null, now }));
+    const day = all(await runCommand({ name: 'usage', sub: null, opts: { per: 'day' } }, { store, cfg, exportNow: null, now }));
     expect(day).toMatch(/^\*\*Usage, last 30 days\*\* \(UTC days/);
     expect(day).toMatch(/- 12-13: 1 reading · about \$0\.03 · in 8K \(25% cache\) · out 2K\n- 12-12: no readings/);
     expect(day).toMatch(/- 12-03: 1 reading · about \$0\.04 · in 10K \(0% cache\) · out 1K/);
     expect(day).toMatch(/- 11-14: no readings\n\*\*Total:\*\* 2 readings · about \$0\.07/);
     expect(day.match(/^- /gm)).toHaveLength(30);
-    const week = all(await runCommand('!usage-week', { store, cfg, exportNow: null, now }));
+    const week = all(await runCommand({ name: 'usage', sub: null, opts: { per: 'week' } }, { store, cfg, exportNow: null, now }));
     expect(week).toMatch(/- 12-07 to 12-13: 1 reading · about \$0\.03[\s\S]*- 11-30 to 12-06: 1 reading · about \$0\.04[\s\S]*- 11-16 to 11-22: no readings\n\*\*Total:\*\* 2 readings · about \$0\.07/);
   });
 
-  it('ignores normal chat and explains unknown commands', async () => {
-    expect(await run('hello')).toBeNull();
-    expect(await run('!nope')).toMatch(/don't know `!nope`[\s\S]*!pending/);
-    expect(await run('!help')).toMatch(/!pr[\s\S]*!text <name> = <new text>/);
+  it('/help lists every command in one message', async () => {
+    expect(await run('help')).toBe(HELP);
+    for (const c of ['/pending', '/pr', '/text change', '/credit nobody', '/clear-suggestions']) expect(HELP).toContain(`\`${c}\`: `);
+    expect(HELP.length).toBeLessThanOrEqual(2000);
   });
 
-  it('!pending lists waiting and approved monsters', async () => {
+  it('/pending lists waiting and approved monsters', async () => {
     const store = new Store();
     const a = store.createSubmission('u', false, 0);
     store.finish(a, [{ chapter: 66, wave: 1, name: 'Young Frostfang', hp: 45_840_000, power: 5_140_000, power_estimated: 0, code: 'Mabcdefg' }], []);
     const b = store.createSubmission('u', false, 0);
     store.finish(b, [{ chapter: 67, wave: 2, name: 'Frost Wolf', hp: null, power: null, power_estimated: 0, code: 'Mabcdefg' }], []);
     store.review(b, 'approved', 'mod1');
-    const out = all(await run('!pending', store));
+    const out = all(await run('pending', {}, store));
     expect(out).toMatch(/Waiting for Approve \/ Reject \(1\)\*\*\n\*\*66-1 Young Frostfang\*\* · HP \? · Power \? · #1 by <@u>/);
     expect(out).toMatch(/Approved, not in a PR yet \(1\)\*\*\n\*\*67-2 Frost Wolf/);
-    expect(out).toMatch(/!pr/);
+    expect(out).toMatch(/`\/pr`/);
   });
 
-  it('!pending shows each monster in full: stats, traits, bag, items, unclear text, test link', async () => {
+  it('/pending shows each monster in full: stats, traits, bag, items, unclear text, test link', async () => {
     const store = new Store();
     const a = store.createSubmission('u7', false, 1);
     store.update(a, { state_json: JSON.stringify({ ...newTicket(a, 'u7', 'questions'), reading: { monsters: [{ name: 'Young Frostfang', traits: [{ name: 'Frost Aura', tooltip: null }] }] } }) });
     store.finish(a, [{ chapter: 66, wave: 1, name: 'Young Frostfang', hp: 45_840_000, power: 5_140_000, power_estimated: 0, code: frostfang() }], []);
     store.addUnclear(a, 'Snowball', 'On Hit: …', 'which enemy?');
-    const out = all(await run('!pending', store));
+    const out = all(await run('pending', {}, store));
     expect(out).toMatch(/\*\*66-1 Young Frostfang\*\* \(normal\) · HP 45.84M · Power 5.14M · #1 by <@u7> · \[test\]\(<https:\/\/og-hero-sim\.github\.io\/og-simulator\/#monster=T/);
     expect(out).toMatch(/Traits: Frost Aura/);
     expect(out).toMatch(/Bag: D2 Snowball · A5 junk/);
@@ -103,7 +105,7 @@ describe('mod channel commands', () => {
     expect(pack(['x'.repeat(5000)])[0]!.length).toBe(1990);
   });
 
-  it('!ticket shows a saved submission (answers, chat, screenshots) after its thread is gone', async () => {
+  it('/ticket shows a saved submission (answers, chat, screenshots) after its thread is gone', async () => {
     const store = new Store();
     const dir = mkdtempSync(join(tmpdir(), 'ogb-'));
     const file = join(dir, '1-bag.jpg');
@@ -113,38 +115,38 @@ describe('mod channel commands', () => {
     store.update(a, { state_json: JSON.stringify(t), status: 'cancelled' });
     store.logTicket(a, 'player', '66-1');
     store.logTicket(a, 'bot', 'Step 1: the enemy bag');
-    expect(await run('!ticket', store)).toMatch(/Use `!ticket 12`/);
-    expect(await run('!ticket 9', store)).toBe('No submission #9.');
-    const out = (await run('!ticket 1', store)) as (string | CommandReply)[];
+    expect(await run('ticket', { submission: 'frostfang' }, store)).toMatch(/Pick a submission from the list/);
+    expect(await run('ticket', { submission: '9' }, store)).toBe('No submission #9.');
+    const out = (await run('ticket', { submission: '1' }, store)) as (string | CommandReply)[];
     const text = all(out);
     expect(text).toMatch(/\*\*Submission #1\*\* by <@u7> · cancelled \(thread closed\)/);
     expect(text).toMatch(/Chapter and round: 66-1 · gauntlet: no · junk: 2/);
     expect(text).toMatch(/Screenshots: 2 sent, 1 saved on the server · cancelled: the player cancelled/);
     expect(text).toMatch(/> \*\*player:\*\* 66-1\n> \*\*bot:\*\* Step 1: the enemy bag/);
-    expect(text).toMatch(/`!retry 1`/);
+    expect(text).toMatch(/`\/retry` 1 /);
     expect((out.at(-1) as CommandReply).files).toEqual([file]);
   });
 
-  it('!retry reads one or several submissions again', async () => {
+  it('/retry reads one or several submissions again', async () => {
     const asked: string[] = [];
     const retry = async (n: number, who: string) => (asked.push(`${n} ${who}`), `#${n}: read again, posted below.`);
-    expect(await run('!retry', new Store(), null, retry)).toMatch(/Use `!retry 12`/);
-    expect(await run('!retry 4 #5, 6', new Store(), null, retry)).toBe('#4: read again, posted below.\n#5: read again, posted below.\n#6: read again, posted below.');
+    expect(await run('retry', { submissions: 'x' }, new Store(), null, retry)).toMatch(/like `12` or `12 13 14`/);
+    expect(await run('retry', { submissions: '4 #5, 6' }, new Store(), null, retry)).toBe('#4: read again, posted below.\n#5: read again, posted below.\n#6: read again, posted below.');
     expect(asked).toEqual(['4 mod1', '5 mod1', '6 mod1']);
-    expect(await run('!retry 4', new Store())).toMatch(/needs the bot running/);
+    expect(await run('retry', { submissions: '4' }, new Store())).toMatch(/needs the bot running/);
   });
 
-  it('!approve / !reject work like the buttons', async () => {
+  it('/approve and /reject work like the buttons', async () => {
     const store = new Store();
     const a = store.createSubmission('u', false, 0);
     store.finish(a, [{ chapter: 66, wave: 1, name: 'X', hp: null, power: null, power_estimated: 0, code: 'Mabcdefg' }], []);
-    expect(await run('!approve', store)).toMatch(/Use `!approve 12`/);
-    expect(await run('!reject #1', store)).toMatch(/Rejected by mod1/);
+    expect(await run('approve', { submission: 'x' }, store)).toMatch(/Pick a submission/);
+    expect(await run('reject', { submission: '#1' }, store)).toMatch(/Rejected by mod1/);
     expect(store.documented().size).toBe(0);
-    expect(await run('!approve 9', store)).toMatch(/no monsters that can change/);
+    expect(await run('approve', { submission: '9' }, store)).toMatch(/no monsters that can change/);
   });
 
-  it('!approve all approves every waiting monster and nothing else', async () => {
+  it('/approve all approves every waiting monster and nothing else', async () => {
     const store = new Store();
     const add = (wave: number) => {
       const id = store.createSubmission('u', false, 0);
@@ -153,46 +155,50 @@ describe('mod channel commands', () => {
     };
     const [a, b, rejected] = [add(1), add(2), add(3)];
     store.review(rejected, 'rejected', 'mod2');
-    const said = await run('!approve all', store);
+    const said = await run('approve', { submission: 'all' }, store);
     expect([said].flat().join('\n')).toMatch(/mod1 approved 2 monsters[\s\S]*#1 66-1 M1\n- #2 66-2 M2$/);
     expect([a, b, rejected].map((id) => store.reviewOf(id))).toEqual(['approved', 'approved', 'rejected']);
-    expect([await run('!approve all', store)].flat()).toEqual(['Nothing is waiting for Approve.']);
+    expect([await run('approve', { submission: 'all' }, store)].flat()).toEqual(['Nothing is waiting for Approve.']);
   });
 
-  it('!pr forces a PR, or says GitHub is not set up', async () => {
-    expect(await run('!pr')).toMatch(/GITHUB_TOKEN/);
-    expect(await run('!pr', new Store(), async () => ({ count: 0 }))).toMatch(/Nothing approved/);
-    expect(await run('!pr', new Store(), async () => ({ count: 2, pr: 5, url: 'https://x/pull/5' }))).toBe('Opened 2 monsters: <https://x/pull/5>');
-    expect(await run('!pr', new Store(), async () => Promise.reject(new Error('GitHub POST /pulls: 403')))).toMatch(/failed: GitHub POST \/pulls: 403/);
+  it('/pr forces a PR, or says GitHub is not set up', async () => {
+    expect(await run('pr')).toMatch(/GITHUB_TOKEN/);
+    expect(await run('pr', {}, new Store(), async () => ({ count: 0 }))).toMatch(/Nothing approved/);
+    expect(await run('pr', {}, new Store(), async () => ({ count: 2, pr: 5, url: 'https://x/pull/5' }))).toBe('Opened 2 monsters: <https://x/pull/5>');
+    expect(await run('pr', {}, new Store(), async () => Promise.reject(new Error('GitHub POST /pulls: 403')))).toMatch(/failed: GitHub POST \/pulls: 403/);
   });
 });
 
 describe('editing the texts', () => {
   it('lists, shows, changes and resets a text; players see the change at once', async () => {
     const store = new Store();
-    expect(await run('!texts', store)).toMatch(/`ask.enemy`: Step by step: step 1/);
-    expect(await run('!text ask.enemy', store)).toMatch(/Step 1: the enemy bag/);
-    expect(await run('!text ask.junk = How many junk items?\nType a number.', store)).toMatch(/Changed `ask.junk`/);
+    expect(await run('texts', {}, store)).toMatch(/`ask.enemy`: Step by step: step 1/);
+    expect(await run('text show', { name: 'ask.enemy' }, store)).toMatch(/Step 1: the enemy bag/);
+    expect(changeText('ask.junk', 'How many junk items?\nType a number.', store)).toMatch(/Changed `ask.junk`/);
     const t = { ...newTicket(1, 'u', 'questions'), step: { kind: 'ask' as const, q: 'junk' as const } };
     expect(ticketView(t, cfg).content).toBe('How many junk items?\nType a number.');
-    expect(await run('!texts', store)).toMatch(/`ask.junk` ✏️/);
+    expect(await run('texts', {}, store)).toMatch(/`ask.junk` ✏️/);
+    // The popup of /text change starts with the text players see now.
+    expect(textModal('ask.junk')).toMatchObject({ custom_id: 'ogb:text:ask.junk', components: [{ component: { style: 2, value: 'How many junk items?\nType a number.' } }] });
+    expect(textModal('popup.chapter.label')).toMatchObject({ components: [{ component: { style: 1, max_length: 45 } }] });
+    expect(textModal('nope')).toMatch(/No text called/);
     // Saved: a restart keeps it.
     setOverrides({});
     loadTexts(store);
     expect(txt('ask.junk')).toBe('How many junk items?\nType a number.');
-    expect(await run('!text ask.junk reset', store)).toMatch(/back to the original/);
+    expect(await run('text reset', { name: 'ask.junk' }, store)).toMatch(/back to the original/);
     expect(txt('ask.junk')).toBe(DEFAULT_TEXTS['ask.junk'].text);
   });
 
   it('changes popup texts, within Discord limits', async () => {
     const store = new Store();
-    expect(await run('!text popup.chapter.label = Which round?', store)).toMatch(/Changed/);
+    expect(changeText('popup.chapter.label', 'Which round?', store)).toMatch(/Changed/);
     expect(checkModal('check').components[0]!.label).toBe('Which round?');
-    expect(await run(`!text popup.chapter.label = ${'x'.repeat(46)}`, store)).toMatch(/Not changed. Too long: 46 characters, Discord allows 45/);
-    expect(await run('!text popup.chapter.hint = two\nlines', store)).toMatch(/one line/);
-    expect(await run('!text popup.chapter.hint = Like 12-3', store)).toMatch(/Changed/);
+    expect(changeText('popup.chapter.label', 'x'.repeat(46), store)).toMatch(/Not changed. Too long: 46 characters, Discord allows 45/);
+    expect(changeText('popup.chapter.hint', 'two\nlines', store)).toMatch(/one line/);
+    expect(changeText('popup.chapter.hint', 'Like 12-3', store)).toMatch(/Changed/);
     expect(checkModal('check').components[0]!.description).toBe('Like 12-3');
-    expect(await run('!text nope = x', store)).toMatch(/No text called `nope`/);
+    expect(changeText('nope', 'x', store)).toMatch(/No text called `nope`/);
     // Every default fits its own limit.
     for (const [k, d] of Object.entries(DEFAULT_TEXTS)) expect(d.text.length, k).toBeLessThanOrEqual(d.max);
   });

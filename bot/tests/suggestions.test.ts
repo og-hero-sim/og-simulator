@@ -1,13 +1,13 @@
-/** `!suggestions`: the whole suggestions forum as a file for the Claude project, without Claude tokens (owner, 2026-12-24). */
+/** `/suggestions`: the whole suggestions forum as a file for the Claude project, without Claude tokens (owner, 2026-12-24). */
 import { crc32 } from 'node:zlib';
 import { type Client, Collection } from 'discord.js';
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config';
 import { Bot } from '../src/discord';
 import { readEnv } from '../src/env';
-import { HELP } from '../src/mod';
 import { Store } from '../src/store';
 import { type Forum, type ForumMessage, type ForumPost, buildExport, imageExt } from '../src/suggestions';
+import { slash } from './helpers';
 import { type ModChannel, type SuggestionForum, discordForum, exportSuggestions } from '../src/suggestions-discord';
 
 const cfg = loadConfig();
@@ -114,7 +114,7 @@ describe('the suggestions file', () => {
   });
 });
 
-describe('!suggestions', () => {
+describe('/suggestions', () => {
   const run = async (forum: SuggestionForum | null, reviewer_ids = [OWNER]) => {
     const sent: Parameters<ModChannel['send']>[0][] = [];
     await exportSuggestions({ cfg: { ...cfg.suggestions, reviewer_ids }, forum, mod: { send: async (m) => void sent.push(m) }, botId: BOT, fetchBytes: async () => new Uint8Array([1]), now: () => NOW });
@@ -153,7 +153,7 @@ describe('!suggestions', () => {
     const sent: { content: string; allowedMentions: { parse: string[]; users?: string[] } }[] = [];
     const suggestions = { ...cfg.suggestions, reviewer_ids: [OWNER] };
     const bot = new Bot({ cfg: { ...cfg, suggestions }, store: {}, client: { user: { id: BOT } }, modChannelId: 'mod', listingChannelId: 'list', log: () => {}, suggestionsForum: forumOf([post('1', [message('a')])]), fetchBytes: async () => new Uint8Array([1]) } as never);
-    await bot.onMessage({ author: { bot: false, id: OWNER, username: 'boss' }, channelId: 'mod', content: '!suggestions', channel: { id: 'mod', send: async (m: never) => void sent.push(m) }, attachments: new Map() } as never);
+    await slash(bot, { id: 'mod', send: async (m: never) => void sent.push(m) }, 'suggestions');
     expect(sent.map((m) => m.allowedMentions)).toEqual([{ parse: [], users: [] }, { parse: [], users: [OWNER] }]);
   });
 
@@ -169,12 +169,11 @@ describe('!suggestions', () => {
     const bot = new Bot({
       cfg, store: new Store(), claude, client: { user: { id: BOT } }, modChannelId: 'mod', listingChannelId: 'list', log: () => {}, suggestionsForum: forumOf([post('1', [message('a')])]), fetchBytes: async () => new Uint8Array([1]),
     } as never);
-    const type = (channelId: string) => bot.onMessage({ author: { bot: false, id: OWNER, username: 'boss' }, channelId, content: '!suggestions', channel: { id: channelId, send: async (m: never) => void sent.push(m) }, attachments: new Map() } as never);
+    const type = (id: string) => slash(bot, { id, send: async (m: never) => void sent.push(m) }, 'suggestions');
     await type('elsewhere');
     expect(sent).toEqual([]);
     await type('mod');
     expect(sent.at(-1)!.files.map((f) => f.name)).toEqual([expect.stringMatching(/^suggestions-.*\.zip$/)]);
-    expect(HELP).toContain('`!suggestions`');
   });
 
   it('has no Claude settings of its own; monster reading keeps its model', () => {

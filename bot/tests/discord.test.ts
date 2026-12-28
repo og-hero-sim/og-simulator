@@ -301,7 +301,7 @@ describe('Discord flow (fake Discord, fake Claude)', () => {
 });
 
 describe('saved submissions', () => {
-  it('keeps screenshots and chat as they arrive, and !retry reads them again after the thread is gone', async () => {
+  it('keeps screenshots and chat as they arrive, and /retry reads them again after the thread is gone', async () => {
     const d = fakeDiscord();
     const modSent: { content: string; labels: string[] }[] = [];
     const mod = { permissionOverwrites: { cache: new Map() }, send: async (x: { content: string; components?: { components: { label: string }[] }[] }) => void modSent.push({ content: x.content, labels: (x.components ?? []).flatMap((r) => r.components.map((b) => b.label)) }) };

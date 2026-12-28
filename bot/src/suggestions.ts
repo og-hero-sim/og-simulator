@@ -1,5 +1,5 @@
 /**
- * `!suggestions` in #mod-channel (owner, 2026-12-24): the bot copies every post, message and picture of the
+ * `/suggestions` in #mod-channel (owner, 2026-12-24): the bot copies every post, message and picture of the
  * suggestions forum into a ZIP, with who sent what, and the owner hands that file to the Claude project. The bot itself
  * never asks Claude about suggestions (no API tokens). Finished posts (the bot's own 👍, see suggestions-done.ts) are
  * left out.

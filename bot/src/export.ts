@@ -84,7 +84,7 @@ export function appendEntries(fileText: string, entries: ChapterMonster[]): stri
   return `${base}\n${body}\n`;
 }
 
-/** One line per monster for the PR description and the !pending list. */
+/** One line per monster for the PR description and the /pending list. */
 export function describe(rows: StoredMonster[]): string[] {
   return rows.map((r) => `${r.chapter}-${r.wave} ${r.name || '?'} · HP ${shown(r.hp) ?? '?'} · Power ${shown(r.power) ?? '?'}${r.power_estimated ? ' (est.)' : ''} · submission #${r.submission_id}`);
 }

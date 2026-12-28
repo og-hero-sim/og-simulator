@@ -5,8 +5,10 @@
  */
 import {
   type Attachment,
+  type AutocompleteInteraction,
   type ButtonInteraction,
   ChannelType,
+  type ChatInputCommandInteraction,
   type Client,
   type Message,
   MessageFlags,
@@ -18,11 +20,12 @@ import {
   type ThreadChannel,
 } from 'discord.js';
 import { keyOf, parseChapterWave, wavesIn } from './chapters';
+import { COMMANDS, type CommandCall, suggest } from './commands';
 import { exportApproved, exportDue } from './exporter';
 import type { GitHub } from './github';
 import { creditCommand, leaderboardDetails, leaderboardReport, leaderboardView, standings, syncLeaderboard } from './leaderboard';
 import { discordLeaderboard, namesOf, showLeaderboard } from './leaderboard-discord';
-import { explainLine, explainModal, loadTexts, type ModAction, parseExplainModal, parseModButton, reviewButtons, reviewLine, runCommand, withoutReviewLines } from './mod';
+import { type CommandReply, changeText, explainLine, explainModal, loadTexts, type ModAction, parseExplainModal, parseModButton, parseTextModal, reviewButtons, reviewLine, runCommand, textModal, withoutReviewLines } from './mod';
 import type { Deps } from './pipeline';
 import { finishTicket, keepPictures, readTicket } from './pipeline';
 import { type Input, type Picture, type Ticket, advance, afterReading, handle, newRun, newTicket, runPlan } from './session';
@@ -38,11 +41,14 @@ export interface BotContext extends Deps {
   log: (msg: string) => void;
   /** null when GITHUB_TOKEN isn't set: approved monsters wait on the server. */
   github?: GitHub | null;
-  /** null when SUGGESTIONS_FORUM_ID isn't set: `!suggestions` says so. */
+  /** null when SUGGESTIONS_FORUM_ID isn't set: `/suggestions` says so. */
   suggestionsForum?: SuggestionForum | null;
   /** The video submissions forum. */
   videos?: VideoSubmissions | null;
 }
+
+/** Sends one message of an answer to a slash command. */
+type Say = (msg: CommandReply | { content: string; components?: unknown[]; files?: unknown[]; allowedMentions?: { parse: []; users: string[] } }) => Promise<unknown>;
 
 /** Where a submission runs: a private thread (ones opened before 2026-12-24 have a channel of their own, until they're finished). */
 type Room = TextChannel | ThreadChannel;
@@ -205,6 +211,11 @@ export class Bot {
   async onModal(i: ModalSubmitInteraction): Promise<void> {
     const explained = parseExplainModal(i.customId);
     if (explained) return this.onExplain(i, explained);
+    const changed = parseTextModal(i.customId);
+    if (changed) {
+      if (this.inModChannel(i)) await i.reply({ content: changeText(changed, i.fields.getTextInputValue('text'), this.ctx.store).slice(0, 2000), allowedMentions: { parse: [] } });
+      return;
+    }
     const mode = /^ogb:cw:(check|steps|chapter)$/.exec(i.customId)?.[1] as CheckMode | undefined;
     if (!mode) return;
     const [merged, inReview] = this.progress();
@@ -243,26 +254,6 @@ export class Bot {
     }
     if (m.author.bot) return;
     if (this.ctx.videos?.onMessage(m)) return;
-    if (this.ctx.modChannelId && m.channelId === this.ctx.modChannelId) {
-      if (/^!suggestions\s*$/i.test(m.content.trim())) {
-        await exportSuggestions(this.suggestionDeps(m.channel as TextChannel));
-        return;
-      }
-      if (/^!clear-suggestions\s*$/i.test(m.content.trim())) return this.listFinished(m);
-      const board = /^!(leaderboard|credit)\b([\s\S]*)$/i.exec(m.content.trim());
-      if (board) return this.leaderboardCommand(board[1]!.toLowerCase(), board[2]!.trim(), m.channel as TextChannel);
-      const answer = await runCommand(m.content, { store: this.ctx.store, cfg: this.ctx.cfg, exportNow: this.exportNow(), who: m.author.username, retry: (n, who) => this.retry(n, who) });
-      if (!answer) return;
-      const parts = Array.isArray(answer) ? answer : [answer];
-      for (const [k, part] of parts.entries()) {
-        const msg = typeof part === 'string' ? { content: part } : { content: part.content, files: part.files ?? [] };
-        const send = { ...msg, content: msg.content.slice(0, 2000), allowedMentions: { parse: [] } };
-        if (k === 0) await m.reply(send);
-        else await (m.channel as TextChannel).send(send);
-      }
-      if (/^!(approve|reject)\b/i.test(m.content.trim())) await this.refreshListing().catch((e) => this.error('updating the listing', e));
-      return;
-    }
     const top = this.ctx.store.byThread(m.channel.id);
     if (!top || top.user_id !== m.author.id || top.status === 'done' || top.status === 'cancelled') return;
     // A full chapter run reads its waves one by one: answers go to the wave on screen.
@@ -278,6 +269,73 @@ export class Bot {
       if (pictures.length) await this.apply(row.id, { kind: 'pictures', pictures }, thread);
       if (text) await this.apply(row.id, { kind: 'text', text }, thread);
     });
+  }
+
+  /** Tells Discord which slash commands there are. Guild commands show up at once. */
+  async registerCommands(): Promise<void> {
+    const { client, modChannelId } = this.ctx;
+    if (!modChannelId) return;
+    try {
+      const ch = (await client.channels.fetch(modChannelId)) as TextChannel;
+      await client.application!.commands.set(COMMANDS, ch.guildId);
+    } catch (e) {
+      const denied = (e as { code?: number }).code === 50001;
+      await this.error('setting up the slash commands', denied ? 'Discord refused. Add me to the server again with the invite link in bot/README.md (nothing is lost)' : e);
+    }
+  }
+
+  /** Slash commands show in every channel to people with Manage Threads, but only work in #mod-channel. */
+  private inModChannel(i: { channelId: string | null }) {
+    return !!this.ctx.modChannelId && i.channelId === this.ctx.modChannelId;
+  }
+
+  /** The list Discord shows while a moderator types. */
+  async onAutocomplete(i: AutocompleteInteraction): Promise<void> {
+    if (!this.inModChannel(i)) return void (await i.respond([]));
+    const box = i.options.getFocused(true);
+    await i.respond(suggest(this.ctx.store, { name: i.commandName, sub: i.options.getSubcommand(false) }, box.name, String(box.value)));
+  }
+
+  /** A slash command. Everybody in #mod-channel sees the answer. */
+  async onCommand(i: ChatInputCommandInteraction): Promise<void> {
+    if (!this.inModChannel(i)) {
+      const where = this.ctx.modChannelId ? `Use this in <#${this.ctx.modChannelId}>.` : 'No MOD_CHANNEL_ID is set on the server.';
+      return void (await i.reply({ content: where, flags: MessageFlags.Ephemeral }));
+    }
+    const sub = i.options.getSubcommand(false);
+    const boxes = sub ? (i.options.data[0]?.options ?? []) : i.options.data;
+    const call: CommandCall = { name: i.commandName, sub, opts: Object.fromEntries(boxes.map((o) => [o.name, String(o.value)])) };
+    if (call.name === 'text' && sub === 'change') {
+      // A popup has to be the first answer.
+      const modal = textModal(call.opts.name ?? '');
+      return void (typeof modal === 'string' ? await i.reply({ content: modal, flags: MessageFlags.Ephemeral }) : await i.showModal(modal as never));
+    }
+    // Discord waits 3 seconds for a first answer; after this it waits 15 minutes.
+    await i.deferReply();
+    const ch = i.channel as TextChannel;
+    let first = true;
+    const say: Say = async (msg) => {
+      const send = { allowedMentions: { parse: [] }, ...msg, content: msg.content.slice(0, 2000) };
+      if (!first) return ch.send(send as never);
+      first = false;
+      // Took more than 15 minutes: the answer still goes in the channel.
+      return i.editReply(send as never).catch(() => ch.send(send as never));
+    };
+    try {
+      await this.answer(call, i.user, say);
+    } catch (e) {
+      await this.error(`running /${[call.name, sub].filter(Boolean).join(' ')}`, e);
+      if (first) await say({ content: 'Something went wrong (see the error in this channel).' });
+    }
+  }
+
+  private async answer(call: CommandCall, user: { id: string; username: string }, say: Say): Promise<void> {
+    if (call.name === 'suggestions') return exportSuggestions(this.suggestionDeps(say));
+    if (call.name === 'clear-suggestions') return this.listFinished(user.id, say);
+    if (call.name === 'leaderboard' || call.name === 'credit') return this.leaderboardCommand(call, say);
+    const answer = await runCommand(call, { store: this.ctx.store, cfg: this.ctx.cfg, exportNow: this.exportNow(), who: user.username, retry: (n, who) => this.retry(n, who) });
+    for (const part of Array.isArray(answer) ? answer : [answer]) await say(typeof part === 'string' ? { content: part } : part);
+    if (call.name === 'approve' || call.name === 'reject') await this.refreshListing().catch((e) => this.error('updating the listing', e));
   }
 
   /** Closes tickets nobody has answered for a day. */
@@ -372,7 +430,7 @@ export class Bot {
       try {
         res = await readTicket(this.ctx, t);
       } catch (e) {
-        await this.error(`reading submission #${t.id} (its screenshots are saved: \`!retry ${t.id}\` once it's fixed)`, e);
+        await this.error(`reading submission #${t.id} (its screenshots are saved: \`/retry\` ${t.id} once it's fixed)`, e);
         return this.run({ ...t, step: { kind: 'cancelled', reason: 'something went wrong while reading. Your screenshots are saved and a moderator has been told, so you don\'t need to send them again.' } }, thread);
       }
       if (res.flags.length) await this.mod(`#${t.id} ${res.flags.map((f) => `🔎 ${f}`).join('\n')}`);
@@ -437,7 +495,7 @@ export class Bot {
   }
 
   /**
-   * `!retry N`: reads a submission again from its saved screenshots, without the player (the thread may be gone).
+   * `/retry`: reads a submission again from its saved screenshots, without the player (the thread may be gone).
    * Its earlier monsters (not yet in a data PR) are replaced, and the result is posted here with Approve / Reject.
    */
   async retry(n: number, who: string): Promise<string> {
@@ -546,7 +604,7 @@ export class Bot {
     const videos = this.ctx.videos?.forum();
     const videoCant = videos ? lacking(videos.permissionsFor(this.ctx.client.user!), VIDEO_NEEDS) : [];
     if (videoCant.length) await this.mod(`⚠️ I can't save video submissions until I have these permissions in <#${videos!.id}>: **${videoCant.join(', ')}**`);
-    await this.mod(`🟢 Bot started on \`${this.ctx.cfg.claude.model}\`${this.ctx.github ? '' : ' (no GitHub token: data PRs are off)'}. Type \`!help\` for commands, \`!usage\` for cost.`);
+    await this.mod(`🟢 Bot started on \`${this.ctx.cfg.claude.model}\`${this.ctx.github ? '' : ' (no GitHub token: data PRs are off)'}. Type \`/help\` for commands, \`/usage\` for cost.`);
   }
 
   // ------------------------------------------------------------------ moderators
@@ -596,9 +654,9 @@ export class Bot {
     }
   }
 
-  // ------------------------------------------------------------------ suggestions file (!suggestions)
+  // ------------------------------------------------------------------ suggestions file (/suggestions)
 
-  /** Open `!clear-suggestions` lists, by the message showing them. A restart forgets them, and then nothing is deleted. */
+  /** Open `/clear-suggestions` lists, by the message showing them. A restart forgets them, and then nothing is deleted. */
   private clearLists = new Map<string, ClearList>();
 
   /** Marks posts whose "Done!" reply came before this feature or while the bot was off. */
@@ -608,26 +666,24 @@ export class Bot {
     for (const f of r?.failed ?? []) await this.error('marking finished suggestions', f);
   }
 
-  /** `!clear-suggestions`: shows the finished posts; nothing is deleted before the button is pressed. */
-  private async listFinished(m: Message): Promise<void> {
-    const ch = m.channel as TextChannel;
-    const say = (content: string) => ch.send({ content, allowedMentions: { parse: [] } });
+  /** `/clear-suggestions`: shows the finished posts; nothing is deleted before the button is pressed. */
+  private async listFinished(userId: string, say: Say): Promise<void> {
     const forum = this.ctx.suggestionsForum;
-    if (!forum) return void (await say("The suggestions forum isn't set up yet (SUGGESTIONS_FORUM_ID in /etc/og-bot/env)."));
+    if (!forum) return void (await say({ content: "The suggestions forum isn't set up yet (SUGGESTIONS_FORUM_ID in /etc/og-bot/env)." }));
     await this.catchUpSuggestions();
     const found = await forum.finished();
-    if (!found.length) return void (await say(`No finished suggestions: no post has my ${this.ctx.cfg.suggestions.done_emoji}.`));
-    const list = newClearList(m.author.id, found);
-    const sent = await ch.send({ ...clearView(list), allowedMentions: { parse: [] } } as never);
+    if (!found.length) return void (await say({ content: `No finished suggestions: no post has my ${this.ctx.cfg.suggestions.done_emoji}.` }));
+    const list = newClearList(userId, found);
+    const sent = await say(clearView(list));
     this.clearLists.set((sent as Message).id, list);
   }
 
-  /** The menus and buttons under a `!clear-suggestions` list. */
+  /** The menus and buttons under a `/clear-suggestions` list. */
   async onClear(i: ButtonInteraction | StringSelectMenuInteraction): Promise<void> {
     if (!this.ctx.modChannelId || i.channelId !== this.ctx.modChannelId) return;
     const list = this.clearLists.get(i.message.id);
     const forum = this.ctx.suggestionsForum;
-    if (!list || !forum) return void (await i.update({ content: 'This list is out of date and nothing was deleted. Type `!clear-suggestions` again.', components: [] }));
+    if (!list || !forum) return void (await i.update({ content: 'This list is out of date and nothing was deleted. Type `/clear-suggestions` again.', components: [] }));
     if (i.user.id !== list.userId) return void (await i.reply({ content: 'Only the person who typed the command can use this list.', flags: MessageFlags.Ephemeral }));
     if (i.isStringSelectMenu()) {
       setTicks(list, Number(i.customId.split(':').at(-1)), i.values);
@@ -683,33 +739,29 @@ export class Bot {
     if (this.ctx.suggestionsForum?.has(channel)) setTimeout(() => void this.updateLeaderboard(), 5000);
   }
 
-  /** `!leaderboard`, `!leaderboard #channel` and `!credit …`. */
-  private async leaderboardCommand(cmd: string, rest: string, ch: TextChannel): Promise<void> {
-    const say = (content: string) => ch.send({ content, allowedMentions: { parse: [] } });
+  /** `/leaderboard …` and `/credit …`. */
+  private async leaderboardCommand({ name, sub, opts }: CommandCall, say: Say): Promise<void> {
     const { store, client, suggestionsForum: forum } = this.ctx;
-    if (!forum) return void (await say("The suggestions forum isn't set up yet (SUGGESTIONS_FORUM_ID in /etc/og-bot/env)."));
-    if (cmd === 'credit') {
-      const r = creditCommand(rest, store);
-      await say(r.text);
+    if (!forum) return void (await say({ content: "The suggestions forum isn't set up yet (SUGGESTIONS_FORUM_ID in /etc/og-bot/env)." }));
+    if (name === 'credit') {
+      const r = creditCommand(sub, opts, store);
+      await say({ content: r.text });
       if (r.changed) await this.updateLeaderboard();
       return;
     }
-    const target = /^<#(\d+)>$/.exec(rest)?.[1];
-    const all = /^all$/i.test(rest);
-    if (rest && !target && !all) return void (await say('Use `!leaderboard`, `!leaderboard all`, or `!leaderboard #channel` to pick where it is shown.'));
-    if (target) store.set('leaderboard:channel', target);
+    if (sub === 'channel') store.set('leaderboard:channel', opts.channel!);
     await this.updateLeaderboard();
     const ids = [...new Set([...store.suggestions().flatMap((p) => (p.approved && p.author_id ? [p.author_id] : [])), ...store.suggestionExtras().map((e) => e.user_id)])];
     const names = await namesOf(client, forum.id, ids);
-    const parts = all ? leaderboardDetails(store, this.boardSkips(), names) : leaderboardReport(store, this.boardSkips(), names, store.get('leaderboard:channel'));
-    for (const part of parts) await say(part);
+    const parts = sub === 'all' ? leaderboardDetails(store, this.boardSkips(), names) : leaderboardReport(store, this.boardSkips(), names, store.get('leaderboard:channel'));
+    for (const content of parts) await say({ content });
   }
 
-  private suggestionDeps(ch: TextChannel): SuggestionDeps {
+  private suggestionDeps(say: Say): SuggestionDeps {
     return {
       cfg: this.ctx.cfg.suggestions,
       forum: this.ctx.suggestionsForum ?? null,
-      mod: { send: (msg) => ch.send({ content: msg.content, files: (msg.files ?? []).map((f) => ({ attachment: f.data, name: f.name })), allowedMentions: { parse: [], users: msg.ping ?? [] } }) },
+      mod: { send: (msg) => say({ content: msg.content, files: (msg.files ?? []).map((f) => ({ attachment: f.data, name: f.name })), allowedMentions: { parse: [], users: msg.ping ?? [] } }) },
       botId: this.ctx.client.user?.id ?? '',
       fetchBytes: this.ctx.fetchBytes,
     };

@@ -1,13 +1,13 @@
-/** Finished suggestions: the bot's own 👍, and `!clear-suggestions` (owner, 2026-12-24). */
+/** Finished suggestions: the bot's own 👍, and `/clear-suggestions` (owner, 2026-12-24). */
 import { Collection, PermissionFlagsBits } from 'discord.js';
 import { describe, expect, it } from 'vitest';
 import { replyMessage } from '../../tools/discord-suggestion-replies';
 import { loadConfig } from '../src/config';
 import { Bot } from '../src/discord';
-import { HELP } from '../src/mod';
 import { Store } from '../src/store';
 import { CLEAR, MAX_LISTED, clearView, isDoneReply, newClearList, setTicks } from '../src/suggestions-done';
 import { discordForum } from '../src/suggestions-discord';
+import { slash } from './helpers';
 
 const cfg = loadConfig();
 /** What the workflow really posts when a pull request with this suggestion is merged. */
@@ -60,7 +60,7 @@ function setup(posts: ReturnType<typeof fakePost>[], store = new Store(), missin
   const client = { user: { id: 'bot' }, channels: { fetch: async (id: string) => (id === 'forum' ? forumChannel : id === 'mod' ? mod : (posts.find((p) => p.id === id && !p.deleted) ?? null)) } };
   const forum = discordForum(client as never, 'forum', '👍', store);
   const bot = new Bot({ cfg, store, client, modChannelId: 'mod', listingChannelId: 'list', log: () => {}, suggestionsForum: forum, fetchBytes: async () => new Uint8Array([1]) } as never);
-  const type = (content: string, channelId = 'mod') => bot.onMessage({ author: { id: 'owner', bot: false, username: 'owner' }, webhookId: null, channelId, channel: mod, content, attachments: new Map() } as never);
+  const type = (command: string, channelId = 'mod') => slash(bot, { ...mod, id: channelId }, command);
   /** Presses a button or closes a menu under a message the bot sent. */
   const press = async (message: Sent, customId: string, values?: string[], user = 'owner') => {
     const said: string[] = [];
@@ -123,9 +123,9 @@ describe('marking finished suggestions', () => {
     expect(sent[0]!.content).toMatch(/can't mark or clear finished suggestions .*<#forum>: \*\*Add Reactions\*\*/);
   });
 
-  it('!suggestions marks what shipped first, then leaves it out of the file', async () => {
+  it('/suggestions marks what shipped first, then leaves it out of the file', async () => {
     const { sent, type } = setup([fakePost('1', { done: '10' }), fakePost('2')]);
-    await type('!suggestions');
+    await type('suggestions');
     expect(sent.at(-1)!.content).toMatch(/1 post, 1 message .*I left out 1 finished post\./);
     const file = sent.at(-1)!.files![0]!.attachment.toString('utf8');
     expect(file).toContain('Idea 2');
@@ -133,25 +133,24 @@ describe('marking finished suggestions', () => {
   });
 });
 
-describe('!clear-suggestions', () => {
+describe('/clear-suggestions', () => {
   const posts = () => [fakePost('1', { botThumb: true }), fakePost('2', { botThumb: true, archived: true }), fakePost('3', { ownerThumb: true }), fakePost('4', { done: '40' }), fakePost('5')];
 
   it("lists only posts with the bot's 👍, all ticked, and deletes nothing yet", async () => {
     const all = posts();
     const { sent, type } = setup(all);
-    await type('!clear-suggestions');
+    await type('clear-suggestions');
     const list = sent.at(-1)!;
     expect(list.content).toMatch(/3 of 3 ticked to delete/);
     expect(list.components![0]!.components[0]!.options!.map((o) => [o.value, o.default])).toEqual([['1', true], ['2', true], ['4', true]]);
     expect(list.components!.at(-1)!.components.map((b) => b.label)).toEqual(['Delete 3 posts', 'Cancel']);
     expect(all.some((p) => p.deleted)).toBe(false);
-    expect(HELP).toContain('`!clear-suggestions`');
   });
 
   it('deletes the ticked ones only', async () => {
     const all = posts();
     const { sent, type, press } = setup(all);
-    await type('!clear-suggestions');
+    await type('clear-suggestions');
     const list = sent.at(-1)!;
     await press(list, CLEAR.menu(0), ['1', '4']);
     expect(list.content).toMatch(/2 of 3 ticked[\s\S]*Keeping: Idea 2/);
@@ -167,7 +166,7 @@ describe('!clear-suggestions', () => {
   it('keeps a post whose 👍 was taken off after the list was shown', async () => {
     const all = posts();
     const { sent, type, press } = setup(all);
-    await type('!clear-suggestions');
+    await type('clear-suggestions');
     all[0]!.reactions.clear();
     await press(sent.at(-1)!, CLEAR.delete);
     expect(all.map((p) => p.deleted)).toEqual([false, true, false, true, false]);
@@ -178,10 +177,10 @@ describe('!clear-suggestions', () => {
     const all = posts();
     const store = new Store();
     const { sent, type, press } = setup(all, store);
-    await type('!clear-suggestions');
+    await type('clear-suggestions');
     expect(await press(sent.at(-1)!, CLEAR.delete, undefined, 'someone')).toEqual([expect.stringMatching(/Only the person who typed/)]);
     await setup(all, store).press(sent.at(-1)!, CLEAR.delete);
-    await type('!clear-suggestions');
+    await type('clear-suggestions');
     await press(sent.at(-1)!, CLEAR.cancel);
     expect(sent.at(-1)!.content).toBe('Cancelled, nothing was deleted.');
     expect(all.some((p) => p.deleted)).toBe(false);
@@ -189,9 +188,9 @@ describe('!clear-suggestions', () => {
 
   it('works only in #mod-channel, and says so when nothing is finished', async () => {
     const { sent, type } = setup([fakePost('3', { ownerThumb: true })]);
-    await type('!clear-suggestions', 'elsewhere');
+    await type('clear-suggestions', 'elsewhere');
     expect(sent).toEqual([]);
-    await type('!clear-suggestions');
+    await type('clear-suggestions');
     expect(sent.at(-1)!.content).toMatch(/No finished suggestions/);
   });
 
