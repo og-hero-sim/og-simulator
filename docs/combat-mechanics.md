@@ -28,6 +28,10 @@ These were read from your recordings. They're readings, not facts: **your newest
 | Hats repeat a spell without an attack 0.2s apart | `recast_seconds` | Measured, one fight, only on Instant Freeze (9+ gaps of 0.20 to 0.22s) | the same | two repeats at once, or another gap |
 | Heavy Rain sets off its spell 0.2s later | `spell_chain_seconds` | Measured, one fight, a rough reading | the same | a spell with a visible number that comes at another time |
 | A staff's Thunder Dragon lands 0.2s after the staff | `activated_cast_s` | Measured, one fight, several times | the same | another gap in a new recording |
+| Meow Missile lands 0.24s after the staff that sets it off, and each of its own repeats 0.24s after the hit before | `cast_s` | Measured, two fights; an average (repeats came 0.1 to 0.4s apart) | a raid without a hat and a chapter fight with one, 2026-12-28 | a recording with a clearly different average |
+| Meow Missile's repeats can repeat again: every hit rolls the 75% | its entry | Measured, one raid without a hat: twice, one staff attack gave three Missiles | the raid | nothing more than two Missiles per staff attack in many raids |
+| Wizard's Hat also rolls on Meow Missile's own repeats | `recast.chain` | **Not measured**, assumed. The fight with a hat only shows that the hat repeats the Missile | | many staff attacks with a hat that give clearly fewer Missiles than the simulator |
+| Meow Missiles that wait in line (hats, two staffs at once) come 0.2s apart | `hit_spacing_s` | Measured, one fight, a rough average (0.1 to 0.3s) | the chapter fight | another gap in a new recording |
 | Friendly Dog lands 0.4s after it starts, on its own cooldown and when a hit sets it off; the cooldown keeps running | `cast_s` | Measured, one fight (all 4 hits) | chapter recording, 2026-12-28 | a dog hit at another time than 0.4s after the hit that set it off |
 | "On Weapon Hit" counts each hit of a multi-hit attack | the engine | Measured on Dagger's refund and Gloves of Plague, five raids | raid recordings, read 2026-12-28 | a Dagger or gloves next to Shadow Hunter with clearly fewer activations than that |
 | "On Weapon Hit: x% chance to Attack" rolls once per attack, not for each of its hits | `chance_to_attack_rolls` | Measured on Friendly Dog, one raid: 12 dog hits on 46 Shadow Hunter hits (once per attack gives about 14, every hit about 26, never 12 or fewer in 338 simulated raids); a chapter fight fits too (4 extra attacks in about 9). The other dogs, Beast Hunter and the harpoons are assumed to work the same | raid and chapter recordings, 2026-12-28 | two dog attacks set off by one Shadow Hunter attack, or about half as many dog hits as Shadow Hunter hits |
@@ -146,7 +150,7 @@ All start-of-battle and passive actions run in priority order, lower first [conf
 - The only cut-off is a simulator guard against a hang (`combat.max_chain_depth`, 400 steps). It's not a game rule, and hitting it shows as "Simulator bug". Effects that set each other off that deep inside one another in one moment (Frost Spirits whose attacks bring the Freeze for the next attack) stop the battle: the side whose items loop loses it, so no score or search is won by a bug. What the game does with such a bag isn't known.
 - **Recasts** ("activate again": Wizard's Hat, Mage's Hat): [you] [config: `combat.recast`]
   - Each hat rolls on its own, and a recast is a spell activation too, so the hats roll on it again.
-  - A spell that attacks puts its recasts in the hit queue, 0.02s apart (not measured). Other spells act again 0.2s after their last activation, one repeat after the other. [config: `recast_seconds`]
+  - A spell that attacks puts its recasts in the hit queue, 0.02s apart (not measured; Meow Missile 0.2s, see §5). Other spells act again 0.2s after their last activation, one repeat after the other. [config: `recast_seconds`]
   - A spell that reads statuses (Instant Freeze, Charm) acts **once per tick**: more activations in that tick are wasted, though Witch's Mirror still sees them. Repeats by hats aren't in the same tick any more, so they aren't wasted.
   - At most 50 recasts of one item per tick, a guard against a hang, not a game rule.
 - **An item with several "When HP is below x%" lines** (Wooden Shield: heal, Regen, less DMG taken) uses them all at once: its heal doesn't stop the other lines.
@@ -155,7 +159,7 @@ All start-of-battle and passive actions run in priority order, lower first [conf
 - **Gear skills** are on a fixed timer that haste and Freeze never change. Skill Gauge skills fire at 100% gauge. "Refunds x% Skill Charge" moves a timer skill forward by x% of its interval.
 
 ---
-- **Cast time** (`cast_s`, measured in raid recordings, an assumption): an attack or activation goes off that long after it starts, while the cooldown keeps running. Primal Flame and Archwizard's Ring 0.5 s; Hunter's Bow, Shadow Hunter, Dagger, Friendly Dog, Archmage's, Wyrdwood and Training Staff 0.4 s; Staff of the Sage, Maestro and Thunder Dragon 0.4 s (Thunder Dragon only 0.2 s when a staff sets it off, `activated_cast_s`); Spark and Thunderstrike 0.3 s after the staff lands, also when the staff misses. Other items have none yet, because they weren't in a recording. Extra hits and recasts add none.
+- **Cast time** (`cast_s`, measured in raid recordings, an assumption): an attack or activation goes off that long after it starts, while the cooldown keeps running. Primal Flame and Archwizard's Ring 0.5 s; Hunter's Bow, Shadow Hunter, Dagger, Friendly Dog, Archmage's, Wyrdwood and Training Staff 0.4 s; Staff of the Sage, Maestro and Thunder Dragon 0.4 s (Thunder Dragon only 0.2 s when a staff sets it off, `activated_cast_s`); Spark and Thunderstrike 0.3 s and Meow Missile 0.24 s after the staff lands, also when the staff misses. Other items have none yet, because they weren't in a recording. Extra hits and recasts add none, but Meow Missile's own "activate again" does: each repeat takes another 0.24 s.
 
 ## 5. Multi-hits and sequences
 
@@ -168,7 +172,7 @@ All start-of-battle and passive actions run in priority order, lower first [conf
   - so 9 activations that all crit = **18 damage events**, matching what you see in game
 - pet attacks that hit several times (White Wolf Captain's 3 hits)
 
-An item can have its own spacing (`hit_spacing_s`) for its extra attacks, recasts and hits that wait in line. Only Thunder Dragon has one, 0.06s. The Burns its hits set off aren't slowed.
+An item can have its own spacing (`hit_spacing_s`) for its extra attacks, recasts and hits that wait in line. Two have one: Thunder Dragon 0.06s and Meow Missile 0.2s. The Burns its hits set off aren't slowed.
 
 A sequence stops if the fight ends. Gauntlet clears queued steps between fights.
 

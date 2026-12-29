@@ -76,9 +76,9 @@ describe("an item's own hit spacing (stats.hit_spacing_s; Thunder Dragon in two 
     for (const t of [...extra, ...recast]) expect(new Set(gaps(t))).toEqual(new Set([0.06]));
   });
 
-  it('only Thunder Dragon has one in the data', () => {
+  it('only Thunder Dragon and Meow Missile have one in the data', () => {
     const items = loadGameDataFromDir(join(__dirname, '..', '..', 'data')).data.items;
-    expect([...items.values()].filter((i) => i.stats?.hit_spacing_s).map((i) => [i.id, i.stats.hit_spacing_s])).toEqual([['thunder_dragon', 0.06]]);
+    expect([...items.values()].filter((i) => i.stats?.hit_spacing_s).map((i) => [i.id, i.stats.hit_spacing_s]).sort()).toEqual([['meow_missile', 0.2], ['thunder_dragon', 0.06]]);
   });
 });
 

@@ -170,3 +170,30 @@ describe('Shadow Hunter, Dagger and Friendly Dog (four raid recordings and one c
     expect(Math.max(...n)).toBeGreaterThan(1);
   });
 });
+
+describe('Meow Missile (a raid without a hat and a chapter fight with one, read 2026-12-28)', () => {
+  // The real spell's numbers and effect, but it never misses, so the times are easy to read.
+  const { stats, effects } = real.items.get('meow_missile')!;
+  const missiles = combatData([
+    {
+      path: 'items/missile.yaml',
+      text: `- { id: missile, name: missile, rarity: common, tags: [weapon, spell], footprint: "#", stats: ${JSON.stringify({ ...stats, accuracy: 1000 })}, effects: ${JSON.stringify(effects)}, ${P} }`,
+    },
+  ]);
+  /** Its hits after the staff's first attack (2 s; the next one is at 4 s). */
+  const hits = (seed: number) =>
+    at(runBattle(combatLoadout(['staff@0,0', 'missile@1,0'], 'crit_rate: 0', missiles), ENEMY({ traits: ['short_time_limit'], attacks: [], hp: '100B' }), { durationS: 3.9, log: true, seed }).log, 'hit', 'missile1');
+  const fights = Array.from({ length: 40 }, (_, i) => hits(i + 1));
+
+  it('lands 0.24 s after the staff that sets it off, not together with it', () => {
+    expect([stats.cast_s, stats.hit_spacing_s]).toEqual([0.24, 0.2]);
+    expect(new Set(fights.map((h) => h[0]))).toEqual(new Set([2.24]));
+  });
+
+  it('a repeat can repeat again without a hat, each 0.24 s after the hit before', () => {
+    expect(fights.some((h) => h.length === 1)).toBe(true);
+    const long = fights.filter((h) => h.length >= 3);
+    expect(long.length).toBeGreaterThan(0);
+    for (const h of long) expect(h.slice(0, 3)).toEqual([2.24, 2.48, 2.72]);
+  });
+});
