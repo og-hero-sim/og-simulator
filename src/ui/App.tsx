@@ -32,7 +32,7 @@ import { FIXED_SHORTCUTS, KEY_ACTIONS, comboOf, conflicts, keysFor, matches, reb
 import { type DragItem, DragLayer, beginDrag, dragJustEnded, dragUnder, nearestBox, useDragLook, useDropElsewhere, useDropTarget } from './drag';
 import { type Landing, dropInBag, dropInBin, gearLanding, groupLanding, keyOnGroup, keyOnSelected, landing, lookOf, missingGear, stashedIds, turnedCells } from './state/bagEdit';
 import { ColumnDrag } from './components/ColumnDrag';
-import { Bin, Storage, type StoredView } from './components/Storage';
+import { Bin, Storage, type StoredView, storedView } from './components/Storage';
 import { bagSizesFor, enhancerOf, toggleEnhancedCell, reclassMask, sizeOf } from './state/bagSizes';
 import { type ArtifactInfo, type ItemLook, ItemDrawer } from './components/ItemDrawer';
 import { artifactMainStat, artifactStars, artifactStarsOf } from '../engine/artifacts';
@@ -1285,24 +1285,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   /** The storage box's items, drawn like the bag's. */
   const storedViews: StoredView[] = (bagLayout.storage ?? []).flatMap((st) => {
     if (noPets && data?.items.get(st.item)?.kind === 'pet_spawn') return [];
-    const def = placeDef(st.item);
-    const cells = turnedCells(def, st.rotation);
-    if (!def || !cells) return [];
-    const isGear = !!data?.gear.has(st.item);
-    return [
-      {
-        id: st.id,
-        item: st.item,
-        name: def.name,
-        cells,
-        rotation: st.rotation,
-        color: rarityColor('rarity' in def ? (def.rarity as string) : null, isGear),
-        gear: isGear,
-        sprite: spriteOf(def as Parameters<typeof spriteOf>[0], st.rotation),
-        x: st.x,
-        y: st.y,
-      },
-    ];
+    const view = loadout ? storedView(loadout, st) : null;
+    return view ? [view] : [];
   });
 
   const mask = bagLayout.bag?.mask ?? FULL_MASK();

@@ -1,5 +1,5 @@
 /**
- * Placement puzzles: a strong build's items, or random gear and items, in random spots, made from a seed. The same seed gives the same
+ * Placement puzzles: a strong build's items, or random gear and items, and a bag of one of the class's sizes, made from a seed. The same seed gives the same
  * puzzle everywhere: the site's Puzzle page, the Discord bot that scores entries, and the training of the placement
  * table (tools/placement). Every puzzle is played with the same made-up account, so nobody's own stats matter.
  *
@@ -7,6 +7,7 @@
  * new item in the data leaves most puzzles as they were.
  */
 import { distinctRotations, shopItemsFor, tryLayout } from '../optimize';
+import { sizeMask } from '../bag';
 import type { GameData, Gear, Item } from '../loader';
 import { buildLoadout } from '../loadout';
 import type { LayoutData, Profile, StrongBuild } from '../model';
@@ -22,7 +23,7 @@ export interface Puzzle {
   seed: string;
   goal: PuzzleGoal;
   profile: Profile;
-  /** The bag as it's dealt. Only x, y and rotation may change. */
+  /** The bag and its items in random spots (what evenOut goes by; the Puzzle page starts with them all in the storage). Only x, y and rotation may change. */
   layout: LayoutData;
   /** Who to beat (goal 'win'): a strong build with the same made-up account. */
   opponent?: { name: string; profile: Profile; layout: LayoutData };
@@ -34,7 +35,14 @@ export interface PuzzleOptions {
   strong?: boolean;
   /** Random deals: shop items on top of the gear. */
   items?: number;
+  /** The bag: "full", or one of the class's smaller ones (config bag.sizes, "x26" …). Left out = the seed decides. */
+  size?: string;
 }
+
+/** Smaller bags since this day (a player's idea, 2026-12-29): the puzzles before it had been played already. */
+const SIZES_FROM = 'daily-2026-12-31';
+/** Smaller bags are filled up to this share, so there's room to move things around. */
+const FILL = 0.9;
 
 /** Items dealt with dots, and weapons, so that where things go matters. */
 const WITH_DOTS = 4;
@@ -150,6 +158,16 @@ export function makePuzzle(data: GameData, seed: string, opts: PuzzleOptions = {
   const strong = pool.length > 1 && (opts.strong ?? (seed.startsWith('daily-') || coin('strong')));
   const dealt = strong ? draw(seed, 'strong', pool, 1)[0]! : null;
   const rival = goal === 'win' ? draw(seed, 'opponent', pool.filter((b) => b.id !== dealt?.id), 1)[0] : undefined;
+  const cellsOf = (id: string) => (data.items.get(id) ?? data.gear.get(id))?.shape?.length ?? 1;
+  /** An empty bag for this hero. */
+  const bagOf = (hero: string): { base: LayoutData; cells: number } => {
+    const sizes = data.config?.bag.sizes[data.heroes.get(hero)!.class as 'warrior'] ?? {};
+    const old = seed.startsWith('daily-') && seed < SIZES_FROM;
+    const size = opts.size ?? (old ? 'full' : draw(seed, 'size', ['full', ...Object.keys(sizes)].map((id) => ({ id })), 1)[0]!.id);
+    const mask = sizes[size] ? sizeMask(sizes[size]) : null;
+    return { base: { hero, placements: [], ...(mask ? { bag: { mask } } : {}) }, cells: mask ? Math.floor(mask.filter((v) => v).length * FILL) : Infinity };
+  };
+  const total = (items: readonly { item: string }[]) => items.reduce((a, p) => a + cellsOf(p.item), 0);
   const done = (profile: Profile, layout: LayoutData): Puzzle => {
     if (!rival) return { seed, goal: 'damage', profile, layout };
     const opponent = { name: `${data.heroes.get(rival.hero)?.name ?? rival.hero}: ${rival.name}`, ...fromStrongBuild(rival) };
@@ -158,16 +176,28 @@ export function makePuzzle(data: GameData, seed: string, opts: PuzzleOptions = {
 
   if (dealt) {
     const { profile, layout } = fromStrongBuild(dealt);
-    const base = { ...layout, placements: [] };
-    const placements = scatter(data, profile, base, layout.placements, new Rng(`${seed}|scatter`));
-    if (placements) return done(profile, { ...base, placements });
+    const { base, cells } = bagOf(dealt.hero);
+    if (!base.bag) {
+      const placements = scatter(data, profile, base, layout.placements, new Rng(`${seed}|scatter`));
+      if (placements) return done(profile, { ...base, placements });
+    } else {
+      // A smaller bag gets the gear and as many of the items as it has room for.
+      const isGear = (p: Placement) => data.gear.has(p.item);
+      const items = draw(seed, 'some', layout.placements.filter((p) => !isGear(p)) as (Placement & { id: string })[], Infinity);
+      const all = [...layout.placements.filter(isGear), ...items];
+      for (let n = all.length; n > all.length - items.length; n--) {
+        const some = all.slice(0, n);
+        const placements = total(some) <= cells ? scatter(data, profile, base, some, new Rng(`${seed}|scatter|${n}`)) : null;
+        if (placements) return done(profile, { ...base, placements });
+      }
+    }
   }
 
   const hero = draw(seed, 'hero', [...data.heroes.values()], 1)[0]!;
   const gearOf = (slot: Gear['slot'], n: number) => draw(seed, slot, [...data.gear.values()].filter((g) => g.slot === slot && g.shape), n).map((g) => g.id);
   const [weapon, shield, rings, gloves] = [gearOf('weapon', 1), gearOf('shield', 1), gearOf('ring', 2), gearOf('glove', 2)];
   const profile = accountWith(hero.id, { weapon: weapon[0], shield: shield[0], rings, gloves });
-  const base: LayoutData = { hero: hero.id, placements: [] };
+  const { base, cells } = bagOf(hero.id);
   const shop = shopItemsFor(data, buildLoadout(data, profile, base));
   // A bag that turns out too full is dealt again with fewer items.
   for (let n = opts.items ?? ITEMS; n >= 1; n--) {
@@ -176,7 +206,7 @@ export function makePuzzle(data: GameData, seed: string, opts: PuzzleOptions = {
     more(shop.filter((i) => i.stats.damage), WEAPONS);
     more(shop, n);
     const all: Placement[] = [...weapon, ...shield, ...rings, ...gloves, ...picked.map((i) => i.id)].map((item, i) => ({ id: `p${i + 1}`, item, x: 0, y: 0, rotation: 0, supply: false }));
-    const placements = scatter(data, profile, base, all, new Rng(`${seed}|scatter|${n}`));
+    const placements = total(all) <= cells ? scatter(data, profile, base, all, new Rng(`${seed}|scatter|${n}`)) : null;
     if (placements) return done(profile, { ...base, placements });
   }
   throw new Error(`No puzzle for "${seed}".`);

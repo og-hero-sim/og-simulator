@@ -65,6 +65,13 @@ function itemLabel(def: { id: string; name?: string }): string {
 
 export class BagError extends Error {}
 
+/** A size's rows (`#` = cell) as an 8-wide mask; narrower rows are centred. */
+export function sizeMask(rows: readonly string[], width = 8): number[] {
+  const w = Math.max(...rows.map((r) => r.length));
+  const left = Math.floor((width - Math.min(width, w)) / 2);
+  return rows.flatMap((r) => Array.from({ length: width }, (_, x) => (r[x - left] === '#' ? 1 : 0)));
+}
+
 /** Build a bag from a flat mask. Every 8 entries is a row; 1 = usable, 0 = not. */
 export function createBag(mask: readonly number[]): Bag {
   if (mask.length === 0 || mask.length % BAG_WIDTH !== 0) {

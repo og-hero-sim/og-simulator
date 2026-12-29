@@ -26,7 +26,8 @@ vi.mock('../../src/ui/api', () => ({
 import { App } from '../../src/ui/App';
 import { ItemBrowser } from '../../src/ui/components/ItemBrowser';
 import { browserStore, lastBuild } from '../../src/ui/saves';
-import { bagSizesFor, enhancerOf, sizeMask, sizeOf } from '../../src/ui/state/bagSizes';
+import { sizeMask } from '../../src/engine/bag';
+import { bagSizesFor, enhancerOf, sizeOf } from '../../src/ui/state/bagSizes';
 import { sortEntries } from '../../src/ui/state/browser';
 import { REACH, addStored, fromStorage, layoutToYaml, reachShift, removeStored, toStorage, updateStored, withIds } from '../../src/ui/state/layoutOps';
 
