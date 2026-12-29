@@ -60,6 +60,8 @@ export interface OptimizeOptions {
   /** Also replace shop items with other shop items, and add items into empty cells, within `valueBudget`. */
   allowItemChanges: boolean;
   valueBudget?: number;
+  /** A rule for all shop items together (their ids): only changes that keep it are tried. */
+  itemsAllowed?: (items: string[]) => boolean;
   /** Starting temperature in score points (0 = only accept changes that don't lower the score). */
   temperature: number;
   seedBase: number;
@@ -665,8 +667,18 @@ interface Move {
   replaced?: string;
 }
 
-/** One change to the current build: targeted (from its diagnosis), a re-place at the best spot, or a random tweak. */
+/** A change that keeps the rule for all items together, if there is one (`itemsAllowed`). */
 function neighbour(rng: Rng, data: GameData, profile: Profile, base: LayoutData, cur: Candidate, opts: OptimizeOptions, shop: Item[], failed: Map<string, number>, fits: Fits): Move | null {
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const m = anyNeighbour(rng, data, profile, base, cur, opts, shop, failed, fits);
+    if (!m || !opts.itemsAllowed) return m;
+    if (opts.itemsAllowed(m.placements.filter((p) => !p.supply && data.items.get(p.item)?.kind === 'item').map((p) => p.item))) return m;
+  }
+  return null;
+}
+
+/** One change to the current build: targeted (from its diagnosis), a re-place at the best spot, or a random tweak. */
+function anyNeighbour(rng: Rng, data: GameData, profile: Profile, base: LayoutData, cur: Candidate, opts: OptimizeOptions, shop: Item[], failed: Map<string, number>, fits: Fits): Move | null {
   const placements = cur.placements;
   const { width, height } = buildLoadout(data, profile, { ...base, placements: [] }).bag;
   const nameOf = (p: Placement) => data.items.get(p.item)?.name ?? data.gear.get(p.item)?.name ?? p.item;

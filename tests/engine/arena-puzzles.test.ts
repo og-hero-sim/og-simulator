@@ -2,11 +2,11 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { decodeArena, decodeEntry, encodeArena, encodeEntry } from '../../src/engine/arena/code';
-import { type ArenaEntry, arenaRules, entryIssues, entryOf, fromArenaBuild, gearIds, isSameBuild, leagueList, limitsOf, linkChoices, loadoutOf, profileOf, sideOf } from '../../src/engine/arena/league';
+import { type ArenaEntry, arenaRules, entryIssues, entryOf, fromArenaBuild, gearIds, isSameBuild, leagueList, limitsOf, linkChoices, loadoutOf, profileOf, shopping, sideOf } from '../../src/engine/arena/league';
 import { arenaCheck, arenaDailySeed, arenaPuzzle, arenaScore, arenaSeedParts, rivalsOf, scoreOf, winShare } from '../../src/engine/arena/puzzle';
-import { longestWait, startPlanner } from '../../src/engine/arena/start';
+import { startPlanner } from '../../src/engine/arena/start';
 import { runBattle } from '../../src/engine/combat/battle';
-import { coinsPerReroll, sellPrice, slotChances } from '../../src/engine/economy';
+import { coinsPerReroll, longestWait, sellPrice, slotChances } from '../../src/engine/economy';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { optimize } from '../../src/engine/optimize';
 import { puzzleSeedFromHash } from '../../src/engine/placement/code';
@@ -52,7 +52,7 @@ describe('the leagues', () => {
     const says = (x: Partial<ArenaEntry>) => entryIssues(data, lim, { ...e, ...x }).join(' ');
     expect(says({ mythic: [e.gear.weapon!] })).toMatch(/No Mythic gear in Platinum/);
     expect(entryIssues(data, limits('diamond'), { ...first('diamond'), mythic: gearIds(first('diamond').gear) }).join()).toMatch(/Only 2 pieces can be Mythic/);
-    expect(entryIssues(data, { ...lim, coins: 5 }, e).join()).toMatch(/Costs \d+ coins, the limit is 5/);
+    expect(entryIssues(data, { ...lim, coins: 5 }, e).join()).toMatch(/\d+ coins too many: \d+ for items, \d+ rerolls/);
     expect(says({ placements: e.placements.map((p) => ({ ...p, supply: !data.gear.has(p.item) })) })).toMatch(/can't be starting equipment/);
     expect(says({ links: ['not_a_skill'] })).toMatch(/link is still locked/);
     const other = [...data.gear.values()].find((g) => g.slot === 'weapon' && g.id !== e.gear.weapon)!.id;
@@ -182,6 +182,33 @@ describe('codes', () => {
 });
 
 describe('coins in the shop', () => {
+  it('count the rerolls too: the same item many times costs far more than its price', () => {
+    const one = shopping(data, 'rose', ['plate_helmet']);
+    const many = shopping(data, 'rose', Array<string>(17).fill('plate_helmet'));
+    expect(many.items).toBe(17 * one.items);
+    expect(many.rerolls).toBeGreaterThan(10 * one.rerolls);
+    expect(many.total).toBeGreaterThan(300);
+    const mixed = ['gladius', 'torch', 'whetstone', 'leather_helmet', 'plate_helmet', 'rock', 'dagger'];
+    expect(shopping(data, 'rose', mixed).total).toBeLessThan(160);
+    expect(shopping(data, 'rose', []).total).toBe(0);
+  });
+
+  it('keep Optimize to a rule for all items together', () => {
+    const e = first('master');
+    const lim = limits('master');
+    const me = sideOf(data, lim, e);
+    const most = shopping(data, e.hero, e.placements.map((p) => p.item).filter((i) => data.items.has(i))).total;
+    const asked: string[][] = [];
+    const g = optimize(data, me.profile, me.layout, [{ name: 'x', enemy: [opponentOf(me.profile, me.layout.placements)] }], {
+      mode: 'arena', goal: 'win', seeds: 1, iterations: 12, shieldWeight: 0, allowItemChanges: true, startingEquipment: false, valueBudget: Infinity, temperature: 6, seedBase: 1, searchSeed: 3,
+      itemsAllowed: (items) => (asked.push(items), shopping(data, e.hero, items).total <= most),
+    });
+    let r = g.next();
+    while (!r.done) r = g.next();
+    expect(asked.length).toBeGreaterThan(0);
+    for (const c of r.value.candidates) expect(shopping(data, e.hero, c.placements.map((p) => p.item).filter((i) => data.items.has(i))).total).toBeLessThanOrEqual(most);
+  });
+
   it("shows each slot by the owner's odds: 20% per rarity, 20% merged", () => {
     const c = slotChances(data, 'warrior');
     const sum = (f: (id: string) => boolean) => [...c].filter(([id]) => f(id)).reduce((a, [, n]) => a + n, 0);

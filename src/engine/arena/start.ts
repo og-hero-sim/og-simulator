@@ -5,7 +5,7 @@
  * the shop's odds: rounds, coins at the start and free rerolls aren't in it.
  */
 import type { GameData } from '../loader';
-import { coinsPerReroll, sellPrice, slotChances } from '../economy';
+import { coinsPerReroll, longestWait, rerollPrice, sellPrice, shopFinder } from '../economy';
 import { availableSupplies, supplySummary } from '../validate';
 import { type ArenaEntry, type Limits, loadoutOf, sideOf } from './league';
 
@@ -27,30 +27,6 @@ export interface StartPlan {
   total: number;
 }
 
-/** Average of the longest wait among things that turn up `rate` times per reroll, each needed `n` times. */
-export function longestWait(needs: readonly { rate: number; n: number }[]): number {
-  if (!needs.length) return 0;
-  if (needs.some((x) => x.rate <= 0)) return Infinity;
-  /** Chance that a thing has turned up n times by t. */
-  const there = (rate: number, n: number, t: number) => {
-    let term = Math.exp(-rate * t);
-    let below = 0;
-    for (let k = 0; k < n; k++) {
-      below += term;
-      term *= (rate * t) / (k + 1);
-    }
-    return 1 - below;
-  };
-  const step = Math.max(...needs.map((x) => x.n / x.rate)) / 40;
-  let sum = 0;
-  for (let i = 0; i < 1200; i++) {
-    const left = 1 - needs.reduce((p, x) => p * there(x.rate, x.n, (i + 0.5) * step), 1);
-    sum += left * step;
-    if (left < 1e-4) break;
-  }
-  return sum;
-}
-
 /** The build's cost with each set of starting equipment; `best()` looks for the cheapest set. */
 export function startPlanner(data: GameData, limits: Limits, entry: ArenaEntry) {
   const shop = data.config!.shop!;
@@ -59,31 +35,7 @@ export function startPlanner(data: GameData, limits: Limits, entry: ArenaEntry) 
   const free = loadoutOf(data, { ...side, layout: { ...side.layout, placements: [] } });
   const supplies = new Map(availableSupplies(free).map((s) => [s.item.id, s.cost]));
   const ability = supplySummary(free)?.capacity ?? 0;
-  const chance = slotChances(data, hero.class, hero.id);
-  const kept = shop.kept_in_merges;
-  const partsOf = (id: string) => (data.items.get(id)?.components ?? []).filter((c) => !kept[c] || kept[c].used_up_by.includes(id));
-  const toolsOf = (id: string) => (data.items.get(id)?.components ?? []).filter((c) => !!kept[c] && !kept[c].used_up_by.includes(id));
-
-  /** How often an item turns up per reroll, itself or as its parts, and what it costs that way. */
-  const known = new Map<string, { rate: number; price: number }>();
-  const offer = (id: string): { rate: number; price: number } => {
-    const old = known.get(id);
-    if (old) return old;
-    const item = data.items.get(id)!;
-    const own = shop.slots * (chance.get(id) ?? 0);
-    const price = item.components.length ? Math.ceil((item.value * shop.sale_price_pct) / 100) : item.value;
-    let out = { rate: own, price };
-    const parts = partsOf(id);
-    if (parts.length) {
-      const count = new Map<string, number>();
-      for (const p of parts) count.set(p, (count.get(p) ?? 0) + 1);
-      const wait = longestWait([...count].map(([p, n]) => ({ rate: offer(p).rate, n })));
-      const made = wait > 0 && Number.isFinite(wait) ? 1 / wait : 0;
-      if (own + made > 0) out = { rate: own + made, price: (own * price + made * parts.reduce((a, p) => a + offer(p).price, 0)) / (own + made) };
-    }
-    known.set(id, out);
-    return out;
-  };
+  const { chance, kept, partsOf, toolsOf, offer } = shopFinder(data, hero.class, hero.id);
 
   const wanted = entry.placements.filter((p) => data.items.has(p.item)).map((p) => p.item);
   /** What's still to get: a starting item is one of the build's own, or a part of one. */
@@ -125,8 +77,7 @@ export function startPlanner(data: GameData, limits: Limits, entry: ArenaEntry) 
     const price = [...count].reduce((a, [id, n]) => a + n * offer(id).price, 0);
     const rerolls = longestWait([...count].map(([id, n]) => ({ rate: offer(id).rate, n })));
     const per = incomeWith(start.filter((s) => kept[s]));
-    const steps = Math.floor(rerolls / shop.reroll_cost_up_every);
-    const paid = rerolls * shop.reroll_cost + shop.reroll_cost_up_every * ((steps * (steps - 1)) / 2) + steps * (rerolls - steps * shop.reroll_cost_up_every);
+    const paid = rerollPrice(data, rerolls);
     // A starting item the build has no use for can still be sold.
     const spare = start.filter((s) => !kept[s] && missing([s]).length === wanted.length && !wanted.includes(s)).reduce((a, s) => a + sellPrice(data, s), 0);
     return {

@@ -650,10 +650,12 @@ export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
   await page.reload();
   const scored = () => page.waitForFunction(() => /^[\d.]+$/.test(document.querySelector('.puzzle-score')?.textContent?.trim() ?? ''), undefined, { timeout: 90000 });
   await scored();
-  const bag = await box(page, '.arena-room .bag');
+  // Where it is on the page: tapping an item further down scrolls a phone.
+  const place = async () => ({ ...(await box(page, '.arena-room .bag')), scrolled: await page.evaluate(() => window.scrollY) });
+  const bag = await place();
   const same = async (what: string): Promise<Problem[]> => {
-    const now = await box(page, '.arena-room .bag');
-    const moved = Math.max(Math.abs(now.x - bag.x), Math.abs(now.y - bag.y), Math.abs(now.width - bag.width));
+    const now = await place();
+    const moved = Math.max(Math.abs(now.x - bag.x), Math.abs(now.y + now.scrolled - bag.y - bag.scrolled), Math.abs(now.width - bag.width));
     return moved > 1 ? [{ rule: 'bag-moves', what, detail: `the bag moved ${Math.round(moved)}px` }] : [];
   };
   await take('arena', { locked });

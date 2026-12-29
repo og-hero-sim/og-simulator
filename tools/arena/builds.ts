@@ -127,11 +127,18 @@ function finish(league: string, extra: number): ArenaBuild[] {
   const versus = (e: ArenaEntry) => entries.map((o) => winShare(data, loadoutOf(data, sideOf(data, free, e)), sideOf(data, free, e), sideOf(data, limits, o), FIGHTS / 2, 950_000));
   let rich = entries[0]!;
   let best = versus(rich);
+  // The one from before is tried first.
+  for (const b of data.arena_builds.filter((o) => o.league === league && o.any_coins)) {
+    const e = fromArenaBuild(b);
+    if (entryIssues(data, free, e).length) continue;
+    const got = versus(e);
+    if (mean(got) > mean(best)) [rich, best] = [e, got];
+  }
   const end = Date.now() + extra * 60_000;
   for (let k = 1; Date.now() < end; k++) {
     const from = k % 3 ? rich : entries[k % Math.min(4, entries.length)]!;
     const s = sideOf(data, free, from);
-    const g = optimize(data, s.profile, s.layout, entries.slice(0, 6).map((o, i) => ({ name: `${i}`, enemy: [opponentOf(sideOf(data, limits, o).profile, o.placements)] })), { mode: 'arena', goal: 'win', seeds: 2, iterations: 60, shieldWeight: 0, allowItemChanges: true, startingEquipment: false, temperature: 6, seedBase: 77 + 100 * k, searchSeed: k });
+    const g = optimize(data, s.profile, s.layout, entries.slice(0, 6).map((o, i) => ({ name: `${i}`, enemy: [opponentOf(sideOf(data, limits, o).profile, o.placements)] })), { mode: 'arena', goal: 'win', seeds: 2, iterations: 60, shieldWeight: 0, allowItemChanges: true, startingEquipment: false, valueBudget: Infinity, temperature: 6, seedBase: 77 + 100 * k, searchSeed: k });
     let r = g.next();
     while (!r.done) r = g.next();
     const e = { ...from, placements: r.value.best.placements.map((p, i) => ({ ...p, id: `p${i + 1}` })) };

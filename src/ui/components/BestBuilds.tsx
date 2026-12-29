@@ -3,7 +3,7 @@
  * its bag, gear, pets and links, how it does against the league's other builds, and the starting equipment to make it with.
  */
 import { type CSSProperties, useMemo, useState } from 'react';
-import { type ArenaEntry, type Limits, RANDOM, coinsOf, fromArenaBuild, leagueList, limitsOf, loadoutOf, sideOf } from '../../engine/arena/league';
+import { type ArenaEntry, type Limits, RANDOM, fromArenaBuild, leagueList, limitsOf, loadoutOf, shoppingOf, sideOf } from '../../engine/arena/league';
 import { startPlanner } from '../../engine/arena/start';
 import type { GameData } from '../../engine/loader';
 import type { ArenaBuild } from '../../engine/model';
@@ -25,7 +25,7 @@ export function BestBuilds({ data, onTry }: { data: GameData; onTry: (league: st
   return (
     <>
       <div className="tabs best-coins" role="tablist" aria-label="Coins">
-        <button role="tab" aria-selected={!rich} className={rich ? '' : 'active'} onClick={() => setRich(false)}>
+        <button role="tab" aria-selected={!rich} className={rich ? '' : 'active'} title="For the items and the rerolls to find them" onClick={() => setRich(false)}>
           <img src={coinIcon()} alt="" /> {limit} coins
         </button>
         <button role="tab" aria-selected={rich} className={rich ? 'active' : ''} title="The same league with as many coins as it likes" onClick={() => setRich(true)}>
@@ -63,7 +63,7 @@ function Card({ data, limits, color, b, at, builds, free, noFree, onShow, onTry 
   const loadout = useMemo(() => loadoutOf(data, sideOf(data, limits, entry)), [data, limits, entry]);
   const plan = useMemo(() => startPlanner(data, limits, entry).plan(b.start ?? []), [data, limits, entry, b]);
   const hero = data.heroes.get(b.hero)!;
-  const coins = coinsOf(loadout);
+  const cost = useMemo(() => shoppingOf(loadout), [loadout]);
   const start = (b.start ?? []).map((id): Shown => {
     const i = data.items.get(id)!;
     return { key: id, label: i.name, src: i.image ? imageUrl(i.image) : undefined, color: rarityColor(i.rarity) };
@@ -72,8 +72,8 @@ function Card({ data, limits, color, b, at, builds, free, noFree, onShow, onTry 
     <section className="panel best-league" aria-label={limits.name}>
       <header>
         <h2 style={{ ['--rc' as string]: color } as CSSProperties}>{limits.name}</h2>
-        <span className="best-coins-used small" title="What its items cost together">
-          <img src={coinIcon()} alt="Coins" /> {coins}
+        <span className="best-coins-used small" title={`${cost.items} coins for the items, the rest for about ${cost.rerolls} rerolls, without starting equipment`}>
+          <img src={coinIcon()} alt="Coins" /> {cost.total}
         </span>
         <button className="primary" onClick={onTry} title="Change it and test it against the league">
           Try it

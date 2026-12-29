@@ -9,7 +9,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
-import { type ArenaEntry, type Limits, type Placement, coinsOf, entryIssues, fromArenaBuild, gearIds, limitsOf, linkChoices, loadoutOf, profileOf, sameShare, sideOf } from '../../src/engine/arena/league';
+import { type ArenaEntry, type Limits, type Placement, coinsOf, entryIssues, fromArenaBuild, gearIds, limitsOf, linkChoices, loadoutOf, profileOf, sameShare, shopping, sideOf } from '../../src/engine/arena/league';
 import { winShare } from '../../src/engine/arena/puzzle';
 import type { Gear } from '../../src/engine/loader';
 import { optimize, shopItemsFor } from '../../src/engine/optimize';
@@ -58,7 +58,7 @@ function refit(e: ArenaEntry, l: Limits = limits): ArenaEntry | null {
   const shop = new Set(shopItemsFor(data, loadoutOf(data, sideOf(data, l, { ...cur, placements: [] }))).map((i) => i.id));
   const gear = gearIds(cur.gear);
   const items = cur.placements.filter((p) => !data.gear.has(p.item) && shop.has(p.item));
-  const cost = () => sum(items.map((p) => data.items.get(p.item)!.value));
+  const cost = () => shopping(data, cur.hero, items.map((p) => p.item)).total;
   while (cost() > l.coins) items.splice(rng.int(items.length), 1);
   // Where it is if that still fits, else shaken up again (Optimize sorts it out).
   const kept = cur.placements.filter((p) => gear.includes(p.item) || items.includes(p));
@@ -205,7 +205,7 @@ function improve(e: ArenaEntry, s: State, iterations: number): { entry: ArenaEnt
   const foes = [first!, ...rng.sample(rest, Math.min(4, rest.length))];
   const me = side(e);
   const g = optimize(data, me.profile, me.layout, foes.map((m, i) => ({ name: `${m.id}`, weight: i ? 1 : 2, enemy: [opponentOf(profileOf(data, limits, m.entry), m.entry.placements)] })), {
-    mode: 'arena', goal: 'win', seeds: 2, iterations, shieldWeight: 0, allowItemChanges: true, startingEquipment: false, valueBudget: limits.coins, temperature: 6, seedBase: 1 + rng.int(1e6), searchSeed: rng.int(1e9),
+    mode: 'arena', goal: 'win', seeds: 2, iterations, shieldWeight: 0, allowItemChanges: true, startingEquipment: false, valueBudget: Infinity, itemsAllowed: (items) => shopping(data, e.hero, items).total <= limits.coins, temperature: 6, seedBase: 1 + rng.int(1e6), searchSeed: rng.int(1e9),
   });
   let r = g.next();
   while (!r.done) r = g.next();

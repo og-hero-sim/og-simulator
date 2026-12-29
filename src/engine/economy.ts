@@ -149,3 +149,83 @@ export function coinsPerReroll(data: GameData, plan: ShopPlan): ShopResult {
   }
   return { perReroll: coins / rerolls, mergesPerReroll: merges / rerolls, from: Object.fromEntries(Object.entries(from).map(([k, v]) => [k, v / rerolls]).sort((a, b) => (b[1] as number) - (a[1] as number))) };
 }
+
+/** Average of the longest wait among things that turn up `rate` times per reroll, each needed `n` times. */
+export function longestWait(needs: readonly { rate: number; n: number }[]): number {
+  if (!needs.length) return 0;
+  if (needs.some((x) => x.rate <= 0)) return Infinity;
+  /** Chance that a thing has turned up n times by t. */
+  const there = (rate: number, n: number, t: number) => {
+    let term = Math.exp(-rate * t);
+    let below = 0;
+    for (let k = 0; k < n; k++) {
+      below += term;
+      term *= (rate * t) / (k + 1);
+    }
+    return 1 - below;
+  };
+  const step = Math.max(...needs.map((x) => x.n / x.rate)) / 40;
+  let sum = 0;
+  for (let i = 0; i < 1200; i++) {
+    const left = 1 - needs.reduce((p, x) => p * there(x.rate, x.n, (i + 0.5) * step), 1);
+    sum += left * step;
+    if (left < 1e-4) break;
+  }
+  return sum;
+}
+
+/** What a number of rerolls costs: the price goes up now and then. */
+export function rerollPrice(data: GameData, rerolls: number): number {
+  const s = shopOf(data);
+  const steps = Math.floor(rerolls / s.reroll_cost_up_every);
+  return rerolls * s.reroll_cost + s.reroll_cost_up_every * ((steps * (steps - 1)) / 2) + steps * (rerolls - steps * s.reroll_cost_up_every);
+}
+
+type Finder = ReturnType<typeof makeFinder>;
+const finders = new WeakMap<GameData, Map<string, Finder>>();
+
+/** How a hero gets each item: whole from the shop, or merged from its parts. */
+export function shopFinder(data: GameData, heroClass: Class, hero?: string): Finder {
+  if (!finders.has(data)) finders.set(data, new Map());
+  const mine = finders.get(data)!;
+  const key = `${heroClass} ${hero ?? ''}`;
+  if (!mine.has(key)) mine.set(key, makeFinder(data, heroClass, hero));
+  return mine.get(key)!;
+}
+
+function makeFinder(data: GameData, heroClass: Class, hero?: string) {
+  const shop = shopOf(data);
+  const chance = slotChances(data, heroClass, hero);
+  const kept = shop.kept_in_merges;
+  const partsOf = (id: string) => (data.items.get(id)?.components ?? []).filter((c) => !kept[c] || kept[c].used_up_by.includes(id));
+  const toolsOf = (id: string) => (data.items.get(id)?.components ?? []).filter((c) => !!kept[c] && !kept[c].used_up_by.includes(id));
+  const known = new Map<string, { rate: number; price: number }>();
+  /** How often an item turns up per reroll, itself or as its parts, and what it costs that way. */
+  const offer = (id: string): { rate: number; price: number } => {
+    const old = known.get(id);
+    if (old) return old;
+    const item = data.items.get(id)!;
+    const own = shop.slots * (chance.get(id) ?? 0);
+    const price = item.components.length ? Math.ceil((item.value * shop.sale_price_pct) / 100) : item.value;
+    let out = { rate: own, price };
+    const parts = partsOf(id);
+    if (parts.length) {
+      const count = new Map<string, number>();
+      for (const p of parts) count.set(p, (count.get(p) ?? 0) + 1);
+      const wait = longestWait([...count].map(([p, n]) => ({ rate: offer(p).rate, n })));
+      const made = wait > 0 && Number.isFinite(wait) ? 1 / wait : 0;
+      if (own + made > 0) out = { rate: own + made, price: (own * price + made * parts.reduce((a, p) => a + offer(p).price, 0)) / (own + made) };
+    }
+    known.set(id, out);
+    return out;
+  };
+  return { chance, kept, partsOf, toolsOf, offer };
+}
+
+/** Rerolls until all these items have turned up, on average, with nothing to start with. */
+export function rerollsFor(data: GameData, heroClass: Class, hero: string, items: readonly string[]): number {
+  const { offer } = shopFinder(data, heroClass, hero);
+  const count = new Map<string, number>();
+  for (const id of items) count.set(id, (count.get(id) ?? 0) + 1);
+  return longestWait([...count].map(([id, n]) => ({ rate: offer(id).rate, n })));
+}

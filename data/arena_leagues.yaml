@@ -18,7 +18,7 @@ leagues:
     artifact_stars: 4
     auras: { blessing_of_order: 2, judicators_blade: 2 }
     mythic_gear: 6             # [UNVERIFIED] all of it ("master league build is full mythic" in the players' chat)
-    coins: 160                 # [UNVERIFIED] what the items may cost together
+    coins: 220                 # [UNVERIFIED] what the items and the rerolls to find them may cost together
   - id: diamond
     name: Diamond
     color: legendary
@@ -27,7 +27,7 @@ leagues:
     artifact_stars: 4
     auras: { blessing_of_order: 1, judicators_blade: 1 }
     mythic_gear: 2             # [UNVERIFIED] "Diamond is 2 mythic" in the players' chat
-    coins: 160                 # [UNVERIFIED]
+    coins: 220                 # [UNVERIFIED]
   - id: platinum
     name: Platinum
     color: epic
@@ -36,7 +36,7 @@ leagues:
     artifact_stars: 0
     auras: { blessing_of_order: 0, judicators_blade: 0 }
     mythic_gear: 0             # [UNVERIFIED]
-    coins: 160                 # [UNVERIFIED]
+    coins: 220                 # [UNVERIFIED]
 # The Random league: every hero, pet and gear piece gets its own stars and rarity from the day, the same for everyone. All [UNVERIFIED].
 random:
   name: Random
@@ -46,4 +46,4 @@ random:
   artifact_stars: [0, 4]
   aura_stars: { blessing_of_order: [0, 2], judicators_blade: [0, 2] }
   gear_rarity: { epic: 35, legendary: 45, mythic: 20 }
-  coins: 160
+  coins: 220

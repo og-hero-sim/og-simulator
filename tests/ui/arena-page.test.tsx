@@ -4,8 +4,10 @@ import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeArena, encodeArena } from '../../src/engine/arena/code';
+import { fromArenaBuild, limitsOf, loadoutOf, sideOf } from '../../src/engine/arena/league';
 import { arenaCheck, arenaPuzzle, arenaScore } from '../../src/engine/arena/puzzle';
 import { loadGameDataFromDir, readDataDir } from '../../src/engine/loader-node';
+import { workRows } from '../../src/ui/components/PuzzleBreakdown';
 import { PuzzlePage } from '../../src/ui/components/PuzzlePage';
 import { readArena, saveArena } from '../../src/ui/state/arenas';
 import { enginePool } from '../../src/ui/workers/pool';
@@ -83,6 +85,15 @@ describe('Arena puzzle', () => {
     expect(now.mythic.length).toBe(before.mythic.length);
   });
 
+  it('a build over the coin limit gets a score to look at, but it can\'t be sent', async () => {
+    const free = fromArenaBuild(all.arena_builds.find((b) => b.league === P.limits.id && b.any_coins)!);
+    saveArena(SEED, { check: arenaCheck(P), now: free });
+    open(SEED);
+    await scored();
+    expect(document.querySelector('.arena-problem.bad')!.textContent).toMatch(/coins too many/);
+    expect(copyButton().disabled).toBe(true);
+  }, 40000);
+
   it('says what breaks the league\'s rules instead of a score', () => {
     const items = P.target.entry.placements;
     saveArena(SEED, { check: arenaCheck(P), now: { ...P.target.entry, placements: [items[0]!, { ...items[1]!, x: items[0]!.x, y: items[0]!.y }] } });
@@ -126,5 +137,20 @@ describe('Best builds', () => {
     cleanup();
     open(null);
     expect(screen.getByRole('tab', { name: 'Placement' }).getAttribute('aria-selected')).toBe('true');
+  });
+});
+
+describe('the breakdown of what each item did', () => {
+  it('adds up copies of an item when there is no room for one tile each', () => {
+    const b = all.arena_builds.map(fromArenaBuild).find((e) => e.placements.filter((p) => p.item === 'plate_helmet').length > 3)!;
+    const limits = limitsOf(all, 'master')!;
+    const loadout = loadoutOf(all, sideOf(all, limits, b));
+    const copies = [...loadout.entries.values()].filter((e) => e.def.id === 'plate_helmet').map((e) => e.instanceId);
+    const work = Object.fromEntries(copies.map((id) => [id, { damage: 0, healing: 0, block: 100, statuses: { burn: 2 }, moved: 0, uses: 1 }]));
+    expect(workRows(all, loadout, work).filter((r) => r.itemId === 'plate_helmet')).toHaveLength(copies.length);
+    const [one, ...more] = workRows(all, loadout, work, true).filter((r) => r.itemId === 'plate_helmet');
+    expect(more).toEqual([]);
+    expect(one!.count).toBe(copies.length);
+    expect(one!.did.map((d) => d.text)).toEqual(expect.arrayContaining([String(2 * copies.length), String(100 * copies.length)]));
   });
 });

@@ -1957,7 +1957,10 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .puzzle-work .puzzle-bar { grid-column: 2 / -1; height: 3px; }
 .puzzle-work.tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
 .puzzle-work.tiles li { display: flex; flex-direction: column; justify-content: space-between; gap: 2px; height: 50px; padding: 3px; background: var(--panel-2); font-size: calc(12px * var(--fs, 1)); }
+.puzzle-work.tiles.seven { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
 .puzzle-work.tiles .puzzle-bar { width: 100%; }
+.puzzle-work.tiles li { position: relative; }
+.puzzle-work-count { position: absolute; top: 2px; right: 2px; min-width: 14px; padding: 0 3px; border-radius: 7px; background: rgba(0, 0, 0, 0.75); color: #fff; font-size: calc(10px * var(--fs, 1)); line-height: 14px; text-align: center; font-variant-numeric: tabular-nums; }
 .puzzle-work.tiles .puzzle-work-did { line-height: 15px; font-size: calc(11px * var(--fs, 1)); letter-spacing: -0.02em; }
 .puzzle-work.tiles .puzzle-work-did > span { gap: 1px; }
 .puzzle-fights-dialog { width: min(980px, calc(100vw - 24px)); }
@@ -2028,6 +2031,7 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .arena-coins, .arena-brought, .arena-brought > span { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 .arena-coins { font-weight: 700; }
 .arena-coins.over { color: var(--error); }
+.arena-coins small { font-weight: 400; white-space: nowrap; }
 .arena-brought { gap: 10px; }
 .arena-brought img { width: 22px; height: 22px; }
 .arena-problem { flex: 1 1 160px; min-width: 0; min-height: 32px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
@@ -2066,9 +2070,10 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .best-name .small { display: block; }
 .best-average { margin-left: auto; font-size: calc(26px * var(--fs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
 .best-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 8px; --slot: 38px; }
-.best-row:has(.best-shop) { grid-template-columns: 64px auto minmax(0, 1fr); }
+.best-row:has(.best-shop) { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.best-row:has(.best-shop) > :first-child { flex: 0 0 64px; }
 .best-pics { display: flex; flex-wrap: wrap; gap: 4px; }
-.best-shop { display: grid; }
+.best-shop { display: flex; flex-wrap: wrap; column-gap: 8px; flex: 1 1 76px; min-width: 0; }
 .best-bag { flex: 1 1 0; min-height: 130px; display: grid; place-content: center; overflow: hidden; }
 .best-shop > span { white-space: nowrap; }
 .arena-look { width: min(560px, calc(100vw - 24px)); }
