@@ -17,3 +17,4 @@ export * from './profile';
 export * from './layout';
 export * from './training';
 export * from './chapter_monsters';
+export * from './placement_table';

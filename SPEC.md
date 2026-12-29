@@ -76,6 +76,7 @@ src/engine/
   saves/          # saved files, migrations, build codes, monster codes
   screenshot/     # reading a bag from a screenshot
   optimize.ts
+  placement/      # placement puzzles, their codes and scores, and the learned placement table
   effects/        # effect resolution + one handler per generic effect type
   statuses/       # status effects and modifiers
   combat/         # tick-based battle simulation, battle modes
@@ -625,6 +626,7 @@ From my observations (not on the wiki):
 - The **opponent** is edited right on the Battle page (2026-12-24): its hero, stars, blessings, gear, artifact, pets, skins, skill links and auras are the Build page's picture slots, any hero and any stars, without touching my account or the saved build it came from; it can also start empty. My side shows the weapon's artifact and its stars. Its storage, bag size and enhanced slots are still changed on the Build page.
 - The border around the bag grows only for item cells outside it, never for dots (turning an item doesn't shift the bag); dots further out aren't drawn.
 - **Optimize is made for its mode** (user, 2026-12-24). **Arena**: beat the saved builds I tick, always by Arena rules. **Chapters** and the **sandbox**: beat the enemy picked on the Battle page with the most HP left, by that fight's rules. **Raid** and the **target dummy**: the most damage, shown as % more than the starting build. A raid build never gets shop items: only gear is moved and starting equipment swapped. **Endless Tower** and **Double Up** say they can't run until their monsters are entered.
+- **Placement table** (Discord idea, 2026-12-29): `data/placement_table.yaml` says what each dot connection ("giver>target") is worth, for damage and for beating an opponent. `npm run train-placement` makes it: it fights random arrangements of random bags, adds the player entries officials approved (`tools/placement/entries.txt`, one puzzle code per line), learns by ridge regression, and keeps a new table only when it orders unseen puzzles better than the old one. Optimize compares thousands of arrangements by it and fights with the best 8. No AI runs anywhere, and nothing costs anything per use.
 - **Optimize options** (user, 2026-10-20): 0 builds to try tests my build as it is. Opponents can be **weighted** (a weighted mean of the scores). Several runs: parallel, series, or **parallel then series / series then parallel**, a first runs and b of the other kind from each one's best (3 and 3 = 3 + 9 runs).
 - **Window sizes** (tester, 2026-12-25): from 1481px wide the Build page fills the window; the border between the bag and the items can be dragged (double click puts it back; only this one, the owner 2026-12-28); the bag's cells (40 to 120px) and the picture slots grow with it, and with compact Gear the bag runs down beside the Gear box. A page zoomed in on a computer never turns into the phone page; its boxes go one above the other instead.
 - **Phones** (user, 2026-10-20; narrow and upright, or narrow and touch): one section at a time, in order (Profile → Hero & blessings → Gear → Pets → Skins → Opponent → Items & bag → Fight), with Back / Next.
