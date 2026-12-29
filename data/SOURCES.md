@@ -299,7 +299,8 @@ Looked at `https://roguebag.com/en/placement/new` (a similar fan site) for how i
 ## 2026-12-28: Friendly Dog, Dagger and Shadow Hunter in recordings (no web fetch)
 - A player's chapter recording (Raven with Shadow Hunter, Dagger and Friendly Dog), read frame by frame, and the dog's codex card: 1.1x ATK, 3.7 s, 85%, "On [dot] Weapon Hit: 50% chance to Attack." The entry already had these numbers.
 - The dog's four hits landed 0.4 s after they started: its own attack at 4.06 s (3.7 s at 1% haste, + 0.4 s), the others 0.4 s after a Shadow Hunter hit. It had no cast time in our data.
-- The dog's chance: 4 extra attacks on 12 Shadow Hunter hits (one was still on its way when the fight ended). 6 is the average at 50% per hit, so this is within luck and the chance isn't changed.
+- The dog's chance: 4 extra attacks on 12 Shadow Hunter hits (one was still on its way when the fight ended), which alone didn't settle whether it rolls per hit or per attack.
+- A raid recording from 2026-12-28 (Raven, Shadow Hunter, Dagger, Friendly Dog), result page: dog 12, Shadow Hunter 46, Dagger 19, Gloves of Plague 43 and 31. In simulated raids with 43 to 49 Shadow Hunter hits the dog lands about 26 when every hit rolls 50% (never 12 or fewer in 338) and about 14 when each attack rolls once, with 20 Dagger hits. So it rolls once per attack now, for every "On Weapon Hit: x% chance to Attack". The gloves still fit a roll per hit.
 - Four raid recordings from 2026-12-25 and 2026-12-26 (Raven, Dagger next to Shadow Hunter), result pages: 19, 20, 20 and 20 Dagger hits on 56, 58, 58 and 60 Shadow Hunter hits. The simulator gives exactly that when every hit refunds 30% and what's past a full cooldown is kept; 17 to 18 when it's lost (the rule before).
 - Files changed: data/items.yaml, data/config.yaml.
 

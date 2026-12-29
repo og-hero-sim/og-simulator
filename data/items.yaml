@@ -210,7 +210,7 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
-  notes: "Effects batch 2 (awaiting review). Damage, cooldown, accuracy, crit rate and text match the in-game card (2026-12-28). cast_s is worked out from one chapter recording (2026-12-28), not shown in game; a newer recording wins."
+  notes: "Effects batch 2 (awaiting review). Damage, cooldown, accuracy, crit rate and text match the in-game card (2026-12-28). cast_s is worked out from one chapter recording and the one roll per attack (config chance_to_attack_rolls) from one raid (2026-12-28), not shown in game; a newer recording wins."
 
 - id: fairy
   name: Fairy

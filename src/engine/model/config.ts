@@ -159,6 +159,8 @@ export const ConfigSchema = z
         spell_chain_returns: z.boolean(),
         /** What a "Refunds x% of Cooldown" gives past a full cooldown counts for the next one (false: it's lost). */
         refund_carries_over: z.boolean(),
+        /** [UNVERIFIED] "On Weapon Hit: x% chance to Attack": one roll per attack of the weapon, or one for each of its hits. */
+        chance_to_attack_rolls: z.enum(['per_attack', 'per_hit']),
         /** [UNVERIFIED] */
         additional_damage_gets_final_multiplier: z.boolean(),
         /** [UNVERIFIED] "Lose HP" from my own items never takes me below this much HP. */

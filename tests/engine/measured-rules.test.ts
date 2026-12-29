@@ -131,4 +131,42 @@ describe('Shadow Hunter, Dagger and Friendly Dog (four raid recordings and one c
     const dog = real.items.get('friendly_dog')!;
     expect([dog.stats.cast_s, dog.stats.activated_cast_s]).toEqual([0.4, undefined]);
   });
+
+  // `volley` attacks once a second with 4 hits; `pup` only attacks when it's set off, `glove` blocks on the same roll.
+  const chances = combatData([
+    {
+      path: 'items/chances.yaml',
+      text: `
+- { id: volley, name: volley, rarity: common, tags: [weapon], footprint: "#", stats: { damage: { ratio: 1, scales_with: atk }, cooldown: 1, accuracy: 1000, hits: 4 }, ${P} }
+- { id: pup, name: pup, rarity: common, tags: [weapon], footprint: "o#", stats: { damage: { ratio: 1, scales_with: atk }, cooldown: 1000, accuracy: 1000 }, effects: [{ trigger: on_weapon_hit, watch: dots, chance_pct: 50, target: self_item, action: attack }], ${P} }
+- { id: glove, name: glove, rarity: common, tags: [tool], footprint: "o#", effects: [{ trigger: on_weapon_hit, watch: dots, chance_pct: 50, target: player, action: gain_block, value: { ratio: 0.01, scales_with: hp } }], ${P} }
+`,
+    },
+  ]);
+  /** How often `item` was set off in each second (one attack of 4 hits). */
+  const setOff = (item: string, type: string) => {
+    const log = runBattle(combatLoadout(['volley@0,0', `${item}@1,0`], 'crit_rate: 0', chances), ENEMY({ traits: ['short_time_limit'], attacks: [], hp: '100B' }), { durationS: 14.5, log: true, seed: 1 }).log;
+    const n = Array.from({ length: 14 }, () => 0);
+    for (const e of log) if (e.type === type && e.source === `${item}1`) n[Math.floor(e.t + 1e-6) - 1]!++;
+    return n;
+  };
+
+  it('"On Weapon Hit: 50% chance to Attack" rolls once per attack, not for each of its hits (Friendly Dog: 12 hits on 46)', () => {
+    expect(real.config!.combat.chance_to_attack_rolls).toBe('per_attack');
+    const n = setOff('pup', 'attack');
+    expect(Math.max(...n)).toBe(1);
+    expect(n).toContain(0);
+  });
+
+  it('other chances on a weapon hit still roll for every hit (Gloves of Plague)', () => {
+    expect(Math.max(...setOff('glove', 'block'))).toBeGreaterThan(1);
+  });
+
+  it('the setting can go back to a roll for every hit', () => {
+    const { combat } = chances.config!;
+    combat.chance_to_attack_rolls = 'per_hit';
+    const n = setOff('pup', 'attack');
+    combat.chance_to_attack_rolls = 'per_attack';
+    expect(Math.max(...n)).toBeGreaterThan(1);
+  });
 });
