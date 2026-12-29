@@ -275,12 +275,12 @@ describe('the Build tab', () => {
   }, 30000);
 
   it('a chip in the Item box flashes that item in the bag; the box keeps showing what it showed (user, 2026-12-12)', async () => {
-    // Hunter's Bow's dots touch the rock beside it.
-    await start('version: 4\nheroes: [{ id: erwen, stars: 9 }]\n', 'version: 4\nhero: erwen\nplacements: [{ id: "hunters_bow#1", item: hunters_bow, x: 0, y: 0 }, { id: "frost_spirit#1", item: frost_spirit, x: 3, y: 0 }]\n');
+    // Friendly Dog's dot is on Hunter's Bow.
+    await start('version: 4\nheroes: [{ id: erwen, stars: 9 }]\n', 'version: 4\nhero: erwen\nplacements: [{ id: "hunters_bow#1", item: hunters_bow, x: 0, y: 0 }, { id: "friendly_dog#1", item: friendly_dog, x: 1, y: 0 }]\n');
     const box = () => screen.getByRole('region', { name: 'Item' });
     const chips = () => [...box().querySelectorAll<HTMLButtonElement>('button.idr-chip-btn')];
     let chip: HTMLButtonElement | undefined;
-    for (const name of ["Hunter's Bow", 'Frost Spirit']) {
+    for (const name of ['Friendly Dog', "Hunter's Bow"]) {
       fireEvent.click(cellsOf(name)[0]!);
       chip = chips()[0];
       if (chip) break;

@@ -99,3 +99,36 @@ describe('on the cards', () => {
     expect(real.items.get('maestro')!.effect_text).not.toMatch(/only activate/);
   });
 });
+
+describe('Shadow Hunter, Dagger and Friendly Dog (four raid recordings and one chapter recording, read 2026-12-28)', () => {
+  // `steady` hits at 1, 2, 3 … s; `refunder` has a 10 s cooldown and gets 70% back per hit.
+  const refunds = combatData([
+    {
+      path: 'items/refunds.yaml',
+      text: `
+- { id: steady, name: steady, rarity: common, tags: [weapon], footprint: "#", stats: { damage: { ratio: 1, scales_with: atk }, cooldown: 1, accuracy: 1000 }, ${P} }
+- { id: refunder, name: refunder, rarity: common, tags: [weapon], footprint: "o#", stats: { damage: { ratio: 1, scales_with: atk }, cooldown: 10, accuracy: 1000 }, effects: [{ trigger: on_weapon_hit, watch: dots, target: self_item, action: refund_cooldown, pct: 70 }], ${P} }
+`,
+    },
+  ]);
+  const attacksAt = () => at(runBattle(combatLoadout(['steady@0,0', 'refunder@1,0'], 'crit_rate: 0', refunds), ENEMY({ traits: ['short_time_limit'], attacks: [], hp: '100B' }), { durationS: 5.5, log: true, seed: 1 }).log, 'attack', 'refunder1');
+
+  it('what a refund gives past a full cooldown counts for the next one', () => {
+    expect(real.config!.combat.refund_carries_over).toBe(true);
+    // 0.8 at 1 s, 1.6 at 2 s (attacks, 0.6 left), 1.4 at 3 s (0.4 left), 1.2 at 4 s (0.2 left), 1.0 at 5 s.
+    expect(attacksAt().map(Math.round)).toEqual([2, 3, 4, 5]);
+  });
+
+  it('the setting can go back to losing it', () => {
+    const { combat } = refunds.config!;
+    combat.refund_carries_over = false;
+    const got = attacksAt().map(Math.round);
+    combat.refund_carries_over = true;
+    expect(got).toEqual([2, 4]);
+  });
+
+  it('Friendly Dog lands 0.4 s after it starts, on its own cooldown and when a hit sets it off', () => {
+    const dog = real.items.get('friendly_dog')!;
+    expect([dog.stats.cast_s, dog.stats.activated_cast_s]).toEqual([0.4, undefined]);
+  });
+});

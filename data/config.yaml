@@ -134,6 +134,7 @@ combat:
   all_dmg_mode: additive                         # in game, 2026-12-26 (damage numbers in two raid recordings, Burn and weapon hits, All DMG +36% to +56%): 1 + type% + all%. separate = (1+type%)×(1+all%), the old guess. Berserk's DMG% is added the same way [UNVERIFIED]
   attack_vulnerability_mode: additive            # [UNVERIFIED] "Increase DMG taken from Weapon by 100%" adds to my DMG % bonuses (one fight, 2026-12-27: three damage numbers fit). final = multiplies the damage taken (the rule before)
   spell_chain_returns: false                     # Heavy Rain's card, 2026-12-27: "Even when linked to other "Chain Magic" spells, it cannot activate itself"
+  refund_carries_over: true                      # [UNVERIFIED] what a cooldown refund gives past a full cooldown counts for the next one: four raid recordings, 2026-12-28 (Dagger landed 19 / 20 / 20 / 20 hits on 56 / 58 / 58 / 60 Shadow Hunter hits; losing it gives 17 to 18). false = lost (the rule before)
   additional_damage_gets_final_multiplier: true  # official notes 1.34.0: (Base x Damage Modifier x Critical + Additional Damage) x Final Damage Increase
   self_hp_loss_floor: 1                          # [UNVERIFIED] "Lose HP" from my own items can't kill me
   death_timing: immediate                        # user, 2026-10-17: whoever lands the killing blow first wins; the dead fighter doesn't act for the rest of the tick (end_of_tick = both finish the tick)

@@ -296,6 +296,13 @@ Looked at `https://roguebag.com/en/placement/new` (a similar fan site) for how i
 - The same bag in the simulator (150 runs) against the fight: Thunder Dragon 32.3 attacks (32 landed hits in game), Instant Freeze 19.4 (19), Staff of the Sage 8.2 (8), Maestro 7.6 (6), 10.6 s (10.7 s).
 - Files changed: data/items.yaml, data/config.yaml.
 
+## 2026-12-28: Friendly Dog, Dagger and Shadow Hunter in recordings (no web fetch)
+- A player's chapter recording (Raven with Shadow Hunter, Dagger and Friendly Dog), read frame by frame, and the dog's codex card: 1.1x ATK, 3.7 s, 85%, "On [dot] Weapon Hit: 50% chance to Attack." The entry already had these numbers.
+- The dog's four hits landed 0.4 s after they started: its own attack at 4.06 s (3.7 s at 1% haste, + 0.4 s), the others 0.4 s after a Shadow Hunter hit. It had no cast time in our data.
+- The dog's chance: 4 extra attacks on 12 Shadow Hunter hits (one was still on its way when the fight ended). 6 is the average at 50% per hit, so this is within luck and the chance isn't changed.
+- Four raid recordings from 2026-12-25 and 2026-12-26 (Raven, Dagger next to Shadow Hunter), result pages: 19, 20, 20 and 20 Dagger hits on 56, 58, 58 and 60 Shadow Hunter hits. The simulator gives exactly that when every hit refunds 30% and what's past a full cooldown is kept; 17 to 18 when it's lost (the rule before).
+- Files changed: data/items.yaml, data/config.yaml.
+
 ## 2026-12-28: the owner's answers (no web fetch)
 - "Transformation Magic: Heavy Rain" is now "Chain Magic: Heavy Rain", as on its card (seen 2026-12-27). Only this item; the old name still finds it in the search. Its id is unchanged, so saved builds keep it.
 - When Celestial Shield saves you from a killing blow, you keep the Block the blow went through.
