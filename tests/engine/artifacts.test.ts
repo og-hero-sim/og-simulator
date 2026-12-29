@@ -241,3 +241,25 @@ describe('the real artifacts and relics', () => {
     expect(at('elderwood_bow', 4).effects.filter((e) => e.every !== undefined).map((e) => e.every)).toEqual([60]);
   });
 });
+
+/** A chapter build of the owner's (2026-12-29): survive until the enemy goes Berserk at 10 s, when it all goes off at once. */
+describe("Elderwood Bow with Belladonna's Tear and a Mythic Nature's Ring", () => {
+  const real = loadGameData(readDataDir(join(__dirname, '../../data'))).data;
+  const fight = (rarity: string) => {
+    const p = loadProfile({ path: 'p.yaml', text: `basic_stats: { hp: 1B, atk: 100K, initial_block: 0 }\nheroes: [{ id: lua, stars: 9 }]\ngear: { weapon: { id: elderwood_bow, rarity: legendary }, rings: [{ id: natures_ring, rarity: ${rarity} }] }\nartifacts: [{ id: elderwood_bow, stars: 4 }]\n` }, real);
+    if (!p.profile) throw new Error(p.issues.map(formatIssue).join('\n'));
+    const at = [['elderwood_bow', 0, 0], ['natures_ring', 6, 5], ['venomous_fairy', 4, 0], ['venomous_fairy', 6, 0], ['venomous_fairy', 4, 2], ['venomous_fairy', 6, 2]] as const;
+    const lo = buildLoadout(real, p.profile, LayoutSchema.parse({ hero: 'lua', placements: at.map(([item, x, y], i) => ({ id: `p${i}`, item, x, y, rotation: 0, supply: false })) }));
+    expect(lo.layout.issues).toEqual([]);
+    const r = runBattle(lo, ENEMY({ attacks: [], hp: '900B' }), { mode: 'stage', durationS: 10.9, log: true, seed: 1 });
+    return r.log.filter((e) => e.type === 'damage' && e.side === 'player' && /poison/i.test(e.detail ?? ''));
+  };
+
+  it('the stacks the ring adds count as inflicted, so the artifact deals one big Poison hit then', () => {
+    const near = (log: BattleEvent[]) => log.filter((e) => e.t > 9.95 && e.t < 10.4);
+    const [with25, without] = [near(fight('mythic')), near(fight('legendary'))];
+    expect(with25.length).toBeGreaterThan(without.length);
+    const top = (l: BattleEvent[]) => Math.max(...l.map((e) => e.amount ?? 0));
+    expect(top(with25)).toBeGreaterThan(3 * top(without));
+  });
+});

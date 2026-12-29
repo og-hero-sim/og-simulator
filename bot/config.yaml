@@ -139,3 +139,27 @@ videos:
   timeout_min: 40
   # The bot's reaction once a post's files are sent.
   saved_emoji: "✅"
+
+# Placement puzzles (owner, 2026-12-29): players rearrange the same items on the site's Puzzle page and send the code
+# with `/submit`. No Claude tokens. `/puzzles setup` makes the role and channels below, after showing the list.
+puzzles:
+  # The bot's own name on Discord, changed by `/puzzles setup` too.
+  bot_name: Overgeared Hero Simulator Bot
+  category: Placement puzzles
+  channels:
+    daily: { name: daily-puzzle, topic: "A new placement puzzle every day at 00:00 UTC." }
+    results: { name: puzzle-results, topic: "Send your arrangement with /submit. The code itself stays hidden." }
+    leaderboard: { name: puzzle-leaderboard, topic: "The best scores today and this month." }
+    review: { name: puzzle-review, topic: "Arrangements that beat Optimize. Approved ones train the simulator's Optimize." }
+  # Entries of players with this role go to the officials. Everyone can play.
+  trainer_role: Puzzle Trainer
+  # Sees the review channel. `/puzzles setup officials:` takes a role the server already has instead.
+  official_role: Puzzle Official
+  # Fights behind a score. Which fights they are is secret, so nobody can tune an entry to lucky ones.
+  fights: 100
+  # An entry goes to review from this score (100 = as good as Optimize), or when the player says the simulator is wrong.
+  review_from: 102
+  # Players on each half of the leaderboard.
+  show: 10
+  # Give up on scoring an entry after this long (the server has one slow core).
+  timeout_min: 10

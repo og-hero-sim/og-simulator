@@ -16,6 +16,10 @@
  * What counts depends on the mode (OptimizeOptions.goal; user, 2026-12-24: each mode needs its own Optimize): beating the
  * opponents (above), or the damage dealt, scored as % more than the starting build (raids, the target dummy).
  *
+ * Where things go comes from the placement table (data/placement_table.yaml, src/engine/placement): what each dot connection
+ * is worth, learned from fights. The search starts by comparing thousands of layouts of the same items by that table and
+ * fighting with the best few, and later changes use it to find a new item's spot. Without a table, every link counts the same.
+ *
  * `optimize` is a generator that yields after every battle, so the UI can run it in time slices. Before each build's
  * battles it yields a BattleRequest; a driver with workers answers it with the results (see OptimizeProgress.request).
  */
@@ -33,6 +37,8 @@ import { availableSupplies, supplySummary } from './validate';
 import { checkSkinQuest } from './skinQuests';
 import { aggregateStats } from './stats';
 import { heroSkillSources } from './combat/setup';
+import { connectionWorth, connections, searchByTable } from './placement/table';
+import type { PlacementWorth } from './model';
 
 type Placement = LayoutData['placements'][number];
 
@@ -74,6 +80,8 @@ export interface OptimizeOptions {
    * returns above 0, so winning a won matchup by more counts less than helping a lost one.
    */
   balance?: boolean;
+  /** Use the placement table (default on, when the data has one). */
+  table?: boolean;
   /** Move or drop items that do nothing after the search (default on). */
   cleanup?: boolean;
   /** Several search seeds in one list (optimizeMany): scored builds go into this shared list (ids stay unique). */
@@ -616,7 +624,12 @@ function links(lo: Loadout, id: string): number {
   return s ? s.gives.reduce((a, g) => a + g.targets.length, 0) + s.receives.length : 0;
 }
 
-/** Place `placements[idx]` at the fitting spot (any position / rotation) where it links with the most items. */
+/** What an item's connections are worth by the placement table: those it gives and those it gets. */
+function worthAround(w: PlacementWorth, lo: Loadout, id: string): number {
+  return connections(lo, id).reduce((a, c) => a + connectionWorth(w, c.from, c.to), 0);
+}
+
+/** Place `placements[idx]` at the fitting spot (any position / rotation) where its connections are worth the most (without a table: where it links with the most items). */
 function bestSpot(rng: Rng, fits: Fits, placements: Placement[], idx: number, width: number, height: number) {
   let best: { placements: Placement[]; lo: Loadout; links: number } | null = null;
   const p = placements[idx]!;
@@ -627,7 +640,7 @@ function bestSpot(rng: Rng, fits: Fits, placements: Placement[], idx: number, wi
         next[idx] = { ...p, x, y, rotation };
         const lo = fits(next);
         if (!lo) continue;
-        const l = links(lo, p.id!) + rng.next() * 0.01; // random tie-break
+        const l = fits.worth ? worthAround(fits.worth, lo, p.id!) + rng.next() * 1e-6 : links(lo, p.id!) + rng.next() * 0.01; // random tie-break
         if (!best || l > best.links) best = { placements: next, lo, links: l };
       }
     }
@@ -636,7 +649,7 @@ function bestSpot(rng: Rng, fits: Fits, placements: Placement[], idx: number, wi
 }
 
 /** The loadout for these placements if they're allowed (fit the bag, keep guarded skin quests), else null. */
-type Fits = ((placements: Placement[]) => Loadout | null) & { data: GameData };
+type Fits = ((placements: Placement[]) => Loadout | null) & { data: GameData; worth?: PlacementWorth };
 
 let nextId = 0;
 const newId = (item: string) => `${item}#opt${++nextId}`;
@@ -945,6 +958,24 @@ export function withMyBaseStats<B extends { profile: Profile }>(build: B, mine: 
   };
 }
 
+/** Layouts from the placement table that the search fights with before anything else. */
+const TABLE_BUILDS = 8;
+
+/** The best layouts of these items by the placement table that are allowed here (skin quests kept). */
+function tableLayouts(data: GameData, profile: Profile, base: LayoutData, placements: Placement[], worth: PlacementWorth, rng: Rng, fits: Fits, keep: number): { placements: Placement[]; lo: Loadout }[] {
+  if (keep < 1) return [];
+  const now = shapeOf(placements);
+  return searchByTable(data, worth, buildLoadout(data, profile, { ...base, placements }), placements, rng, { keep })
+    .filter((x) => shapeOf(x.placements) !== now)
+    .flatMap((x) => {
+      const lo = fits(x.placements);
+      return lo ? [{ placements: x.placements, lo }] : [];
+    });
+}
+
+/** Where everything is, to tell two layouts of the same items apart. */
+const shapeOf = (ps: readonly Placement[]) => ps.map((p) => `${p.id}:${p.x},${p.y},${p.rotation}`).join(' ');
+
 /** Run the search; yields after every battle. */
 export function* optimize(
   data: GameData,
@@ -966,6 +997,7 @@ export function* optimize(
   const weights = opponents.map((o) => Math.max(0, o.weight ?? 1));
   const byDamage = opts.goal === 'damage';
   let damageRef = opts.damageRef;
+  const worth = opts.table === false ? undefined : data.placement?.[byDamage ? 'damage' : 'win'];
 
   function* evaluate(lo: Loadout, placements: Placement[], parent: number | null, change: string, reason: string): Generator<OptimizeProgress, Candidate, ScoredBattle[] | undefined> {
     const id = candidates.length;
@@ -1025,7 +1057,7 @@ export function* optimize(
       const lo = tryLayout(data, profile, base, placements);
       return lo && guarded.every((s) => checkSkinQuest(lo, s).status === 'met') ? lo : null;
     },
-    { data },
+    { data, worth },
   );
 
   const start: Candidate = yield* evaluate(startLo, base.placements.map((p, i) => ({ ...p, id: p.id ?? `${p.item}#${i + 1}` })), opts.startParent ?? null, opts.startParent !== undefined ? `start of run ${opts.runLabel ?? ''}: best build so far` : 'starting build', '');
@@ -1036,7 +1068,18 @@ export function* optimize(
   best = top;
   let stall = 0; // builds since the best last improved
   let kick = opts.shakeUp?.size ?? 0;
-  for (let i = 0; i < opts.iterations; i++) {
+  // The placement table's best layouts of the same items first: they count as builds tried.
+  const opening = worth ? tableLayouts(data, profile, base, start.placements, worth, rng, fits, Math.min(TABLE_BUILDS, Math.floor(opts.iterations / 3))) : [];
+  for (const o of opening) {
+    const c: Candidate = yield* evaluate(o.lo, o.placements, start.id, 'rearrange the bag', 'its connections are worth the most, by what fights have shown');
+    if (c.objective <= top.objective) continue;
+    c.accepted = true;
+    top = c;
+    cur = c;
+    current = c;
+    best = c;
+  }
+  for (let i = opening.length; i < opts.iterations; i++) {
     if (opts.shakeUp && stall >= opts.shakeUp.patience) {
       // Stuck: several changes in a row from the best build, kept whatever they score.
       let from: Candidate = top;

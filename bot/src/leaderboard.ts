@@ -68,21 +68,26 @@ export function standings(store: Store, skip: readonly string[]): Standing[] {
 }
 
 const MEDALS = ['🥇', '🥈', '🥉'];
-const escape = (t: string) => t.replace(/([\\*_~`|>#[\]()<@:-])/g, '\\$1');
+export const escape = (t: string) => t.replace(/([\\*_~`|>#[\]()<@:-])/g, '\\$1');
 
 /**
- * The message in the leaderboard channel. Plain names, so nobody is pinged. People with the same count share one line, and
- * it only gets a medal when they all fit on the podium: four people tied for third are not four third places.
+ * The top of a board (best first), one line per value. Ties share the line, and it only gets a
+ * medal when they all fit on the podium: four people tied for third are not four third places.
  */
-export function leaderboardView(list: readonly Standing[], names: ReadonlyMap<string, string>, show: number, now: number): string {
+export function rankedLines(list: readonly { userId: string; value: number }[], names: ReadonlyMap<string, string>, show: number): string[] {
   const shown = list.slice(0, show);
-  const lines = [...new Set(shown.map((s) => s.approved))].map((approved) => {
-    const place = list.findIndex((s) => s.approved === approved);
-    const tied = list.filter((s) => s.approved === approved).length;
-    const who = shown.filter((s) => s.approved === approved).map((s) => `**${escape(names.get(s.userId) ?? 'Unknown player')}**`);
+  return [...new Set(shown.map((s) => s.value))].map((value) => {
+    const place = list.findIndex((s) => s.value === value);
+    const tied = list.filter((s) => s.value === value).length;
+    const who = shown.filter((s) => s.value === value).map((s) => `**${escape(names.get(s.userId) ?? 'Unknown player')}**`);
     const medal = place + tied <= MEDALS.length ? `${MEDALS[place]} ` : '';
-    return `${medal}${who.join(', ')}: ${approved}${tied > 1 ? ' each' : ''}`;
+    return `${medal}${who.join(', ')}: ${value}${tied > 1 ? ' each' : ''}`;
   });
+}
+
+/** The message in the leaderboard channel. Plain names, so nobody is pinged. */
+export function leaderboardView(list: readonly Standing[], names: ReadonlyMap<string, string>, show: number, now: number): string {
+  const lines = rankedLines(list.map((s) => ({ userId: s.userId, value: s.approved })), names, show);
   return pack([
     '# 🏆 Suggestion leaderboard',
     'How many of your suggestions were approved.',

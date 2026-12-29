@@ -52,16 +52,20 @@ import { monsterCodeFromHash } from '../engine/saves/monsterCode';
 import { CostToggle, ItemBrowser, ViewToggle } from './components/ItemBrowser';
 import { type EditTarget, ItemEditor } from './components/ItemEditor';
 import { BuildPicker } from './components/BuildPicker';
-import { Panel } from './components/Panel';
+import { ArrangeLayer } from './components/ArrangeLayer';
+import { type BoxId, placeBoxes, usualPlaces } from './arrange';
+import { Panel, useFolded } from './components/Panel';
 import { maxedProfile, unmaxProfile } from './state/maxAll';
 import { ColorEditor } from './colorEdit';
 import { type BoxView, useBoxView } from './components/SlotTiles';
 import { BuildStats, GearEditor, HeroEditor, HeroInfo, LinksEditor, PetsEditor, SkinsEditor, petCost, petPoints } from './components/SetupEditors';
 import { OptimizePanel } from './components/OptimizePanel';
+import { PuzzlePage } from './components/PuzzlePage';
+import { puzzleSeedFromHash } from '../engine/placement/code';
 import { ProfileEditor } from './components/ProfileEditor';
 import { type IssueAction, IssuesPanel, ItemStats } from './components/StatsPanel';
 import { type FixContext, fixAll, fixesFor } from './state/issueFixes';
-import { itemWorth } from './state/worth';
+import { itemLook, itemWorth } from './state/worth';
 import { buildDataRefs, buildFlags } from './state/dataFlags';
 import { Guide, guideDone } from './components/Guide';
 import { APP_TOUR, Tour } from './components/Tour';
@@ -88,11 +92,11 @@ import { ScreenshotImport } from './components/ScreenshotImport';
 import { ShotIcon } from './components/ShotIcon';
 import { pictureIn } from './screenshotImport';
 import { NumInput } from './components/NumInput';
-import { type FloatBox, floatBox, sameBox } from './itemFloat';
+import { type FloatBox, floatBox, floatBoxBeside, sameBox } from './itemFloat';
 
 type Tab = Page;
-/** Sidebar entries that aren't a game mode (Profile, Developer). */
-const isOwnPage = (s: NavSection): s is 'profile' | 'dev' => s === 'profile' || s === 'dev';
+/** Sidebar entries that aren't a game mode (Profile, Puzzle, Developer). */
+const isOwnPage = (s: NavSection): s is 'profile' | 'puzzle' | 'dev' => s === 'profile' || s === 'puzzle' || s === 'dev';
 /** Modes where a build can play two heroes. */
 const DUAL_SECTIONS: string[] = ['endless', 'double_up', 'testing'];
 /** How long the pointer rests on a row of the item list before its details show (tester, 2026-12-14: less in the way). */
@@ -150,11 +154,13 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   const [loadError, setLoadError] = useState<string | null>(null);
   /** A monster test link (#monster=…, posted by the Discord bot) opens the Monster builder with it. */
   const [monsterLink] = useState(() => (typeof window !== 'undefined' ? monsterCodeFromHash(window.location.hash) : null));
-  const [tab, setTab] = useState<Tab>(monsterLink ? 'monster' : 'bag');
+  /** Opened from a puzzle link (the bot's daily post): which puzzle. */
+  const [puzzleLink] = useState(() => (typeof window !== 'undefined' ? puzzleSeedFromHash(window.location.hash) : null));
+  const [tab, setTab] = useState<Tab>(monsterLink ? 'monster' : puzzleLink ? 'puzzle' : 'bag');
   useEffect(() => {
     // Read once: a reload shouldn't load the link over the changes made since.
-    if (monsterLink) window.history.replaceState(null, '', window.location.pathname + window.location.search);
-  }, [monsterLink]);
+    if (monsterLink || puzzleLink) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  }, [monsterLink, puzzleLink]);
   /** The sidebar's mode (or Profile / Developer) the page belongs to (user, 2026-12-12). Remembered in this browser. */
   const [section, setSectionState] = useState<NavSection>(() => {
     try {
@@ -179,7 +185,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   if (!isOwnPage(section)) lastMode.current = section;
   // Pages opened some other way (the guide, the tour, Fight) still show where they are in the sidebar.
   useEffect(() => {
-    const want: NavSection = tab === 'profile' ? 'profile' : tab === 'editor' || tab === 'data' || tab === 'monster' ? 'dev' : isOwnPage(section) ? lastMode.current : section;
+    const want: NavSection = tab === 'profile' || tab === 'puzzle' ? tab : tab === 'editor' || tab === 'data' || tab === 'monster' ? 'dev' : isOwnPage(section) ? lastMode.current : section;
     if (want !== section) setSectionState(want);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
@@ -287,7 +293,10 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     const bag = main?.querySelector('.build-bag');
     if (!setup || !bag) return;
     const side = main!.closest('.shell')?.querySelector(':scope > .sidebar');
-    const next = floatBox(side?.getBoundingClientRect() ?? null, setup.getBoundingClientRect(), bag.getBoundingClientRect(), window.innerHeight);
+    const items = main!.querySelector('.build-items');
+    const next = main!.classList.contains('arranged') && items
+      ? floatBoxBeside(side?.getBoundingClientRect() ?? null, main!.getBoundingClientRect(), [bag.getBoundingClientRect(), items.getBoundingClientRect()], window.innerHeight)
+      : floatBox(side?.getBoundingClientRect() ?? null, setup.getBoundingClientRect(), bag.getBoundingClientRect(), window.innerHeight);
     setFloatAt((p) => (sameBox(p, next) ? p : next));
   }, []);
   // Measured when the box opens, and again when the window changes size.
@@ -338,6 +347,59 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   const small = useMedia('(max-width: 1100px)') && !mobile;
   // Three columns on the Build page (styles.css: wider than 1480px).
   const wideBuild = useMedia('(min-width: 1481px)');
+  // The Build page's boxes where the player put them (arrange.ts): each gets its place in px, so the page always fits.
+  const [arranging, setArranging] = useState(false);
+  const arranged = wideBuild && !mobile && tab === 'bag' ? settings.arrangement : null;
+  const buildPage = useRef<HTMLDivElement>(null);
+  const [pageRoom, setPageRoom] = useState<{ w: number; h: number } | null>(null);
+  const foldedIds = useFolded(FOLDABLE);
+  const foldedBoxes = useMemo(() => new Set(foldedIds.split(',').map((x) => x.replace('battle.', ''))), [foldedIds]);
+  useLayoutEffect(() => {
+    const el = buildPage.current;
+    if (!arranged || !el) return;
+    const read = () => setPageRoom((p) => (p && p.w === el.clientWidth && p.h === el.clientHeight ? p : { w: el.clientWidth, h: el.clientHeight }));
+    read();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [!!arranged]);
+  const places = useMemo(() => (arranged && pageRoom ? placeBoxes(arranged, pageRoom.w, pageRoom.h, foldedBoxes).boxes : null), [arranged, pageRoom, foldedBoxes]);
+  // Escape and going to another page end the arranging.
+  useEffect(() => {
+    if (!arranging) return;
+    if (!arranged) return setArranging(false);
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setArranging(false);
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [arranging, !!arranged]);
+  /** Too narrow for its usual title and pictures. */
+  const slimBox = (id: BoxId) => ((places?.[id]?.w ?? Infinity) < 180 ? ' slim-box' : '');
+  /** Where a box goes, when they're arranged. */
+  const placeOf = (id: BoxId): CSSProperties | undefined => {
+    const b = places?.[id];
+    return b ? { left: b.x, top: b.y, width: b.w, height: b.h } : undefined;
+  };
+  /** The first time, the boxes start where they are on this screen. */
+  const startArranging = () => {
+    if (!settings.arrangement) {
+      const page = buildPage.current;
+      const sel: Record<BoxId, string> = { build: '.build-strip', hero: '.setup-hero', pets: '.setup-pets', skins: '.setup-skins', links: '.setup-links', gear: '.setup-gear', bag: '.build-bag', items: '.build-items', details: '.none' };
+      const rect = (id: BoxId) => page?.querySelector<HTMLElement>(sel[id])?.getBoundingClientRect();
+      const [skins, links] = [rect('skins'), rect('links')];
+      setSettings({
+        arrangement: usualPlaces({
+          gearList: gearView === 'list',
+          sideBySide: !!skins && !!links && links.left > skins.left + 20,
+          size: (id) => {
+            const b = rect(id);
+            return b ? { w: b.width, h: b.height } : null;
+          },
+        }),
+      });
+    }
+    setArranging(true);
+  };
   const [step, setStep] = useState<StepId>('profile');
   /** On a phone, only the current step's sections show. */
   const showIf = (ids: StepId[]) => (!mobile || ids.includes(step) ? undefined : { display: 'none' as const });
@@ -1003,15 +1065,6 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     else setTab('battle');
   };
 
-  /** The Item details header: rarity (gear as equipped), tags and rarity colour. */
-  const itemLook = (lo: typeof loadout, id: string): ItemLook | undefined => {
-    const e = lo?.entries.get(id);
-    if (!e) return undefined;
-    const gear = e.kind === 'gear';
-    const rarity = gear ? (e.gearRarity ?? null) : 'rarity' in e.def ? String(e.def.rarity) : null;
-    return { rarity, tags: [...(e.def.tags ?? [])], color: gear ? rarityColor(e.gearRarity ?? null, !e.gearRarity) : rarityColor(rarity), gear };
-  };
-
   /** Where a held item lands in the bag (its held cell over x, y), kept within reach. */
   const dropTarget = (drag: DragItem, x: number, y: number): Landing | null => {
     if (!loadout) return null;
@@ -1556,6 +1609,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         frame = now;
       }
       if (!wideBuild || mobile || !frame || !page) return setCellSize(fitCellSize(el.clientWidth, bagCellsAcross + (mobile ? 0 : STORAGE_CELLS)));
+      if (settings.arrangement) return setCellSize(boxCellSize(frame.clientWidth, frame.clientHeight, bagCellsAcross, bagCellsDown), undefined, BIG_SIZE);
       const left = page.querySelector<HTMLElement>('.build-setup')?.offsetWidth ?? 0;
       setCellSize(growCellSize(page.clientWidth - left, frame.clientHeight, bagCellsDown, settings.itemsWidth ? frame.clientWidth : undefined), undefined, BIG_SIZE);
     };
@@ -1564,7 +1618,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     ro?.observe(el);
     if (page) ro?.observe(page);
     return () => ro?.disconnect();
-  }, [mobile, wideBuild, bagCellsAcross, bagCellsDown, tab, step, settings.itemsWidth]);
+  }, [mobile, wideBuild, bagCellsAcross, bagCellsDown, tab, step, settings.itemsWidth, settings.arrangement]);
   if (!snap || !loaded || !data || !profile || !bagProfile || !loadout || !playerLoadout || !stats) return <div style={{ padding: 24 }}>Loading game data…</div>;
 
   const dataErrors = loaded.errors.length;
@@ -1589,6 +1643,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   // The Item box (user, 2026-12-12): on wide screens at the top of the left column, so it's in view with the page
   // scrolled to the top (user: "i cant even see it when im scrolled up to the top"); otherwise under the bag.
   // The Item box shows a hovered list row (not a selected or clicked item): it keeps out of that row's way.
+  const detailsDocked = !!places?.details;
   const itemBox = (() => {
               // The Item box (user, 2026-12-12): beside the bag, never over it. Hover shows an item, a pin keeps one to compare.
               // A clicked (selected) item stays shown whatever the pointer passes over on its way to the box, until a click
@@ -1599,7 +1654,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
               const shown = shownKey && shownKey !== pinned ? detailsOf(shownKey) : null;
               const togglePin = (k: string) => setPinned((p) => (p === k ? null : k));
               // Wide screens: no box while nothing is shown; it floats over the shop (Items box), its only spot (user, 2026-12-13).
-              if (wideBuild && !pin && !shown) return null;
+              if (wideBuild && !detailsDocked && !pin && !shown) return null;
               return (
                 // One connected box (tester, 2026-12-14: the "Item" title and the card looked disconnected): the card
                 // has no frame of its own, its rarity colour runs along the box's top and behind the title.
@@ -1611,7 +1666,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                   style={pin && shown ? undefined : ({ ['--rc' as string]: (pin ?? shown)?.look?.color ?? 'var(--border)' } as CSSProperties)}
                 >
                   {!pin && !shown ? (
-                    <div className="small muted item-dock-empty">Hover over an item in the bag, the storage or the list to see its details here. Click one to keep it shown; 📌 pins it to compare.</div>
+                    <div className="small muted item-dock-empty">{detailsDocked && <h2>Item details</h2>}Hover over an item in the bag, the storage or the list to see its details here. Click one to keep it shown; 📌 pins it to compare.</div>
                   ) : (
                     // Moving the pointer onto the box keeps what it shows (to reach the pin).
                     <div className={`item-dock${pin && shown ? ' compare' : ''}`} onMouseEnter={() => clearTimeout(peekTimer.current)} onMouseLeave={() => setPeek(null)}>
@@ -1796,8 +1851,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         // Line 1: Build, the build list, its list / bag-pictures toggle; line 2: Save / New build / Import / Export (user, 2026-12-13).
         hotkeys={tab === 'bag'}
         label={editingEnemy ? `${enemyName}'s build` : 'Build'}
-        headButtons={
-          // The build list: names only, or each build's bag too (user, 2026-12-13: the list / grid toggle, not a button).
+        headButtons={<>
+          {/* The build list: names only, or each build's bag too (user, 2026-12-13: the list / grid toggle, not a button). */}
           <ViewToggle
             label="Build list view"
             names={['Build names only', 'Build bag pictures']}
@@ -1805,7 +1860,16 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
             view={previewOn ? 'compact' : 'list'}
             onChange={(v) => (v === 'compact') !== previewOn && togglePreview()}
           />
-        }
+          {tab === 'bag' && wideBuild && !mobile && (
+            <span className="view-toggle arrange-toggle">
+            <button className={arranging ? 'active' : ''} aria-pressed={arranging} aria-label="Arrange the boxes" title="Arrange the boxes: move and resize them" onClick={() => (arranging ? setArranging(false) : startArranging())}>
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
+                <path d="M2 2.5h5v11H2zM9.5 2.5H14v4H9.5zM9.5 9H14v4.5H9.5z" />
+              </svg>
+            </button>
+            </span>
+          )}
+        </>}
         nav={navInBox ? pageNav : undefined}
         extraButtons={
           <>
@@ -1908,7 +1972,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     beginDrag(e, st ? { kind: 'stored', id: st.id, item: gearId, rotation: st.rotation ?? 0, grab: 0, inCell: { x: 0.5, y: 0.5 }, scope: 'build' } : { kind: 'item', id: gearId, item: gearId, rotation: 0, grab: 0, inCell: { x: 0.5, y: 0.5 }, scope: 'build' });
   };
   const gearBox = () => (
-    <div className="setup-gear" style={showIf(['gear'])}>
+    <div className={`setup-gear${(places?.gear?.w ?? 0) > 560 ? ' wide-box' : ''}`} style={placeOf('gear') ?? showIf(['gear'])}>
             <Panel id="battle.gear" title="Gear" tools={gearToggle}>
               <GearEditor data={data} profile={bagProfile} update={updateBag} loadout={loadout}
                 stored={(bagLayout.storage ?? []).map((s) => s.item)} onDragGear={dragGear}
@@ -1921,7 +1985,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
             </div>
   );
   const petsBox = (
-    <div className={`setup-pets${petsView === 'compact' && !mobile ? ' compact' : ''}`} style={showIf(['pets'])}>
+    <div className={`setup-pets${petsView === 'compact' && !mobile ? ' compact' : ''}`} style={placeOf('pets') ?? showIf(['pets'])}>
             <Panel id="battle.pets" title="Pets" aside={noPets ? <span className="muted">Not in raids</span> : petsView === 'compact' ? (
                 <span className={`pet-points${pets.used > pets.max ? ' over' : ''}`} title={`Active pets cost ${pets.used} / ${pets.max} points`}>
                   <img src={petCostIcon()} alt="Pet points" />
@@ -1933,14 +1997,14 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
             </div>
   );
   const skinsBox = (
-    <div className="setup-skins" style={showIf(['skins'])}>
+    <div className={`setup-skins${slimBox('skins')}`} style={placeOf('skins') ?? showIf(['skins'])}>
             <Panel id="battle.skins" title="Skins" aside={`${(bagProfile.equipped_skins ?? []).length} / 2`}>
               <SkinsEditor data={data} profile={bagProfile} update={updateBag} account={!editingEnemy} partnerId={partnerId} compact={skinsView === 'compact'} />
             </Panel>
             </div>
   );
   const linksBox = (
-    <div className="setup-links" style={showIf(['skins'])}>
+    <div className={`setup-links${slimBox('links')}`} style={placeOf('links') ?? showIf(['skins'])}>
             <Panel id="battle.links" title="Skill links" aside={linksAside}>
               <LinksEditor data={data} profile={bagProfile} update={updateBag} partnerId={partnerId} compact={linksView === 'compact'} />
             </Panel>
@@ -2216,17 +2280,17 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         </Dialog>
       )}
       {tab === 'bag' && (
-        <div className={`main build${editingEnemy ? ' editing-enemy' : ''}${wideBuild && !mobile ? ` slim-left${gearView === 'compact' ? ' gear-in' : ''}${settings.itemsWidth ? ' sized' : ''}` : ''}`} style={settings.itemsWidth && wideBuild && !mobile ? ({ ['--items-w']: `${settings.itemsWidth}px` } as CSSProperties) : undefined}>
-          <div className="build-strip" style={showIf(['hero', 'gear', 'pets', 'skins', 'items'])}>
+        <div ref={buildPage} className={`main build${arranged ? ' arranged' : ''}${editingEnemy ? ' editing-enemy' : ''}${wideBuild && !mobile ? ` slim-left${gearView === 'compact' ? ' gear-in' : ''}${settings.itemsWidth && !arranged ? ' sized' : ''}` : ''}`} style={settings.itemsWidth && wideBuild && !mobile ? ({ ['--items-w']: `${settings.itemsWidth}px` } as CSSProperties) : undefined}>
+          <div className="build-strip" style={placeOf('build') ?? showIf(['hero', 'gear', 'pets', 'skins', 'items'])}>
             {buildPanel}
           </div>
           <RemoveOverlay />
-          <div className="stack build-items" style={mobile ? { display: 'none' } : showIf(['items'])}>
+          <div className="stack build-items" style={mobile ? { display: 'none' } : (placeOf('items') ?? showIf(['items']))}>
             <div className="items-box">
             {!mobile && itemsPanel}
             </div>
           </div>
-          <div className="stack build-bag" style={showIf(['items'])}>
+          <div className="stack build-bag" style={placeOf('bag') ?? showIf(['items'])}>
             {editingEnemy && (
               <div className="issue warning">
                 Editing <b>{enemyName}</b>'s build: bag, hero, gear, pets and skins here, its heroes and auras in the Profile tab. It's saved with your build.{' '}
@@ -2283,7 +2347,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                     {enhancer && (bagLayout.enhanced_cells?.length ?? 0) >= enhancer.count && ' To move a mark, click it off first.'}
                   </div>
                 ) : (
-                  <div className="muted bag-hint">Click an item on the right to put it in the bag, or drag it in. Click an item in the bag to select it.</div>
+                  <div className="muted bag-hint">Click an item in the list to put it in the bag, or drag it in. Click an item in the bag to select it.</div>
                 )}
               </div>
               {/* Items move with our own pointer drag only, never the browser's: pressing here drops any text selection, which
@@ -2493,7 +2557,12 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
             {!wideBuild && itemBox}
           </div>
           {/* The Item box floats over the shop while an item is shown, and only there (user, 2026-12-13). */}
-          {wideBuild && itemBox && (
+          {detailsDocked && (
+            <div className="build-details" style={placeOf('details')}>
+              {itemBox}
+            </div>
+          )}
+          {wideBuild && !detailsDocked && itemBox && (
             <div ref={floatRef} className="item-float" style={floatAt ? { left: floatAt.left, top: floatAt.top, width: floatAt.width, height: floatAt.height } : { visibility: 'hidden' }}>
               {itemBox}
             </div>
@@ -2502,7 +2571,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
               boxes in list view go to the top; compact ones fit below, Gear beside Skins over Skill links, Pets last. */}
           <div className={`stack build-setup${anyList ? ' has-list' : ''}`} style={showIf(['hero', 'gear', 'pets', 'skins'])}>
             {/* Fixed to its title's height; the details open over the boxes below it (the page doesn't scroll, user 2026-12-13). */}
-            <div className="setup-hero" style={showIf(['hero'])}>
+            <div className="setup-hero" style={placeOf('hero') ?? showIf(['hero'])}>
             <Panel id="battle.hero" title="Hero" aside={mobile ? undefined : <HeroInfo data={data} profile={bagProfile} heroId={editingEnemy ? bagProfile.active_hero : (layout.hero ?? null)} />}>
               <HeroEditor data={data} profile={bagProfile} heroId={editingEnemy ? bagProfile.active_hero : (layout.hero ?? null)} onHero={(id) => {
                   reclassBag(id);
@@ -2556,7 +2625,22 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
             )}
           </div>
           {wideBuild && !mobile && gearView === 'list' && <div className="build-gear list">{gearBox()}</div>}
-          {wideBuild && !mobile && <ColumnDrag room={columnRoom} onWidth={(w) => setSettings({ itemsWidth: w })} />}
+          {arranged && pageRoom && (
+            <ArrangeLayer
+              tree={arranged}
+              width={pageRoom.w}
+              height={pageRoom.h}
+              folded={foldedBoxes}
+              arranging={arranging}
+              onChange={(arrangement) => setSettings({ arrangement })}
+              onReset={() => {
+                setSettings({ arrangement: null, itemsWidth: null });
+                setArranging(false);
+              }}
+              onDone={() => setArranging(false)}
+            />
+          )}
+          {wideBuild && !mobile && !arranged && <ColumnDrag room={columnRoom} onWidth={(w) => setSettings({ itemsWidth: w })} />}
         </div>
       )}
 
@@ -2692,6 +2776,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         </>
       )}
 
+      {tab === 'puzzle' && <PuzzlePage data={data} say={say} link={puzzleLink} />}
       {tab === 'monster' && <MonsterMaker data={data} linkCode={monsterLink} />}
 
       {tab === 'editor' && (
@@ -3259,6 +3344,15 @@ export function fitCellSize(width: number, cells: number): number {
   if (!(width > 0) || cells <= 0) return BASE_SIZE;
   return Math.max(16, Math.min(BASE_SIZE, Math.floor((width - 34) / cells)));
 }
+
+/** Cell size (px) for a bag box a player sized: as big as shows the bag and its storage whole. */
+export function boxCellSize(w: number, h: number, across: number, down: number): number {
+  if (!(w > 0) || !(h > 0) || across <= 0 || down <= 0) return BASE_SIZE;
+  return Math.max(14, Math.min(BIG_SIZE, Math.floor(Math.min((w - 20) / (across + STORAGE_CELLS), h / down))));
+}
+
+/** The Build page's boxes that fold. */
+const FOLDABLE = ['build', 'hero', 'pets', 'skins', 'links', 'gear', 'bag', 'items'].map((x) => `battle.${x}`);
 
 /** The storage box beside the bag is this many cells wide. */
 const STORAGE_CELLS = 3;

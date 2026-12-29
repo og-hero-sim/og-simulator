@@ -50,6 +50,10 @@ import {
   type StatusData,
   type ChapterMonster,
   ChapterMonstersFileSchema,
+  type PlacementTable,
+  PlacementTableSchema,
+  type StrongBuild,
+  StrongBuildsFileSchema,
 } from './model';
 
 // ------------------------------------------------------------------ public types
@@ -167,6 +171,10 @@ export interface GameData {
   training: TrainingData | null;
   /** Chapter monsters collected by the Discord bot (chapter_monsters.yaml); not used in battles yet. */
   chapter_monsters: ChapterMonster[];
+  /** What each dot connection is worth (placement_table.yaml); null if the file is missing. */
+  placement: PlacementTable | null;
+  /** Strong builds for the placement puzzles (strong_builds.yaml). */
+  strong_builds: StrongBuild[];
   /** Renamed ids per category: old → new. */
   aliases: Record<Category, Map<string, string>>;
 }
@@ -388,6 +396,8 @@ function emptyData(): GameData {
     config: null,
     training: null,
     chapter_monsters: [],
+    placement: null,
+    strong_builds: [],
     aliases,
   };
 }
@@ -419,6 +429,14 @@ export function loadGameData(files: readonly SourceFile[]): LoadResult {
     }
     if (file.path === 'chapter_monsters.yaml') {
       loadChapterMonsters(file, data, issues);
+      continue;
+    }
+    if (file.path === 'placement_table.yaml') {
+      loadPlacementTable(file, data, issues);
+      continue;
+    }
+    if (file.path === 'strong_builds.yaml') {
+      loadStrongBuilds(file, data, issues);
       continue;
     }
     const db = /^([a-z_]+)(?:\.ya?ml|\/[^/]+)$/.exec(file.path);
@@ -682,6 +700,22 @@ function loadTraining(file: SourceFile, data: GameData, issues: Issue[]): void {
       issues.push({ level: 'error', file: file.path, field: `track.${s}`, message: `Has ${t.track[s].length} tiers; ${levels} rank levels need ${(levels - 1) * t.upgrades_per_rank + 1}.` });
   }
   data.training = t;
+}
+
+function loadPlacementTable(file: SourceFile, data: GameData, issues: Issue[]): void {
+  const parsed = readYaml(file, issues);
+  if (!parsed) return;
+  const res = PlacementTableSchema.safeParse(parsed.value);
+  if (!res.success) issues.push(...zodIssues(res.error.issues, { file: file.path }));
+  else data.placement = res.data;
+}
+
+function loadStrongBuilds(file: SourceFile, data: GameData, issues: Issue[]): void {
+  const parsed = readYaml(file, issues);
+  if (!parsed) return;
+  const res = StrongBuildsFileSchema.safeParse(parsed.value);
+  if (!res.success) issues.push(...zodIssues(res.error.issues, { file: file.path }));
+  else data.strong_builds = res.data.builds;
 }
 
 function loadChapterMonsters(file: SourceFile, data: GameData, issues: Issue[]): void {

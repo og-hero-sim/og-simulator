@@ -1,0 +1,122 @@
+/** Placement puzzles: what the bot writes, and what `/puzzles setup` makes. The Discord side is in puzzles-discord.ts. */
+import type { BotConfig } from './config';
+import { escape, rankedLines } from './leaderboard';
+import type { PuzzleFacts } from './puzzle-job';
+import type { PuzzleEntry, Store } from './store';
+
+export const CHANNELS = ['daily', 'results', 'leaderboard', 'review'] as const;
+export type PuzzleChannel = (typeof CHANNELS)[number];
+/** Everything setup makes, by the name it's remembered under in the store ("puzzle:id:<part>"). */
+export type Part = 'category' | 'trainer' | 'official' | PuzzleChannel;
+export const partKey = (part: Part) => `puzzle:id:${part}`;
+
+type Cfg = BotConfig['puzzles'];
+
+const WHO: Record<PuzzleChannel, string> = {
+  daily: 'everyone reads, only I post',
+  results: 'everyone reads and writes',
+  leaderboard: 'everyone reads, only I post',
+  review: 'only officials see it',
+};
+
+/** What setup still has to make, as the list the owner reads before pressing Create. */
+export function setupList(cfg: Cfg, missing: ReadonlySet<Part>, officialRoleId: string | null, rename: boolean): string[] {
+  return [
+    ...(rename ? [`- My name becomes **${cfg.bot_name}**`] : []),
+    ...(missing.has('trainer') ? [`- Role **${cfg.trainer_role}** (no permissions): entries of players with it can train Optimize`] : []),
+    ...(officialRoleId ? [`- <@&${officialRoleId}> may see the review channel and approve entries`] : missing.has('official') ? [`- Role **${cfg.official_role}** (no permissions): sees the review channel and approves entries`] : []),
+    ...(missing.has('category') ? [`- Category **${cfg.category}**`] : []),
+    ...CHANNELS.filter((c) => missing.has(c)).map((c) => `- Channel **#${cfg.channels[c].name}**: ${WHO[c]}`),
+  ];
+}
+
+export const ID = {
+  create: 'ogp:create',
+  cancel: 'ogp:cancel',
+  /** ogp:<approved|rejected|pending>:<entry> */
+  review: (state: 'approved' | 'rejected' | 'pending', id: number) => `ogp:${state}:${id}`,
+};
+
+export function parseReview(customId: string): { state: 'approved' | 'rejected' | 'pending'; id: number } | null {
+  const m = /^ogp:(approved|rejected|pending):(\d+)$/.exec(customId);
+  return m ? { state: m[1] as 'approved', id: Number(m[2]) } : null;
+}
+
+const row = (...components: object[]) => [{ type: 1, components }];
+const link = (label: string, url: string) => ({ type: 2, style: 5, label, url });
+const press = (label: string, style: number, custom_id: string) => ({ type: 2, style, label, custom_id });
+
+/** The question under setup's list: `userId` is the only one who can answer. */
+export const setupButtons = (userId: string, officialRoleId: string | null) =>
+  row(press('Create', 3, `${ID.create}:${userId}:${officialRoleId ?? 'new'}`), press('Cancel', 2, `${ID.cancel}:${userId}:-`));
+
+export const goalText = (p: PuzzleFacts) => (p.goal === 'win' ? `Beat **${p.opponent}**` : 'Deal the most damage in 30 seconds');
+export const puzzleUrl = (site: string, what: string) => `${site}#puzzle=${what}`;
+
+export function dailyPost(site: string, day: string, p: PuzzleFacts, winners: string[]) {
+  return {
+    content: [
+      `# 🧩 Daily puzzle, ${day}`,
+      `**${p.hero}**: ${goalText(p)}`,
+      'Rearrange the bag, press **Copy my best for Discord**, then send it with `/submit`. 100 = as good as Optimize.',
+      ...(winners.length ? ['', "**Yesterday's best**", ...winners] : []),
+    ].join('\n'),
+    components: row(link("Play today's puzzle", puzzleUrl(site, 'daily'))),
+  };
+}
+
+const num = (n: number) => Math.round(n * 10) / 10;
+
+/** Best scores of a day, best first. */
+export const dayBoard = (store: Store, day: string) => store.puzzleBests(day, day).map((r) => ({ userId: r.user_id, value: num(r.score) }));
+
+/** Each player's best scores of the month's daily puzzles added up. */
+export function monthBoard(store: Store, day: string): { userId: string; value: number }[] {
+  const sum = new Map<string, number>();
+  for (const r of store.puzzleBests(`${day.slice(0, 7)}-01`, `${day.slice(0, 7)}-31`)) sum.set(r.user_id, (sum.get(r.user_id) ?? 0) + r.score);
+  return [...sum].map(([userId, value]) => ({ userId, value: num(value) })).sort((a, b) => b.value - a.value);
+}
+
+export function boardView(store: Store, day: string, names: ReadonlyMap<string, string>, show: number, now: number): string {
+  const today = rankedLines(dayBoard(store, day), names, show);
+  const month = rankedLines(monthBoard(store, day), names, show);
+  return [
+    '# 🏆 Puzzle leaderboard',
+    `**Today, ${day}**`,
+    ...(today.length ? today : ['Nobody yet.']),
+    '',
+    '**This month** (best score of each day, added up)',
+    ...(month.length ? month : ['Nobody yet.']),
+    '',
+    `Updated <t:${Math.round(now / 1000)}:R>`,
+  ].join('\n').slice(0, 2000);
+}
+
+const PLACE = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
+
+/** The line in the results channel: never the code, or everyone could copy the arrangement. */
+export const resultLine = (userId: string, score: number, day: string, place: number) => `<@${userId}> scored **${num(score)}** on the puzzle of ${day} (${PLACE(place)} so far).`;
+
+/** An entry for the officials. */
+export function reviewView(e: PuzzleEntry, p: PuzzleFacts, site: string) {
+  return {
+    content: [
+      `**Entry #${e.id}** by <@${e.user_id}>: **${num(e.score)}** (Optimize is 100)`,
+      `**${p.hero}**: ${goalText(p)}`,
+      ...(e.note ? [`They say the simulator is wrong: ${escape(e.note)}`] : []),
+    ].join('\n'),
+    components: reviewRow(e.id, 'pending', puzzleUrl(site, e.code)),
+  };
+}
+
+export function reviewRow(id: number, state: PuzzleEntry['review'], url: string) {
+  const look = link('Look at it', url);
+  return state === 'pending' ? row(press('Approve', 3, ID.review('approved', id)), press('Reject', 4, ID.review('rejected', id)), look) : row(press('Undo', 2, ID.review('pending', id)), look);
+}
+
+/** Why a code can't be scored. */
+export const WHY = {
+  unreadable: "I can't read that code. On the Puzzle page, press **Copy my best for Discord** and paste all of it.",
+  changed: 'That puzzle has changed since you opened the page. Reload the page and arrange it again.',
+  does_not_fit: "Those items don't fit in the bag like that. Copy the code from the Puzzle page again.",
+} as const;

@@ -9,6 +9,8 @@ const ToBottom = z.tuple([z.number(), z.union([z.number(), z.literal('bottom')])
 const Region = z.object({ x: Range, y: ToBottom });
 export type Region = z.infer<typeof Region>;
 
+const ChannelText = z.object({ name: z.string().regex(/^[a-z0-9-]{1,100}$/), topic: z.string().max(1024) });
+
 export const ConfigSchema = z.object({
   chapters: z.object({
     first: z.number().int().positive(),
@@ -80,6 +82,17 @@ export const ConfigSchema = z.object({
     warn_kbps: z.number().nonnegative(),
     timeout_min: z.number().positive(),
     saved_emoji: z.string().min(1),
+  }),
+  puzzles: z.object({
+    bot_name: z.string().min(2).max(32),
+    category: z.string().min(1).max(100),
+    channels: z.object({ daily: ChannelText, results: ChannelText, leaderboard: ChannelText, review: ChannelText }),
+    trainer_role: z.string().min(1).max(100),
+    official_role: z.string().min(1).max(100),
+    fights: z.number().int().positive(),
+    review_from: z.number().positive(),
+    show: z.number().int().positive(),
+    timeout_min: z.number().positive(),
   }),
 });
 export type BotConfig = z.infer<typeof ConfigSchema>;

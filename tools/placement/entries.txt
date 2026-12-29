@@ -1,0 +1,2 @@
+# Arrangements the officials approved on Discord, one puzzle code per line (from the bot: /puzzles entries).
+# No names. `npm run train-placement` learns from them.

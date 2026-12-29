@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { swapBoxes, usualPlaces } from '../../src/ui/arrange';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Settings must survive site updates (user, 2026-12-12): colours and other settings kept getting reset.
@@ -81,6 +82,7 @@ describe('settings persist across updates', () => {
       sidebarHidden: true,
       navOnPage: true,
       itemsWidth: 420,
+      arrangement: swapBoxes(usualPlaces(), 'bag', 'items'),
       itemClick: 'hold',
       itemDetails: 'click',
       showSelectedName: false,

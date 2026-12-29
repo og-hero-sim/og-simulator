@@ -7,7 +7,7 @@
  */
 
 export type RuleId =
-  | 'page-scroll'
+  | 'puzzle' | 'page-scroll'
   | 'off-screen'
   | 'cut-off'
   | 'sticks-out'
@@ -29,6 +29,7 @@ export type RuleId =
 
 /** What to do about each one. Printed with every failure, so nobody has to look the rule up. */
 export const FIX: Record<RuleId, string> = {
+  puzzle: 'A row under the score puts that arrangement in the bag, and the score follows.',
   'page-scroll': 'This page must fit the window. Give the space back (smaller gaps, side by side, a shorter box) or let only the item list scroll. Never add a page scrollbar.',
   'off-screen': 'Part of this can not be reached. Fit its box into the space it has; do not hide the overflow. A popout goes through SlotHost, which keeps it on screen (fitPopout).',
   'cut-off': 'A parent with overflow hidden slices through this. Make room for it. Only a long name may be shortened, with text-overflow: ellipsis and the full name in its title.',
@@ -142,8 +143,9 @@ export function measure({ locked }: MeasureOptions): Problem[] {
     if (!visible(el)) continue;
     const s = getComputedStyle(el);
     if (s.overflowY === 'hidden' && el.scrollHeight > el.clientHeight + 2) add('cut-off', name(el), `${el.scrollHeight - el.clientHeight}px of its content is hidden`);
-    // In a page that must fit, only lists scroll. A whole box that scrolls means it got too little room.
-    if (locked && (s.overflowY === 'auto' || s.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 2 && !el.closest('[role=dialog], .item-float')) add('cut-off', `${name(el)} scrolls`, `${el.scrollHeight - el.clientHeight}px of the box is out of sight`);
+    // In a page that must fit, only lists scroll. A whole box that scrolls means it got too little room,
+    // unless the player gave the boxes their sizes themselves.
+    if (locked && (s.overflowY === 'auto' || s.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 2 && !el.closest('[role=dialog], .item-float, .arranged')) add('cut-off', `${name(el)} scrolls`, `${el.scrollHeight - el.clientHeight}px of the box is out of sight`);
   }
 
   // --- past the edge of its own box: a notice wider than its panel, a word or picture wider than its button or frame
@@ -185,7 +187,7 @@ export function measure({ locked }: MeasureOptions): Problem[] {
     const top = document.elementFromPoint(x, y);
     if (!top || el.contains(top) || top.contains(el) || el.closest('label')?.contains(top)) continue;
     // Things that are meant to lie over the page.
-    if (top.closest('.message-toast, [role=dialog], .menu, .item-float, .checks-pop, .tooltip, .guide, .ps-pop, .picker-list, .dialog-backdrop') && !el.closest('[role=dialog], .menu, .item-float, .checks-pop, .ps-pop, .picker-list')) continue;
+    if (top.closest('.message-toast, .arrange-layer, [role=dialog], .menu, .item-float, .checks-pop, .tooltip, .guide, .ps-pop, .picker-list, .dialog-backdrop') && !el.closest('[role=dialog], .menu, .item-float, .checks-pop, .ps-pop, .picker-list')) continue;
     // A bar that stays put while the page scrolls under it.
     let bar: Element | null = locked ? null : top;
     while (bar && !['fixed', 'sticky'].includes(getComputedStyle(bar).position)) bar = bar.parentElement;
@@ -208,7 +210,7 @@ export function measure({ locked }: MeasureOptions): Problem[] {
       const c = clipper(el, axis)?.el.getBoundingClientRect();
       return c && (axis === 'x' ? r.left < c.left - 1 || r.right > c.right + 1 : y < c.top || y > c.bottom);
     })) continue;
-    const LAYER = '[role=dialog], .menu, .item-float, .checks-pop, .tooltip, .guide, .ps-pop, .picker-list, .dialog-backdrop';
+    const LAYER = '.arrange-layer, [role=dialog], .menu, .item-float, .checks-pop, .tooltip, .guide, .ps-pop, .picker-list, .dialog-backdrop';
     let seen = 0;
     let over: Element | null = null;
     while (seen < Math.min(r.width, text)) {

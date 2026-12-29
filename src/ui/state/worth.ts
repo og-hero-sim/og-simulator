@@ -2,7 +2,8 @@
 import type { Item } from '../../engine/loader';
 import type { Loadout } from '../../engine/loadout';
 import { sellValue } from '../../engine/model';
-import type { ItemWorth } from '../components/ItemDrawer';
+import { rarityColor } from '../components/BagGrid';
+import type { ItemLook, ItemWorth } from '../components/ItemDrawer';
 
 export function itemWorth(loadout: Loadout, instanceId: string): ItemWorth | undefined {
   const e = loadout.entries.get(instanceId);
@@ -13,4 +14,13 @@ export function itemWorth(loadout: Loadout, instanceId: string): ItemWorth | und
   const coins = item.value_unknown ? null : item.value;
   if (e.supply) return { kind: 'starting', points: loadout.data.config?.supply_cost[item.rarity] ?? 0, coins };
   return coins === null ? { kind: 'unknown' } : { kind: 'coins', coins, sells: sellValue(item) };
+}
+
+/** An item's rarity (gear: as equipped), tags and colour, for its card. */
+export function itemLook(loadout: Loadout | null | undefined, instanceId: string): ItemLook | undefined {
+  const e = loadout?.entries.get(instanceId);
+  if (!e) return undefined;
+  const gear = e.kind === 'gear';
+  const rarity = gear ? (e.gearRarity ?? null) : 'rarity' in e.def ? String(e.def.rarity) : null;
+  return { rarity, tags: [...(e.def.tags ?? [])], color: gear ? rarityColor(e.gearRarity ?? null, !e.gearRarity) : rarityColor(rarity), gear };
 }

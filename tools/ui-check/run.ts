@@ -4,6 +4,7 @@
  *
  *   npm run ui-check                      every screen size
  *   npm run ui-check -- --screen short    one size (wide, short, laptop, phone)
+ *   npm run ui-check -- --flow puzzle    only one part (the names are in the list below), while working on it
  *   npm run ui-check -- --out before      save the pictures in ui-shots/before (default: ui-shots/now)
  *   npm run ui-check -- --repo ../other   check another checkout with this checkout's rules
  *   npm run ui-check -- --accept          rewrite known.json (only the owner decides that a problem may stay)
@@ -18,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { build, preview } from 'vite';
 import type { Page } from 'playwright-core';
 import { openBrowser } from './browser';
-import { buildWindows, fightResult, firstVisit, gearList, look, navOnPage, raidResult, tryOuts, returning, type Screen, SCREENS, tour, zoomed } from './flows';
+import { arranged, buildWindows, fightResult, firstVisit, gearList, look, navOnPage, puzzle, raidResult, tryOuts, returning, type Screen, SCREENS, tour, zoomed } from './flows';
 import { FIX, type Problem } from './rules';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -28,6 +29,7 @@ const opt = (name: string) => (args.includes(`--${name}`) ? args[args.indexOf(`-
 const repo = resolve(opt('repo') ?? join(here, '..', '..'));
 const out = join(here, '..', '..', 'ui-shots', opt('out') ?? 'now');
 const only = opt('screen');
+const flowOnly = opt('flow');
 const screens = SCREENS.filter((s) => !only || s.name === only);
 if (!screens.length) {
   console.error(`No screen "${only}". There are: ${SCREENS.map((s) => s.name).join(', ')}`);
@@ -88,15 +90,20 @@ async function visit(screen: Screen, storage: Record<string, string>, flow: (pag
 
 await Promise.all(
   screens.map(async (screen) => {
-    await visit(screen, returning('compact'), tour);
-    await visit(screen, returning('list'), gearList);
-    await visit(screen, returning('compact'), zoomed);
-    await visit(screen, returning('compact'), raidResult);
-    await visit(screen, returning('compact'), buildWindows);
-    await visit(screen, returning('compact'), fightResult);
-    await visit(screen, returning('compact', { navOnPage: true }), navOnPage);
-    await visit(screen, {}, firstVisit);
-    await visit(screen, returning('compact'), tryOuts);
+    const flows: [string, Record<string, string>, typeof tour][] = [
+      ['tour', returning('compact'), tour],
+      ['gearList', returning('list'), gearList],
+      ['zoomed', returning('compact'), zoomed],
+      ['raidResult', returning('compact'), raidResult],
+      ['buildWindows', returning('compact'), buildWindows],
+      ['fightResult', returning('compact'), fightResult],
+      ['navOnPage', returning('compact', { navOnPage: true }), navOnPage],
+      ['firstVisit', {}, firstVisit],
+      ['tryOuts', returning('compact'), tryOuts],
+      ['puzzle', returning('compact'), puzzle],
+      ['arranged', returning('compact'), arranged],
+    ];
+    for (const [name, storage, flow] of flows) if (!flowOnly || flowOnly === name) await visit(screen, storage, flow);
   }),
 );
 await browser.close();
@@ -128,7 +135,7 @@ for (const [size, ps] of bySize) {
   old += ps.size - news.length;
   fresh += news.length;
   // Another checkout can't say that a known problem of this one is gone.
-  if (!opt('repo')) gone.push(...(known[size] ?? []).filter((k) => !ps.has(k)).map((k) => `${size}  ${k}`));
+  if (!opt('repo') && !flowOnly) gone.push(...(known[size] ?? []).filter((k) => !ps.has(k)).map((k) => `${size}  ${k}`));
   if (news.length) console.log(`\n${size.toUpperCase()}`);
   for (const rule of new Set(news.map((v) => v.p.rule))) {
     for (const { p, shot } of news.filter((v) => v.p.rule === rule)) console.log(`  ✗ ${key(p)} (${p.detail})  ${file(shot)}`);

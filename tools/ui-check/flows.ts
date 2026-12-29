@@ -259,6 +259,66 @@ async function tryScreenshot(page: Page, screen: Screen, take: Take) {
   await take('screenshot-imported', { locked: screen.locked });
 }
 
+/** Boxes a player moved: the item list on the left, item details under the bag, a line dragged, a box folded. */
+export async function arranged(page: Page, screen: Screen, take: Take) {
+  if (!screen.locked) return;
+  const middle = async (name: string) => {
+    const b = await page.getByRole('button', { name, exact: true }).boundingBox();
+    if (!b) throw new Error(`${name} is not on the page`);
+    return { ...b, cx: b.x + b.width / 2, cy: b.y + b.height / 2 };
+  };
+  const drag = async (from: { cx: number; cy: number }, x: number, y: number, shot?: string) => {
+    await page.mouse.move(from.cx, from.cy);
+    await page.mouse.down();
+    await page.mouse.move(from.cx, from.cy + 12, { steps: 2 });
+    await page.mouse.move(x, y, { steps: 6 });
+    if (shot) await take(shot);
+    await page.mouse.up();
+    await page.waitForTimeout(250);
+  };
+  await page.getByRole('button', { name: 'Arrange the boxes' }).click();
+  await take('arrange', { locked: true });
+  const main = await box(page, '.main.build');
+  const items = await middle('Move Items');
+  await drag(items, main.x + 4, items.cy, 'arrange-dragging');
+  const bag = await middle('Move Bag');
+  await drag(await middle('Give Item details a box'), bag.cx, bag.y + bag.height - 16);
+  await take('arrange-moved', { locked: true });
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await take('arranged', { locked: true });
+  const now = await box(page, '.build-items');
+  if (now.x > main.x + 2) throw new Error('the item list did not go to the left');
+  await page.locator('.bag .item-cell').first().hover();
+  await page.waitForTimeout(400);
+  await take('arranged-details', { locked: true });
+  await page.locator('.setup-pets .slot-tile').first().click();
+  await page.waitForTimeout(300);
+  await take('arranged-pet-open', { locked: true });
+  await page.keyboard.press('Escape');
+  await page.locator('.setup-hero .chevron').first().click();
+  await take('arranged-folded', { locked: true });
+  await page.locator('.setup-hero .chevron').first().click();
+  await page.getByRole('radio', { name: 'Gear list view' }).or(page.locator('.setup-gear .view-toggle button').first()).first().click();
+  await take('arranged-gear-list', { locked: true });
+  // Without a box of their own the details float, clear of the bag and the item list.
+  await page.getByRole('button', { name: 'Arrange the boxes' }).click();
+  await page.getByRole('button', { name: 'No box for Item details' }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.locator('.bag .item-cell').first().hover();
+  await page.waitForTimeout(400);
+  const float = await box(page, '.item-float > .panel');
+  const extra: Problem[] = [];
+  for (const sel of ['.build-bag', '.build-items']) {
+    const b = await box(page, sel);
+    if (float.x < b.x + b.width && b.x < float.x + float.width) extra.push({ rule: 'covers-bag', what: 'the item details', detail: `they lie over ${sel}` });
+  }
+  await take('arranged-details-floating', { locked: true, extra });
+  await page.getByRole('button', { name: 'Arrange the boxes' }).click();
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await page.mouse.move(2, 2);
+  await take('arrange-reset', { locked: true });
+}
+
 /** Go to a page through the sidebar's two lists (or, on phones, its menu, which closes after each pick). */
 async function goTo(page: Page, mode: string, label?: string) {
   const nav = page.getByRole('navigation', { name: 'Sections' });
@@ -518,6 +578,41 @@ export async function navOnPage(page: Page, screen: Screen, take: Take) {
     await take(`border-${name}`, { locked: screen.locked });
   }
   await border.dblclick();
+}
+
+/** The Puzzle page: a fresh puzzle, an item picked and one moved, and the opponent's build. */
+export async function puzzle(page: Page, screen: Screen, take: Take) {
+  await page.waitForSelector('.bag', { state: 'attached' });
+  await page.evaluate(() => (location.hash = '#puzzle=r-2'));
+  await page.reload();
+  await page.locator('.puzzle-bag .item-cell').first().waitFor();
+  const score = page.getByLabel('My score');
+  const scored = () => page.waitForFunction(() => /^[\d.]+$/.test(document.querySelector('.puzzle-score')?.textContent?.trim() ?? ''), undefined, { timeout: 90000 });
+  await scored();
+  await take('puzzle', { locked: screen.width >= 1100 });
+  const bag = await box(page, '.puzzle-bag .bag');
+  await page.locator('.puzzle-bag .item-cell').first().click();
+  const after = await box(page, '.puzzle-bag .bag');
+  const moved = Math.max(Math.abs(after.x - bag.x), screen.name === 'phone' ? 0 : Math.abs(after.y - bag.y));
+  await take('puzzle-item', { locked: screen.width >= 1100, extra: moved > 1 ? [{ rule: 'bag-moves', what: 'selecting an item', detail: `the bag moved ${Math.round(moved)}px` }] : [] });
+  const old = await score.textContent();
+  await page.getByRole('button', { name: /^Optimize/ }).last().click();
+  await scored();
+  await take('puzzle-optimized', { extra: (await score.textContent()) === old ? [{ rule: 'puzzle', what: "Optimize's arrangement", detail: 'the score stayed the same' }] : [] });
+  // A strong build with a pet and an artifact.
+  await page.evaluate(() => (location.hash = '#puzzle=r-241'));
+  await page.reload();
+  await page.locator('.puzzle-brought img').nth(1).waitFor();
+  await scored();
+  await take('puzzle-pet', { locked: screen.width >= 1100 });
+  await page.getByRole('button', { name: "Today's" }).or(page.getByRole('tab', { name: "Today's" })).click();
+  await scored();
+  await take('puzzle-today');
+  const foe = page.locator('button.puzzle-foe');
+  if (await foe.count()) {
+    await foe.click();
+    await take('puzzle-opponent');
+  }
 }
 
 /** Someone who has never been here: the welcome box is open and the account is empty. */
