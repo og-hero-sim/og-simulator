@@ -7,7 +7,7 @@ import { type ArenaEntry, type Limits, RANDOM, coinsOf, fromArenaBuild, leagueLi
 import { startPlanner } from '../../engine/arena/start';
 import type { GameData } from '../../engine/loader';
 import type { ArenaBuild } from '../../engine/model';
-import { coinIcon } from '../assets';
+import { coinIcon, navIcon } from '../assets';
 import { heroPic } from './ArenaSlots';
 import { rarityColor } from './BagGrid';
 import { Bag, BuildPics, PicRow, type Shown, winTone } from './ArenaPics';
@@ -93,12 +93,15 @@ function Card({ data, limits, color, b, at, builds, free, noFree, onShow, onTry 
       <BuildPics data={data} limits={limits} entry={entry} />
       <PicRow label="Start with" pics={start}>
         <span className="best-shop small muted" title="From the shop's odds, with the Mimic at this league's stars. An estimate.">
-          {plan.coinsPerReroll > 0 && (
-            <span>
-              <img src={coinIcon()} alt="" /> +{plan.coinsPerReroll.toFixed(1)} per reroll
-            </span>
-          )}
-          <span>~{Math.round(plan.rerolls)} rerolls</span>
+          <span title="Each reroll: the coins the Mimic's merges bring in (before paying for the reroll), and the items of this build it shows">
+            {plan.coinsPerReroll > 0 && (
+              <>
+                <img src={coinIcon()} alt="Coins" /> +{plan.coinsPerReroll.toFixed(1)}
+              </>
+            )}
+            <img src={navIcon('bag')} alt="Items of the build" /> {plan.wantedPerReroll.toFixed(1)}
+          </span>
+          <span title="So many rerolls until everything else has turned up, on average">× {Math.round(plan.rerolls)} rerolls</span>
         </span>
       </PicRow>
       <div className="small muted best-against">{noFree ? `More coins don't help this one. Wins against` : 'Wins against'}</div>
