@@ -37,6 +37,8 @@ interface Props {
   label?: ReactNode;
   /** Buttons after the build list, on its line (Preview bag). */
   headButtons?: ReactNode;
+  /** What each build has in it (gear, items, pets), for the search box. */
+  contents?: Record<string, string[]>;
   /** Its keyboard shortcuts work (only the picker on screen). */
   hotkeys?: boolean;
   /** The bag picture for a build (null = the temp build). */
@@ -258,7 +260,11 @@ export function BuildPicker(p: Props) {
     else p.onLoad(name);
   };
   const q = query.trim().toLowerCase();
-  const found = builds.filter((b) => nameMatches(b, q));
+  // By its name, or by the gear, items and pets in it (Discord suggestion, 2026-12-28); short names work ("pf").
+  const holds = (b: string) => (q.length < 2 ? undefined : p.contents?.[b]?.find((x) => nameMatches(x, q)));
+  const found = builds.filter((b) => nameMatches(b, q) || holds(b));
+  /** What a build was found by, when it isn't its name. */
+  const foundBy = (b: string) => (q && !nameMatches(b, q) ? <span className="picker-has small muted">{holds(b)}</span> : null);
   // This mode's builds first, the others under them (Discord suggestion, 2026-12-27).
   const forMode = p.mode ? found.filter((b) => modeOf(b) === p.mode) : [];
   const shown = [...forMode, ...found.filter((b) => !forMode.includes(b))];
@@ -319,7 +325,7 @@ export function BuildPicker(p: Props) {
       {p.nav && <div className="picker-nav">{p.nav}</div>}
       {/* Line 1: the box's name, the build list, then its own buttons (Preview bag); line 2: Save, New, Import, Export (user, 2026-12-13). */}
       <div className="row picker-bar picker-line">
-        {p.label && <h2 className="picker-label">{p.label}</h2>}
+        {p.label && <h2 className={`picker-label${p.noTemp ? ' whose' : ''}`} title={typeof p.label === 'string' ? p.label : undefined}>{p.label}</h2>}
         <button className="picker-button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((o) => !o)} title="Open, rename, save over or delete a saved build">
           <span className="name">{active || (p.noTemp ? 'Not saved' : 'Temp build')}</span>
           {isTemp && <span className="small muted">not in your list</span>}
@@ -353,7 +359,7 @@ export function BuildPicker(p: Props) {
       </div>
       {open && (
         <div className={`picker-list${previews ? ' previews' : ''}`} role="listbox" aria-label="Saved builds">
-          <SearchInput className="picker-search" placeholder="Search builds…" aria-label="Search builds" value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
+          <SearchInput className="picker-search" placeholder="Search by name, gear, item or pet…" aria-label="Search builds" value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
           <div className="picker-items">
             {showTemp &&
               (previews ? (
@@ -397,6 +403,7 @@ export function BuildPicker(p: Props) {
                   {modeMark(b)}
                   <button className="picker-name" onClick={() => pick(b)} title={`Open "${b}"`}>
                     {b}
+                    {foundBy(b)}
                   </button>
                   {icons(b)}
                 </div>

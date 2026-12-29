@@ -267,6 +267,20 @@ export function anchorShift(anchor: Anchor, w: number, h: number, w2: number, h2
   return { dx: anchor.endsWith('right') ? w - w2 : 0, dy: anchor.startsWith('bottom') ? h - h2 : 0 };
 }
 
+/**
+ * The one point a turned item swings round: its centre went from c0 to c1 while it turned by `deg` clockwise. Drawing
+ * the turn as one swing round it keeps the item in one piece, wherever it's held (Discord suggestion, 2026-12-28).
+ */
+export function turnPoint(c0: { x: number; y: number }, c1: { x: number; y: number }, deg: number): { x: number; y: number } {
+  const a = (deg * Math.PI) / 180;
+  const [c, s] = [Math.cos(a), Math.sin(a)];
+  const k = 2 - 2 * c;
+  if (k < 1e-6) return c1;
+  const vx = c1.x - (c * c0.x - s * c0.y);
+  const vy = c1.y - (s * c0.x + c * c0.y);
+  return { x: ((1 - c) * vx - s * vy) / k, y: (s * vx + (1 - c) * vy) / k };
+}
+
 const box = (cells: Cell[]) => {
   const xs = cells.map((c) => c.x);
   const ys = cells.map((c) => c.y);
@@ -288,7 +302,8 @@ export function turned(s: DragState): DragState {
   const ob = box(before.cells);
   const settings = getSettings();
   const pivot = ob.w === ob.h ? settings.squarePivot : settings.otherPivot;
-  if (pivot === 'cursor') return next;
+  // Round the pointer itself: the spot it's held at turns too, or the item hops when it's held near its edge.
+  if (pivot === 'cursor') return { ...next, inCell: { x: 1 - s.inCell.y, y: s.inCell.x } };
   // Keep that corner (or the centre) of its cells where it is: then find which cell (and where in it) is under the pointer.
   const g = before.cells[s.grab] ?? before.cells[0]!;
   const left = s.x - (g.x - ob.minX + s.inCell.x) * SIZE;
@@ -440,8 +455,10 @@ export function DragLayer(): ReactNode {
     if (!d || !shown || !prev || prev.spin === d.spin || !settings.animateRotation || settings.rotationMs <= 0) return;
     const el = turnBox.current;
     if (!el || typeof el.animate !== 'function') return;
-    // From the old spot and direction (a quarter turn back) to the new one, around its centre.
-    el.animate([{ transform: `translate(${prev.cx - cx}px, ${prev.cy - cy}px) rotate(${prev.spin - d.spin}deg)` }, { transform: 'none' }], { duration: settings.rotationMs, easing: 'ease-out' });
+    // One swing from the old direction to the new one, round the point that stays put.
+    const p = turnPoint({ x: prev.cx, y: prev.cy }, { x: cx, y: cy }, d.spin - prev.spin);
+    const transformOrigin = `${p.x - cx + w / 2}px ${p.y - cy + h / 2}px`;
+    el.animate([{ transform: `rotate(${prev.spin - d.spin}deg)`, transformOrigin }, { transform: 'rotate(0deg)', transformOrigin }], { duration: settings.rotationMs, easing: 'ease-out' });
   });
   if (!d || !shown) return null;
   const px = (n: number) => (n - minX) * SIZE;
@@ -459,6 +476,9 @@ export function DragLayer(): ReactNode {
             style={{
               left: px(c.x),
               top: py(c.y),
+              // As big as the bag's cells, which grow with the window.
+              width: SIZE,
+              height: SIZE,
               background: paint.background,
               borderStyle: 'solid',
               borderColor: paint.edge ?? 'rgba(0,0,0,0.35)',

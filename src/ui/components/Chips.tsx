@@ -5,6 +5,7 @@
 import type { ReactNode } from 'react';
 import type { GameData } from '../../engine/loader';
 import { assetUrl } from '../assets';
+import { SwitchSign } from './SlotTiles';
 
 /** A picture in a fixed square (pixel art kept crisp); an empty square when there's none, so rows line up. */
 export function Thumb({ src, size = 22, round = false }: { src?: string; size?: number; round?: boolean }) {
@@ -31,13 +32,38 @@ export function StatusChip({ data, id, stacks }: { data: GameData; id: string; s
   );
 }
 
+/** A chip that is an on / off switch. */
+export interface ChipToggle {
+  on: boolean;
+  label: string;
+  /** What it changes, for the tooltip. */
+  note?: string;
+  onChange: (on: boolean) => void;
+}
+
 /** A chip: picture, name, then small extra text; `color` draws its rarity edge, `dim` greys it (not active). */
-export function Chip({ src, name, extra, color, dim, title, round }: { src?: string; name: ReactNode; extra?: ReactNode; color?: string; dim?: boolean; title?: string; round?: boolean }) {
-  return (
-    <span className={`chip${dim ? ' dim' : ''}`} style={color ? { borderColor: color, boxShadow: `inset 3px 0 0 ${color}` } : undefined} title={title}>
+export function Chip({ src, pic, name, extra, color, dim, title, round, toggle }: { src?: string; /** In place of `src`. */ pic?: ReactNode; name: ReactNode; extra?: ReactNode; color?: string; dim?: boolean; title?: string; round?: boolean; toggle?: ChipToggle }) {
+  const style = color ? { borderColor: color, boxShadow: `inset 3px 0 0 ${color}` } : undefined;
+  const inside = (
+    <>
+      {pic}
       {src !== undefined && <Thumb src={src} round={round} />}
       <span className="chip-name">{name}</span>
       {extra !== undefined && extra !== '' && <span className="chip-extra">{extra}</span>}
+    </>
+  );
+  if (toggle)
+    return (
+      <button type="button" role="switch" aria-checked={toggle.on} aria-label={toggle.label} className={`chip chip-switch${toggle.on ? '' : ' off'}`} style={toggle.on ? style : undefined} title={[title, `Click to turn it ${toggle.on ? 'off' : 'on'}${toggle.note ? ` (${toggle.note})` : ''}`].filter(Boolean).join('\n')} onClick={() => toggle.onChange(!toggle.on)}>
+        {inside}
+        <span className="chip-power">
+          <SwitchSign />
+        </span>
+      </button>
+    );
+  return (
+    <span className={`chip${dim ? ' dim' : ''}`} style={style} title={title}>
+      {inside}
     </span>
   );
 }

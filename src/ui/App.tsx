@@ -6,11 +6,13 @@ import { buildSynergyReport } from '../engine/effects/synergy';
 import { type GameData, type Gear, type Item, loadGameData, loadProfile } from '../engine/loader';
 import { enginePool } from './workers/pool';
 import { applySetup, setupFromProfile, withHeroSkins, withPetStars } from '../engine/layoutSetup';
-import { type Loadout, type LoadoutIssue, buildLoadout, buildValue, nextGearDef } from '../engine/loadout';
+import { computeAccountStats } from '../engine/accountStats';
+import { type Loadout, type LoadoutIssue, buildHeroIds, buildLoadout, buildValue, nextGearDef } from '../engine/loadout';
 import type { EnemyBuild, GameMode, LayoutData, Profile } from '../engine/model';
 import { gameModeOf, type SaveNote, accountToProfile, adoptLegacy, profileToAccount, readAccount, readBuild, writeAccount, writeBuild } from '../engine/saves';
 import { aggregateStats } from '../engine/stats';
-import { assetUrl, classIcon, petCostIcon } from './assets';
+import { assetUrl, classIcon, copyIcon, petCostIcon, trashIcon } from './assets';
+import { buildContentNames } from './state/buildContents';
 import { bagImageBlob, copyImage, downloadBlob } from './bagImage';
 import { availableSupplies, supplySummary, validateLoadout } from '../engine/validate';
 import { type Snapshot, downloadText } from './api';
@@ -21,10 +23,11 @@ import { type AccountImport, accountArchive, downloadBytes, looksLikeBuild, read
 import { unzipFiles } from './state/zip';
 import { type CodeParts, decodeBuildCode, encodeBuildCode, mergeCodeParts } from '../engine/saves/buildCode';
 import { PHONE, useMedia } from './useMedia';
+import { TestStats, TestStatsChip, type StatTotals } from './components/TestStats';
 import { BASE_SIZE, BIG_SIZE, BagGrid, marginFor, rarityColor, setCellSize, spriteOf, useCellSize } from './components/BagGrid';
 import { TrashIcon } from './components/BuildPicker';
 import { useDragState } from './drag';
-import { ANCHORS, ITEM_CLICKS, type ItemClick, otherClicks, COMPACT_FIT, COMPACT_MAX, COMPACT_MIN, DEFAULT_SETTINGS, DEFAULT_WARN_COLORS, luminance, DEFAULT_THEME_COLORS, DEFAULT_LINK_COLOR, FONT_AREAS, FONT_MAX, FONT_MIN, type FontScale, RARITY_LOOKS, type RarityLook, type Settings, getSettings, setSettings, useSettings } from './settings';
+import { ANCHORS, MESSAGE_PLACES, ITEM_CLICKS, type ItemClick, otherClicks, COMPACT_FIT, COMPACT_MAX, COMPACT_MIN, DEFAULT_SETTINGS, DEFAULT_WARN_COLORS, luminance, DEFAULT_THEME_COLORS, DEFAULT_LINK_COLOR, FONT_AREAS, FONT_MAX, FONT_MIN, type FontScale, RARITY_LOOKS, type RarityLook, type Settings, getSettings, setSettings, useSettings } from './settings';
 import { FIXED_SHORTCUTS, KEY_ACTIONS, comboOf, conflicts, keysFor, matches, rebindKeys, showCombo, typing } from './keybinds';
 import { type DragItem, DragLayer, beginDrag, dragJustEnded, dragUnder, nearestBox, useDragLook, useDropElsewhere, useDropTarget } from './drag';
 import { type Landing, dropInBag, dropInBin, gearLanding, groupLanding, keyOnGroup, keyOnSelected, landing, lookOf, missingGear, stashedIds, turnedCells } from './state/bagEdit';
@@ -36,7 +39,7 @@ import { artifactMainStat, artifactStars, artifactStarsOf } from '../engine/arti
 import type { Artifact } from '../engine/model';
 import { battleStartStats } from '../engine/combat/battle';
 import { parseAbbrev } from '../engine/numbers';
-import { solidLayout, syncSpawnPlacements, wantedSpawns, withoutPets, withoutSpawnPlacements, withPetSpawns } from '../engine/combat/setup';
+import { solidLayout, syncSpawnPlacements, wantedSpawns, withoutPets, withoutSpawnPlacements, withPetSpawns, withTestStats } from '../engine/combat/setup';
 import { resolveEnemy } from '../engine/combat/montecarlo';
 import { BattleTab } from './components/BattleTab';
 import { playerEnemy } from './components/BattlePanel';
@@ -46,14 +49,14 @@ import { DataPanel } from './components/DataPanel';
 import { EnemyItemEditor } from './components/EnemyItemEditor';
 import { MonsterMaker } from './components/MonsterMaker';
 import { monsterCodeFromHash } from '../engine/saves/monsterCode';
-import { ItemBrowser, ViewToggle } from './components/ItemBrowser';
+import { CostToggle, ItemBrowser, ViewToggle } from './components/ItemBrowser';
 import { type EditTarget, ItemEditor } from './components/ItemEditor';
 import { BuildPicker } from './components/BuildPicker';
 import { Panel } from './components/Panel';
 import { maxedProfile, unmaxProfile } from './state/maxAll';
 import { ColorEditor } from './colorEdit';
 import { type BoxView, useBoxView } from './components/SlotTiles';
-import { BuildStats, GearEditor, HeroEditor, HeroInfo, LinksEditor, PetsEditor, SkinsEditor, petPoints } from './components/SetupEditors';
+import { BuildStats, GearEditor, HeroEditor, HeroInfo, LinksEditor, PetsEditor, SkinsEditor, petCost, petPoints } from './components/SetupEditors';
 import { OptimizePanel } from './components/OptimizePanel';
 import { ProfileEditor } from './components/ProfileEditor';
 import { type IssueAction, IssuesPanel, ItemStats } from './components/StatsPanel';
@@ -78,6 +81,7 @@ import {
   updateStored,
   importedBag,
   equipFromScreenshot,
+  petsFromScreenshot,
   withIds,
 } from './state/layoutOps';
 import { ScreenshotImport } from './components/ScreenshotImport';
@@ -120,7 +124,7 @@ export const DEFAULT_PROFILE: Profile = {
 const FULL_MASK = () => new Array(48).fill(1) as number[];
 
 /** Phones (user, 2026-10-20): one section at a time, in this order, with Back / Next. */
-/** How long a plain message stays at the bottom of the window. */
+/** How long a plain message stays. */
 const MESSAGE_MS = 7000;
 
 const STEPS = [
@@ -221,6 +225,9 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   /** Clear all: asking first, right at the button (tester, 2026-12-14). */
   const clearButton = useRef<HTMLButtonElement>(null);
   const [askClear, setAskClear] = useState(false);
+  const [clearStorage, setClearStorage] = useState(false);
+  /** Stats typed over to try things out (the Items box's Stats tab): never saved, in every fight until reverted. */
+  const [testStats, setTestStats] = useState<StatTotals>({});
   /** The screenshot import window: open (false = closed), with a picture already pasted or not. */
   const [shotImport, setShotImport] = useState<{ blob: Blob | null } | false>(false);
   /** Gear the screenshot import put in the Gear box whose rarity the picture can't tell: flagged until changed or confirmed. */
@@ -266,7 +273,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   const quietRow = useRef<string | null>(null);
   const selectPlaced = (id: string, underPointer = false) => {
     setSelected(id);
-    setQuiet(id);
+    // Phones: there's no hover to show them later, so its details open right away (Discord suggestion, 2026-12-28).
+    setQuiet(mobile ? null : id);
     // Dropped: the pointer is on it, so the hover that follows the drop doesn't open it either.
     quietHover.current = underPointer ? id : null;
   };
@@ -361,6 +369,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   });
   /** Saved builds' files, read when the list opens with previews on. */
   const [previewTexts, setPreviewTexts] = useState<Record<string, string>>({});
+  /** The names of what's in each saved build, for the build list's search. */
+  const [buildContents, setBuildContents] = useState<Record<string, string[]>>({});
 
   const togglePreview = () => {
     const next = !previewOn;
@@ -611,7 +621,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   const modeSection = isOwnPage(section) ? lastMode.current : section;
   const dualAllowed = DUAL_SECTIONS.includes(modeSection);
   const modeLayout = useMemo(() => (dualAllowed || !layout.partner_hero ? layout : { ...layout, partner_hero: undefined }), [layout, dualAllowed]);
-  const playerLoadout = useMemo(() => (data && profile ? buildLoadout(data, profile, modeLayout) : null), [data, profile, modeLayout]);
+  const ownLoadout = useMemo(() => (data && profile ? buildLoadout(data, profile, modeLayout) : null), [data, profile, modeLayout]);
+  const playerLoadout = useMemo(() => (ownLoadout ? withTestStats(ownLoadout, testStats) : null), [ownLoadout, testStats]);
   // Raids have no pets (owner, 2026-12-25): the pages show the build without them; the build itself keeps its pets for the other modes.
   const noPets = modeSection === 'raid' && !editingEnemy && data?.config?.modes.raid?.pets === false;
   const loadout = useMemo(
@@ -669,12 +680,13 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   });
   const onTrashRef = useRef<(d: DragItem) => void>(() => {});
   /** An item on its own (in the storage box, or a row of the item list): its numbers without neighbours, cached per item and turn. */
-  const aloneCache = useMemo(() => new Map<string, { loadout: Loadout; stats: ReturnType<typeof aggregateStats>; synergy: ReturnType<typeof buildSynergyReport> }>(), [data, bagProfile]);
+  const statProfile = !editingEnemy && playerLoadout !== ownLoadout ? playerLoadout!.profile : bagProfile;
+  const aloneCache = useMemo(() => new Map<string, { loadout: Loadout; stats: ReturnType<typeof aggregateStats>; synergy: ReturnType<typeof buildSynergyReport> }>(), [data, statProfile]);
   const alone = (item: string, rotation: 0 | 90 | 180 | 270, supply: boolean) => {
     const key = `${item}|${rotation}|${supply}`;
     let a = aloneCache.get(key);
-    if (!a && data && bagProfile) {
-      const lo = buildLoadout(data, bagProfile, { placements: [{ id: 'preview', item, x: 0, y: 0, rotation, supply }] });
+    if (!a && data && statProfile) {
+      const lo = buildLoadout(data, statProfile, { placements: [{ id: 'preview', item, x: 0, y: 0, rotation, supply }] });
       a = { loadout: lo, stats: aggregateStats(lo), synergy: buildSynergyReport(lo) };
       aloneCache.set(key, a);
     }
@@ -828,6 +840,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     };
   };
 
+  /** Phones: the Item box is under the list, so it comes into view when something is bought (Discord suggestion, 2026-12-28). */
+  const showDetails = () => setTimeout(() => document.querySelector<HTMLElement>('.item-panel')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }), 0);
   const focusBag = () => setTimeout(() => document.querySelector<HTMLElement>('.bag')?.focus(), 0);
 
   /** An item or gear piece as it would be placed now (gear at the rarity it's equipped at). */
@@ -852,7 +866,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     const { layout: next, id } = addPlacement(bagLayout, { item: itemId, x: at.x, y: at.y, rotation: 0, supply });
     editBag(() => next);
     selectPlaced(id);
-    focusBag();
+    if (mobile) showDetails();
+    else focusBag();
   };
 
   /**
@@ -1347,6 +1362,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       }
     }
     if (previewOn) setPreviewTexts(out);
+    if (data) setBuildContents(Object.fromEntries(Object.entries(out).map(([n, text]) => [n, buildContentNames(text, data)])));
     setBuildModes(Object.fromEntries(Object.entries(out).flatMap(([n, text]) => (gameModeOf(text) ? [[n, gameModeOf(text)!]] : []))));
   };
 
@@ -1528,17 +1544,24 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       setCellSize(null);
       return;
     }
-    const frame = el.querySelector<HTMLElement>('.bag-and-storage');
     const page = el.closest<HTMLElement>('.main.build');
+    let frame: HTMLElement | null = null;
     const fit = () => {
+      // Folding the Bag box away and opening it again makes a new frame: measuring the old one left the bag tiny
+      // (Discord report, 2026-12-28).
+      const now = el.querySelector<HTMLElement>('.bag-and-storage');
+      if (now !== frame) {
+        if (frame) ro?.unobserve(frame);
+        if (now) ro?.observe(now);
+        frame = now;
+      }
       if (!wideBuild || mobile || !frame || !page) return setCellSize(fitCellSize(el.clientWidth, bagCellsAcross + (mobile ? 0 : STORAGE_CELLS)));
       const left = page.querySelector<HTMLElement>('.build-setup')?.offsetWidth ?? 0;
       setCellSize(growCellSize(page.clientWidth - left, frame.clientHeight, bagCellsDown, settings.itemsWidth ? frame.clientWidth : undefined), undefined, BIG_SIZE);
     };
-    fit();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
+    fit();
     ro?.observe(el);
-    if (frame) ro?.observe(frame);
     if (page) ro?.observe(page);
     return () => ro?.disconnect();
   }, [mobile, wideBuild, bagCellsAcross, bagCellsDown, tab, step, settings.itemsWidth]);
@@ -1548,6 +1571,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   const enemyName = inlineEnemy?.name ?? 'Enemy';
 
   const supply = supplySummary(loadout);
+  /** Stored items that aren't a pet's or skin's: those come back by themselves. */
+  const storedOwn = (bagLayout.storage ?? []).filter((x) => !['pet_spawn', 'skin_spawn'].includes(data.items.get(x.item)?.kind ?? '')).length;
   const selectedPlacement = selected ? bagLayout.placements.find((x) => x.id === selected) : undefined;
   const selectedStored = selected ? bagLayout.storage?.find((x) => x.id === selected) : undefined;
   const selectedName = (() => {
@@ -1658,7 +1683,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   const storageW = (mobile ? loadout.bag.width : STORAGE_CELLS) * cell;
   // The Items box: beside the bag on wide screens; on phones right under the bag (tester, 2026-12-12).
   const itemsPanel = (
-    <Panel id="battle.items" title="Items">
+    <Panel id="battle.items" title="Items" tools={<CostToggle />}>
       <ItemBrowser
         data={data}
         heroClass={itemClasses}
@@ -1666,7 +1691,15 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         heroOptions={heroFilterOptions}
         showEnemyItems={editingEnemy}
         supplyIds={supplyIds}
-        numberKeys={tab === 'bag'}
+        numberKeys={tab === 'bag' && !mobile}
+        {...(editingEnemy || !ownLoadout
+          ? {}
+          : {
+              stats: {
+                changed: Object.keys(testStats).length > 0,
+                body: <TestStats data={data} own={computeAccountStats(data, ownLoadout.profile, buildHeroIds(ownLoadout)).detailed} tests={testStats} stats={stats} onChange={setTestStats} />,
+              },
+            })}
         onPick={(e) => {
           clearTimeout(peekTimer.current);
           quietRow.current = `item:${e.id}`;
@@ -1776,6 +1809,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         nav={navInBox ? pageNav : undefined}
         extraButtons={
           <>
+            {!editingEnemy && <TestStatsChip tests={testStats} onRevert={() => setTestStats({})} />}
             {settings.maxEverything && !editingEnemy && (
               // Max everything is on: in the build bar, no extra height (user, 2026-12-13).
               <span className="max-all-chip" role="alert" title="Builds act as if you own every hero, pet and skin at max stars, so this build may use things you don't own (e.g. a 3★ starting item with a 2★ hero) and may not work in game.">
@@ -1789,6 +1823,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
           </>
         }
         renderPreview={previewOf}
+        contents={buildContents}
         onOpenList={() => void loadPreviews()}
         modes={buildModes}
         mode={modeSection}
@@ -1937,7 +1972,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         </div>
       )}
       {message && (
-        <div className={`message-toast panel small${message.error ? ' field-error' : ''}`} role="status">
+        <div className={`message-toast panel small at-${settings.messagePlace}${message.error ? ' field-error' : ''}`} role="status">
           <span>{message.text}</span>
           {message.action && (
             <button className="small" onClick={message.action.run}>
@@ -2126,21 +2161,26 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
           initial={shotImport.blob}
           target={editingEnemy ? "the enemy's bag" : 'your bag'}
           onCancel={() => setShotImport(false)}
-          onImport={(items, cols) => {
+          onImport={(items, cols, seenPets) => {
             setShotImport(false);
             editBag((l) => importedBag(l, items, cols));
             let flagged: string[] = [];
+            let raisedPets: string[] = [];
             if (bagProfile) {
               const eq = equipFromScreenshot(bagProfile.gear, items.map((r) => r.itemId), (id) => data.gear.get(id)?.slot);
               flagged = eq.unconfirmed;
-              if (JSON.stringify(eq.gear) !== JSON.stringify(bagProfile.gear)) updateBag((p) => void (p.gear = eq.gear));
+              // Its pets too, when the picture shows them.
+              const got = seenPets.length ? petsFromScreenshot(bagProfile, seenPets, (id, stars) => petCost(data, id, stars), petPoints(data, bagProfile, !!partnerId).max) : null;
+              raisedPets = got?.raised.map((id) => data.pets.get(id)?.name ?? id) ?? [];
+              const pets = got?.pets ?? bagProfile.pets;
+              if (JSON.stringify([eq.gear, pets]) !== JSON.stringify([bagProfile.gear, bagProfile.pets])) updateBag((p) => void Object.assign(p, { gear: eq.gear, pets }));
             }
             setUnsureRarity(new Set(flagged));
             setSelected(null);
             setPinned(null);
             const unsure = items.filter((r) => !r.confident).length;
             setMessage({
-              text: `${items.length} item(s) put in the bag from the screenshot${unsure ? `; ${unsure} marked to check` : ''}.${flagged.length ? ` Gear equipped: check the rarity of ${flagged.length} piece(s) in the Gear box.` : ''} Ctrl+Z undoes it.`,
+              text: `${items.length} item(s)${seenPets.length ? ` and ${seenPets.length} pet(s)` : ''} put in the build from the screenshot${unsure ? `; ${unsure} marked to check` : ''}.${flagged.length ? ` Gear equipped: check the rarity of ${flagged.length} piece(s) in the Gear box.` : ''}${raisedPets.length ? ` ${raisedPets.join(', ')}: raised to the fewest stars it can have there.` : ''} Ctrl+Z undoes it.`,
             });
           }}
         />
@@ -2154,9 +2194,10 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
             {
               label: 'Clear all',
               kind: 'danger',
+              disabled: !bagLayout.placements.length && !clearStorage,
               onClick: () => {
                 setAskClear(false);
-                editBag((l) => ({ ...l, placements: [] }));
+                editBag((l) => ({ ...l, placements: [], ...(clearStorage ? { storage: undefined } : {}) }));
                 setSelected(null);
                 setPinned(null);
               },
@@ -2164,8 +2205,14 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
           ]}
         >
           <p className="small">
-            Takes out {bagLayout.placements.length} item{bagLayout.placements.length === 1 ? '' : 's'}; the storage stays. Ctrl+Z undoes it.
+            Takes {bagLayout.placements.length} item{bagLayout.placements.length === 1 ? '' : 's'} out of the bag. Ctrl+Z undoes it.
           </p>
+          {storedOwn > 0 && (
+            <label className="check-line small">
+              <input type="checkbox" checked={clearStorage} onChange={(e) => setClearStorage(e.target.checked)} />
+              <span>Clear the storage too ({storedOwn})</span>
+            </label>
+          )}
         </Dialog>
       )}
       {tab === 'bag' && (
@@ -2301,32 +2348,10 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                   {mobile && <Bin onDrop={onTrash} />}
                 </div>
               </div>
-              <div className="row small bag-tools" style={{ marginTop: 6 }}>
+              <div className="row small bag-tools">
                 <button className="primary" onClick={fightNow} title="Go to the Battle tab and run the battle as it's set there">
                   ⚔ Fight
                 </button>
-                <button ref={clearButton} className="bag-tool" disabled={bagLayout.placements.length === 0} onClick={() => setAskClear(true)}>
-                  Clear all
-                </button>
-                {/* A pair (user, 2026-12-12): a screenshot into the bag, and the bag out as a picture on the clipboard. */}
-                <button className="bag-tool" onClick={() => setShotImport({ blob: null })} title="Read a bag from a game screenshot (or paste one with Ctrl+V)">
-                  <ShotIcon dir="in" /> Screenshot → bag
-                </button>
-                <span className="copy-wrap">
-                  <button
-                    className="bag-tool"
-                    disabled={bagLayout.placements.length === 0}
-                    title="Copy a picture of this bag to the clipboard (Export also saves it as a file)"
-                    onClick={() => void copyBagPicture()}
-                  >
-                    <ShotIcon dir="out" /> Bag → screenshot
-                  </button>
-                  {copied !== null && (
-                    <span key={copied} className="copied-note" role="status">
-                      Copied!
-                    </span>
-                  )}
-                </span>
                 {/* Show or hide pets' and skins' items in the bag (user, 2026-12-14). */}
                 {!editingEnemy && hasSpawns && (
                   <label
@@ -2340,8 +2365,34 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                     <input type="checkbox" checked={!settings.hideSpawns} onChange={(e) => setSettings({ hideSpawns: !e.target.checked })} /> Pet spawns
                   </label>
                 )}
+                {/* Pictures only, at the right (Discord suggestion, 2026-12-28): a screenshot into the bag, the bag as a
+                    picture on the clipboard, and the bin. */}
+                <span className="bag-icons">
+                  <button className="bag-tool icon-only" aria-label="Screenshot → bag" onClick={() => setShotImport({ blob: null })} title="Screenshot → bag: read a bag from a game screenshot (or paste one with Ctrl+V)">
+                    <ShotIcon dir="in" />
+                  </button>
+                  <span className="copy-wrap">
+                    <button
+                      className="bag-tool icon-only"
+                      aria-label="Bag → screenshot"
+                      disabled={bagLayout.placements.length === 0}
+                      title="Bag → screenshot: copy a picture of this bag to the clipboard (Export also saves it as a file)"
+                      onClick={() => void copyBagPicture()}
+                    >
+                      <img className="bag-tool-pic" src={copyIcon()} alt="" />
+                    </button>
+                    {copied !== null && (
+                      <span key={copied} className="copied-note" role="status">
+                        Copied!
+                      </span>
+                    )}
+                  </span>
+                  <button ref={clearButton} className="bag-tool icon-only" aria-label="Clear all" title="Clear all: empty the bag" disabled={!bagLayout.placements.length && !storedOwn} onClick={() => (setClearStorage(!bagLayout.placements.length), setAskClear(true))}>
+                    <img className="bag-tool-pic" src={trashIcon()} alt="" />
+                  </button>
+                </span>
               </div>
-              <div className="row small" style={{ justifyContent: 'space-between', marginTop: 6 }}>
+              <div className="row small bag-foot">
                 {value && (
                   <span
                     className="build-value"
@@ -2546,6 +2597,13 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
           }}
           onImportOpponent={doImportOpponent}
           onStatsChange={(p) => setAccount(accountOf(p))}
+          testStats={testStats}
+          onRevertStats={() => setTestStats({})}
+          onPetActive={(id, on) => {
+            const p = structuredClone(profile);
+            for (const pet of p.pets) if (pet.id === id) pet.active = on;
+            editMyProfile(p);
+          }}
           {...(editingEnemy ? {} : { onPartner: (id: string | null) => editLayout((l) => ({ ...l, partner_hero: id ?? undefined })) })}
           {...(editingEnemy ? {} : { onCarriedAtk: (atk: string) => editLayout((l) => ({ ...l, carried_atk: parseAbbrev(atk) > 0 ? atk : undefined, carried_atk_pct: undefined })) })}
           {...(editingEnemy
@@ -2586,17 +2644,18 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       <div style={tab === 'optimize' ? undefined : { display: 'none' }}>
         <OptimizePanel
           data={data}
-          profile={playerLoadout.profile}
+          // Never with typed-over stats: it looks for what's best for the real build.
+          profile={ownLoadout!.profile}
           layout={modeLayout}
           layoutName={layoutName}
-          loadout={playerLoadout}
+          loadout={ownLoadout!}
           layouts={builds}
           layoutAsBuild={layoutAsBuild}
           setup={tab === 'optimize' ? buildPanel : null}
           section={modeSection}
           onBattlePage={() => setTab('battle')}
           onForceSkin={(id, on) => {
-            const p = structuredClone(playerLoadout.profile);
+            const p = structuredClone(ownLoadout!.profile);
             const list = (p.skin_quests_forced ?? []).filter((x) => x !== id);
             p.skin_quests_forced = on ? [...list, id] : list;
             editMyProfile(p);
@@ -2843,6 +2902,17 @@ function SettingsDialog({ settings, onClose }: { settings: Settings; onClose: ()
             <input type="checkbox" checked={settings.navOnPage} onChange={(e) => setSettings({ navOnPage: e.target.checked })} />
             Game modes and pages at the top of the page instead of in the sidebar
           </label>
+          {/* The owner, 2026-12-28: top right unless changed. */}
+          <div className="row small" style={{ marginTop: 8, gap: 8 }}>
+            <span className="muted">Messages</span>
+            <div className="seg" role="radiogroup" aria-label="Where messages show">
+              {MESSAGE_PLACES.map((v) => (
+                <button key={v} role="radio" aria-checked={settings.messagePlace === v} className={settings.messagePlace === v ? 'active' : ''} onClick={() => setSettings({ messagePlace: v })}>
+                  {{ 'top-right': 'Top right', 'bottom-right': 'Bottom right', bottom: 'Bottom middle' }[v]}
+                </button>
+              ))}
+            </div>
+          </div>
           {/* Warning colours (user, 2026-12-12). */}
           <div className="row warn-colors" style={{ gap: 14, marginTop: 8 }}>
             {warnColor('warn', 'Warnings')}

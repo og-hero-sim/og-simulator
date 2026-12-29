@@ -10,23 +10,32 @@ import { aggregateStats } from '../../engine/stats';
 import { BuildStats } from './SetupEditors';
 import { ItemDetail } from './StatsPanel';
 
-/** shown / onShown: both sides open and close together so they can be compared (tester, 2026-10-20). */
-export function DetailedStats({ loadout, label, shown, onShown }: { loadout: Loadout; label: string; shown?: boolean; onShown?: (open: boolean) => void }) {
+/** Phones: folded under its side. Both sides open and close together so they can be compared (tester, 2026-10-20). */
+export function DetailedStats({ loadout, label, shown, onShown }: { loadout: Loadout; label: string; shown: boolean; onShown: (open: boolean) => void }) {
+  return (
+    <details
+      className="detailed-stats"
+      open={shown}
+      onToggle={(e) => {
+        const now = e.currentTarget.open;
+        if (now !== shown) onShown(now);
+      }}
+    >
+      <summary>Detailed stats</summary>
+      <StatsBody loadout={loadout} label={label} />
+    </details>
+  );
+}
+
+/** One side's stats and items. */
+export function StatsBody({ loadout, label }: { loadout: Loadout; label: string }) {
   const stats = useMemo(() => aggregateStats(loadout), [loadout]);
   const synergy = useMemo(() => buildSynergyReport(loadout), [loadout]);
   const [open, setOpen] = useState<string | null>(null);
   const items = [...stats.items.values()];
   const sel = open ? stats.items.get(open) : undefined;
   return (
-    <details
-      className="detailed-stats"
-      {...(shown !== undefined ? { open: shown } : {})}
-      onToggle={(e) => {
-        const now = e.currentTarget.open;
-        if (onShown && now !== shown) onShown(now);
-      }}
-    >
-      <summary>Detailed stats</summary>
+    <>
       <h3>Stats</h3>
       <BuildStats data={loadout.data} profile={loadout.profile} update={() => {}} readOnly open />
       <h3>Items</h3>
@@ -66,6 +75,6 @@ export function DetailedStats({ loadout, label, shown, onShown }: { loadout: Loa
           <ItemDetail s={sel} syn={synergy.get(sel.instanceId)} names={(id) => stats.items.get(id)?.name ?? id} />
         </div>
       )}
-    </details>
+    </>
   );
 }

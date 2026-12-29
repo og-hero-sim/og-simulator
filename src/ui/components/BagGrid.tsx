@@ -13,7 +13,7 @@ import { isSpawnItem } from '../../engine/combat/setup';
 import { type KeyAction, keyAction } from '../state/layoutOps';
 import { setPointerCell } from '../state/pointerCell';
 import { imageUrl } from '../staticData';
-import { type DragItem, beginDrag, cellUnder, dragJustEnded, heldCellPoint, playDrop, useDraggedId, useDragState, useDropTarget } from '../drag';
+import { type DragItem, beginDrag, cellUnder, dragJustEnded, heldCellPoint, playDrop, turnPoint, useDraggedId, useDragState, useDropTarget } from '../drag';
 import { type Settings, getSettings, useSettings } from '../settings';
 import { useMedia } from '../useMedia';
 
@@ -173,6 +173,8 @@ interface Props {
   maskEdit: boolean;
   /** The page around it sizes the cells (Build); otherwise the bag fits itself to a phone's width. */
   sized?: boolean;
+  /** Show the whole bag inside the nearest `.side-bag` box, whatever else is in it (the Battle page's detailed stats). */
+  fit?: boolean;
   onSelect: (id: string | null) => void;
   /** Clicked the selected item again: turn it. */
   onRotate?: (id: string) => void;
@@ -294,6 +296,27 @@ export function BagGrid(p: Props) {
       setCellSize(null, owner);
     };
   }, [phone, p.sized, across]);
+  const down = bag.height + 2 * MARGIN;
+  useLayoutEffect(() => {
+    const el = wrap.current;
+    const box = el?.closest<HTMLElement>('.side-bag');
+    if (!p.fit || phone || !el || !box) return;
+    const owner = {};
+    const measure = () => {
+      const last = box.lastElementChild;
+      if (!last || !box.clientHeight) return;
+      // What's above and below the bag in its box keeps its height.
+      const others = last.getBoundingClientRect().bottom - box.getBoundingClientRect().top + box.scrollTop - el.getBoundingClientRect().height;
+      setCellSize(Math.max(18, Math.floor(Math.min(box.clientWidth / across, (box.clientHeight - others - 8) / down))), owner);
+    };
+    measure();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    ro?.observe(box);
+    return () => {
+      ro?.disconnect();
+      setCellSize(null, owner);
+    };
+  }, [phone, p.fit, across, down]);
   const drawn = (c: Cell) => c.x >= -MARGIN && c.y >= -MARGIN && c.x < bag.width + MARGIN && c.y < bag.height + MARGIN;
   const px = (n: number) => (n + MARGIN) * SIZE;
 
@@ -386,39 +409,35 @@ export function BagGrid(p: Props) {
 
   // A dropped item slides into place: a moved one keeps its id, a new one is selected.
   useLayoutEffect(() => playDrop(ref.current, scope, (d) => (d.kind === 'item' ? selected : d.id)));
-  // With turning shown, the focused item's dots swing round with it instead of jumping (user, 2026-10-22).
-  const lastTurn = useRef<{ id: string; rotation: number; cx: number; cy: number } | null>(null);
+  // With turning shown, a turned item swings round as one piece: its cells, its picture and its dots together, round
+  // the point that stays put (user, 2026-10-22; Discord suggestion, 2026-12-28).
+  const lastTurn = useRef<Map<string, { rotation: number; x: number; y: number }>>(new Map());
   useLayoutEffect(() => {
-    const it = focus ? layout.items.get(focus) : undefined;
-    const prev = lastTurn.current;
-    if (!it) {
-      lastTurn.current = null;
-      return;
+    const before = lastTurn.current;
+    const now = new Map<string, { rotation: number; x: number; y: number }>();
+    const changed: string[] = [];
+    for (const [id, it] of layout.items) {
+      const xs = it.cells.map((c) => c.x);
+      const ys = it.cells.map((c) => c.y);
+      now.set(id, { rotation: it.placement.rotation, x: px((Math.min(...xs) + Math.max(...xs) + 1) / 2), y: px((Math.min(...ys) + Math.max(...ys) + 1) / 2) });
+      const was = before.get(id);
+      if (was && was.rotation !== it.placement.rotation) changed.push(id);
     }
-    const xs = it.cells.map((c) => c.x);
-    const ys = it.cells.map((c) => c.y);
-    const cx = px((Math.min(...xs) + Math.max(...xs) + 1) / 2);
-    const cy = px((Math.min(...ys) + Math.max(...ys) + 1) / 2);
-    lastTurn.current = { id: focus!, rotation: it.placement.rotation, cx, cy };
-    if (!prev || prev.id !== focus || prev.rotation === it.placement.rotation || !settings.animateRotation || settings.rotationMs <= 0) return;
-    const turn = ((((it.placement.rotation - prev.rotation) % 360) + 360) % 360) * (Math.PI / 180);
-    const STEPS = 8;
-    for (const el of ref.current?.querySelectorAll<HTMLElement>('[data-dot]') ?? []) {
+    lastTurn.current = now;
+    // Several at once is another bag, not a turn.
+    if (changed.length !== 1 || !settings.animateRotation || settings.rotationMs <= 0) return;
+    const id = changed[0]!;
+    const c0 = before.get(id)!;
+    const c1 = now.get(id)!;
+    const turn = (((c1.rotation - c0.rotation) % 360) + 360) % 360;
+    const at = turnPoint(c0, c1, turn);
+    const swing = (el: HTMLElement, own = '') => {
       if (typeof el.animate !== 'function') return;
-      const x = parseFloat(el.style.left);
-      const y = parseFloat(el.style.top);
-      const rx = x - cx;
-      const ry = y - cy;
-      const frames = Array.from({ length: STEPS + 1 }, (_, k) => {
-        const f = k / STEPS;
-        const a = -turn * (1 - f);
-        // Round the centre as it moves from where it was to where it is, a quarter turn back to none.
-        const mx = prev.cx + (cx - prev.cx) * f + rx * Math.cos(a) - ry * Math.sin(a);
-        const my = prev.cy + (cy - prev.cy) * f + rx * Math.sin(a) + ry * Math.cos(a);
-        return { transform: `translate(${mx - x}px, ${my - y}px) translate(-50%, -50%)` };
-      });
-      el.animate(frames, { duration: settings.rotationMs, easing: 'ease-in-out' });
-    }
+      const transformOrigin = `${at.x - parseFloat(el.style.left)}px ${at.y - parseFloat(el.style.top)}px`;
+      el.animate([{ transform: `rotate(${-turn}deg)${own}`, transformOrigin }, { transform: `rotate(0deg)${own}`, transformOrigin }], { duration: settings.rotationMs, easing: 'ease-in-out' });
+    };
+    for (const el of ref.current?.querySelectorAll<HTMLElement>('.item-cell[data-item], .sprite[data-item]') ?? []) if (el.dataset.item === id) swing(el);
+    if (focus === id) for (const el of ref.current?.querySelectorAll<HTMLElement>('[data-dot]') ?? []) swing(el, ' translate(-50%, -50%)');
   });
 
   const onKeyDown = (e: KeyboardEvent) => {

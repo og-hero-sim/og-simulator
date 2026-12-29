@@ -13,10 +13,15 @@ const EDGE = 2 * (4 + 1);
 const MIN = 3;
 const MAX = 30;
 
-/** The fewest square pictures per row (so the biggest pictures) at which `count` of them fit in the box. */
-export function fitCols(count: number, width: number, height: number): number {
+/** With costs shown: how tall a picture's own part is for its width, and the strip under it (`.list.compact.costs`). */
+const COST_PICTURE = 0.82;
+const COST_STRIP = 15;
+
+/** The fewest pictures per row (so the biggest pictures) at which `count` of them fit in the box: squares, or with a strip for the cost. */
+export function fitCols(count: number, width: number, height: number, costs = false): number {
   for (let cols = MIN; cols < MAX; cols++) {
-    const row = (width - EDGE - (cols - 1) * GAP) / cols + GAP;
+    const side = (width - EDGE - (cols - 1) * GAP) / cols;
+    const row = (costs ? side * COST_PICTURE + COST_STRIP : side) + GAP;
     if (Math.ceil(count / cols) * row - GAP + EDGE <= height) return cols;
   }
   return MAX;
@@ -27,7 +32,7 @@ export const mostPerClass = (entries: BrowserEntry[]): number =>
   Math.max(...CLASSES.map((c) => entries.filter((e) => e.classes.length === 0 || e.classes.includes(c)).length));
 
 /** `ref` and `style` for the list, following its size. Does nothing in the list view, or when Settings has a fixed number per row. */
-export function useFitCols(count: number, compact: boolean): { ref: RefObject<HTMLDivElement>; style: CSSProperties | undefined } {
+export function useFitCols(count: number, compact: boolean, costs = false): { ref: RefObject<HTMLDivElement>; style: CSSProperties | undefined } {
   const on = useSettings().compactCols === COMPACT_FIT && compact;
   const ref = useRef<HTMLDivElement>(null);
   const [cols, setCols] = useState<number | null>(null);
@@ -39,7 +44,7 @@ export function useFitCols(count: number, compact: boolean): { ref: RefObject<HT
       if (width === 0) return;
       // Only as tall as its rows, up to a limit; on the page that fits the window it has the room that's left.
       const limit = parseFloat(getComputedStyle(el).maxHeight);
-      setCols(fitCols(count, width, Number.isFinite(limit) ? limit : height));
+      setCols(fitCols(count, width, Number.isFinite(limit) ? limit : height, costs));
     };
     measure();
     const seen = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
@@ -49,6 +54,6 @@ export function useFitCols(count: number, compact: boolean): { ref: RefObject<HT
       seen?.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [on, count]);
+  }, [on, count, costs]);
   return { ref, style: on && cols ? ({ '--compact-cols': cols } as CSSProperties) : undefined };
 }

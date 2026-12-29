@@ -1,38 +1,46 @@
 /**
  * The bag as a picture (user, 2026-12-12: Export → download a PNG or copy it to the clipboard). Drawn in this
  * simulator's own colours, so the screenshot importer reads it back: empty cells in the sim cell colour, item
- * tiles with their rarity colour 55% over it, sprites scaled to fit their cells.
+ * tiles with their rarity colour over it the way Settings › Rarity colour shows it (a full background, a ring or
+ * nothing; tester, 2026-12-28), sprites scaled to fit their cells.
  */
 import { isUsable } from '../engine/bag';
 import type { Loadout } from '../engine/loadout';
 import { SIM_CELL, SIM_RARITY } from '../engine/screenshot/grid';
 import { SPRITE_FILL, anchorOf, spriteNudge } from './components/BagGrid';
 import { footprintOf } from '../engine/bag';
+import { type Settings, getSettings } from './settings';
 import { imageUrl } from './staticData';
-
 
 export const RARITY_INDEX: Record<string, number> = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 };
 const GEAR = 6;
 const BG = '#11151d';
 
 const rgb = (c: readonly number[]) => `rgb(${c.map((v) => Math.round(v)).join(', ')})`;
-/** The rarity colour 55% over the empty cell colour (the bag's normal look). */
-export const tileColour = (index: number) => SIM_CELL.map((v, i) => v + 0.55 * (SIM_RARITY[index]![i]! - v));
+/** The rarity colour over the empty cell colour, 55% strong unless set otherwise (the bag's normal look). */
+export const tileColour = (index: number, strength = 0.55) => SIM_CELL.map((v, i) => v + strength * (SIM_RARITY[index]![i]! - v));
+
+type Side = 'top' | 'right' | 'bottom' | 'left';
+const SIDES: [Side, number, number][] = [['top', 0, -1], ['right', 1, 0], ['bottom', 0, 1], ['left', -1, 0]];
+type Looks = Pick<Settings, 'itemLook' | 'itemOpacity' | 'gearLook' | 'gearOpacity'>;
 
 /** Where each thing is drawn (also used by the tests, which can't draw). */
 export interface BagPicture {
   width: number;
   height: number;
   cells: { x: number; y: number; size: number; colour: string }[];
+  /** The rings round items' cells (Settings: rarity colour as a ring), one bar per outer side of a cell. */
+  bars: { x: number; y: number; w: number; h: number; colour: string }[];
   sprites: { src: string; cx: number; cy: number; w: number; h: number; rotation: number }[];
 }
 
-export function layoutBagPicture(loadout: Loadout, pitch = 48): BagPicture {
+export function layoutBagPicture(loadout: Loadout, pitch = 48, looks: Looks = getSettings()): BagPicture {
   const { bag, layout } = loadout;
   const pad = Math.round(pitch / 2);
   const gap = Math.max(2, Math.round(pitch / 20));
   const at = (n: number) => pad + n * pitch;
   const tiles = new Map<string, string>();
+  const bars: BagPicture['bars'] = [];
   const sprites: BagPicture['sprites'] = [];
   for (const [id, it] of layout.items) {
     const entry = loadout.entries.get(id);
@@ -40,9 +48,32 @@ export function layoutBagPicture(loadout: Loadout, pitch = 48): BagPicture {
     // As the bag on screen (BagGrid): gear in the rarity it's equipped at, the plain gear colour only when that isn't
     // known; items in their own rarity (user, 2026-12-12: legendary gear came out teal-green).
     const index = entry?.kind === 'gear' ? (entry.gearRarity ? (RARITY_INDEX[entry.gearRarity] ?? GEAR) : GEAR) : (RARITY_INDEX[def.rarity ?? 'common'] ?? 0);
-    const colour = rgb(tileColour(index));
+    const gear = entry?.kind === 'gear';
+    // Without a picture the colour is all there is to see, so it's always full (rarityPaint).
+    const look = !def.image ? 'full' : gear ? looks.gearLook : looks.itemLook;
+    const colour = rgb(tileColour(index, !def.image ? 1 : (gear ? looks.gearOpacity : looks.itemOpacity) / 100));
     const inBag = it.cells.filter((c) => isUsable(bag, c.x, c.y));
-    for (const c of inBag) tiles.set(`${c.x},${c.y}`, colour);
+    if (look === 'full') for (const c of inBag) tiles.set(`${c.x},${c.y}`, colour);
+    if (look === 'ring') {
+      const own = new Set(it.cells.map((c) => `${c.x},${c.y}`));
+      const joined = (c: { x: number; y: number }, dx: number, dy: number) => own.has(`${c.x + dx},${c.y + dy}`);
+      const thick = Math.max(2, Math.round(pitch * 0.075));
+      for (const c of inBag) {
+        // A bar runs on over the gap to the item's next cell.
+        const [l, r, t, b] = [joined(c, -1, 0), joined(c, 1, 0), joined(c, 0, -1), joined(c, 0, 1)].map((j) => (j ? 0 : gap / 2)) as [number, number, number, number];
+        const box = { x: at(c.x) + l, y: at(c.y) + t, w: pitch - l - r, h: pitch - t - b };
+        for (const [side, dx, dy] of SIDES) {
+          if (joined(c, dx, dy)) continue;
+          bars.push({
+            x: side === 'right' ? box.x + box.w - thick : box.x,
+            y: side === 'bottom' ? box.y + box.h - thick : box.y,
+            w: dx ? thick : box.w,
+            h: dy ? thick : box.h,
+            colour,
+          });
+        }
+      }
+    }
     if (!def.image || !def.image_size || inBag.length === 0) continue;
     const xs = it.cells.map((c) => c.x);
     const ys = it.cells.map((c) => c.y);
@@ -72,7 +103,7 @@ export function layoutBagPicture(loadout: Loadout, pitch = 48): BagPicture {
       if (!isUsable(bag, x, y)) continue;
       cells.push({ x: at(x) + gap / 2, y: at(y) + gap / 2, size: pitch - gap, colour: tiles.get(`${x},${y}`) ?? rgb(SIM_CELL) });
     }
-  return { width: bag.width * pitch + 2 * pad, height: bag.height * pitch + 2 * pad, cells, sprites };
+  return { width: bag.width * pitch + 2 * pad, height: bag.height * pitch + 2 * pad, cells, bars, sprites };
 }
 
 const loadImage = (src: string) =>
@@ -99,6 +130,10 @@ export async function bagImageBlob(loadout: Loadout, pitch = 32, zoom = 2): Prom
   for (const c of pic.cells) {
     g.fillStyle = c.colour;
     g.fillRect(c.x, c.y, c.size, c.size);
+  }
+  for (const b of pic.bars) {
+    g.fillStyle = b.colour;
+    g.fillRect(b.x, b.y, b.w, b.h);
   }
   g.imageSmoothingEnabled = false;
   const images = await Promise.all(pic.sprites.map((s) => loadImage(s.src).catch(() => null)));

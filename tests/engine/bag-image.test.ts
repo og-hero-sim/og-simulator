@@ -44,6 +44,25 @@ describe('bag picture', () => {
     expect(pic.cells.filter((c) => c.colour === rare).length).toBeGreaterThan(0);
   });
 
+  it('shows the rarity colour the way Settings does: a ring, or nothing (tester, 2026-12-28)', () => {
+    const profile = loadProfile({ path: 'p', text: 'basic_stats: { hp: 1M, atk: 100K, initial_block: 0 }\nheroes: [{ id: erwen, stars: 9 }]\nactive_hero: erwen' }, data).profile!;
+    const lo = buildLoadout(data, profile, LayoutSchema.parse({ placements: PLACEMENTS }));
+    const look = (itemLook: 'full' | 'ring' | 'none', itemOpacity = 55) => layoutBagPicture(lo, 48, { itemLook, itemOpacity, gearLook: 'full', gearOpacity: 55 });
+    const empty = `rgb(${tileColour(0, 0).join(', ')})`;
+    expect(look('none').cells.every((c) => c.colour === empty)).toBe(true);
+    expect(look('none').bars).toEqual([]);
+    expect(look('ring').cells).toEqual(look('none').cells);
+    // One bar per outer side of each item's cells, none between two cells of the same item.
+    const sides = [...lo.layout.items.values()].reduce((n, it) => {
+      const own = new Set(it.cells.map((c) => `${c.x},${c.y}`));
+      return n + it.cells.flatMap((c) => [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([x, y]) => !own.has(`${c.x + x!},${c.y + y!}`))).length;
+    }, 0);
+    expect(look('ring').bars).toHaveLength(sides);
+    expect(look('full').bars).toEqual([]);
+    expect(look('full', 100).cells).not.toEqual(look('full').cells);
+    expect(look('full')).toEqual(layoutBagPicture(lo, 48));
+  });
+
   describe('every rarity has the colour the bag shows (user, 2026-12-12: legendary came out green)', () => {
     const profile = loadProfile({ path: 'p', text: 'basic_stats: { hp: 1M, atk: 100K, initial_block: 0 }\nheroes: [{ id: erwen, stars: 9 }]\nactive_hero: erwen' }, data).profile!;
     const css = readFileSync(join(import.meta.dirname, '..', '..', 'src', 'ui', 'styles.css'), 'utf8');

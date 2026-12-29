@@ -84,6 +84,8 @@ describe('settings persist across updates', () => {
       itemClick: 'hold',
       itemDetails: 'click',
       showSelectedName: false,
+      shopCosts: true,
+      messagePlace: 'bottom',
     } as const;
     s.setSettings(mine);
     s = await fresh();

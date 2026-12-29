@@ -6,8 +6,9 @@
  */
 import { type DragEvent, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from 'react';
 import type { GameData } from '../../engine/loader';
-import { type FoundBag, type Recognized, type RgbaImage, SIM_COLOURS, findBags, findGrid, recognizeItemsAsync } from '../../engine/screenshot';
-import { catalogFor, decodePicture, pictureIn } from '../screenshotImport';
+import { type FoundBag, type Recognized, type RgbaImage, type SeenPet, SIM_COLOURS, findBags, findGrid, petsOnScreen, readPets, recognizeItemsAsync } from '../../engine/screenshot';
+import { catalogFor, decodePicture, petPicturesFor, pictureIn } from '../screenshotImport';
+import { assetUrl } from '../assets';
 import { enginePool } from '../workers/pool';
 import { imageUrl } from '../staticData';
 import { Dialog } from './Dialog';
@@ -18,7 +19,8 @@ interface Props {
   initial?: Blob | null;
   /** Whose bag it goes into, for the title. */
   target: string;
-  onImport: (items: Recognized[], cols: number) => void;
+  /** `pets`: the ones over the bag; empty when the picture shows none. */
+  onImport: (items: Recognized[], cols: number, pets: SeenPet[]) => void;
   onCancel: () => void;
 }
 
@@ -32,6 +34,7 @@ export function ScreenshotImport({ data, initial, target, onImport, onCancel }: 
   const [bags, setBags] = useState<FoundBag[] | null>(null);
   const [chosen, setChosen] = useState(0);
   const [items, setItems] = useState<Recognized[] | null>(null);
+  const [pets, setPets] = useState<SeenPet[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   /** How far the reading is (0–1), for the progress bar; null when not reading. */
   const [progress, setProgress] = useState<number | null>(null);
@@ -89,6 +92,7 @@ export function ScreenshotImport({ data, initial, target, onImport, onCancel }: 
     if (!pic || !bag) return;
     let stale = false;
     setItems(null);
+    setPets([]);
     setBusy('Reading the items…');
     setProgress(0);
     void catalogFor(data)
@@ -100,7 +104,13 @@ export function ScreenshotImport({ data, initial, target, onImport, onCancel }: 
           .recognize(pic.img, bag, catalog, opts, onProgress)
           .catch(() => recognizeItemsAsync(pic.img, bag, catalog, opts, onProgress));
       })
-      .then((found) => !stale && setItems(found))
+      .then(async (found) => {
+        // The pets over the game's bag; a picture of this simulator's bag has none.
+        const pictures = bag.spriteScale === 'game' ? await petPicturesFor(data) : [];
+        if (stale) return;
+        setPets(petsOnScreen(pictures.length ? readPets(pic.img, bag, pictures) : [], found.map((r) => r.itemId), data.pets));
+        setItems(found);
+      })
       .catch((e) => !stale && setError(e instanceof Error ? e.message : String(e)))
       .finally(() => {
         if (stale) return;
@@ -144,7 +154,7 @@ export function ScreenshotImport({ data, initial, target, onImport, onCancel }: 
     <Dialog
       title={`Import ${target} from a screenshot`}
       onCancel={onCancel}
-      actions={[{ label: items ? `Put ${items.length} item(s) in the bag` : 'Put in the bag', kind: 'primary', disabled: !items?.length || !bag, onClick: () => bag && items && onImport(items, bag.cols) }]}
+      actions={[{ label: items ? `Put ${items.length} item(s) in the bag` : 'Put in the bag', kind: 'primary', disabled: !items?.length || !bag, onClick: () => bag && items && onImport(items, bag.cols, pets) }]}
     >
       <div className="shot-import" onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
         {!pic && (
@@ -185,6 +195,17 @@ export function ScreenshotImport({ data, initial, target, onImport, onCancel }: 
           </div>
         )}
         {error && <div className="small warn">{error}</div>}
+        {items && pets.length > 0 && (
+          <div className="row small shot-pets" aria-label="Pets found">
+            {pets.map((p) => (
+              <span key={p.id} className="shot-pet" title={p.stars ? `${data.pets.get(p.id)?.name}: at least ${p.stars}★, by its cost or its items in the bag` : data.pets.get(p.id)?.name}>
+                <img src={assetUrl(data.pets.get(p.id)?.icon)} alt="" />
+                {data.pets.get(p.id)?.name}
+                {p.stars > 0 && <b> {p.stars}★+</b>}
+              </span>
+            ))}
+          </div>
+        )}
         {items && (
           <div className="small">
             {items.length} item(s) found

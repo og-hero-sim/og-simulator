@@ -1,9 +1,10 @@
 /** Build the two combatants for a battle from a loadout and an enemy (SPEC §7). */
 import { artifactAssumptions, artifactStarsOf, modEffects } from '../artifacts';
+import { withStatTotals } from '../accountStats';
 import { type Cell, type Layout, type Rotation, buildLayout, findFirstFit, footprintOf, isUsable, placeFootprint, resolveDots } from '../bag';
 import { activeEffects } from '../effects/resolve';
 import type { GameData, Gear, Item, Pet, Skin } from '../loader';
-import { type Loadout, activeLinks, buildBlessings, buildHeroNames, buildHeroes, buildLoadout, copyName, copyNumbers, skinAvailable, skinWearers } from '../loadout';
+import { type Loadout, activeLinks, buildBlessings, buildHeroIds, buildHeroNames, buildHeroes, buildLoadout, copyName, copyNumbers, skinAvailable, skinWearers } from '../loadout';
 import { type EnemyData, type ItemEffect, ItemEffectSchema, type LayoutData, statBoostsItem } from '../model';
 import { parseAbbrev, resolveRatio } from '../numbers';
 import { checkSkinQuest } from '../skinQuests';
@@ -202,6 +203,12 @@ export function withoutPets(loadout: Loadout): Loadout {
   const placements = layoutData.placements.filter((p) => data.items.get(p.item)?.kind !== 'pet_spawn');
   if (!profile.pets.length && placements.length === layoutData.placements.length) return loadout;
   return buildLoadout(data, { ...profile, pets: [] }, { ...layoutData, placements });
+}
+
+/** The build with some stats at typed-in totals (accountStats withStatTotals); the build itself when none are. */
+export function withTestStats(loadout: Loadout, totals: Readonly<Record<string, number>>): Loadout {
+  const profile = withStatTotals(loadout.data, loadout.profile, buildHeroIds(loadout), totals);
+  return profile === loadout.profile ? loadout : buildLoadout(loadout.data, profile, loadout.layoutData);
 }
 
 /**

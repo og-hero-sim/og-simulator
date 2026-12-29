@@ -1,7 +1,7 @@
 /**
  * Battle tab (user, 2026-10-19 and 2026-10-20): a bar to pick Arena, Raid or Chapter; my bag and my opponent's
  * side by side (half the width each), each with its hero, blessings, gear rarities, pets, skins and auras under
- * it and its detailed stats folded away; the fight below both.
+ * it; the fight below both, or both sides' detailed stats in its place (phones: folded under each side).
  *
  * - Arena: PvP against a build only (one of mine, a copy of mine, or a build file); both bags can be rearranged.
  * - Raid: a fixed boss ; 15 s, then I'm defeated; what counts is the damage dealt.
@@ -12,7 +12,7 @@
  */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { chapterInfo, isBossWave } from '../../engine/chapters';
-import { carriedCounterSources, carryOverAtkSources, withoutPets } from '../../engine/combat/setup';
+import { carriedCounterSources, carryOverAtkSources, syncSpawnPlacements, withTestStats, withoutPets } from '../../engine/combat/setup';
 import { type FightFlags, battleFlags, statApplies } from '../../engine/combat/relevance';
 import type { GameData } from '../../engine/loader';
 import { buildClasses, buildLoadout } from '../../engine/loadout';
@@ -26,9 +26,12 @@ import { type KeyAction, type UiLayout, addPlacement, withIds } from '../state/l
 import { ItemBrowser } from './ItemBrowser';
 import { imageUrl } from '../staticData';
 import { BagGrid, rarityColor } from './BagGrid';
-import { Chip, ChipGroup, StatTile, StatusChip, Stars, Thumb } from './Chips';
+import { Chip, ChipGroup, type ChipToggle, StatTile, StatusChip, Stars, Thumb } from './Chips';
 import { BattlePanel, playerEnemy } from './BattlePanel';
-import { DetailedStats } from './DetailedStats';
+import { DetailedStats, StatsBody } from './DetailedStats';
+import { type StatTotals, TestStatsChip } from './TestStats';
+import { switchKey, withSwitched } from '../battleSwitches';
+import { useSettings } from '../settings';
 import { StatsEditor } from './ProfileEditor';
 import { LockPic, Pic } from './Pic';
 import { assetUrl, classIcon, navIcon, statusIcon } from '../assets';
@@ -38,6 +41,8 @@ import { blessingValue } from '../state/blessingText';
 import { artifactMainStat, artifactStarsOf } from '../../engine/artifacts';
 import { AbbrevInput, HeroSelect } from './SetupEditors';
 import { NumInput } from './NumInput';
+import { editProfile } from '../state/opponentEdit';
+import { MaxFoeButton } from './MaxFoe';
 import { OpponentSetup } from './OpponentSetup';
 import { ImportCodeDialog } from './CodeDialogs';
 
@@ -98,6 +103,11 @@ interface Props {
   onRunRequestHandled?: () => void;
   /** My HP / ATK / Block were edited in the "You" box (they're the account's: the same in every build). */
   onStatsChange?: (p: Profile) => void;
+  /** Turns one of my build's pets on or off. */
+  onPetActive?: (id: string, on: boolean) => void;
+  /** Stats typed over in the Build page's Stats tab: they count in the fights here. */
+  testStats?: StatTotals;
+  onRevertStats?: () => void;
   /** Bonus ATK already gained this run (Meow Mage's Meow! carries over between fights), like "1.2M": saved with the build. */
   onCarriedAtk?: (atk: string) => void;
   /** What a counter status charged last round (Banshee's Hairpin: Scream). */
@@ -134,15 +144,34 @@ export function BattleTab(p: Props) {
   const [foeEdit, setFoeEdit] = useState<{ base: EnemyBuild; build: EnemyBuild } | null>(null);
   // Detailed stats open on both sides at once, to compare them (tester, 2026-10-20).
   const [statsShown, setStatsShown] = useState(false);
-  const mine = myEdit && myEdit.base === layout ? myEdit.layout : layout;
+  // The setup changed under it (a pet turned on or off): the arrangement stays, with the pets' own items brought up to date.
+  const { hideSpawns } = useSettings();
+  const mine = useMemo(() => {
+    if (!myEdit) return layout;
+    if (myEdit.base === layout) return myEdit.layout;
+    if (shopPart(data, myEdit.base) !== shopPart(data, layout)) return layout;
+    const moved: UiLayout = { ...layout, placements: myEdit.layout.placements };
+    return hideSpawns ? moved : withIds(syncSpawnPlacements(buildLoadout(data, profile, moved)) ?? moved);
+  }, [myEdit, layout, data, profile, hideSpawns]);
   const foe = foeEdit && foeBuild && foeEdit.base === foeBuild ? foeEdit.build : foeBuild;
   const myChanged = mine !== layout;
   const foeChanged = !!foe && foe !== foeBuild;
-  useEffect(() => setMyEdit(null), [layoutName]);
+  // Artifact, blessings, skins and auras switched for the fights here (tester, 2026-12-28).
+  const [switched, setSwitched] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    setMyEdit(null);
+    setSwitched(new Set());
+  }, [layoutName]);
 
   // Raids have no pets (owner, 2026-12-25): the page shows my build without them and their items.
   const noPets = kind === 'raid' && data.config?.modes.raid?.pets === false;
-  const myLoadout = useMemo(() => (noPets ? withoutPets(buildLoadout(data, profile, mine)) : buildLoadout(data, profile, mine)), [data, profile, mine, noPets]);
+  const setup = useMemo(() => withSwitched(profile, switched), [profile, switched]);
+  // A skin that's off takes its items out of the bag.
+  const shown = useMemo(() => (setup === profile || hideSpawns ? mine : withIds(syncSpawnPlacements(buildLoadout(data, setup, mine)) ?? mine)), [data, setup, profile, mine, hideSpawns]);
+  const myLoadout = useMemo(() => {
+    const lo = buildLoadout(data, setup, shown);
+    return withTestStats(noPets ? withoutPets(lo) : lo, p.testStats ?? {});
+  }, [data, setup, shown, noPets, p.testStats]);
   // What in my build gains Total ATK that stays between fights (Meow!): then the % already gained can be typed in.
   const carryNames = useMemo(() => carryOverAtkSources(myLoadout), [myLoadout]);
   const counters = useMemo(() => carriedCounterSources(myLoadout), [myLoadout]);
@@ -222,8 +251,16 @@ export function BattleTab(p: Props) {
 
   const shopItems = [...myLoadout.entries.values()].filter((e) => e.kind === 'item' && !e.supply && (e.def as { kind?: string }).kind !== 'pet_spawn');
 
+  /** Computers: both sides' stats in the Fight box's place, with the bags and setups still in view (tester, 2026-12-28). */
+  const statsPanel = statsShown && !p.only;
+  const statsButton = !p.only && (
+    <button className={`small${statsShown ? ' primary' : ''}`} aria-pressed={statsShown} onClick={() => setStatsShown((v) => !v)} title={statsShown ? 'Back to the fight' : 'Every stat and item with its numbers, under both bags'}>
+      Detailed stats
+    </button>
+  );
   const me = (
-    <Panel id="battle.me" title="You">
+    <Panel id="battle.me" title="You" tools={statsButton}>
+      <div className="side-bag">
       <label className="row small" style={{ marginBottom: 6 }}>
         <span className="muted">Build</span>
         <select aria-label="Your build" value={layoutName || TEMP} onChange={(e) => p.onOpenBuild(e.target.value === TEMP ? null : e.target.value)} style={{ flex: 1 }}>
@@ -238,7 +275,7 @@ export function BattleTab(p: Props) {
       </label>
       <div className={sideTiles ? 'bag-with-side' : undefined}>
         <div className={sideTiles ? 'bag-with-side-in' : undefined}>
-          <EditableBag data={data} profile={profile} layout={mine} scope="battle-me" noPets={noPets} acceptsNew={browsing} onChange={(l) => setMyEdit({ base: layout, layout: l })} />
+          <EditableBag data={data} profile={setup} layout={shown} scope="battle-me" fit={statsPanel} noPets={noPets} acceptsNew={browsing} onChange={(l) => setMyEdit({ base: layout, layout: l })} />
           {carryNames.length > 0 && p.onCarriedAtk && <CarriedAtkTile names={carryNames} value={layout.carried_atk ?? 0} onChange={p.onCarriedAtk} />}
           {p.onCarriedCounter && counters.map((c) => <CarriedCounterTile key={c.status} data={data} status={c.status} from={c.name} value={layout.carried_counters?.[c.status] ?? 0} onChange={(v) => p.onCarriedCounter!(c.status, v)} />)}
         </div>
@@ -269,8 +306,37 @@ export function BattleTab(p: Props) {
           {shopItems.length > 5 ? ' …' : ''}. They fight here anyway.
         </div>
       )}
-      <SideSummary data={data} profile={myLoadout.profile} heroId={myLoadout.hero?.id ?? null} partnerId={myLoadout.partner?.id ?? null} flags={flags} stats={p.onStatsChange && { profile, onChange: p.onStatsChange }} />
-      <DetailedStats loadout={myLoadout} label="My" shown={statsShown} onShown={setStatsShown} />
+      </div>
+      <div className="side-info">
+      <SideSummary
+        data={data}
+        profile={noPets ? { ...profile, pets: [] } : profile}
+        heroId={myLoadout.hero?.id ?? null}
+        partnerId={myLoadout.partner?.id ?? null}
+        flags={flags}
+        stats={p.onStatsChange && { profile, onChange: p.onStatsChange }}
+        switches={{
+          flipped: switched,
+          flip: (key) =>
+            setSwitched((s) => {
+              const next = new Set(s);
+              if (!next.delete(key)) next.add(key);
+              return next;
+            }),
+          onPet: p.onPetActive,
+        }}
+      />
+      {switched.size > 0 && (
+        <div className="row small try-out changed" role="status">
+          <span className="warn">Changed for the fights here only, not in your build.</span>
+          <button className="small" onClick={() => setSwitched(new Set())}>
+            Undo
+          </button>
+        </div>
+      )}
+      {p.onRevertStats && <TestStatsChip tests={p.testStats ?? {}} onRevert={p.onRevertStats} />}
+      {p.only && <DetailedStats loadout={myLoadout} label="My" shown={statsShown} onShown={setStatsShown} />}
+      </div>
     </Panel>
   );
 
@@ -306,19 +372,22 @@ export function BattleTab(p: Props) {
     setFoeEdit({ base: foeBuild!, build: { ...foe, placements: addPlacement(withIds({ placements: foe.placements }), { item: itemId, x: at.x, y: at.y, rotation: 0, supply: false }).layout.placements } });
   };
 
+  const foeName = `${inline?.name ?? monster?.name ?? 'Opponent'}'s`;
   const foeSide = foe && foeLoadout && (
-    <div style={{ marginTop: 8 }}>
+    <div className="foe-side" style={{ marginTop: 8 }}>
+      <div className="side-bag">
       {inline ? (
         <EditableBag
           data={data}
           profile={foe.profile}
           layout={withIds({ placements: foe.placements, bag: foe.bag, enhanced_cells: foe.enhanced_cells })}
           scope="battle-foe"
+          fit={statsPanel}
           acceptsNew={foeBrowsing}
           onChange={(l) => setFoeEdit({ base: foeBuild!, build: { ...foe, placements: l.placements } })}
         />
       ) : (
-        <BagGrid loadout={foeLoadout} issues={[]} selected={null} hovered={null} maskEdit={false} readOnly onSelect={() => {}} onHover={() => {}} onToggleMask={() => {}} onDrop={() => {}} onKey={() => {}} />
+        <BagGrid loadout={foeLoadout} fit={statsPanel} issues={[]} selected={null} hovered={null} maskEdit={false} readOnly onSelect={() => {}} onHover={() => {}} onToggleMask={() => {}} onDrop={() => {}} onKey={() => {}} />
       )}
       {inline && (
         <div className="row small" style={{ marginTop: 4 }}>
@@ -328,6 +397,7 @@ export function BattleTab(p: Props) {
           <button className="small" onClick={p.onEditEnemy} title="Its storage, bag size and enhanced slots, and saving it as a build">
             Open in the Build page
           </button>
+          <MaxFoeButton data={data} profile={foe.profile} onChange={(fp) => editFoe((b) => editProfile({ ...b, profile: fp }, () => {}))} />
           {foeBrowsing && <span className="muted">Click an item to add it, or drag it into the bag.</span>}
         </div>
       )}
@@ -347,6 +417,8 @@ export function BattleTab(p: Props) {
           onUndo={() => setFoeEdit(null)}
         />
       )}
+      </div>
+      <div className="side-info">
       {inline ? (
         <div className="side-summary-cards" style={{ marginTop: 8 }}>
           <OpponentSetup
@@ -361,7 +433,8 @@ export function BattleTab(p: Props) {
       ) : (
         <SideSummary data={data} profile={foe.profile} heroId={foe.profile.active_hero} flags={flags} />
       )}
-      <DetailedStats loadout={foeLoadout} label={`${inline?.name ?? monster?.name ?? 'Opponent'}'s`} shown={statsShown} onShown={setStatsShown} />
+      {p.only && <DetailedStats loadout={foeLoadout} label={foeName} shown={statsShown} onShown={setStatsShown} />}
+      </div>
     </div>
   );
 
@@ -370,7 +443,7 @@ export function BattleTab(p: Props) {
   );
   const opponentBox =
     kind === 'arena' ? (
-      <ArenaOpponent {...p} b={b} inline={inline}>
+      <ArenaOpponent {...p} b={b} inline={inline} tools={foeSide ? statsButton : undefined}>
         {foeSide}
       </ArenaOpponent>
     ) : kind === 'raid' ? (
@@ -441,6 +514,7 @@ export function BattleTab(p: Props) {
           setBrowsing(false);
           setFoeBrowsing(false);
           setNeedEnemy(false);
+          if (!p.only) setStatsShown(false);
         }}
         blocked={
           playthrough
@@ -469,11 +543,36 @@ export function BattleTab(p: Props) {
     );
   if (p.only === 'fight') return <div className="main battle-tab one">{fight}</div>;
   return (
-    <div className="main battle-tab">
-      {modeBar}
+    <div className={`main battle-tab${statsPanel ? ` with-stats${p.visible ? ' fit-page' : ''}` : ''}`}>
+      {!statsPanel && modeBar}
       {me}
       {opponent}
-      {fight}
+      {statsPanel && (
+        <Panel
+          title="Detailed stats"
+          className="battle-stats"
+          tools={
+            <button className="small" onClick={() => setStatsShown(false)}>
+              Back to the fight
+            </button>
+          }
+        >
+          <div className="battle-stats-side">
+            {foe && foeLoadout && <h3 className="whose-stats">You</h3>}
+            <StatsBody loadout={myLoadout} label="My" />
+          </div>
+          {foe && foeLoadout && (
+            <div className="battle-stats-side">
+              <h3 className="whose-stats">{inline?.name ?? monster?.name ?? 'Opponent'}</h3>
+              <StatsBody loadout={foeLoadout} label={foeName} />
+            </div>
+          )}
+        </Panel>
+      )}
+      {/* Kept while the stats are open, so the last fight's results are still there after. */}
+      <div className="battle-fight-place" hidden={statsPanel}>
+        {fight}
+      </div>
     </div>
   );
 }
@@ -532,7 +631,7 @@ function TryOutBar({ changed, what, onKeep, onUndo }: { changed: boolean; what: 
 }
 
 /** A bag whose items can be moved, turned and removed here (new ones dropped in from the item browser while it's open). */
-function EditableBag({ data, profile, layout, scope, onChange, acceptsNew = false, noPets = false }: { noPets?: boolean; data: GameData; profile: Profile; layout: UiLayout; scope: string; onChange: (l: UiLayout) => void; acceptsNew?: boolean }) {
+function EditableBag({ data, profile, layout, scope, onChange, acceptsNew = false, noPets = false, fit = false }: { noPets?: boolean; /** Shrink to show the whole bag (BagGrid). */ fit?: boolean; data: GameData; profile: Profile; layout: UiLayout; scope: string; onChange: (l: UiLayout) => void; acceptsNew?: boolean }) {
   const lo = useMemo(() => (noPets ? withoutPets(buildLoadout(data, profile, layout)) : buildLoadout(data, profile, layout)), [data, profile, layout, noPets]);
   const issues = useMemo(() => validateLoadout(lo), [lo]);
   const [sel, setSel] = useState<string | null>(null);
@@ -559,6 +658,7 @@ function EditableBag({ data, profile, layout, scope, onChange, acceptsNew = fals
         hovered={hov}
         maskEdit={false}
         scope={scope}
+        fit={fit}
         onSelect={setSel}
         onRotate={() => key('rotate')}
         onHover={setHov}
@@ -586,12 +686,12 @@ const emptyBuild = (mine: EnemyBuild): EnemyBuild => ({
 });
 
 /** Arena: the opponent is a build (one of mine, a copy of mine, or a file). */
-function ArenaOpponent({ b, inline, builds, layoutAsBuild, myBuild, onChange, onImportOpponent, children }: Props & { b: Battle; inline: Inline | null; children: ReactNode }) {
+function ArenaOpponent({ b, inline, builds, layoutAsBuild, myBuild, onChange, onImportOpponent, tools, children }: Props & { b: Battle; inline: Inline | null; tools?: ReactNode; children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const from = inline?.build?.source_layout && inline.name === inline.build.source_layout ? inline.build.source_layout : '';
   return (
-    <Panel id="battle.opponent" title="Opponent">
+    <Panel id="battle.opponent" title="Opponent" tools={tools}>
       <div className="row small">
         <select
           aria-label="Opponent build"
@@ -773,18 +873,32 @@ function HeroCard({ data, heroId, stars }: { data: GameData; heroId: string; sta
   );
 }
 
+/** The bag without what pets and skins put in it, to tell a rearranged bag from a changed setup. */
+const shopPart = (data: GameData, l: UiLayout) =>
+  JSON.stringify(l.placements.filter((x) => !['pet_spawn', 'skin_spawn'].includes(data.items.get(x.item)?.kind ?? '')).map((x) => [x.id, x.item, x.x, x.y, x.rotation]));
+
 /** What a side fights with, as pictures. hideStats: HP / ATK / Block are edited right above it, so they aren't repeated. */
 /** Editable HP / ATK / Block in the summary: whose profile and where edits go. */
 type SummaryStats = { profile: Profile; onChange: (p: Profile) => void };
 
-export function SideSummary({ data, profile, heroId, hideStats = false, partnerId = null, flags, stats }: { data: GameData; profile: Profile; heroId: string | null; hideStats?: boolean; partnerId?: string | null; flags?: FightFlags; stats?: SummaryStats }) {
+/** Which chips are switches: `flip` changes one for the fights here, `onPet` turns a pet of the build on or off. */
+interface SummarySwitches {
+  flipped: ReadonlySet<string>;
+  flip: (key: string) => void;
+  onPet?: (id: string, on: boolean) => void;
+}
+
+export function SideSummary({ data, profile, heroId, hideStats = false, partnerId = null, flags, stats, switches }: { data: GameData; profile: Profile; heroId: string | null; hideStats?: boolean; partnerId?: string | null; flags?: FightFlags; stats?: SummaryStats; switches?: SummarySwitches }) {
+  /** The switch of something that counts unless flipped (`counts` false: only when flipped). */
+  const toggleOf = (key: string, name: string, counts = true): ChipToggle | undefined =>
+    switches && { on: counts !== switches.flipped.has(key), label: `${name} in the fights here`, note: 'only for the fights here', onChange: () => switches.flip(key) };
   const owned = profile.heroes.find((h) => h.id === heroId);
   const partnerOwned = profile.heroes.find((h) => h.id === partnerId);
   const g = profile.gear;
   const gear = [g.weapon, g.shield, ...g.rings, ...g.gloves].filter((x): x is NonNullable<typeof g.weapon> => !!x);
   const artifact = g.weapon ? data.gear.get(g.weapon.id)?.artifact : undefined;
   const artifactStars = g.weapon ? artifactStarsOf(profile, g.weapon.id) : null;
-  const blessings = [...(owned?.blessings?.equipped ?? []), ...(partnerOwned?.blessings?.equipped ?? [])];
+  const blessings = [owned, partnerOwned].flatMap((h) => (h?.blessings?.equipped ?? []).map((x, i) => ({ ...x, key: switchKey.blessing(h!.id, i) })));
   const skins = profile.equipped_skins ?? [];
   // Only the auras whose stat counts in this battle (no boss DMG in PvP, no PvP DMG against monsters).
   const auras = flags ? profile.auras.filter((a) => statApplies(data.auras.get(a.id)?.ownership?.stat, flags)) : profile.auras;
@@ -811,13 +925,26 @@ export function SideSummary({ data, profile, heroId, hideStats = false, partnerI
       </ChipGroup>
       {artifact && (
         <ChipGroup label="Artifact">
-          {[
-            <span key="artifact" className={`chip${artifactStars === null ? ' not-owned' : ''}`} title={artifactStars === null ? `${artifact.name}: not owned, so it does nothing` : `${artifact.name}: ${artifact.main_stat.text} +${artifactMainStat(data.config!, artifact, artifactStars).amount}%`}>
-              <LockPic locked={artifactStars === null} icon={artifact.icon} size={22} alt={artifact.name} />
-              <span className="chip-name">{artifact.name}</span>
-              <span className="chip-extra">{artifactStars === null ? '-' : <Stars n={artifactStars} />}</span>
-            </span>,
-          ]}
+          {(() => {
+            const key = switchKey.artifact(g.weapon!.id);
+            const toggle = toggleOf(key, artifact.name, artifactStars !== null);
+            // Not owned but switched on for the fights here: it counts at 0★.
+            const counted = artifactStars ?? (toggle?.on ? 0 : null);
+            const title = counted === null ? `${artifact.name}: not owned, so it does nothing` : `${artifact.name}: ${artifact.main_stat.text} +${artifactMainStat(data.config!, artifact, counted).amount}%`;
+            const extra = counted === null ? '-' : <Stars n={counted} />;
+            const pic = <LockPic locked={artifactStars === null} icon={artifact.icon} size={22} alt={artifact.name} />;
+            return [
+              toggle ? (
+                <Chip key="artifact" pic={pic} name={artifact.name} extra={extra} title={title} toggle={toggle} />
+              ) : (
+                <span key="artifact" className={`chip${counted === null ? ' not-owned' : ''}`} title={title}>
+                  {pic}
+                  <span className="chip-name">{artifact.name}</span>
+                  <span className="chip-extra">{extra}</span>
+                </span>
+              ),
+            ];
+          })()}
         </ChipGroup>
       )}
       {(() => {
@@ -826,14 +953,14 @@ export function SideSummary({ data, profile, heroId, hideStats = false, partnerI
           [
             'Blessings',
             blessings.map((x, i) => (
-              <Chip key={i} name={data.blessings.get(x.id)?.name ?? x.id} extra={blessingValue(data, x)} color={rarityColor(x.rarity)} title={`${data.blessings.get(x.id)?.name ?? x.id}: ${blessingValue(data, x)} (${x.rarity})`} />
+              <Chip key={i} name={data.blessings.get(x.id)?.name ?? x.id} extra={blessingValue(data, x)} color={rarityColor(x.rarity)} title={`${data.blessings.get(x.id)?.name ?? x.id}: ${blessingValue(data, x)} (${x.rarity})`} toggle={toggleOf(x.key, data.blessings.get(x.id)?.name ?? x.id)} />
             )),
           ],
           [
             'Pets',
             profile.pets.map((pt) => {
               const def = data.pets.get(pt.id);
-              return <Chip key={pt.id} src={assetUrl(def?.icon)} name={def?.name ?? pt.id} extra={<Stars n={pt.stars} />} dim={!pt.active} title={pt.active ? undefined : 'Not active'} />;
+              return <Chip key={pt.id} src={assetUrl(def?.icon)} name={def?.name ?? pt.id} extra={<Stars n={pt.stars} />} dim={!pt.active} title={pt.active || switches?.onPet ? undefined : 'Not active'} toggle={switches?.onPet && { on: pt.active, label: `${def?.name ?? pt.id} on`, note: 'in your build', onChange: (on) => switches.onPet!(pt.id, on) }} />;
             }),
           ],
           [
@@ -841,14 +968,14 @@ export function SideSummary({ data, profile, heroId, hideStats = false, partnerI
             skins.map((id) => {
               const def = data.skins.get(id);
               const done = (profile.skin_quests_done ?? []).includes(id);
-              return <Chip key={id} src={assetUrl(def?.icon)} name={def?.skill?.name ?? def?.name ?? id} extra={<Stars n={profile.skins.find((x) => x.id === id)?.stars ?? 0} />} title={done ? 'Quest done' : undefined} />;
+              return <Chip key={id} src={assetUrl(def?.icon)} name={def?.skill?.name ?? def?.name ?? id} extra={<Stars n={profile.skins.find((x) => x.id === id)?.stars ?? 0} />} title={done ? 'Quest done' : undefined} toggle={toggleOf(switchKey.skin(id), def?.name ?? id)} />;
             }),
           ],
           [
             'Auras',
             auras.map((a) => {
               const def = data.auras.get(a.id);
-              return <Chip key={a.id} src={assetUrl(def?.icon)} name={def?.name ?? a.id} extra={<Stars n={a.stars} />} />;
+              return <Chip key={a.id} src={assetUrl(def?.icon)} name={def?.name ?? a.id} extra={<Stars n={a.stars} />} toggle={toggleOf(switchKey.aura(a.id), def?.name ?? a.id)} />;
             }),
           ],
         ];

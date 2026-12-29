@@ -11,9 +11,11 @@
   base_supply_ability: 10
   skills:
     - id: spirit_affinity
+      icon: images/skills/spirit_affinity.png  # source: wiki, https://static.wikia.nocookie.net/backpack-arena/images/d/de/Hero_Skill-Spirit_Affinity.png (Erwen page), verified: false
       name: Spirit Affinity
       text: "Start of Game: Enhance fixed 2 slots in the backpack with Fire and Wind elements respectively. When entering Shop: Consume a Spirit Stone on an enhanced slot to summon Fire Spirit or Wind Spirit. Upon entering round 1/5/9: Create 1 Spirit Stone."
-    - {id: chasing_arrow, name: Chasing Arrow, text: "Upon gaining 10 Swift: Gain 3 Focus."}
+    # source: wiki, https://static.wikia.nocookie.net/backpack-arena/images/b/b2/Hero_Skill-Chasing_Arrow.png (Erwen page), verified: false
+    - {id: chasing_arrow, icon: images/skills/chasing_arrow.png, name: Chasing Arrow, text: "Upon gaining 10 Swift: Gain 3 Focus."}
   skill_links:
     - {stars: 4, skill: chasing_arrow}
     - {stars: 8, skill: spirit_affinity}
@@ -339,8 +341,10 @@
   rarity: legendary
   base_supply_ability: 10
   skills:
-    - {id: gigantization, name: Gigantization, text: "In proportion to your Max HP increase, All DMG increases up to 30%. _(The character's size also increases!)_"}
+    # source: wiki, https://static.wikia.nocookie.net/backpack-arena/images/e/ef/Hero_Skill-Giantization.png (Bjorn page), verified: false
+    - {id: gigantization, icon: images/skills/gigantization.png, name: Gigantization, text: "In proportion to your Max HP increase, All DMG increases up to 30%. _(The character's size also increases!)_"}
     - id: flesh_burst
+      icon: images/skills/flesh_burst.png  # source: wiki, https://static.wikia.nocookie.net/backpack-arena/images/a/a4/Hero_Skill-Flesh_Burst.png (Bjorn page), verified: false
       name: Flesh Burst
       text: "Upon losing HP yourself: Remove 50% of your and 10% of the opponent's Block respectively, and deal x% DMG. For each 100% of bonus Max HP, Flesh Burst DMG increases by x%."
   skill_links:

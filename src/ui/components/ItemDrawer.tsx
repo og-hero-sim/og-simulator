@@ -14,7 +14,6 @@ import { formatShown } from '../../engine/numbers';
 import { type ItemFinalStats, type PctStat, cooldownWithHaste } from '../../engine/stats';
 import { imageUrl } from '../staticData';
 import { LockPic, Pic } from './Pic';
-import { ToggleChip } from './SlotPopout';
 
 /** What an item is worth: its shop price in coins (and what it sells for), or why it has none. */
 export type ItemWorth =
@@ -347,9 +346,6 @@ function StatLine({ stats }: { stats: Stat[] }) {
   );
 }
 
-/** The same boost on every item it reaches, so the switch stays on while looking from one item to the next. */
-const boostKey = (r: { from: string; index: number }) => `${r.from}:${r.index}`;
-
 /** It acts on the items under its dots (their names are shown); effects that only watch them don't list them. */
 const dotBased = (e: ItemEffect) => e.target === 'items_under_dots';
 
@@ -364,7 +360,6 @@ const Chip = ({ children, muted, id, onFlash }: { children: ReactNode; muted?: b
   );
 
 export function ItemDrawer({ s, syn, start, names, image, worth, look, note, onClose, docked = false, pinned = false, onPin, items, onFlash, artifact }: Props) {
-  const [boosted, setBoosted] = useState<ReadonlySet<string>>(() => new Set());
   const d = s.damage;
   const stats: Stat[] = [];
   if (d)
@@ -382,15 +377,14 @@ export function ItemDrawer({ s, syn, start, names, image, worth, look, note, onC
       ),
     });
   if (start?.skillDamagePerHit != null) stats.push({ key: 'skill', label: 'Skill DMG', short: 'Skill', bag: null, start: start.skillDamagePerHit, fmt: formatShown });
-  // Haste that only works for a while (Celestial Shield's 35% while Invincible) isn't in the item's time; its switch counts it in.
+  // Haste that only works for a while (Celestial Shield's 35% while Invincible) isn't in the item's time; its own line shows the faster one.
   const cd = s.cooldown;
   const forNow = (e: ItemEffect) => !!cd && e.action === 'add_stat_pct' && e.stat === 'haste_pct' && !!e.amount && e.trigger !== 'passive' && e.trigger !== 'battle_start';
-  const boosts = syn?.receives.filter((r) => forNow(r.effect)) ?? [];
-  const counted = boosts.filter((r) => boosted.has(boostKey(r))).reduce((n, r) => n + r.effect.amount!, 0);
+  const hasteForNow = syn?.receives.filter((r) => forNow(r.effect)) ?? [];
   const withBoost = (haste: number) => cooldownWithHaste(cd!.base, start?.cooldown ?? cd!.final, haste, cd!.min);
   if (s.cooldown)
     stats.push({
-      key: 'cd', label: 'Cooldown', icon: 'cooldown', bag: s.cooldown.final, start: counted ? withBoost(counted) : start?.cooldown, fmt: (n) => `${n.toFixed(2)}s`,
+      key: 'cd', label: 'Cooldown', icon: 'cooldown', bag: s.cooldown.final, start: start?.cooldown, fmt: (n) => `${n.toFixed(2)}s`,
       why: (
         <>
           <div className="small">Base {s.cooldown.base}s, haste {sign(s.cooldown.haste.total)}%</div>
@@ -497,15 +491,8 @@ export function ItemDrawer({ s, syn, start, names, image, worth, look, note, onC
             {boosts.map((r, i) => (
               <li key={i}>
                 <Chip id={r.from} onFlash={onFlash}>{r.fromName}</Chip> <span><IconText text={r.text} /></span>
-                {boosts.includes(r) && (
+                {hasteForNow.includes(r) && (
                   <div className="idr-boost">
-                    <ToggleChip
-                      on={boosted.has(boostKey(r))}
-                      title="Show this item's cooldown with this Haste counted in"
-                      onChange={(on) => setBoosted((b) => { const n = new Set(b); if (on) n.add(boostKey(r)); else n.delete(boostKey(r)); return n; })}
-                    >
-                      Count it in
-                    </ToggleChip>
                     <span>
                       <img className="kw-icon" src={statIcon('cooldown')} alt="Cooldown" /> {(start?.cooldown ?? cd!.final).toFixed(2)}s → <b className="idr-plus">{withBoost(r.effect.amount!).toFixed(2)}s</b>
                     </span>

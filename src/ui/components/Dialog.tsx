@@ -29,7 +29,9 @@ export function placeAt(box: HTMLElement, anchor: HTMLElement, viewportW: number
   const floor = Math.min(viewportH, document.querySelector('.step-nav')?.getBoundingClientRect().top || viewportH);
   const above = a.bottom + GAP + b.height > floor - GAP;
   box.classList.toggle('above', above);
-  box.style.left = `${Math.max(GAP, Math.min(a.left, viewportW - GAP - b.width))}px`;
+  const left = Math.max(GAP, Math.min(a.left, viewportW - GAP - b.width));
+  box.classList.toggle('from-right', a.left + a.width / 2 > left + b.width / 2);
+  box.style.left = `${left}px`;
   box.style.top = `${above ? Math.max(GAP, a.top - GAP - b.height) : a.bottom + GAP}px`;
 }
 

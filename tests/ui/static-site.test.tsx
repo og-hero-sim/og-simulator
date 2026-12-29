@@ -108,7 +108,7 @@ describe('first visit', () => {
     goTo('Profile');
     fireEvent.click(screen.getByRole('button', { name: 'Open Erwen' }));
     const card = screen.getByRole('dialog', { name: 'Erwen' });
-    if (!(within(card).getByLabelText('Own Erwen') as HTMLInputElement).checked) fireEvent.click(within(card).getByLabelText('Own Erwen'));
+    if ((within(card).getByLabelText('Erwen stars') as HTMLSelectElement).value === '') fireEvent.change(within(card).getByLabelText('Erwen stars'), { target: { value: '0' } });
     fireEvent.click(within(card).getByRole('button', { name: 'Add blessing' }));
     fireEvent.click(within(card).getByRole('button', { name: 'Close' }));
     goTo('Build');

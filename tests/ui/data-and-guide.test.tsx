@@ -180,8 +180,8 @@ describe('the app', () => {
     await waitFor(() => expect(layer().className).toMatch(/popup-open/));
     expect(layer().querySelector('.tour-block')).toBeNull();
     const popup = document.querySelector<HTMLElement>('.dialog.hero-popup')!;
-    const box = popup.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
-    fireEvent.click(box);
+    const stars = popup.querySelector<HTMLSelectElement>('select')!;
+    fireEvent.change(stars, { target: { value: stars.value === '3' ? '4' : '3' } });
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.getByRole('dialog', { name: 'Tutorial' })).toBeTruthy();
     await waitFor(() => expect(tour().getByRole('button', { name: 'Next' }).className).toMatch(/tour-ready/));

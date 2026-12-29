@@ -11,12 +11,14 @@ import { formatShown, parseAbbrev } from '../../engine/numbers';
 import { IssueLine } from './StatsPanel';
 import { AbbrevInput, ArtifactStars, BlessingsEditor, sortPets } from './SetupEditors';
 import { IconText } from '../keywordIcons';
+import { skinSkillText } from '../state/skinText';
+import { MaxFoeButton } from './MaxFoe';
 import { GearIcon, rarityColor } from './BagGrid';
 import { artifactMainStat, artifactStarsOf } from '../../engine/artifacts';
 import { LockPic, Pic } from './Pic';
 import { classIcon, statusIcon } from '../assets';
 import { StatTile } from './Chips';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export { sortPets } from './SetupEditors';
 
@@ -119,7 +121,7 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
     s.available?.all ? 'all heroes' : [...(s.available?.heroes ?? []).map((h) => data.heroes.get(h)?.name ?? h), ...(s.available?.classes ?? [])].join(', ');
 
   return (
-    <div className="page profile-page">
+    <div className="page profile-page fit-page">
       {showStats && (
         <div className="panel profile-stats" data-tour="profile.stats">
           <h2>Stats</h2>
@@ -127,15 +129,15 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
         </div>
       )}
       <div className="stack">
-        <div className="panel" data-tour="profile.heroes">
+        <div className="panel profile-heroes" data-tour="profile.heroes">
           <h2>
             Heroes <span className="small muted">{owned.size} of {data.heroes.size} owned</span>
           </h2>
-          {!editingEnemy && <MaxEverythingToggle />}
-          <div className="small muted">
+          {editingEnemy ? <MaxFoeButton data={data} profile={profile} onChange={onChange} /> : <MaxEverythingToggle />}
+          <div className="small muted panel-note">
             {editingEnemy
               ? "The enemy's heroes, stars, skill links and blessings (saved with this build)."
-              : "Click a hero to mark it as owned and set its stars and Dragon's Blessings."}
+              : "Click a hero to set its stars and Dragon's Blessings."}
           </div>
           {issues.map((i, k) => (
             <div key={k} className={`issue ${i.level === 'info' ? '' : i.level}`}>
@@ -146,7 +148,7 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
             <IssueLine key={`l${k}`} issue={i} />
           ))}
           {heroesByClass.map(([c, hs]) => (
-            <div key={c}>
+            <div key={c} className="hero-class">
               <h3 style={{ textTransform: 'capitalize' }}>{c}</h3>
               <div className="hero-grid">
                 {hs.map((h) => (
@@ -163,14 +165,14 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
 
       <div className="stack">
         {!editingEnemy && (
-          <div className="panel" data-tour="profile.pets">
+          <div className="panel profile-pets" data-tour="profile.pets">
             <h2>
               Pets <span className="small muted">{profile.owned_pets.length} of {data.pets.size} owned</span>
             </h2>
-            <div className="small muted">The pets you own and their stars. A build picks up to 3 of them (Build tab, Pets box).</div>
+            <div className="small muted panel-note">The pets you own and their stars. A build picks up to 3 of them (Build tab, Pets box).</div>
             <div className="owned-grid">
               {sortPets([...data.pets.values()]).map((pet) => (
-                <label key={pet.id} className="row small owned-row">
+                <label key={pet.id} className="row small owned-row" title={pet.name}>
                   <span className="pic-frame" style={{ ['--rc' as string]: rarityColor(pet.rarity) }} title={pet.rarity}>
                     <Pic icon={pet.icon} size={26} />
                   </span>
@@ -197,16 +199,16 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
             </div>
           </div>
         )}
-        <div className="panel" data-tour="profile.skins">
+        <div className="panel profile-skins" data-tour="profile.skins">
           <h2>
             Skins <span className="small muted">{profile.skins.length} owned</span>
           </h2>
-          <div className="small muted">{editingEnemy ? "The enemy's skins and their stars." : 'The skins you own and their stars. A build brings up to 2 of their skills (Build tab, Skins box).'}</div>
+          <div className="small muted panel-note">{editingEnemy ? "The enemy's skins and their stars." : 'The skins you own and their stars. A build brings up to 2 of their skills (Build tab, Skins box).'}</div>
           <div className="owned-grid skins-grid">
             {[...data.skins.values()]
               .filter((s) => !s.enemy_only)
               .map((skin) => (
-                <label key={skin.id} className="row small owned-row" title={skin.skill ? `${skin.skill.name}: ${skin.skill.reward}` : 'No skill'}>
+                <label key={skin.id} className="row small owned-row" title={`${skin.name} (${skin.skill ? skinHeroes(skin) || '—' : 'no skill'})${skin.skill ? `\n${skin.skill.name}: ${skinSkillText(skin, ownedSkins.get(skin.id) ?? 0)}` : ''}`}>
                   <span className="skin-pic pic-frame" style={{ ['--rc' as string]: rarityColor(skin.rarity ?? 'legendary') }}>
                     <Pic icon={skin.icon} size={40} />
                   </span>
@@ -235,9 +237,10 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
               ))}
           </div>
         </div>
-        <div className="panel" data-tour="profile.auras">
-          <h2>Auras</h2>
-          <div className="small muted">Owned auras add their ownership bonus to every build. The equipped aura's own skill (coins in the shop) isn't simulated.</div>
+        <div className="panel profile-auras" data-tour="profile.auras">
+          <h2 title="Owned auras add their ownership bonus to every build. The equipped aura's own skill isn't simulated.">Auras</h2>
+          <div className="small muted panel-note">Owned auras add their ownership bonus to every build. The equipped aura's own skill (coins in the shop) isn't simulated.</div>
+          <div className="aura-grid">
           {[...data.auras.values()].map((a) => {
             const owned = profile.auras.find((x) => x.id === a.id);
             const o = a.ownership;
@@ -245,8 +248,8 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
             return (
               <div key={a.id} className="row small" style={{ marginTop: 4 }}>
                 <Pic icon={a.icon} />
-                <span style={{ flex: 1 }}>
-                  {a.name} <span className="muted">({a.rarity})</span>
+                <span style={{ flex: 1 }} title={`${a.name} (${a.rarity})${o ? `: ${data.stats.get(o.stat)?.name ?? o.stat}${amount !== null ? ` +${amount}%` : ''}` : ''}`}>
+                  {a.name} <span className="muted aura-rarity">({a.rarity})</span>
                   {o && <span className="muted"> · {data.stats.get(o.stat)?.name ?? o.stat} {amount !== null ? `+${amount}%` : ''}</span>}
                 </span>
                 <select
@@ -267,23 +270,24 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
                     </option>
                   ))}
                 </select>
-                <label title="Equipped (economy, later)">
+                <label title="Equipped">
                   <input
                     type="radio"
                     name="equipped-aura"
                     disabled={!owned}
                     checked={profile.aura === a.id}
                     onChange={() => update((p) => void (p.aura = a.id))}
-                  />{' '}
-                  equipped
+                  />
+                  <span className="aura-equipped-text"> equipped</span>
                 </label>
               </div>
             );
           })}
+          </div>
         </div>
-        <div className="panel" data-tour="profile.artifacts">
-          <h2>Artifacts &amp; Relics</h2>
-          <div className="small muted">
+        <div className="panel profile-artifacts" data-tour="profile.artifacts">
+          <h2 title="Artifacts you own are always on. Owned relics add their stat to every build.">Artifacts &amp; Relics</h2>
+          <div className="small muted panel-note">
             Artifacts you own are always on: each adds its main stat and special ability while its weapon is equipped. Owned relics add their stat to every build. Their Total ATK / HP bonus is already in your HP and ATK.
           </div>
           <h3 className="small" style={{ margin: '6px 0 2px' }}>Artifacts</h3>
@@ -294,7 +298,7 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
               return (
                 <div key={g.id} className={`row small${stars === null ? ' not-owned' : ''}`} style={{ marginTop: 4 }}>
                   {g.artifact!.icon ? <LockPic locked={stars === null} icon={g.artifact!.icon} size={26} alt={g.artifact!.name} /> : <GearIcon icon={g.icon} />}
-                  <span style={{ flex: 1 }} title={g.artifact!.lore}>
+                  <span style={{ flex: 1 }} title={[`${g.artifact!.name} (${g.name})${stars === null ? '' : `: ${g.artifact!.main_stat.text} +${artifactMainStat(data.config!, g.artifact!, stars).amount}%`}`, g.artifact!.lore].filter(Boolean).join('\n')}>
                     {g.artifact!.name} <span className="muted">({g.name})</span>
                     {stars !== null && (
                       <span className="muted">
@@ -315,7 +319,7 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
             return (
               <div key={r.id} className={`row small${owned ? '' : ' not-owned'}`} style={{ marginTop: 4 }}>
                 <LockPic locked={!owned} icon={r.icon} size={26} alt={r.name} />
-                <span style={{ flex: 1 }} title={r.lore}>
+                <span style={{ flex: 1 }} title={[`${r.name}: ${data.stats.get(r.stat)?.name ?? r.stat}${amount !== null ? ` +${amount}%` : ''}`, r.lore].filter(Boolean).join('\n')}>
                   {r.name}
                   <span className="muted"> · {data.stats.get(r.stat)?.name ?? r.stat} {amount !== null ? `+${amount}%` : ''}</span>
                 </span>
@@ -365,7 +369,9 @@ function HeroTile({ hero, owned, onOpen }: { hero: Hero; owned: OwnedHero | unde
 /** The hero's popup over the dimmed page: owned, stars, Supply Ability, Dragon's Blessings, skills and skill links. */
 function HeroPopup({ hero, owned, data, profile, update, onClose }: { hero: Hero; owned: OwnedHero | undefined; data: GameData; profile: Profile; update: (fn: (p: Profile) => void) => void; onClose: () => void }) {
   const cfg = data.config!;
-  const edit = (fn: (h: OwnedHero) => void) => update((p) => fn(p.heroes.find((x) => x.id === hero.id)!));
+  /** How it was while owned, for a slip onto "-" and back. */
+  const before = useRef(owned);
+  if (owned) before.current = owned;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -389,35 +395,33 @@ function HeroPopup({ hero, owned, data, profile, update, onClose }: { hero: Hero
           </button>
         </div>
         <div className="row small" style={{ marginTop: 10 }}>
-          <label>
-            <input
-              type="checkbox"
-              checked={!!owned}
-              aria-label={`Own ${hero.name}`}
-              onChange={(e) =>
+          {/* One choice for owned and stars (Discord suggestion, 2026-12-28); back from "-", its blessings and links come back too. */}
+          <label className="muted">
+            Stars{' '}
+            <select
+              value={owned ? owned.stars : ''}
+              aria-label={`${hero.name} stars`}
+              onChange={(e) => {
+                const to = e.target.value;
                 update((p) => {
-                  if (e.target.checked) p.heroes.push({ id: hero.id, stars: 0, links: [], skin: null });
-                  else p.heroes = p.heroes.filter((h) => h.id !== hero.id);
-                })
-              }
-            />{' '}
-            I own {hero.name}
+                  const h = p.heroes.find((x) => x.id === hero.id);
+                  if (to === '') p.heroes = p.heroes.filter((x) => x.id !== hero.id);
+                  else if (h) h.stars = Number(to);
+                  else p.heroes.push({ id: hero.id, links: [], skin: null, ...structuredClone(before.current), stars: Number(to) });
+                });
+              }}
+            >
+              <option value="" title="Not owned">
+                -
+              </option>
+              {Array.from({ length: cfg.heroes.max_stars + 1 }, (_, s) => (
+                <option key={s} value={s}>
+                  {s}★
+                </option>
+              ))}
+            </select>
           </label>
-          {owned && (
-            <>
-              <label className="muted">
-                Stars{' '}
-                <select value={owned.stars} onChange={(e) => edit((h) => void (h.stars = Number(e.target.value)))} aria-label={`${hero.name} stars`}>
-                  {Array.from({ length: cfg.heroes.max_stars + 1 }, (_, s) => (
-                    <option key={s} value={s}>
-                      {s}★
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <span className="muted">Supply Ability {cfg.heroes.supply_ability_base[hero.rarity] + cfg.heroes.supply_ability_per_star * owned.stars}</span>
-            </>
-          )}
+          {owned && <span className="muted">Supply Ability {cfg.heroes.supply_ability_base[hero.rarity] + cfg.heroes.supply_ability_per_star * owned.stars}</span>}
         </div>
         {owned ? (
           <>
@@ -439,7 +443,7 @@ function HeroPopup({ hero, owned, data, profile, update, onClose }: { hero: Hero
                     </span>
                     <div>
                       <b>{sk.name}</b> {left && <span className="badge muted">Un-Simulated</span>}
-                      <div className="small muted">
+                      <div className="small muted panel-note">
                         <IconText text={sk.text} />
                       </div>
                     </div>
@@ -450,7 +454,7 @@ function HeroPopup({ hero, owned, data, profile, update, onClose }: { hero: Hero
             </section>
           </>
         ) : (
-          <p className="small muted">Tick "I own {hero.name}" to set its stars and Dragon's Blessings.</p>
+          <p className="small muted">Not owned. Pick its stars to add {hero.name} and set the Dragon's Blessings.</p>
         )}
       </div>
     </div>

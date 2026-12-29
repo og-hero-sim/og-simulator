@@ -14,8 +14,10 @@ import type { GameData, Gear, Hero, Skin } from '../../engine/loader';
 import type { Loadout } from '../../engine/loadout';
 import { ABBREV_RE, type BlessingValue, CLASSES, PetRarity, type Profile, type Rarity } from '../../engine/model';
 import { petSkillText } from '../state/petText';
+import { skinSkillText } from '../state/skinText';
 import { GearIcon, rarityColor } from './BagGrid';
 import { imageUrl } from '../staticData';
+import { TrashIcon } from './BuildPicker';
 import { BlessingImport, BlessingImportButton } from './BlessingImport';
 import { NumInput } from './NumInput';
 import { LockPic, Pic } from './Pic';
@@ -51,6 +53,21 @@ export function AbbrevInput({ value, onCommit, label, width = 90 }: { value: str
 }
 
 const showRange = (v: BlessingValue | undefined) => (!v ? '—' : 'value' in v ? `${v.value}` : `${v.min} ~ ${v.max}`);
+/** The best a blessing can be: its highest rarity, at the top of that rarity's range (Discord suggestion, 2026-12-28). */
+export function maxBlessing(def: { values: Partial<Record<Rarity, BlessingValue>> }): { rarity: Rarity; value: number } | null {
+  const rarity = PetRarity.options.filter((r) => def.values[r as Rarity]).at(-1) as Rarity | undefined;
+  const v = rarity && def.values[rarity];
+  return v ? { rarity: rarity!, value: 'value' in v ? v.value : v.max } : null;
+}
+const MaxBlessing = ({ def, now, onMax }: { def: { name: string; values: Partial<Record<Rarity, BlessingValue>> }; now: { rarity: string; value: number }; onMax: (b: { rarity: Rarity; value: number }) => void }) => {
+  const best = maxBlessing(def);
+  if (!best) return null;
+  return (
+    <button className="small blessing-max" disabled={now.rarity === best.rarity && now.value === best.value} title={`${cap(best.rarity)}, ${best.value}: the best ${def.name} can be`} onClick={() => onMax(best)}>
+      Max
+    </button>
+  );
+};
 const inRange = (v: BlessingValue, x: number) => ('value' in v ? Math.abs(v.value - x) < 1e-9 : x >= Math.min(v.min, v.max) - 1e-9 && x <= Math.max(v.min, v.max) + 1e-9);
 
 /** Mythic → rare, then by name. */
@@ -155,7 +172,7 @@ export function HeroEditor({
         <HeroSelect data={data} owned={owned} value={heroId} onChange={onHero} label="Hero for this build" placeholder={dual ? '— pick the first hero —' : '— pick a hero —'} onProfile={onProfile} />
         {!infoInHead && <HeroInfo data={data} profile={profile} heroId={heroId} />}
       </div>
-      {profile.heroes.length === 0 && !hero && <div className="small muted">Tick the heroes you own in the Profile tab first.</div>}
+      {profile.heroes.length === 0 && !hero && <div className="small muted">Add the heroes you own in the Profile tab first.</div>}
       {hero && <HeroDetails data={data} profile={profile} hero={hero} mine={mine} update={update} account={account} {...(dual && partner ? { dualSlot: 'main' as const } : {})} />}
       {dual && (
         <div className="stack" style={{ marginTop: 8 }}>
@@ -298,6 +315,7 @@ export function BlessingsEditor({ hero, owned, data, update, account = false, op
               {def?.unit === 'pct' ? '%' : def?.unit === 'seconds' ? 's' : ''}
               {range && !('value' in range) && <span className="blessing-range">{showRange(range)}</span>}
             </span>
+            {def && <MaxBlessing def={def} now={b} onMax={setB} />}
             {def && !blessingSimulated(def) && <span className="badge warn">not simulated</span>}
             {def?.manual_note && <span className="badge" title={def.manual_note}>see note</span>}
             <button className="icon-btn" onClick={() => edit((h) => void h.blessings!.equipped.splice(i, 1))} aria-label="Remove blessing">
@@ -378,9 +396,8 @@ function BlessingsPopout({ hero, owned, profile, data, update, account, choices,
     const x = equipped[i];
     const d = x ? data.blessings.get(x.id) : undefined;
     const isSel = openAt === i || (x === undefined && openAt !== null && openAt >= equipped.length && i === equipped.length);
-    return (
+    const slot = (
       <button
-        key={i}
         role="tab"
         aria-selected={isSel}
         disabled={!x && i > equipped.length}
@@ -403,6 +420,25 @@ function BlessingsPopout({ hero, owned, profile, data, update, account, choices,
           <span className="muted">+ Empty slot</span>
         )}
       </button>
+    );
+    // A trash can on each one, so it needn't be opened to take it off (Discord suggestion, 2026-12-28).
+    return (
+      <div key={i} role="none" className="blessing-slot-row">
+        {slot}
+        {x && (
+          <button
+            className="icon-button delete"
+            aria-label={`Remove ${d?.name ?? x.id}`}
+            title={`Remove ${d?.name ?? x.id}`}
+            onClick={() => {
+              edit((h) => void h.blessings!.equipped.splice(i, 1));
+              if (openAt !== null && (openAt > i || openAt >= equipped.length)) setOpenAt(openAt - 1);
+            }}
+          >
+            <TrashIcon />
+          </button>
+        )}
+      </div>
     );
   });
   const names = equipped.map((x) => `${data.blessings.get(x.id)?.kind === 'unique' ? '★ ' : ''}${data.blessings.get(x.id)?.name ?? x.id}`).join(' · ');
@@ -494,6 +530,7 @@ function BlessingsPopout({ hero, owned, profile, data, update, account, choices,
                       {range && <span className="muted blessing-range"> {showRange(range)}</span>}
                     </label>
                   )}
+                  <MaxBlessing def={def} now={b} onMax={setB} />
                   {!blessingSimulated(def) && <span className="badge warn">not simulated</span>}
                   {def.manual_note && (
                     <span className="badge" title={def.manual_note}>
@@ -1109,7 +1146,7 @@ export function LinksEditor({ data, profile, update, partnerId = null, compact =
               >
                 {owned && openSlot?.startsWith(`${h.id}:`) && <LinkPicker anyLink={anyLink} data={data} profile={profile} update={update} hero={h} owned={owned} slot={Number(openSlot.split(':')[1])} note={dualSlot ? `Double up: ${h.name} uses one link slot here, opening at ${cfg.dual_hero.link_slot_stars[dualSlot]}★ (their first link).` : undefined} />}
               </SlotHost>
-              <SlotNotes notes={(owned?.links ?? []).slice(0, open).map((l) => ({ name: data.skills.get(l)?.name ?? l, ...linkInfo(data, l) }))} />
+              <SlotNotes notes={(owned?.links ?? []).slice(0, open).map((l) => { const k = linkInfo(data, l); return { name: data.skills.get(l)?.name ?? l, ...k, starsTitle: `Needs ${k.from} at ${k.stars}★` }; })} />
               </>
             ) : (
               body
@@ -1128,22 +1165,45 @@ export function LinksEditor({ data, profile, update, partnerId = null, compact =
 /** Whose skill a link is, and what it does. */
 const linkInfo = (data: GameData, skill: string) => {
   const from = [...data.heroes.values()].find((h) => h.skills.some((s) => s.id === skill));
-  return { from: from?.name ?? '', text: from?.skills.find((s) => s.id === skill)?.text ?? '' };
+  return {
+    from: from?.name ?? '',
+    text: from?.skills.find((s) => s.id === skill)?.text ?? '',
+    src: from && (from.icon ? assetUrl(from.icon) : classIcon(from.class)),
+    /** The stars its hero needs for it. */
+    stars: from?.skill_links.find((l) => l.skill === skill)?.stars,
+  };
 };
 
 /** Phones: under the slots, each picked one's name and what it does, since there's no hovering to read it (Discord suggestion, 2026-12-27). */
-export function SlotNotes({ notes }: { notes: { name: string; from: string; text?: string }[] }) {
+export interface SlotNote {
+  name: string;
+  from: string;
+  text?: string;
+  /** The hero's (or skin's) picture beside it. */
+  src?: string;
+  /** In the pill beside the name: the stars a link's hero needs, or the skin's stars. */
+  stars?: number;
+  starsTitle?: string;
+}
+
+/** A name with the star level it needs in a small pill (Discord suggestion, 2026-12-28). */
+const StarPill = ({ stars, title }: { stars?: number; title?: string }) => (stars === undefined ? null : <span className="star-pill" title={title}>{stars}★</span>);
+
+export function SlotNotes({ notes }: { notes: SlotNote[] }) {
   if (!useMedia(PHONE) || !notes.length) return null;
   return (
     <div className="slot-notes">
       {notes.map((n) => (
-        <div key={n.name}>
-          <b>{n.name}</b> <span className="muted">{n.from}</span>
-          {n.text && (
-            <div className="muted slot-note-text">
-              <IconText text={n.text} />
-            </div>
-          )}
+        <div key={n.name} className="slot-note">
+          {n.src && <img className="slot-note-pic" src={n.src} alt="" />}
+          <div>
+            <b>{n.name}</b> <StarPill stars={n.stars} title={n.starsTitle} /> <span className="muted">{n.from}</span>
+            {n.text && (
+              <div className="muted slot-note-text">
+                <IconText text={n.text} />
+              </div>
+            )}
+          </div>
         </div>
       ))}
     </div>
@@ -1151,7 +1211,6 @@ export function SlotNotes({ notes }: { notes: { name: string; from: string; text
 }
 
 function LinkPicker({ data, profile, update, hero, owned, slot, note, anyLink = false }: { anyLink?: boolean; data: GameData; profile: Profile; update: Update; hero: Hero; owned: OwnedHero; slot: number; note?: string }) {
-  const phone = useMedia(PHONE);
   const ownedStars = new Map(profile.heroes.map((h) => [h.id, h.stars]));
   const current = owned.links[slot] ?? null;
   const options = [...data.heroes.values()]
@@ -1186,17 +1245,21 @@ function LinkPicker({ data, profile, update, hero, owned, slot, note, anyLink = 
       else if (src) p.heroes.push({ id: src.id, stars: need, links: [], skin: null });
     });
   const from = current ? [...data.heroes.values()].find((h) => h.skill_links.some((l) => l.skill === current)) : undefined;
+  const info = current ? linkInfo(data, current) : null;
   return (
     <>
       <PicGrid label="Skill links" options={options} value={current} onPick={set} onNone={current ? () => set(null) : undefined} noneLabel="No link" />
       {current && (
         <div className="popout-details small">
-          <b>{data.skills.get(current)?.name ?? current}</b> <span className="muted">from {from?.name ?? '?'}</span>
-          {phone && (
-            <div className="muted">
-              <IconText text={linkInfo(data, current).text} />
+          <div className="slot-note">
+            {info?.src && <img className="slot-note-pic" src={info.src} alt="" />}
+            <div>
+              <b>{data.skills.get(current)?.name ?? current}</b> <StarPill stars={info?.stars} title={`Needs ${info?.from} at ${info?.stars}★`} /> <span className="muted">from {from?.name ?? '?'}</span>
+              <div className="muted">
+                <IconText text={info?.text ?? ''} />
+              </div>
             </div>
-          )}
+          </div>
         </div>
       )}
       {note && <div className="small muted">{note}</div>}
@@ -1223,16 +1286,27 @@ export function SkinsEditor({ data, profile, update, account = false, partnerId 
   const hero = profile.active_hero ? data.heroes.get(profile.active_hero) : undefined;
   const partner = partnerId ? data.heroes.get(partnerId) : undefined;
   const equipped = profile.equipped_skins ?? [];
+  const starsOf = (id: string) => profile.skins?.find((x) => x.id === id)?.stars ?? 0;
   const all = [...data.skins.values()].filter((s) => s.skill && !s.enemy_only);
   // The ones this hero can use, plus any brought that it can't (so they can be taken off).
   const shown = all.filter((s) => skinFor(s, hero) || skinFor(s, partner) || equipped.includes(s.id));
   if (!hero) return <div className="small muted">Pick a hero to see the skins they can use.</div>;
   if (shown.length === 0) return <div className="small muted">No skin skill is available to {hero.name}.</div>;
+  /** A skin whose quest is read from the bag can only be forced on; any other's quest is marked done. */
+  const questKey = (s: Skin) => (s.quest_check && s.quest_check.type !== 'run' ? 'skin_quests_forced' : 'skin_quests_done');
+  const setQuest = (s: Skin, on: boolean) =>
+    update((p) => {
+      const key = questKey(s);
+      const list = (p[key] ?? []).filter((x) => x !== s.id);
+      p[key] = on ? [...list, s.id] : list;
+    });
   const tiles: SlotTile[] = [
     ...[0, 1].map((i): SlotTile => {
       const sk = equipped[i] ? data.skins.get(equipped[i]!) : undefined;
       return sk
-        ? { key: `skin${i}`, label: `Skin ${i + 1}: ${sk.name}`, src: assetUrl(sk.icon), color: (profile.skin_quests_done ?? []).includes(sk.id) || (profile.skin_quests_forced ?? []).includes(sk.id) ? rarityColor(sk.rarity ?? 'legendary') : undefined, frameless: !((profile.skin_quests_done ?? []).includes(sk.id) || (profile.skin_quests_forced ?? []).includes(sk.id)), badge: `${profile.skins?.find((x) => x.id === sk.id)?.stars ?? 0}★` }
+        ? { // Its quest on the picture, like a pet's switch (tester, 2026-12-28).
+            toggle: { on: (profile[questKey(sk)] ?? []).includes(sk.id), tick: true, label: `${sk.name}: ${questKey(sk) === 'skin_quests_forced' ? 'force on' : 'quest done'}`, onChange: (on) => setQuest(sk, on) },
+            key: `skin${i}`, label: `Skin ${i + 1}: ${sk.name}`, src: assetUrl(sk.icon), color: (profile.skin_quests_done ?? []).includes(sk.id) || (profile.skin_quests_forced ?? []).includes(sk.id) ? rarityColor(sk.rarity ?? 'legendary') : undefined, badge: `${profile.skins?.find((x) => x.id === sk.id)?.stars ?? 0}★` }
         : { key: `skin${i}`, label: `Skin ${i + 1}: empty`, empty: true, glyph: 'skin' };
     }),
   ];
@@ -1244,7 +1318,7 @@ export function SkinsEditor({ data, profile, update, account = false, partnerId 
         return (
           <div key={s.id} style={{ marginTop: 4 }}>
             <div className="skin-row small">
-              <label className="check-line" style={{ flex: 1, minWidth: 0 }} title={`${s.skill!.reward}${s.skill!.by_grade ? `\nBy grade: ${s.skill!.by_grade}` : ''}\nQuest: ${s.skill!.quest}`}>
+              <label className="check-line" style={{ flex: 1, minWidth: 0 }} title={`${skinSkillText(s, stars)}${s.skill!.by_grade ? `\nBy grade: ${s.skill!.by_grade}` : ''}\nQuest: ${s.skill!.quest}`}>
                 <input
                   type="checkbox"
                   aria-label={`Bring ${s.name}`}
@@ -1343,11 +1417,6 @@ export function SkinsEditor({ data, profile, update, account = false, partnerId 
         } else list.splice(i, 1);
         p.equipped_skins = list.slice(0, 2);
       });
-    const toggle = (key: 'skin_quests_done' | 'skin_quests_forced', on: boolean) =>
-      update((p) => {
-        const list = (p[key] ?? []).filter((x) => x !== s!.id);
-        p[key] = on ? [...list, s!.id] : list;
-      });
     return (
       <>
       <SlotHost
@@ -1358,7 +1427,7 @@ export function SkinsEditor({ data, profile, update, account = false, partnerId 
         onClose={() => setOpenSlot(null)}
       >
         <PicGrid
-          className="frameless-pics"
+          className="skin-pics"
           label="Skins"
           value={cur ?? null}
           options={shown.map((k) => ({
@@ -1382,24 +1451,24 @@ export function SkinsEditor({ data, profile, update, account = false, partnerId 
             <div className="row small">
               <StarChips label={`${s.name} stars`} max={5} value={stars} onPick={(v) => update((p) => void (p.skins = [...(p.skins ?? []).filter((x) => x.id !== s.id), { id: s.id, stars: v }]))} />
               {s.quest_check && s.quest_check.type !== 'run' ? (
-                <ToggleChip on={(profile.skin_quests_forced ?? []).includes(s.id)} onChange={(v) => toggle('skin_quests_forced', v)} title="Its quest is checked from the bag. Force it on: the skill works even if this bag doesn't meet the quest now">
+                <ToggleChip on={(profile.skin_quests_forced ?? []).includes(s.id)} onChange={(v) => setQuest(s, v)} title="Its quest is checked from the bag. Force it on: the skill works even if this bag doesn't meet the quest now">
                   Force on
                 </ToggleChip>
               ) : (
-                <ToggleChip on={(profile.skin_quests_done ?? []).includes(s.id)} onChange={(v) => toggle('skin_quests_done', v)} title="The skill only works once its quest is done in the run">
+                <ToggleChip on={(profile.skin_quests_done ?? []).includes(s.id)} onChange={(v) => setQuest(s, v)} title="The skill only works once its quest is done in the run">
                   Quest done
                 </ToggleChip>
               )}
             </div>
             <div className="small muted skin-reward">
-              <IconText text={s.skill!.reward} />
+              <IconText text={skinSkillText(s, stars)} />
             </div>
             <div className="small muted">Quest: {s.skill!.quest}</div>
             {!skinFor(s, hero) && <div className="small warn">Not available to {hero.name}: it does nothing with this hero.</div>}
           </div>
         )}
       </SlotHost>
-      <SlotNotes notes={equipped.flatMap((id) => { const k = data.skins.get(id); return k?.skill ? [{ name: k.name, from: k.skill.name, text: k.skill.reward }] : []; })} />
+      <SlotNotes notes={equipped.flatMap((id) => { const k = data.skins.get(id); return k?.skill ? [{ name: k.skill.name, from: k.name, text: skinSkillText(k, starsOf(id)), src: assetUrl(k.icon), stars: starsOf(id) }] : []; })} />
       </>
     );
   }

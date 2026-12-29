@@ -84,7 +84,13 @@ export interface Settings {
   itemDetails: 'hover' | 'click';
   /** Bag box: the selected item's name shows under the hint line (tester asked to hide it, user 2026-12-14: a setting, on by default). */
   showSelectedName: boolean;
+  /** The item list shows what each item costs (the coin in the Items box; tester, 2026-12-28). */
+  shopCosts: boolean;
+  /** Where the app's messages show on a computer (owner, 2026-12-28: top right unless changed). */
+  messagePlace: MessagePlace;
 }
+export type MessagePlace = 'top-right' | 'bottom-right' | 'bottom';
+export const MESSAGE_PLACES: MessagePlace[] = ['top-right', 'bottom-right', 'bottom'];
 export const COMPACT_MIN = 3;
 /** Pictures per row: whatever fits every item on one screen (fitCols.ts), the default (user, 2026-12-24). */
 export const COMPACT_FIT = 0;
@@ -164,6 +170,8 @@ export const DEFAULT_SETTINGS: Settings = { animateRotation: false, rotationMs: 
   itemClick: 'place',
   itemDetails: 'hover',
   showSelectedName: true,
+  shopCosts: false,
+  messagePlace: 'top-right',
   keybinds: {},
   boxSelect: 'touch',
   maxEverything: false,
@@ -268,6 +276,8 @@ function fromStored(stored: Stored | null): Settings {
       itemClick: ITEM_CLICKS.includes(raw.itemClick as ItemClick) ? (raw.itemClick as ItemClick) : 'place',
       itemDetails: raw.itemDetails === 'click' ? 'click' : 'hover',
       showSelectedName: raw.showSelectedName !== false,
+      shopCosts: raw.shopCosts === true,
+      messagePlace: MESSAGE_PLACES.includes(raw.messagePlace as MessagePlace) ? (raw.messagePlace as MessagePlace) : 'top-right',
       keybinds: cleanKeybinds(raw.keybinds),
       boxSelect: raw.boxSelect === 'inside' ? 'inside' : 'touch',
       maxEverything: raw.maxEverything === true,
