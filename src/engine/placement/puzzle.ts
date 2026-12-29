@@ -74,18 +74,18 @@ export function scatter(data: GameData, profile: Profile, base: LayoutData, item
 
 type GearIds = { weapon?: string; shield?: string; rings: string[]; gloves: string[] };
 
-/** The made-up account every puzzle is played with: the same stats for everyone, legendary gear. */
-function accountWith(hero: string, gear: GearIds): Profile {
-  const ref = (id: string) => ({ id, rarity: 'legendary' as const, tier: 0, level: 1 });
+/** The made-up account every puzzle is played with: the same stats for everyone, legendary gear unless a strong build says more. */
+function accountWith(hero: string, gear: GearIds, extra: Pick<StrongBuild, 'mythic' | 'artifact' | 'pets'> = {}): Profile {
+  const ref = (id: string) => ({ id, rarity: extra.mythic?.includes(id) ? ('mythic' as const) : ('legendary' as const), tier: 0, level: 1 });
   return {
     basic_stats: { hp: '1M', atk: '100K', initial_block: 0 },
     detailed_stats: {},
     heroes: [{ id: hero, stars: 5, links: [], skin: null }],
     active_hero: hero,
     gear: { weapon: gear.weapon ? ref(gear.weapon) : null, shield: gear.shield ? ref(gear.shield) : null, rings: gear.rings.map(ref), gloves: gear.gloves.map(ref) },
-    pets: [],
+    pets: (extra.pets ?? []).map((p) => ({ ...p, active: true })),
     owned_pets: [],
-    artifacts: [],
+    artifacts: gear.weapon && extra.artifact !== undefined ? [{ id: gear.weapon, stars: extra.artifact }] : [],
     relics: [],
     aura: null,
     auras: [],
@@ -101,7 +101,7 @@ export function fromStrongBuild(b: StrongBuild): { profile: Profile; layout: Lay
     const [item, x, y, rotation] = line.split(' ') as [string, string, string, string];
     return { id: `p${i + 1}`, item, x: Number(x), y: Number(y), rotation: Number(rotation) as Placement['rotation'], supply: false };
   });
-  return { profile: accountWith(b.hero, b.gear), layout: { hero: b.hero, placements } };
+  return { profile: accountWith(b.hero, b.gear, b), layout: { hero: b.hero, placements } };
 }
 
 /** The opponent's HP and ATK as a multiple of mine: steps of a quarter doubling, from 1/16 to 16 times. */

@@ -71,8 +71,12 @@ const lines = rows.flatMap((r) => {
     `    bag: [${layout.placements.map((p) => `${p.item} ${p.x} ${p.y} ${p.rotation}`).join(', ')}]`,
   ];
 });
+const file = join(here, '..', '..', 'data', 'strong_builds.yaml');
+// Players' ideas (by_hand) stay as they are, at the end.
+const old = readFileSync(file, 'utf8').split(/^(?=  - name:)/m);
+const byHand = old.slice(1).filter((b) => b.includes('by_hand: true')).map((b) => b.trimEnd());
 writeFileSync(
-  join(here, '..', '..', 'data', 'strong_builds.yaml'),
-  ['# Made by `npm run strong-builds` (tools/placement/strong-builds.ts): strong builds the simulator found, for the', "# placement puzzles (their items are dealt, and they're the opponents) and for training the placement table.", 'builds:', ...lines, ''].join('\n'),
+  file,
+  [old[0]!.trimEnd(), ...lines, ...byHand, ''].join('\n'),
 );
-console.log(`Wrote ${rows.length} builds.`);
+console.log(`Wrote ${rows.length} builds and kept ${byHand.length}.`);

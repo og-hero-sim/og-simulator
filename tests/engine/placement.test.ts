@@ -64,6 +64,21 @@ describe('opponents', () => {
     }
   });
 
+  it("players' own ideas bring their artifact, pets and Mythic gear, and the command that makes the rest again keeps them", () => {
+    const own = data.strong_builds.filter((b) => b.by_hand);
+    expect(own.map((b) => b.name)).toEqual(['Thunder Dragon', 'Execute', "Belladonna's Tear"]);
+    const { profile, layout } = fromStrongBuild(own[2]!);
+    expect(profile.artifacts).toEqual([{ id: 'elderwood_bow', stars: 4 }]);
+    expect(profile.gear.rings.map((r) => r.rarity)).toEqual(['mythic', 'legendary']);
+    const dummy = (p: typeof profile) => puzzleResult(data, { seed: 'x', goal: 'damage', profile: p, layout }, layout.placements, { fights: 5 });
+    // The ring (the dummy goes Berserk at 10 s here), the artifact and the spider's eggs each matter to it.
+    const all = dummy(profile);
+    expect(all).toBeGreaterThan(1.2 * dummy({ ...profile, artifacts: [] }));
+    expect(all).toBeGreaterThan(1.2 * dummy({ ...profile, pets: [] }));
+    expect(all).toBeGreaterThan(1.2 * dummy({ ...profile, gear: { ...profile.gear, rings: profile.gear.rings.map((r) => ({ ...r, rarity: 'legendary' as const })) } }));
+    expect(puzzleCheck(data, { seed: 'x', goal: 'damage', profile, layout })).not.toBe(puzzleCheck(data, { seed: 'x', goal: 'damage', profile: { ...profile, pets: [] }, layout }));
+  });
+
   it('nearly always beat the bag as dealt, but not by so much that arranging it well is hopeless', () => {
     expect(wins.length).toBe(8);
     const dealt = wins.map((p) => puzzleResult(data, p, p.layout.placements, { fights: 10 }));

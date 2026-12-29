@@ -1,5 +1,6 @@
-# Made by `npm run strong-builds` (tools/placement/strong-builds.ts): strong builds the simulator found, for the
+# Mostly made by `npm run strong-builds` (tools/placement/strong-builds.ts): strong builds the simulator found, for the
 # placement puzzles (their items are dealt, and they're the opponents) and for training the placement table.
+# The ones marked by_hand are players' ideas (the owner's for chapters, 2026-12-29: examples, not rules). They stay when the rest is made again.
 builds:
   - name: "Black Bow"
     hero: talin
@@ -113,3 +114,23 @@ builds:
     hero: spearman
     gear: { weapon: primal_flame, shield: wooden_shield_gear, rings: [archwizards_ring, silver_ring], gloves: [lightning_gloves, gloves_of_plague] }
     bag: [primal_flame 4 1 270, wooden_shield_gear 7 3 0, archwizards_ring 4 4 0, silver_ring 0 4 0, lightning_gloves 4 2 90, gloves_of_plague 5 2 90, dagger 7 1 0, lance 3 3 270, piggycalibur 1 2 0, bloody_crown 0 0 90, heros_circlet 6 5 0, mithril_gloves 2 1 90, massive_hammer 2 0 0, piggycalibur 5 0 90, training_sword 1 0 0, leather_armor 2 4 0, red_dust 2 2 0, whetstone 4 5 90, gladius 0 5 90, hp_potion 0 3 0, gladius 5 4 90, mithril_helmet 5 5 90, mithril_helmet 0 2 90, mithril_helmet 2 3 0, rock 6 2 0]
+  - name: "Thunder Dragon"
+    by_hand: true
+    hero: spark
+    gear: { weapon: primal_flame, shield: celestial_shield, rings: [garnet_ring, archwizards_ring], gloves: [lightning_gloves, brawlers_gloves] }
+    artifact: 4
+    bag: [primal_flame 2 0 270, celestial_shield 2 4 90, garnet_ring 1 0 0, archwizards_ring 4 3 0, lightning_gloves 4 4 90, brawlers_gloves 3 3 0, thunder_dragon 5 2 90, advanced_magic_thunderstrike 0 1 180, thunder_dragon 3 1 0, astrape 3 5 270, lightning_rod_wand 2 1 0, hat_thief 5 0 180, astrape 7 0 180, lightning_rod_wand 5 4 270, advanced_magic_thunderstrike 0 3 180]
+  - name: "Execute"
+    by_hand: true
+    hero: rose
+    gear: { weapon: spiral_spear, shield: spiked_shield_gear, rings: [ring_of_chaotic_spikes, natures_ring], gloves: [clerics_gloves, lightning_gloves] }
+    artifact: 4
+    bag: [spiral_spear 4 0 90, spiked_shield_gear 7 1 0, ring_of_chaotic_spikes 5 3 0, natures_ring 5 1 0, clerics_gloves 2 4 90, lightning_gloves 5 2 90, berserk_potion 1 4 0, berserk_potion 6 1 0, red_rose_rapier 0 5 90, red_rose 6 5 90, red_rose 3 0 0, red_rose 3 3 90, steel_spike 4 1 0, steel_spike 6 2 0, steel_spike 0 4 0, steel_spike 3 4 0, spiked_shield 2 0 0, spiked_whip 4 3 90, large_hp_potion 1 2 90, hp_potion 1 3 0, hp_potion 2 3 0]
+  - name: "Belladonna's Tear"
+    by_hand: true
+    hero: venom
+    gear: { weapon: elderwood_bow, shield: celestial_shield, rings: [natures_ring, silver_ring], gloves: [gloves_of_plague, lightning_gloves] }
+    mythic: [natures_ring]
+    artifact: 4
+    pets: [{ id: venomous_spider, stars: 5 }]
+    bag: [elderwood_bow 0 2 90, celestial_shield 1 5 90, natures_ring 2 3 0, silver_ring 0 5 0, gloves_of_plague 0 3 90, lightning_gloves 3 3 0, venomous_fairy 5 3 0, venomous_fairy 0 0 0, poison_bow 4 2 0, spider_fang 0 4 90, poison_potion 3 2 0, poison_powder 2 4 0]

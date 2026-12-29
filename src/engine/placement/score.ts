@@ -25,8 +25,9 @@ export const opponentOf = (profile: Profile, placements: readonly Placement[], n
   ({ id: 'custom_enemy', name, hp: '1M', atk: 0, block: 0, damage_reduction: 0, attacks: [], boss: false, starting_statuses: [], resistances: {}, vulnerabilities: {}, immunities: [], traits: [], kind: 'player', build: { profile, placements: [...placements] } }) as EnemyInput;
 
 export const puzzleMode = (p: Puzzle): NonNullable<BattleOptions['mode']> => (p.goal === 'win' ? 'arena' : 'target_dummy');
+/** The dummy goes Berserk at 10 s like a chapter enemy, or what waits for that (Nature's Ring) would do nothing in a puzzle. */
 export const puzzleEnemy = (data: GameData, p: Puzzle): EnemyInput[] =>
-  p.opponent ? [opponentOf(p.opponent.profile, p.opponent.layout.placements, p.opponent.name)] : resolveEnemies(data, { mode: 'target_dummy', enemy: 'target_dummy' });
+  p.opponent ? [opponentOf(p.opponent.profile, p.opponent.layout.placements, p.opponent.name)] : resolveEnemies(data, { mode: 'target_dummy', enemy: 'target_dummy' }).map((e) => ({ ...e, berserk: true }));
 
 /** What Optimize is asked to do with a puzzle: the same everywhere, so everyone plays against the same arrangement. */
 export const puzzleOptimize = (p: Puzzle): OptimizeOptions => ({ mode: puzzleMode(p), goal: p.goal, seeds: 8, iterations: 60, shieldWeight: 0, balance: false, allowItemChanges: false, temperature: 5, seedBase: 1, searchSeed: 1 });

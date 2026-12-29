@@ -207,6 +207,12 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
   const cardStats = card ? stats.items.get(card) : undefined;
 
   const hero = data.heroes.get(puzzle.layout.hero!)!;
+  // The weapon's artifact and the pets of a strong build that has them.
+  const { gear, artifacts, pets } = puzzle.profile;
+  const brought = [
+    ...artifacts.flatMap((a) => (a.id === gear.weapon?.id ? [{ ...data.gear.get(a.id)?.artifact, stars: a.stars, text: '' }] : [])),
+    ...pets.map((p) => ({ ...data.pets.get(p.id), stars: p.stars, text: data.pets.get(p.id)?.spawns.length ? '. Its items go in the cells you leave empty.' : '' })),
+  ].flatMap((b) => (b.name && b.icon ? [{ name: b.name, icon: b.icon, title: `${b.name} ${b.stars}★${b.text}` }] : []));
   const score = (d: Fought | undefined | null) => (!d || !par ? null : puzzleScore(puzzle, d.result, par.result));
   const now = fits ? score(mine) : null;
   const rows: { label: string; at: Fought | undefined | null; tone: string; go?: () => void; title?: string }[] = [
@@ -248,6 +254,13 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
               <b>{hero.name}</b>
               <div className="small muted">{day ? versionText(day) : 'Random puzzle'}</div>
             </div>
+            {brought.length > 0 && (
+              <div className="puzzle-brought">
+                {brought.map((b) => (
+                  <img key={b.name} src={assetUrl(b.icon)} alt={b.name} title={b.title} />
+                ))}
+              </div>
+            )}
             <div className={`puzzle-score${now !== null && now >= 100 ? ' beat' : ''}`} aria-label="My score" title={mine && inWords(mine)}>
               {!fits ? <span className="small">Doesn't fit</span> : now === null ? '…' : now.toFixed(1)}
             </div>

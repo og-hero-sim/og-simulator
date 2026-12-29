@@ -539,6 +539,12 @@ export async function puzzle(page: Page, screen: Screen, take: Take) {
   await page.getByRole('button', { name: /^Optimize/ }).last().click();
   await scored();
   await take('puzzle-optimized', { extra: (await score.textContent()) === old ? [{ rule: 'puzzle', what: "Optimize's arrangement", detail: 'the score stayed the same' }] : [] });
+  // A strong build with a pet and an artifact.
+  await page.evaluate(() => (location.hash = '#puzzle=r-241'));
+  await page.reload();
+  await page.locator('.puzzle-brought img').nth(1).waitFor();
+  await scored();
+  await take('puzzle-pet', { locked: screen.width >= 1100 });
   await page.getByRole('button', { name: "Today's" }).or(page.getByRole('tab', { name: "Today's" })).click();
   await scored();
   await take('puzzle-today');

@@ -24,14 +24,16 @@ export const isPuzzleSeed = (s: string) => SEED.test(s);
 export const dailySeed = (day: string) => `daily-${day}`;
 export const dayOf = (seed: string) => /^daily-(\d{4}-\d{2}-\d{2})$/.exec(seed)?.[1] ?? null;
 
-/** Changes when the puzzle's hero, items, bag, opponent or the items' shapes do. */
+/** Changes when the puzzle's hero, gear, pets, items, bag, opponent or the items' shapes do. */
 export function puzzleCheck(data: GameData, p: Puzzle): string {
   const shapes = p.layout.placements.map((q) => {
     const def = data.items.get(q.item) ?? data.gear.get(q.item);
     return [q.item, def?.shape ?? '', q.x, q.y, q.rotation].join(',');
   });
   const bag = buildLoadout(data, p.profile, { ...p.layout, placements: [] }).bag;
-  return Math.floor(new Rng([p.goal, JSON.stringify(p.opponent ?? ''), p.layout.hero, bag.width, bag.mask.join(''), ...shapes].join('|')).next() * 2 ** 32).toString(36);
+  const { gear, pets, artifacts } = p.profile;
+  const account = JSON.stringify([gear, pets, artifacts]);
+  return Math.floor(new Rng([p.goal, account, JSON.stringify(p.opponent ?? ''), p.layout.hero, bag.width, bag.mask.join(''), ...shapes].join('|')).next() * 2 ** 32).toString(36);
 }
 
 export function encodePuzzle(data: GameData, p: Puzzle, placements: readonly Placement[]): string {

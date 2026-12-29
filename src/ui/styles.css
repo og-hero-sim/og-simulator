@@ -1940,6 +1940,8 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .main.puzzle .tabs img { width: 18px; height: 18px; object-fit: contain; image-rendering: pixelated; }
 .puzzle-hero { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
 .puzzle-hero > img { width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; }
+.puzzle-brought { display: flex; gap: 4px; }
+.puzzle-brought img { width: 32px; height: 32px; object-fit: contain; }
 .puzzle-score { margin-left: auto; font-size: calc(30px * var(--fs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
 .puzzle-score.beat { color: var(--ok); }
 .puzzle-bar { display: block; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
