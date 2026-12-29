@@ -6438,7 +6438,7 @@
   class_restriction: [wizard]
   hero_exclusive: meow_mage
   footprint: "#. / ##"
-  stats: {damage: {ratio: 2.5, scales_with: atk}, accuracy: 85}
+  stats: {damage: {ratio: 2.5, scales_with: atk}, cast_s: 0.24, hit_spacing_s: 0.2, accuracy: 85}
   effect_text: "On Hit: 75% chance to activate again."
   value: 12
   value_unknown: false
@@ -6452,7 +6452,11 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
-  notes: Effects batch 2 (awaiting review).
+  notes: >-
+    Effects batch 2 (awaiting review).
+    Timings are averages worked out from two recordings (2026-12-28), not shown in game; a newer recording wins.
+    cast_s: it lands about 0.24 s after the staff that set it off, and its own repeats take as long again (seen: 0.1 to 0.4 s).
+    hit_spacing_s: Missiles that wait in line (hats, two staffs at once) come about 0.2 s apart.
   corrections:
     - {field: value, wiki: 0, source: observed, verified: true}
     - {field: value_unknown, wiki: true, source: observed, verified: true}

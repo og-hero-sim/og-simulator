@@ -303,6 +303,12 @@ Looked at `https://roguebag.com/en/placement/new` (a similar fan site) for how i
 - Four raid recordings from 2026-12-25 and 2026-12-26 (Raven, Dagger next to Shadow Hunter), result pages: 19, 20, 20 and 20 Dagger hits on 56, 58, 58 and 60 Shadow Hunter hits. The simulator gives exactly that when every hit refunds 30% and what's past a full cooldown is kept; 17 to 18 when it's lost (the rule before).
 - Files changed: data/items.yaml, data/config.yaml.
 
+## 2026-12-28: Meow Missile in two recordings (no web fetch)
+- Stills from a raid without a hat (Wyrdwood Staff, Training Staff, Wyrd Branch) and a chapter fight with Wizard's Hat.
+- The first Missile landed about 0.24 s after the staff, repeats 0.1 to 0.4 s apart. Without a hat, one staff attack gave three Missiles twice, so a repeat can repeat again.
+- Not settled: whether Wizard's Hat also rolls on the Missile's own repeats (the simulator says yes).
+- Files changed: data/items.yaml.
+
 ## 2026-12-28: the owner's answers (no web fetch)
 - "Transformation Magic: Heavy Rain" is now "Chain Magic: Heavy Rain", as on its card (seen 2026-12-27). Only this item; the old name still finds it in the search. Its id is unchanged, so saved builds keep it.
 - When Celestial Shield saves you from a killing blow, you keep the Block the blow went through.
