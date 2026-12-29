@@ -380,7 +380,7 @@ export function ItemDrawer({ s, syn, start, names, image, worth, look, note, onC
   // Haste that only works for a while (Celestial Shield's 35% while Invincible) isn't in the item's time; its own line shows the faster one.
   const cd = s.cooldown;
   const forNow = (e: ItemEffect) => !!cd && e.action === 'add_stat_pct' && e.stat === 'haste_pct' && !!e.amount && e.trigger !== 'passive' && e.trigger !== 'battle_start';
-  const boosts = syn?.receives.filter((r) => forNow(r.effect)) ?? [];
+  const hasteForNow = syn?.receives.filter((r) => forNow(r.effect)) ?? [];
   const withBoost = (haste: number) => cooldownWithHaste(cd!.base, start?.cooldown ?? cd!.final, haste, cd!.min);
   if (s.cooldown)
     stats.push({
@@ -491,7 +491,7 @@ export function ItemDrawer({ s, syn, start, names, image, worth, look, note, onC
             {boosts.map((r, i) => (
               <li key={i}>
                 <Chip id={r.from} onFlash={onFlash}>{r.fromName}</Chip> <span><IconText text={r.text} /></span>
-                {boosts.includes(r) && (
+                {hasteForNow.includes(r) && (
                   <div className="idr-boost">
                     <span>
                       <img className="kw-icon" src={statIcon('cooldown')} alt="Cooldown" /> {(start?.cooldown ?? cd!.final).toFixed(2)}s → <b className="idr-plus">{withBoost(r.effect.amount!).toFixed(2)}s</b>

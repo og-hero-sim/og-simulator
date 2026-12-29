@@ -19,6 +19,7 @@ import { fitCols } from '../../src/ui/fitCols';
 import { browserStore, lastBuild } from '../../src/ui/saves';
 import { DEFAULT_SETTINGS, setSettings } from '../../src/ui/settings';
 import { loadProfile } from '../../src/engine/loader';
+import { SAVE_VERSION } from '../../src/engine/saves';
 
 const data = loadGameDataFromDir(join(ROOT, 'data')).data;
 const hadMedia = window.matchMedia;
@@ -35,8 +36,8 @@ const phone = () => {
 const SKIN = [...data.skins.values()].find((s) => !s.enemy_only && s.skill && s.quest_check?.type === 'run')!.id;
 async function start(build = 'placements: [{ id: b1, item: hunters_bow, x: 0, y: 0 }]\nstorage: [{ id: s1, item: rock, x: 0, y: 0 }]\n') {
   const store = browserStore(localStorage);
-  await store.writeAccount(`version: 13\nheroes: [{ id: erwen, stars: 9 }]\npets: [{ id: geezer, stars: 2 }]\nskins: [{ id: ${SKIN}, stars: 1 }]\n`);
-  await store.writeBuild('bows', `version: 13\nhero: erwen\npets: [{ id: geezer, active: true }]\nskins: [{ id: ${SKIN} }]\n${build}`);
+  await store.writeAccount(`version: ${SAVE_VERSION}\nheroes: [{ id: erwen, stars: 9 }]\npets: [{ id: geezer, stars: 2 }]\nskins: [{ id: ${SKIN}, stars: 1 }]\n`);
+  await store.writeBuild('bows', `version: ${SAVE_VERSION}\nhero: erwen\npets: [{ id: geezer, active: true }]\nskins: [{ id: ${SKIN} }]\n${build}`);
   lastBuild.set('bows');
   render(<App store={store} />);
   await screen.findByLabelText('Hero for this build', {}, { timeout: 15000 });
