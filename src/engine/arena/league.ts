@@ -3,7 +3,7 @@
  * auras, HP and ATK), so only the build decides. A build is a hero, gear, pets, skill links and a bag; its stars and
  * rarities always come from the league, never from the player.
  */
-import { rerollPrice, rerollsFor } from '../economy';
+import { rerollPrice, rerollsFor, shopPrice } from '../economy';
 import type { GameData, Gear, Item } from '../loader';
 import { type Loadout, buildLoadout } from '../loadout';
 import type { ArenaBuild, LayoutData, Profile, Rarity } from '../model';
@@ -160,7 +160,7 @@ export function linkChoices(data: GameData, limits: Limits, hero: string): { ope
 
 /** What a hero pays for these items: their prices, and the rerolls until all of them have turned up (the same item often = many). */
 export function shopping(data: GameData, hero: string, items: readonly string[]): { items: number; rerolls: number; total: number } {
-  const price = items.reduce((a, id) => a + (data.items.get(id)?.value ?? 0), 0);
+  const price = items.reduce((a, id) => a + shopPrice(data, id), 0);
   const rerolls = rerollsFor(data, data.heroes.get(hero)!.class, hero, items);
   return { items: price, rerolls: Math.round(rerolls), total: Math.round(price + rerollPrice(data, rerolls)) };
 }

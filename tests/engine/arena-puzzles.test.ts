@@ -1,13 +1,16 @@
 /** Arena puzzles (owner and players, 2026-12-29): the leagues, the score, the codes, the shop estimate and the starting equipment. */
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { decodeArena, decodeEntry, encodeArena, encodeEntry } from '../../src/engine/arena/code';
 import { type ArenaEntry, arenaRules, entryIssues, entryOf, fromArenaBuild, gearIds, isSameBuild, leagueList, limitsOf, linkChoices, loadoutOf, profileOf, shopping, sideOf } from '../../src/engine/arena/league';
-import { arenaCheck, arenaDailySeed, arenaPuzzle, arenaScore, arenaSeedParts, rivalsOf, scoreOf, winShare } from '../../src/engine/arena/puzzle';
+import { arenaBuildsOn, arenaCheck, arenaDailySeed, arenaPuzzle, arenaScore, arenaSeedParts, rivalsOf, scoreOf, winShare } from '../../src/engine/arena/puzzle';
+import { arenaFile, standings, withPlayers } from '../../src/engine/arena/standings';
 import { startPlanner } from '../../src/engine/arena/start';
 import { runBattle } from '../../src/engine/combat/battle';
-import { coinsPerReroll, longestWait, sellPrice, slotChances } from '../../src/engine/economy';
-import { loadGameDataFromDir } from '../../src/engine/loader-node';
+import { coinsPerReroll, longestWait, sellPrice, shopPrice, slotChances } from '../../src/engine/economy';
+import { loadGameData } from '../../src/engine/loader';
+import { loadGameDataFromDir, readDataDir } from '../../src/engine/loader-node';
 import { optimize } from '../../src/engine/optimize';
 import { puzzleSeedFromHash } from '../../src/engine/placement/code';
 import { opponentOf } from '../../src/engine/placement/score';
@@ -109,13 +112,6 @@ describe('the puzzle', () => {
     expect(arenaSeedParts('arena-master-r12')).toEqual({ league: 'master', day: null });
   });
 
-  it("a build added later doesn't change the puzzles before it", () => {
-    const later = { ...data, arena_builds: [...data.arena_builds, { ...data.arena_builds[0]!, since: '2027-01-05' }] };
-    const day = (d: typeof data, s: string) => arenaCheck(arenaPuzzle(d, arenaDailySeed('master', s))!);
-    expect(day(later, '2027-01-04')).toBe(day(data, '2027-01-04'));
-    expect(day(later, '2027-01-05')).not.toBe(day(data, '2027-01-05'));
-  });
-
   it('Random plays builds of every league that fit the rolled stars', () => {
     const p = arenaPuzzle(data, 'arena-random-2026-12-30')!;
     expect(p.others.length).toBeGreaterThan(2);
@@ -181,7 +177,49 @@ describe('codes', () => {
   });
 });
 
+describe("players' builds in a league", () => {
+  const read = (text: string) => {
+    const files = readDataDir(join(__dirname, '../../data')).map((f) => (f.path === 'arena_builds.yaml' ? { ...f, text } : f));
+    return loadGameData(files);
+  };
+  const file = readFileSync(join(__dirname, '../../data/arena_builds.yaml'), 'utf8');
+  const own = first('platinum');
+  const player = { by: 'Ana "the best"', entry: { ...own, placements: own.placements.filter((p, i) => data.gear.has(p.item) || i % 2) } };
+
+  it('join as opponents from the next day on; the days before stay as they were', { timeout: 120_000 }, () => {
+    const builds = withPlayers(data, 'platinum', [player], 2);
+    const all = [...data.arena_builds.filter((b) => b.league !== 'platinum'), ...builds];
+    const text = arenaFile(file, all, { from: '2027-01-05', before: arenaBuildsOn(data, '2027-01-04') });
+    const { data: later, issues: found } = read(text);
+    expect(found.filter((i) => /arena/.test(i.file ?? ''))).toEqual([]);
+    expect(later.arena_builds.find((b) => b.by)).toMatchObject({ by: 'Ana "the best"', league: 'platinum', hero: own.hero });
+    const day = (d: typeof data, l: string, s: string) => arenaCheck(arenaPuzzle(d, arenaDailySeed(l, s))!);
+    for (const l of [...LEAGUES, 'random']) expect(day(later, l, '2027-01-04')).toBe(day(data, l, '2027-01-04'));
+    expect(day(later, 'platinum', '2027-01-05')).not.toBe(day(data, 'platinum', '2027-01-05'));
+    expect(day(later, 'master', '2027-01-05')).toBe(day(data, 'master', '2027-01-05'));
+    expect(arenaPuzzle(later, 'arena-platinum-2027-01-05')!.others.concat(arenaPuzzle(later, 'arena-platinum-2027-01-05')!.target).some((r) => r.by === 'Ana "the best"')).toBe(true);
+  });
+
+  it('a nearly known build, or one that breaks the limits, stays out', { timeout: 60_000 }, () => {
+    const rules = { ...data, arena: { ...data.arena!, leagues: data.arena!.leagues.map((l) => ({ ...l, coins: 5 })) } };
+    expect(withPlayers(data, 'platinum', [{ by: 'copy', entry: own }], 2).some((b) => b.by)).toBe(false);
+    expect(standings(rules, 'platinum', [player], { fights: 2 })).toEqual([]);
+  });
+
+  it("take the simulator's places first when the league is full", { timeout: 120_000 }, () => {
+    const tight = { ...data, arena: { ...data.arena!, rules: { ...data.arena!.rules, builds_max: 3, builds_simulator: 1 } } };
+    const now = withPlayers(tight, 'platinum', [player], 2);
+    expect(now.filter((b) => !b.any_coins)).toHaveLength(3);
+    expect(now.some((b) => b.by)).toBe(true);
+  });
+});
+
 describe('coins in the shop', () => {
+  it('sell merged items at half price, rounded up (owner)', () => {
+    expect([shopPrice(data, 'wooden_shield'), shopPrice(data, 'plate_helmet'), shopPrice(data, 'buckler')]).toEqual([3, 2, 3]);
+    for (const [big, small] of [['wooden_shield', 'buckler'], ['large_hp_potion', 'hp_potion']]) expect(data.items.get(big!)!.components).toEqual([small, small]);
+  });
+
   it('count the rerolls too: the same item many times costs far more than its price', () => {
     const one = shopping(data, 'rose', ['plate_helmet']);
     const many = shopping(data, 'rose', Array<string>(17).fill('plate_helmet'));
@@ -235,14 +273,15 @@ describe('starting equipment', () => {
     expect(longestWait([])).toBe(0);
   });
 
-  it('is never worse than none, fits, and picks the Anvil and the Hammer for a Warrior in armor', () => {
+  it('is never worse than none, fits, and picks the Anvil for a Warrior in armor; the Hammer helps too', () => {
     const wear = ['mithril_shield', 'mithril_helmet', 'mithril_helmet', 'mithril_gloves', 'spiked_shield', 'plate_helmet'];
     const e: ArenaEntry = { hero: 'rose', gear: { weapon: null, shield: null, rings: [], gloves: [] }, mythic: [], pets: [], links: [], placements: wear.map((item, i) => ({ id: `p${i}`, item, x: 0, y: 0, rotation: 0, supply: false })) };
     const planner = startPlanner(data, limits('master'), e);
     const [none, best] = [planner.plan([]), planner.best()];
     expect(best.total).toBeLessThan(none.total);
     expect(best.used).toBeLessThanOrEqual(best.ability);
-    expect(best.items).toEqual(expect.arrayContaining(['anvil', 'combat_hammer']));
+    expect(best.items).toContain('anvil');
+    expect(planner.plan(['anvil', 'combat_hammer']).total).toBeLessThan(planner.plan(['anvil']).total);
     expect(best.coinsPerReroll).toBeGreaterThan(none.coinsPerReroll);
   });
 });

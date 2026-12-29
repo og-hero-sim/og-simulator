@@ -1,0 +1,169 @@
+/**
+ * Who's in a league and in what order: its builds fight each other, the weakest leave, and the rest are written to
+ * data/arena_builds.yaml. Used by `npm run arena-builds` and by the Discord bot, which adds each day's top players' builds
+ * (owner, 2026-12-29: "we need to add top user builds from each day as some of the new meta competitors").
+ */
+import { runBattle } from '../combat/battle';
+import type { ArenaDay, GameData } from '../loader';
+import type { ArenaBuild } from '../model';
+import { type Breakdown, addToBreakdown } from '../optimize';
+import { opponentOf } from '../placement/score';
+import { type ArenaEntry, type Limits, arenaRules, bagLines, entryIssues, fromArenaBuild, gearIds, limitsOf, loadoutOf, sameShare, sideOf } from './league';
+import { winShare } from './puzzle';
+import { startPlanner } from './start';
+
+/** Two builds of the simulator's with this much in common count as one. */
+const ALIKE = 0.7;
+/** Fights per pair. */
+export const PAIR_FIGHTS = 40;
+
+export interface Found {
+  entry: ArenaEntry;
+  /** The player who made it. */
+  by?: string;
+  /** It's in the data file already. */
+  old?: ArenaBuild;
+}
+
+const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+const averages = (w: number[][]) => w.map((row, i) => mean(row.filter((_, j) => j !== i)));
+
+/** Every pair's share, on seeds the search never saw. `known`: what's in the data file is taken from there. */
+function table(data: GameData, limits: Limits, found: readonly Found[], fights: number, known: readonly ArenaBuild[]): number[][] {
+  const sides = found.map((f) => sideOf(data, limits, f.entry));
+  const los = sides.map((s) => loadoutOf(data, s));
+  const w = found.map(() => found.map(() => 0.5));
+  for (let i = 0; i < found.length; i++)
+    for (let j = i + 1; j < found.length; j++) {
+      const at = known.indexOf(found[j]!.old!);
+      const read = at >= 0 && known.includes(found[i]!.old!) ? found[i]!.old!.wins?.[at] : undefined;
+      w[i]![j] = read !== undefined ? read / 100 : winShare(data, los[i]!, sides[i]!, sides[j]!, fights, 900_000);
+      w[j]![i] = 1 - w[i]![j]!;
+    }
+  return w;
+}
+
+/** What it deals its damage with, most first. */
+function damageOf(data: GameData, limits: Limits, e: ArenaEntry, foes: readonly ArenaEntry[]): string[] {
+  const b: Breakdown = { myDamage: {}, foeDamage: {}, items: {} };
+  const lo = loadoutOf(data, sideOf(data, limits, e));
+  foes.forEach((f, i) => {
+    const s = sideOf(data, limits, f);
+    addToBreakdown(b, runBattle(lo, [opponentOf(s.profile, s.layout.placements)], { mode: 'arena', seed: 700 + i, trace: false }));
+  });
+  return Object.entries(b.myDamage)
+    .sort((x, y) => y[1] - x[1])
+    .map(([k]) => data.statuses.get(k)?.name ?? k);
+}
+
+const inFile = (wins: readonly number[]) => wins.map((x) => Math.round(1000 * x) / 10);
+
+/** Which build leaves, or undefined when the league is fine: a hero's third build by the simulator, then the simulator's weakest while it has more than its share, then the weakest of all. */
+function leaves(data: GameData, found: readonly Found[], at: readonly number[]): number | undefined {
+  const { builds_max, builds_simulator, builds_per_hero } = arenaRules(data);
+  const order = found.map((_, i) => i).sort((a, b) => at[b]! - at[a]!);
+  const sim = order.filter((i) => !found[i]!.by);
+  const many = sim.find((i, k) => sim.slice(0, k).filter((o) => found[o]!.entry.hero === found[i]!.entry.hero).length >= builds_per_hero);
+  if (many !== undefined) return many;
+  if (found.length <= builds_max) return undefined;
+  return sim.length > builds_simulator ? sim.at(-1) : order.at(-1);
+}
+
+/** The league's builds, best first, out of everything there is. Builds that don't fit the league, or are nearly the same as an earlier one, are left out. */
+export function standings(data: GameData, league: string, all: readonly Found[], opts: { fights?: number; keepWins?: boolean } = {}): ArenaBuild[] {
+  const limits = limitsOf(data, league)!;
+  const same = arenaRules(data).same_build_pct / 100;
+  let found = all.filter((f, i) => !entryIssues(data, limits, f.entry).length && !all.slice(0, i).some((o) => sameShare(o.entry, f.entry) >= (f.by ? same : ALIKE)));
+  let w = table(data, limits, found, opts.fights ?? PAIR_FIGHTS, opts.keepWins ? leagueBuilds(data, league) : []);
+  for (;;) {
+    const go = leaves(data, found, averages(w));
+    if (go === undefined) break;
+    found = found.filter((_, i) => i !== go);
+    w = w.filter((_, i) => i !== go).map((row) => row.filter((_, j) => j !== go));
+  }
+  const at = averages(w);
+  const order = found.map((_, i) => i).sort((a, b) => at[b]! - at[a]!);
+  const entries = order.map((i) => found[i]!.entry);
+  const names = new Set<string>();
+  return order.map((i) => {
+    const wins = inFile(order.map((j) => w[i]![j]!));
+    return describe(data, league, limits, found[i]!, entries, wins, names);
+  });
+}
+
+/** A build as it goes in the file: named after what deals the most damage, with its best starting equipment. */
+export function describe(data: GameData, league: string, limits: Limits, f: Found, foes: readonly ArenaEntry[], wins: number[], names?: Set<string>): ArenaBuild {
+  const { entry } = f;
+  const taken = (n: string) => !!names?.has(`${entry.hero}|${n}`);
+  let name = f.old?.name;
+  if (!name || taken(name)) {
+    const from = damageOf(data, limits, entry, foes);
+    const short = (n: number) => from.slice(0, n).join(' + ') || 'no damage';
+    name = short(1);
+    for (let n = 2; taken(name) && n < 5; n++) name = short(n);
+  }
+  names?.add(`${entry.hero}|${name}`);
+  const start = f.old?.start ?? startPlanner(data, limits, entry).best().items;
+  return { league, name, hero: entry.hero, gear: entry.gear, mythic: entry.mythic.filter((g) => gearIds(entry.gear).includes(g)), pets: entry.pets, links: entry.links, bag: bagLines(entry.placements), ...(f.by ? { by: f.by } : {}), start, wins };
+}
+
+/** How a build does against each of the league's, in the file's form. Its own coins are free (`any_coins`). */
+export function anyCoinsWins(data: GameData, league: string, e: ArenaEntry, foes: readonly ArenaEntry[], fights = PAIR_FIGHTS / 2): number[] {
+  const limits = limitsOf(data, league)!;
+  const free: Limits = { ...limits, coins: Infinity };
+  const mine = sideOf(data, free, e);
+  const me = loadoutOf(data, mine);
+  return inFile(foes.map((o) => winShare(data, me, mine, sideOf(data, limits, o), fights, 950_000)));
+}
+
+export const leagueBuilds = (data: GameData, league: string) => data.arena_builds.filter((b) => b.league === league && !b.any_coins);
+export const asFound = (b: ArenaBuild): Found => ({ entry: fromArenaBuild(b), ...(b.by ? { by: b.by } : {}), old: b });
+
+/** A league with players' builds added. The fights there are already aren't fought again: only the new builds'. */
+export function withPlayers(data: GameData, league: string, players: readonly { entry: ArenaEntry; by: string }[], fights = PAIR_FIGHTS / 2): ArenaBuild[] {
+  const builds = standings(data, league, [...leagueBuilds(data, league).map(asFound), ...players], { fights, keepWins: true });
+  const rich = data.arena_builds.find((b) => b.league === league && b.any_coins);
+  return rich ? [...builds, { ...rich, wins: anyCoinsWins(data, league, fromArenaBuild(rich), builds.map(fromArenaBuild), fights) }] : builds;
+}
+
+// ------------------------------------------------------------------ the file
+
+const q = (s: string) => (/^[A-Za-z0-9][A-Za-z0-9 +'-]*$/.test(s) && !/^\d/.test(s) ? s : JSON.stringify(s));
+const list = (xs: readonly string[]) => `[${xs.join(', ')}]`;
+function lines(b: ArenaBuild): string {
+  const g = b.gear;
+  return [
+    `  - league: ${b.league}`,
+    `    name: ${q(b.name)}`,
+    `    hero: ${b.hero}`,
+    `    gear: { weapon: ${g.weapon}, shield: ${g.shield}, rings: ${list(g.rings)}, gloves: ${list(g.gloves)} }`,
+    `    mythic: ${list(b.mythic)}`,
+    `    pets: ${list(b.pets)}`,
+    `    links: ${list(b.links)}`,
+    ...(b.by ? [`    by: ${JSON.stringify(b.by)}`] : []),
+    ...(b.any_coins ? ['    any_coins: true'] : []),
+    ...(b.was !== undefined ? [`    was: ${b.was}`] : []),
+    ...(b.gone ? ['    gone: true'] : []),
+    ...(b.start && !b.gone ? [`    start: ${list(b.start)}`] : []),
+    ...(b.wins && !b.gone ? [`    wins: ${list(b.wins.map(String))}`] : []),
+    '    bag:',
+    ...b.bag.map((l) => `      - ${l}`),
+  ].join('\n');
+}
+
+const key = (b: ArenaBuild) => JSON.stringify([b.league, b.hero, b.gear, b.mythic, b.pets, b.links, b.bag]);
+
+/**
+ * The file's new text. With `from`, the new builds count from that day on: the day's puzzles are the same for everyone, so
+ * the builds from before stay in the file for the days before it (`was` = their place then, `gone` = only there for that).
+ */
+export function arenaFile(text: string, builds: readonly ArenaBuild[], change?: { from: string; before: ArenaDay }): string {
+  const head = text.split(/\n(?:from|builds):/)[0]!;
+  const plain = builds.map(({ was: _w, gone: _g, ...b }): ArenaBuild => b);
+  if (!change) return `${head}\nbuilds:\n${plain.map(lines).join('\n')}\n`;
+  const old = new Map(change.before.map((b, i) => [key(b), i]));
+  const stays = plain.map((b) => (!b.any_coins && old.has(key(b)) ? { ...b, was: old.get(key(b))! } : b));
+  const there = new Set(stays.map((b) => b.was));
+  const left = change.before.flatMap((b, i): ArenaBuild[] => (there.has(i) ? [] : [{ ...b, was: i, gone: true }]));
+  return `${head}\nfrom: "${change.from}"\nbuilds:\n${[...stays, ...left].map(lines).join('\n')}\n`;
+}

@@ -2,13 +2,16 @@
  * One placement or arena puzzle worked out in a program of its own (started by puzzle-runner.ts), so the bot keeps answering
  * while the server's one slow core fights. Reads a Job as its argument, sends back a JobResult.
  */
+import { readFileSync } from 'node:fs';
 import { setPriority } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { GameData } from '../../src/engine/loader';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { ARENA_CODE, decodeArena, decodeEntry, encodeArena } from '../../src/engine/arena/code';
-import { leagueList, isSameBuild } from '../../src/engine/arena/league';
-import { type ArenaPuzzle, arenaDailySeed, arenaPuzzle, arenaScore } from '../../src/engine/arena/puzzle';
+import { RANDOM, leagueList, isSameBuild } from '../../src/engine/arena/league';
+import { type ArenaPuzzle, arenaBuildsOn, arenaDailySeed, arenaPuzzle, arenaScore, arenaSeedParts, buildName } from '../../src/engine/arena/puzzle';
+import { arenaFile, withPlayers } from '../../src/engine/arena/standings';
 import { decodePuzzle, encodePuzzle } from '../../src/engine/placement/code';
 import { type Puzzle, makePuzzle } from '../../src/engine/placement/puzzle';
 import { optimizePuzzle, puzzleResult, puzzleScore } from '../../src/engine/placement/score';
@@ -20,6 +23,8 @@ export interface Job {
   seed?: string;
   /** A day: describes that day's arena puzzle of every league. */
   arenaDay?: string;
+  /** Arena: adds these players' builds (their codes) to their leagues, from a day on. Nothing is written: `joined` has the new file. */
+  arenaJoin?: { today: string; from: string; players: { code: string; by: string }[] };
   /** Arena: other players' builds of the same puzzle, first one first (their codes). */
   seen?: string[];
   /** Which fights count. The player never sees it. */
@@ -54,8 +59,16 @@ export interface ArenaResult extends ArenaFacts {
   same: { league: string } | { seen: number } | null;
 }
 
+export interface ArenaJoined {
+  /** data/arena_builds.yaml as it was here, and as it should become. */
+  before: string;
+  after: string;
+  /** The players' builds that made it into their league. */
+  builds: { by: string; league: string; name: string; wins: number }[];
+}
+
 export type JobResult =
-  | { ok: true; puzzle: PuzzleFacts; score: number | null; /** The arrangement, always written the same way. */ code: string | null; optimized: string | null; arena?: ArenaResult; /** For `arenaDay`. */ leagues?: ArenaFacts[] }
+  | { ok: true; puzzle: PuzzleFacts; score: number | null; /** The arrangement, always written the same way. */ code: string | null; optimized: string | null; arena?: ArenaResult; /** For `arenaDay`. */ leagues?: ArenaFacts[]; joined?: ArenaJoined }
   | { ok: false; why: 'unreadable' | 'changed' | 'does_not_fit' };
 
 const arenaFacts = (p: ArenaPuzzle): ArenaFacts => ({ seed: p.seed, league: p.league, leagueName: p.limits.name, target: p.target.name });
@@ -74,11 +87,36 @@ function runArena(data: GameData, job: Job, code: string): JobResult {
   return { ok: true, puzzle: { seed: p.seed, goal: 'arena', hero: data.heroes.get(entry.hero)?.name ?? entry.hero, opponent: p.target.name }, score: s.score, code: encodeArena(p, entry), optimized: null, arena };
 }
 
+function joinArena(data: GameData, job: Job, add: NonNullable<Job['arenaJoin']>): JobResult {
+  const players = add.players.flatMap(({ code, by }) => {
+    const [, seed, , build] = ARENA_CODE.exec(code)?.[0].split('.') ?? [];
+    const entry = build ? decodeEntry(build) : null;
+    const league = seed && arenaSeedParts(seed)?.league;
+    return entry && league ? [{ league, entry, by }] : [];
+  });
+  const leagues = leagueList(data).filter((l) => l.id !== RANDOM);
+  const builds = leagues.flatMap(({ id }) => {
+    const mine = players.filter((p) => p.league === id);
+    return mine.length ? withPlayers(data, id, mine) : data.arena_builds.filter((b) => b.league === id);
+  });
+  const before = readFileSync(join(job.gameDataDir, 'arena_builds.yaml'), 'utf8');
+  const had = new Set(data.arena_builds.map((b) => b.bag.join()));
+  const joined: ArenaJoined = {
+    before,
+    after: arenaFile(before, builds, { from: add.from, before: arenaBuildsOn(data, add.today) }),
+    builds: builds
+      .filter((b) => b.by && !had.has(b.bag.join()))
+      .map((b) => ({ by: b.by!, league: leagues.find((l) => l.id === b.league)!.name, name: buildName(data, b), wins: Math.round(b.wins!.reduce((a, x) => a + x, -50) / Math.max(1, b.wins!.length - 1)) })),
+  };
+  return { ok: true, puzzle: { seed: add.from, goal: 'arena', hero: '', opponent: null }, score: null, code: null, optimized: null, joined };
+}
+
 export function runJob(data: GameData, job: Job): JobResult {
   const facts = (p: Puzzle): PuzzleFacts => {
     const nameOf = (id: string) => data.heroes.get(id)?.name ?? id;
     return { seed: p.seed, goal: p.goal, hero: nameOf(p.layout.hero!), opponent: p.opponent ? p.opponent.name : null };
   };
+  if (job.arenaJoin) return joinArena(data, job, job.arenaJoin);
   if (job.arenaDay !== undefined) {
     const leagues = leagueList(data).flatMap((l) => arenaPuzzle(data, arenaDailySeed(l.id, job.arenaDay!)) ?? []).map(arenaFacts);
     return { ok: true, puzzle: { seed: job.arenaDay, goal: 'arena', hero: '', opponent: null }, score: null, code: null, optimized: null, leagues };

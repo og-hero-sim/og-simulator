@@ -58,6 +58,7 @@ async function main() {
         },
       })
     : null;
+  const github = env.githubToken ? new GitHub({ token: env.githubToken, repo: cfg.export.repo, base: cfg.export.base }) : null;
   const puzzles: Puzzles = new Puzzles({
     cfg: cfg.puzzles,
     site: cfg.site,
@@ -65,6 +66,8 @@ async function main() {
     store,
     run: puzzleRunner(env.gameDataDir, cfg.puzzles.timeout_min * 60_000),
     problem: (where, e) => bot.error(where, e),
+    github: github && { gh: github, base: cfg.export.base },
+    tell: (text) => bot.mod(text),
   });
   const bot: Bot = new Bot({
     videos,
@@ -79,7 +82,7 @@ async function main() {
     modChannelId: env.modChannelId,
     log,
     suggestionsForum: env.suggestionsForumId ? discordForum(client, env.suggestionsForumId, cfg.suggestions.done_emoji, store) : null,
-    github: env.githubToken ? new GitHub({ token: env.githubToken, repo: cfg.export.repo, base: cfg.export.base }) : null,
+    github,
     fetchBytes: async (url) => {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`Download failed (${res.status}).`);

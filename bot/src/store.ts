@@ -451,6 +451,13 @@ export class Store {
     return this.db.prepare('SELECT user_id, code FROM puzzle_entries WHERE seed = ? AND day = ? AND user_id <> ? AND league IS NOT NULL ORDER BY id').all(seed, day, notBy) as { user_id: string; code: string }[];
   }
 
+  /** The best build of each of the day's top players in an arena league, best first. */
+  arenaTop(day: string, league: string, from: number, count: number): { user_id: string; code: string; score: number }[] {
+    const rows = this.db.prepare('SELECT user_id, code, score FROM puzzle_entries WHERE day = ? AND league = ? AND score >= ? ORDER BY score DESC, id').all(day, league, from) as { user_id: string; code: string; score: number }[];
+    const seen = new Set<string>();
+    return rows.filter((r) => !seen.has(r.user_id) && seen.add(r.user_id)).slice(0, count);
+  }
+
   /** Each player's best score per daily puzzle from one day to another, both included; whoever had a score first comes first. */
   puzzleBests(from: string, to: string, league: string | null = null): { user_id: string; day: string; score: number }[] {
     const rows = this.db.prepare('SELECT user_id, day, score FROM puzzle_entries WHERE day BETWEEN ? AND ? AND league IS ? ORDER BY score DESC, id').all(from, to, league) as { user_id: string; day: string; score: number }[];

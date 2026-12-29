@@ -37,6 +37,30 @@ function world(o: { can?: bigint[] } = {}) {
     username: 'Monster Bot',
     leagues: [] as ArenaFacts[],
     same: {} as Record<string, ArenaResult['same']>,
+    joins: [] as NonNullable<Job['arenaJoin']>[],
+    /** The league file on main, and the bot's pull requests with what they'd make of it. */
+    main: 'old', data: 'old',
+    pulls: [] as { number: number; state: string; branch: string; file: string; body: string }[],
+    told: [] as string[],
+    gh: {},
+  };
+  const files: Record<string, string> = {};
+  const url = (number: number) => `https://github.com/x/y/pull/${number}`;
+  w.gh = {
+    headSha: async () => 'head',
+    createBranch: async (name: string) => void (files[name] = w.main),
+    readFile: async (_: string, ref: string) => ({ text: ref === 'main' ? w.main : files[ref], sha: ref === 'main' ? w.main : `${files[ref]}` }),
+    writeFile: async (_: string, branch: string, text: string) => {
+      files[branch] = text;
+      for (const p of w.pulls) if (p.branch === branch) p.file = text;
+    },
+    openPull: async (branch: string, _: string, body: string) => {
+      w.pulls.push({ number: w.pulls.length + 1, state: 'open', branch, file: files[branch]!, body });
+      return { number: w.pulls.length, html_url: url(w.pulls.length) };
+    },
+    pull: async (k: number) => ({ ...w.pulls[k - 1]!, html_url: url(k) }),
+    closePull: async (k: number) => void (w.pulls[k - 1]!.state = 'closed'),
+    updatePullBody: async (k: number, body: string) => void (w.pulls[k - 1]!.body = body),
   };
   const roles = new Collection<string, Made>([['everyone', { id: 'everyone', name: '@everyone' }]]);
   const channels = new Collection<string, Made>();
@@ -75,6 +99,11 @@ function world(o: { can?: bigint[] } = {}) {
   };
   const store = new Store(':memory:', () => w.now);
   const run = async (job: Omit<Job, 'gameDataDir'>): Promise<JobResult> => {
+    if (job.arenaJoin) {
+      w.joins.push(job.arenaJoin);
+      const { players, from } = job.arenaJoin;
+      return { ok: true, puzzle: { seed: from, goal: 'arena', hero: '', opponent: null }, score: null, code: null, optimized: null, joined: { before: w.data, after: `${from} ${players.map((p) => p.by).join()}`, builds: players.map((p) => ({ by: p.by, league: 'Master', name: 'Rose: Burn', wins: 80 })) } };
+    }
     if (job.arenaDay) return { ok: true, puzzle: { seed: job.arenaDay, goal: 'arena', hero: '', opponent: null }, score: null, code: null, optimized: null, leagues: w.leagues.map((l) => ({ ...l, seed: `arena-${l.league}-${job.arenaDay}` })) };
     w.jobs.push(job);
     if (/^OGA1/.test(job.code ?? '')) {
@@ -92,7 +121,7 @@ function world(o: { can?: bigint[] } = {}) {
     if (last === 'old') return { ok: false, why: 'changed' };
     return { ok: true, puzzle, score: w.scores[last] ?? 50, code: job.code, optimized: 'OGP1.best' };
   };
-  const puzzles = new Puzzles({ cfg: cfg.puzzles, site: cfg.site, client: client as never, store, run, problem: async (where, e) => void w.problems.push(`${where}: ${(e as Error)?.message ?? e}`), now: () => w.now, secret: () => 777 });
+  const puzzles = new Puzzles({ cfg: cfg.puzzles, site: cfg.site, client: client as never, store, run, problem: async (where, e) => void w.problems.push(`${where}: ${(e as Error)?.message ?? e}`), now: () => w.now, secret: () => 777, github: { gh: w.gh as never, base: 'main' }, tell: async (t) => void w.told.push(t) });
   const bot = new Bot({ cfg, data: {}, store, client, puzzles, modChannelId: 'mod', listingChannelId: 'list', log: () => {} } as never);
   const press = async (channelId: string, message: Sent, label: string, user = 'owner') => {
     const b = message.components!.flatMap((r) => r.components).find((c) => c.label === label)!;
@@ -337,6 +366,62 @@ describe('arena puzzles', () => {
     expect(s.sent['puzzle-results']!.map((m) => m.content)).toContain('<@ana> scored **70** in the Master arena puzzle of 2026-12-29 (1st so far).');
   });
 
+  it('makes the day\'s top builds opponents: one pull request, kept up to date until it\'s merged', async () => {
+    const s = await arenaReady();
+    s.w.scores = { a: 70, b: 85, b2: 60, c: 40, d: 65, e: 66 };
+    for (const [who, end] of [['ana', 'a'], ['ben', 'b'], ['ben', 'b2'], ['cat', 'c'], ['dan', 'd'], ['eve', 'e']] as const) await s.send(who, end);
+    s.w.now += 86_400_000;
+    await s.puzzles.tick();
+    await s.puzzles.tick();
+    // The three best players with 50 or more, each with their best build, from tomorrow on.
+    expect(s.w.joins).toEqual([{ today: '2026-12-30', from: '2026-12-31', players: [['b', 'ben'], ['a', 'ana'], ['e', 'eve']].map(([end, who]) => ({ code: `OGA1.arena-master-2026-12-29.abc.${end}`, by: `Name ${who}` })) }]);
+    expect(s.w.pulls).toHaveLength(1);
+    expect(s.w.pulls[0]).toMatchObject({ number: 1, state: 'open', file: '2026-12-31 Name ben,Name ana,Name eve' });
+    expect(s.w.pulls[0]!.body).toMatch(/\*\*Master\*\*: Rose: Burn, by Name ben \(wins 80%\)/);
+    expect(s.w.told[0]).toMatch(/3 top arena builds.*pull\/1/);
+    // Not merged: the next day's come on top, in the same one.
+    await s.send('dan', 'd', { day: '2026-12-30' });
+    s.w.now += 86_400_000;
+    await s.puzzles.tick();
+    expect(s.w.pulls).toHaveLength(1);
+    expect(s.w.pulls[0]!.file).toBe('2027-01-01 Name ben,Name ana,Name eve,Name dan');
+    // Merged: they aren't added again.
+    s.w.pulls[0]!.state = 'closed';
+    s.w.now += 86_400_000;
+    await s.puzzles.tick();
+    expect(s.w.pulls).toHaveLength(1);
+    expect(s.w.joins).toHaveLength(2);
+    expect(s.w.problems).toEqual([]);
+  });
+
+  it('waits until the server has main\'s newest data', async () => {
+    const s = await arenaReady();
+    await s.send('ana', 'a');
+    s.w.main = 'newer';
+    s.w.now += 86_400_000;
+    await s.puzzles.tick();
+    await s.puzzles.tick();
+    expect([s.w.joins.length, s.w.pulls.length]).toEqual([1, 0]);
+    s.w.main = 'old';
+    s.w.now += 11 * 60_000;
+    await s.puzzles.tick();
+    expect(s.w.pulls[0]!.file).toBe('2026-12-31 Name ana');
+  });
+
+  it('replaces the pull request when the league changed on main meanwhile', async () => {
+    const s = await arenaReady();
+    await s.send('ana', 'a');
+    s.w.now += 86_400_000;
+    await s.puzzles.tick();
+    await s.send('dan', 'd', { day: '2026-12-30' });
+    s.w.main = 'newer';
+    s.w.data = 'newer';
+    s.w.now += 86_400_000;
+    await s.puzzles.tick();
+    expect(s.w.pulls.map((p) => p.state)).toEqual(['closed', 'open']);
+    expect(s.w.pulls[1]!.file).toBe('2027-01-01 Name ana,Name dan');
+  });
+
   it('gives the credit to whoever found a build first', async () => {
     const s = await arenaReady();
     s.w.same = { copy: { league: 'Spark: Burn' } };
@@ -373,6 +458,15 @@ describe('arena puzzles', () => {
 });
 
 describe('scoring', () => {
+  it('puts a real top arena build in its league', { timeout: 180_000 }, () => {
+    const { data } = loadGameDataFromDir('data');
+    const p = arenaPuzzle(data, 'arena-platinum-2026-12-30')!;
+    const code = encodeArena(p, { ...p.target.entry, placements: p.target.entry.placements.filter((q) => data.gear.has(q.item)) });
+    const r = runJob(data, { gameDataDir: 'data', arenaJoin: { today: '2026-12-31', from: '2027-01-01', players: [{ code, by: 'Ana: #1' }] }, seedBase: 0, fights: 0 });
+    expect(r).toMatchObject({ ok: true, joined: { builds: [{ by: 'Ana: #1', league: 'Platinum' }] } });
+    expect(r.ok && r.joined!.after).toMatch(/^from: "?2027-01-01"?$/m);
+  });
+
   it('scores a real arena build, and knows one it has seen', { timeout: 120_000 }, () => {
     const { data } = loadGameDataFromDir('data');
     const p = arenaPuzzle(data, 'arena-platinum-2026-12-30')!;

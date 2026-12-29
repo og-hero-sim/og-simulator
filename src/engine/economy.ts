@@ -46,6 +46,13 @@ export function sellPrice(data: GameData, id: string): number {
   return s.sells_for[id] ?? Math.ceil(((data.items.get(id)?.value ?? 0) * s.sell_pct) / 100);
 }
 
+/** What an item costs in the shop: a merged one is always on sale, half its value rounded up (owner, 2026-12-29). */
+export function shopPrice(data: GameData, id: string): number {
+  const i = data.items.get(id);
+  if (!i) return 0;
+  return i.components.length ? Math.ceil((i.value * shopOf(data).sale_price_pct) / 100) : i.value;
+}
+
 /** Everything this hero's shop can show, by slot kind. */
 export function shopPool(data: GameData, heroClass: Class, hero?: string): { base: Map<string, Item[]>; merged: Map<string, Item[]> } {
   const base = new Map<string, Item[]>();
@@ -204,9 +211,8 @@ function makeFinder(data: GameData, heroClass: Class, hero?: string) {
   const offer = (id: string): { rate: number; price: number } => {
     const old = known.get(id);
     if (old) return old;
-    const item = data.items.get(id)!;
     const own = shop.slots * (chance.get(id) ?? 0);
-    const price = item.components.length ? Math.ceil((item.value * shop.sale_price_pct) / 100) : item.value;
+    const price = shopPrice(data, id);
     let out = { rate: own, price };
     const parts = partsOf(id);
     if (parts.length) {

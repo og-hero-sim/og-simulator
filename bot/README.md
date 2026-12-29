@@ -127,9 +127,12 @@ Players arrange the same items in a bag on the site's Puzzle page, press **Copy 
   board per league and the month. The score is half the target, half the league's other builds, in secret fights.
   - A build that's in the league already, or that somebody else sent in earlier that day (80% the same items), gets a score
     but doesn't count (`arena.first_finder_only`).
-  - Trainers' builds go to #puzzle-review from `arena.review_from`. `/puzzles entries` gives the approved ones as
-    `arena-entries.txt`, with the player's name: put its lines in `tools/arena/entries.txt`, and `npm run arena-builds 0` adds
-    them to their league from the next day on.
+  - **Top builds become opponents**: after each day the 3 best players' builds of every league (`arena.join_per_day`, with
+    `arena.join_from` or more; Random is left out) join it with the player's Discord name. The bot opens one pull request to
+    `data/arena_builds.yaml`, tells #mod-channel, and adds the next days' builds to it until it's merged. Closing it drops the
+    builds in it. They count from the day after, so a running puzzle never changes. Needs `GITHUB_TOKEN`.
+  - Trainers' builds also go to #puzzle-review from `arena.review_from`. `/puzzles entries` gives the approved ones as
+    `arena-entries.txt`, to add by hand: put its lines in `tools/arena/entries.txt` and run `npm run arena-builds 0`.
 - Deleting one of the channels switches the puzzles off until `/puzzles setup` runs again.
 
 ## Asking the bot from the server

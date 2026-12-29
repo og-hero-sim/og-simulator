@@ -34,6 +34,9 @@ export const ArenaLeaguesFileSchema = z
         other_fights: z.number().int().positive().multipleOf(2),
         same_build_pct: z.number().min(0).max(100),
         best_target_pct: z.number().min(0).max(100),
+        builds_max: z.number().int().positive(),
+        builds_simulator: z.number().int().min(0),
+        builds_per_hero: z.number().int().positive(),
       })
       .strict(),
     leagues: z.array(ArenaLeagueSchema).min(1),
@@ -68,8 +71,10 @@ export const ArenaBuildSchema = z
     bag: z.array(z.string().regex(/^[a-z0-9_]+ \d+ \d+ (0|90|180|270)$/)).min(1),
     /** Whose build it is (left out: the simulator found it, `npm run arena-builds`). */
     by: z.string().min(1).optional(),
-    /** Only in puzzles from this day on, so a day's puzzle doesn't change when a build is added. */
-    since: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    /** Its place before the file's `from` day (left out: it wasn't there). */
+    was: z.number().int().min(0).optional(),
+    /** It left: only here for the days before `from`. */
+    gone: z.literal(true).optional(),
     /** Over the league's coin limit, to show what coins buy: never an opponent. */
     any_coins: z.literal(true).optional(),
     /** The starting equipment that saves the most coins on the way to it (arena/start.ts). */
@@ -79,4 +84,10 @@ export const ArenaBuildSchema = z
   })
   .strict();
 export type ArenaBuild = z.infer<typeof ArenaBuildSchema>;
-export const ArenaBuildsFileSchema = z.object({ builds: z.array(ArenaBuildSchema) }).strict();
+export const ArenaBuildsFileSchema = z
+  .object({
+    /** The builds count from this day on; the days before keep the ones they had (`was`), so a day's puzzle doesn't change. */
+    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    builds: z.array(ArenaBuildSchema),
+  })
+  .strict();

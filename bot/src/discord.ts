@@ -571,7 +571,7 @@ export class Bot {
   }
 
   /** Posts in #mod-channel. Never throws; a failure goes to the server log with the reason (it used to vanish). */
-  private async mod(text: string, components: unknown[] = []): Promise<boolean> {
+  async mod(text: string, components: unknown[] = []): Promise<boolean> {
     if (!this.ctx.modChannelId) {
       this.ctx.log(`(no MOD_CHANNEL_ID) ${text}`);
       return false;

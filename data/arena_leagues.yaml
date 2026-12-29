@@ -9,6 +9,9 @@ rules:
   other_fights: 10             # fights against each other build, half of them from its side
   same_build_pct: 80           # [UNVERIFIED] this much of two bags the same = the same build: credit stays with whoever had it first
   best_target_pct: 50          # [UNVERIFIED] how often the league's best build is the day's target; other days it's one of the others
+  builds_max: 16               # [UNVERIFIED] builds in a league; the weakest leave when a player's joins
+  builds_simulator: 4          # [UNVERIFIED] of those, how many the simulator's own keep once players' builds need the room
+  builds_per_hero: 2           # [UNVERIFIED] the simulator's builds with the same hero (players' don't count)
 leagues:
   - id: master
     name: Master
@@ -18,7 +21,7 @@ leagues:
     artifact_stars: 4
     auras: { blessing_of_order: 2, judicators_blade: 2 }
     mythic_gear: 6             # [UNVERIFIED] all of it ("master league build is full mythic" in the players' chat)
-    coins: 220                 # [UNVERIFIED] what the items and the rerolls to find them may cost together
+    coins: 140                 # items and rerolls together. The owner (2026-12-29): "Something in the 90-140 range is the limit with 5* mimic kinda" (50 to start with); [UNVERIFIED] which end for which league
   - id: diamond
     name: Diamond
     color: legendary
@@ -27,7 +30,7 @@ leagues:
     artifact_stars: 4
     auras: { blessing_of_order: 1, judicators_blade: 1 }
     mythic_gear: 2             # [UNVERIFIED] "Diamond is 2 mythic" in the players' chat
-    coins: 220                 # [UNVERIFIED]
+    coins: 115                 # [UNVERIFIED] as above, with a Mimic that pays half as much
   - id: platinum
     name: Platinum
     color: epic
@@ -36,7 +39,7 @@ leagues:
     artifact_stars: 0
     auras: { blessing_of_order: 0, judicators_blade: 0 }
     mythic_gear: 0             # [UNVERIFIED]
-    coins: 220                 # [UNVERIFIED]
+    coins: 90                  # [UNVERIFIED] as above, with a Mimic that isn't back every round
 # The Random league: every hero, pet and gear piece gets its own stars and rarity from the day, the same for everyone. All [UNVERIFIED].
 random:
   name: Random
@@ -46,4 +49,4 @@ random:
   artifact_stars: [0, 4]
   aura_stars: { blessing_of_order: [0, 2], judicators_blade: [0, 2] }
   gear_rarity: { epic: 35, legendary: 45, mythic: 20 }
-  coins: 220
+  coins: 115

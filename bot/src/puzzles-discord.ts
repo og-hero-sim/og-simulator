@@ -3,9 +3,12 @@
  * which makes the channels and roles. It only ever adds: nothing on the server is changed or deleted.
  */
 import { type ButtonInteraction, ChannelType, type ChatInputCommandInteraction, type Client, type Guild, MessageFlags, PermissionFlagsBits as P, type TextChannel } from 'discord.js';
+import { RANDOM } from '../../src/engine/arena/league';
 import { arenaSeedParts } from '../../src/engine/arena/puzzle';
 import { dailySeed, dayOf } from '../../src/engine/placement/code';
+import { joinTopBuilds } from './arena-join';
 import type { BotConfig } from './config';
+import type { GitHub } from './github';
 import { rankedLines } from './leaderboard';
 import { showLeaderboard } from './leaderboard-discord';
 import type { ArenaFacts, JobResult } from './puzzle-job';
@@ -21,6 +24,9 @@ export interface PuzzleDeps {
   run: RunPuzzle;
   /** Tells #mod-channel. */
   problem: (where: string, e: unknown) => Promise<void>;
+  /** For the pull request with players' builds; null = no token, so none are added. */
+  github?: { gh: GitHub; base: string } | null;
+  tell?: (text: string) => Promise<unknown>;
   now?: () => number;
   /** A secret number, new for every puzzle: which fights decide. */
   secret?: () => number;
@@ -331,6 +337,25 @@ export class Puzzles {
     await this.updateArenaBoard();
   }
 
+  /** When to try again after main had data this server didn't have yet. */
+  private joinAt = 0;
+
+  /** Called every minute: once a day, yesterday's top builds of every league become opponents there. */
+  private async joinTick(day: string): Promise<void> {
+    const { store, github, run, cfg } = this.d;
+    if (!github || !cfg.arena.join_per_day || store.get('puzzle:arena-joined') === day || this.now() < this.joinAt) return;
+    // Marked first, like the post: a failure is told once.
+    store.set('puzzle:arena-joined', day);
+    const yesterday = new Date(this.now() - 86_400_000).toISOString().slice(0, 10);
+    const top = (await this.leagues(day)).filter((l) => l.league !== RANDOM).flatMap((l) => store.arenaTop(yesterday, l.league, cfg.arena.join_from, cfg.arena.join_per_day));
+    const names = await this.names(top.map((t) => t.user_id));
+    const r = await joinTopBuilds({ store, run, ...github }, top.map((t) => ({ code: t.code, user_id: t.user_id, by: (names.get(t.user_id) ?? 'a player').replace(/\s+/g, ' ').trim() })), day, this.now());
+    if (r.state === 'later') {
+      store.set('puzzle:arena-joined', '');
+      this.joinAt = this.now() + 10 * 60_000;
+    } else if (r.state === 'open') await this.d.tell?.(`🏟️ ${r.count} top arena build${r.count === 1 ? '' : 's'} by players wait${r.count === 1 ? 's' : ''} to join the leagues: <${r.url}>`);
+  }
+
   /** Called every minute: posts the day's puzzles once. */
   async tick(): Promise<void> {
     if (this.posting || !this.ready()) return;
@@ -342,6 +367,11 @@ export class Puzzles {
       await this.arenaTick(day);
     } catch (e) {
       await this.d.problem('posting the arena puzzles', e);
+    }
+    try {
+      await this.joinTick(day);
+    } catch (e) {
+      await this.d.problem('adding players\' arena builds to their league', e);
     } finally {
       this.posting = false;
     }

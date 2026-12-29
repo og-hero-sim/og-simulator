@@ -5,7 +5,7 @@
  * a small edge.
  */
 import { runBattle } from '../combat/battle';
-import type { GameData } from '../loader';
+import type { ArenaDay, GameData } from '../loader';
 import type { Loadout } from '../loadout';
 import type { ArenaBuild } from '../model';
 import { opponentOf } from '../placement/score';
@@ -39,10 +39,14 @@ export const arenaSeedParts = (seed: string): { league: string; day: string | nu
 
 export const buildName = (data: GameData, b: Pick<ArenaBuild, 'hero' | 'name'>) => `${data.heroes.get(b.hero)?.name ?? b.hero}: ${b.name}`;
 
+/** The builds that play on a day; null = as they are now. */
+export const arenaBuildsOn = (data: GameData, day: string | null): ArenaDay =>
+  day && data.arena_before && day < data.arena_before.from ? data.arena_before.builds : data.arena_builds.filter((b) => !b.any_coins);
+
 /** A league's builds, best first. Random plays every league's, at the stars and rarities rolled for the day. */
 export function rivalsOf(data: GameData, limits: Limits, day: string | null = null): ArenaRival[] {
-  return data.arena_builds
-    .filter((b) => (limits.id === RANDOM || b.league === limits.id) && !b.any_coins && (!day || !b.since || b.since <= day))
+  return arenaBuildsOn(data, day)
+    .filter((b) => limits.id === RANDOM || b.league === limits.id)
     .flatMap((b) => {
       const entry = fromArenaBuild(b);
       if (limits.id === RANDOM) {

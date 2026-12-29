@@ -155,6 +155,9 @@ export interface Skill {
   hero: string;
 }
 
+/** The arena builds that play on a day, in order. */
+export type ArenaDay = readonly ArenaBuild[];
+
 export interface GameData {
   items: Map<string, Item>;
   gear: Map<string, Gear>;
@@ -182,6 +185,8 @@ export interface GameData {
   /** The arena puzzles' leagues (arena_leagues.yaml) and the builds played in them (arena_builds.yaml). */
   arena: ArenaLeagues | null;
   arena_builds: ArenaBuild[];
+  /** The builds before a day, when the file changes on that day: a day's puzzle stays the same. */
+  arena_before: { from: string; builds: ArenaDay } | null;
   /** Renamed ids per category: old → new. */
   aliases: Record<Category, Map<string, string>>;
 }
@@ -407,6 +412,7 @@ function emptyData(): GameData {
     strong_builds: [],
     arena: null,
     arena_builds: [],
+    arena_before: null,
     aliases,
   };
 }
@@ -748,7 +754,11 @@ function loadArenaBuilds(file: SourceFile, data: GameData, issues: Issue[]): voi
   if (!parsed) return;
   const res = ArenaBuildsFileSchema.safeParse(parsed.value);
   if (!res.success) issues.push(...zodIssues(res.error.issues, { file: file.path }));
-  else data.arena_builds = res.data.builds;
+  else {
+    const { from, builds } = res.data;
+    data.arena_builds = builds.filter((b) => !b.gone);
+    if (from) data.arena_before = { from, builds: builds.filter((b) => b.was !== undefined).sort((a, b) => a.was! - b.was!) };
+  }
 }
 
 function loadChapterMonsters(file: SourceFile, data: GameData, issues: Issue[]): void {
