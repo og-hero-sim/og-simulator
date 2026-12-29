@@ -1,3 +1,4 @@
+import { type Node as Arrangement, readArrangement } from './arrange';
 import { cleanKeybinds } from './keybindsCore';
 /**
  * App settings (Settings in the sidebar, user 2026-10-20), kept in this browser: whether items visibly turn
@@ -78,6 +79,8 @@ export interface Settings {
   navOnPage: boolean;
   /** Wide screens: the item list's width in px, dragged with the border beside the bag; null = shared out by itself (tester, 2026-12-27). */
   itemsWidth: number | null;
+  /** Wide screens: the Build page's boxes where you put them (arrange.ts); null = their usual places (tester, 2026-12-27). */
+  arrangement: Arrangement | null;
   /** What a click on an item in the item list does (tester, 2026-12-14); Ctrl+click and Shift+click do the other two (clickAction). */
   itemClick: ItemClick;
   /** When an item's details show in the Item box: on hover, or only on click (tester, 2026-12-14). */
@@ -167,6 +170,7 @@ export const DEFAULT_SETTINGS: Settings = { animateRotation: false, rotationMs: 
   sidebarHidden: false,
   navOnPage: false,
   itemsWidth: null,
+  arrangement: null,
   itemClick: 'place',
   itemDetails: 'hover',
   showSelectedName: true,
@@ -273,6 +277,7 @@ function fromStored(stored: Stored | null): Settings {
       sidebarHidden: raw.sidebarHidden === true,
       navOnPage: raw.navOnPage === true,
       itemsWidth: typeof raw.itemsWidth === 'number' && Number.isFinite(raw.itemsWidth) ? Math.max(MIN_ITEMS, Math.round(raw.itemsWidth)) : null,
+      arrangement: readArrangement(raw.arrangement),
       itemClick: ITEM_CLICKS.includes(raw.itemClick as ItemClick) ? (raw.itemClick as ItemClick) : 'place',
       itemDetails: raw.itemDetails === 'click' ? 'click' : 'hover',
       showSelectedName: raw.showSelectedName !== false,

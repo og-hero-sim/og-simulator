@@ -1,5 +1,5 @@
 /** A box with a title and a chevron in its top-right corner to fold it away (remembered in this browser). */
-import { type CSSProperties, type ReactNode, useState } from 'react';
+import { type CSSProperties, type ReactNode, useState, useSyncExternalStore } from 'react';
 
 const KEY = 'og-sim/folded/';
 
@@ -10,6 +10,19 @@ function readFolded(id: string, byDefault: boolean): boolean {
   } catch {
     return byDefault;
   }
+}
+
+const folds = new Set<() => void>();
+/** The folded ones of these boxes, as a comma list (a string, so it only changes when they do). */
+export function useFolded(ids: readonly string[]): string {
+  return useSyncExternalStore(
+    (f) => {
+      folds.add(f);
+      return () => folds.delete(f);
+    },
+    () => ids.filter((id) => readFolded(id, false)).join(','),
+    () => '',
+  );
 }
 
 interface Props {
@@ -34,15 +47,15 @@ interface Props {
 
 export function Panel({ id, title, aside, tools, className = '', defaultFolded = false, clickHead = false, tourId, style, children }: Props) {
   const [folded, setFolded] = useState(() => (id ? readFolded(id, defaultFolded) : false));
-  const toggle = () =>
-    setFolded((f) => {
-      try {
-        if (id) localStorage.setItem(KEY + id, f ? '0' : '1');
-      } catch {
-        /* a convenience only */
-      }
-      return !f;
-    });
+  const toggle = () => {
+    try {
+      if (id) localStorage.setItem(KEY + id, folded ? '0' : '1');
+    } catch {
+      /* a convenience only */
+    }
+    setFolded(!folded);
+    for (const f of folds) f();
+  };
   const label = typeof title === 'string' ? title : (id ?? 'box');
   return (
     <section className={`panel${folded ? ' folded' : ''} ${className}`} style={style} aria-label={typeof title === 'string' ? title : undefined} data-tour={tourId ?? id}>
