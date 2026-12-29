@@ -28,6 +28,7 @@ import { browserStore, lastBuild } from '../../src/ui/saves';
 import { DEFAULT_SETTINGS, setSettings } from '../../src/ui/settings';
 import { loadProfile } from '../../src/engine/loader';
 import type { Profile } from '../../src/engine/model';
+import { DATA, readPng } from '../screenshot-helpers';
 
 const data = loadGameDataFromDir(join(ROOT, 'data')).data;
 const profileWith = (yaml: string) => loadProfile({ path: 'p.yaml', text: `basic_stats: { atk: 1M, hp: 1M, initial_block: 1K }\n${yaml}` }, data).profile!;
@@ -201,4 +202,12 @@ it('every hero skill has a picture, and Double Up has its own icon', () => {
   for (const h of data.heroes.values()) for (const k of h.skills) if (k.icon) expect(assetUrl(k.icon), `${h.id} ${k.id}`).toBeTruthy();
   for (const f of ['spirit_affinity', 'chasing_arrow', 'gigantization', 'flesh_burst']) expect(assetUrl(`images/skills/${f}.png`), f).toBeTruthy();
   expect(navIcon('double_up')).toBeTruthy();
+});
+
+it('the Double Up icon is only its two figures, with nothing around or behind them (owner, 2026-12-29)', () => {
+  const { width, height, data: px } = readPng(join(DATA, 'images/modes/double_up.png'));
+  const seen = new Set<string>();
+  for (let i = 0; i < width * height; i++) if (px[i * 4 + 3]) seen.add([...px.slice(i * 4, i * 4 + 3)].join());
+  // The light figure and the purple one; the frame was red, the background nearly black.
+  expect([...seen].sort()).toEqual(['190,146,224', '238,222,250']);
 });

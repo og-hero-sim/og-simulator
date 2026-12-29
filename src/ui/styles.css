@@ -701,6 +701,8 @@ img.pic { image-rendering: pixelated; object-fit: contain; flex: none; vertical-
 .rail-item.active, .rail-item.active:hover { background: var(--accent); border-color: var(--accent); }
 /* Profile and Optimize are white pictures: dark on the light theme, or they can't be seen. */
 [data-theme='light'] .side-icon.white { filter: invert(0.75); }
+/* Double Up's two figures are pale: darker there, each keeping its own shade. */
+[data-theme='light'] .side-icon.pale { filter: brightness(0.6); }
 .menu-button { font-size: calc(18px * var(--fs, 1)); padding: 2px 10px; }
 .shell.mobile { grid-template-columns: minmax(0, 1fr); }
 .shell.mobile .sidebar, .shell.small .sidebar { position: fixed; z-index: 60; left: 0; top: 0; width: min(260px, 80vw); background: var(--panel); box-shadow: 8px 0 24px rgba(0, 0, 0, 0.4); }
