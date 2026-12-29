@@ -1958,7 +1958,8 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .puzzle-work.tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
 .puzzle-work.tiles li { display: flex; flex-direction: column; justify-content: space-between; gap: 2px; height: 50px; padding: 3px; background: var(--panel-2); font-size: calc(12px * var(--fs, 1)); }
 .puzzle-work.tiles .puzzle-bar { width: 100%; }
-.puzzle-work.tiles .puzzle-work-did { line-height: 15px; }
+.puzzle-work.tiles .puzzle-work-did { line-height: 15px; font-size: calc(11px * var(--fs, 1)); letter-spacing: -0.02em; }
+.puzzle-work.tiles .puzzle-work-did > span { gap: 1px; }
 .puzzle-fights-dialog { width: min(980px, calc(100vw - 24px)); }
 .main.puzzle .tabs button { display: inline-flex; align-items: center; gap: 6px; }
 .main.puzzle .tabs img { width: 18px; height: 18px; object-fit: contain; image-rendering: pixelated; }
@@ -2005,6 +2006,91 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .puzzle-foe > span { display: grid; min-width: 0; }
 .puzzle-foe > img { width: 40px; height: 40px; object-fit: contain; image-rendering: pixelated; }
 .puzzle-foe .bag-preview { flex: none; }
+
+/* Arena puzzles: which puzzles across the top, the scores on the left, the build in the middle, the shop on the right. */
+.puzzle-kinds { grid-column: 1 / -1; justify-self: start; }
+.shell .main.puzzle { grid-template-rows: auto minmax(0, 1fr); }
+.shell .main.puzzle:has(> .arena-shop) { grid-template-columns: 320px minmax(0, 1fr) minmax(300px, 25%); }
+.arena-leagues { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.main.puzzle .arena-leagues button { justify-content: center; padding-left: 4px; padding-right: 4px; color: color-mix(in srgb, var(--rc) 60%, var(--text)); }
+.arena-others-head { display: flex; justify-content: space-between; margin: 2px 0 4px; }
+.arena-others-head b { font-variant-numeric: tabular-nums; color: var(--text); }
+.arena-others { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.arena-other { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 0 2px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); font-size: calc(12px * var(--fs, 1)); font-variant-numeric: tabular-nums; }
+.arena-other img { width: 30px; height: 30px; object-fit: contain; image-rendering: pixelated; }
+.arena-other span img { display: block; width: 16px; height: 16px; }
+.arena-other.shown { border-color: var(--accent); outline: 1px solid var(--accent); }
+.arena-other.good > span, .puzzle-foe .good { color: var(--ok); }
+.arena-other.bad > span, .puzzle-foe .bad { color: var(--error); }
+.arena-slots { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: flex-start; --slot: 46px; }
+.arena-line { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; min-height: 32px; }
+.arena-line img { width: 18px; height: 18px; object-fit: contain; image-rendering: pixelated; }
+.arena-coins, .arena-brought, .arena-brought > span { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.arena-coins { font-weight: 700; }
+.arena-coins.over { color: var(--error); }
+.arena-brought { gap: 10px; }
+.arena-brought img { width: 22px; height: 22px; }
+.arena-problem { flex: 1 1 160px; min-width: 0; min-height: 32px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.arena-problem > button { flex: none; }
+.arena-problem > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.arena-problem.bad { color: var(--error); }
+.arena-tools { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.arena-room { flex: 1; min-height: 0; display: grid; place-content: center; }
+/* The bag's empty border is a cell wide: a bit of it is left out (ArenaPage.tsx, EDGE). */
+.arena-room > .bag-wrap { margin: -12px; }
+/* Under the slots: on the right the list is, on the left the scores. */
+@media (min-width: 821px) { .arena-slots .slot-host .slot-popout { top: calc(100% + 8px); bottom: auto; left: 0; } }
+.main.puzzle .arena-leagues button.active { color: var(--on-accent); }
+.arena-shop { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.arena-shop > .panel { flex: 1; min-height: 0; margin: 0; display: flex; flex-direction: column; }
+.arena-shop .panel-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.arena-shop .panel-body > :not(.list) { flex: none; }
+.arena-shop .list { flex: 1; min-height: 0; max-height: none; overflow: auto; }
+@media (max-width: 1699px) { .arena-slots { --slot: 38px; gap: 6px 10px; } .arena-slots .slot-tiles { gap: 4px; } }
+@media (min-width: 821px) and (max-height: 719px) { .main.puzzle:has(> .arena-shop) .puzzle-work.tiles { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; } .main.puzzle:has(> .arena-shop) .puzzle-work.tiles li { height: 42px; padding: 2px; gap: 1px; } }
+/* The best builds: a league beside the other. */
+.best-builds { grid-column: 1 / -1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+/* In the top row, at the right of which puzzles. */
+.main.puzzle:has(> .best-coins) > .puzzle-kinds { grid-row: 1; }
+.best-coins { grid-row: 1; grid-column: 1 / -1; justify-self: end; }
+.arena-others.seven { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.best-league { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.best-league header { display: flex; align-items: center; gap: 10px; }
+.best-league h2 { margin: 0; color: color-mix(in srgb, var(--rc) 60%, var(--text)); }
+.best-league header button { margin-left: auto; }
+.best-coins-used, .best-shop > span { display: inline-flex; align-items: center; gap: 4px; }
+.best-coins-used img, .best-shop img { width: 16px; height: 16px; object-fit: contain; image-rendering: pixelated; }
+.best-name { display: flex; align-items: center; gap: 10px; }
+.best-name > img { width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; }
+.best-name > span:nth-child(2) { min-width: 0; }
+.best-name .small { display: block; }
+.best-average { margin-left: auto; font-size: calc(26px * var(--fs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
+.best-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 8px; --slot: 38px; }
+.best-row:has(.best-shop) { grid-template-columns: 64px auto minmax(0, 1fr); }
+.best-pics { display: flex; flex-wrap: wrap; gap: 4px; }
+.best-shop { display: grid; }
+.best-bag { flex: 1 1 0; min-height: 130px; display: grid; place-content: center; overflow: hidden; }
+.best-shop > span { white-space: nowrap; }
+.arena-look { width: min(560px, calc(100vw - 24px)); }
+.arena-look .best-bag { flex: none; height: min(390px, 45vh); margin-bottom: 10px; }
+.arena-look .best-row { margin-bottom: 8px; }
+@media (max-width: 1099px) {
+  .shell .main.puzzle:has(> .arena-shop) { grid-template-columns: 320px minmax(0, 1fr); grid-template-rows: auto auto auto; }
+  .arena-shop { grid-column: 1 / -1; }
+}
+@media (max-width: 820px) {
+  .shell .main.puzzle, .shell .main.puzzle:has(> .arena-shop) { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .arena-room { place-content: stretch; }
+  .arena-room > .bag-wrap { margin: 0; }
+  .arena-shop { order: 2; }
+  .arena-problem { flex-basis: 100%; }
+  .arena-tools { width: 100%; }
+  .arena-tools button { flex: 1; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+  .best-builds { grid-template-columns: minmax(0, 1fr); overflow: visible; }
+  .main.puzzle:has(> .best-coins) > .puzzle-kinds { grid-row: auto; }
+  .best-coins { grid-row: auto; justify-self: start; }
+  .best-bag { flex: none; height: 220px; }
+}
 
 /* The Build page with boxes a player moved (ArrangeLayer.tsx): every box gets its place in px from App.tsx. */
 .arrange-toggle { margin-left: 6px; }

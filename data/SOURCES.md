@@ -326,3 +326,15 @@ No numbers or texts were taken. The wiki's picture is called "Giantization", our
 
 - `data/skins.yaml` `at_stars`: the per-star numbers already in each skin's own entry, laid out so the text can show one star level. No new numbers. Talin's Gift Box has none per star, so its text stays the same.
 - `data/images/modes/double_up.png`: redrawn from a player's screenshot of the game's mode list, because the fan kit doesn't have it. Only the two figures: the red border and dark background are left out (owner, 2026-12-29).
+
+## 2026-12-29: shop and arena rules for the arena puzzles
+
+| Source | Extracted | Data files |
+|---|---|---|
+| https://overgearedhero.fandom.com/wiki/Shop, /Arena, /Gameplay_Overview, /Backpack (wiki API) | The shop shows 4 items, a reroll costs 1 coin, a sale is half price | `data/config.yaml` (`shop`) |
+| https://overgearedhero.com/en/notice (update notes, searched for the arena; 1.36.0) | In the arena a reroll costs 1 coin more every 50 rerolls | `data/config.yaml` (`shop.reroll_cost_up_every`) |
+| https://dumbgamelab.com/ref/en/overgeared-hero | Looked at its shop odds per chapter round; not used, the owner's odds are | none |
+
+- From the owner (no web fetch): each slot shows common, uncommon, rare, epic and merged items 20% each; merged ones are of any rarity evenly and always on sale; the leagues' stars (`data/arena_leagues.yaml`).
+- Not known: how often other items are on sale, the coins an arena bag starts with, whether Mimic 5★ pays 2 coins per merge, whether a Hammer stays after making a Pile of Gold. Marked [UNVERIFIED].
+- To check in game: Large HP Potion and Wooden Shield have one part listed, but a value of two (6 = 3 + 3). Not changed.

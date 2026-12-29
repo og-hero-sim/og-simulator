@@ -1,11 +1,14 @@
 /**
- * One placement puzzle worked out in a program of its own (started by puzzle-runner.ts), so the bot keeps answering
+ * One placement or arena puzzle worked out in a program of its own (started by puzzle-runner.ts), so the bot keeps answering
  * while the server's one slow core fights. Reads a Job as its argument, sends back a JobResult.
  */
 import { setPriority } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import type { GameData } from '../../src/engine/loader';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
+import { ARENA_CODE, decodeArena, decodeEntry, encodeArena } from '../../src/engine/arena/code';
+import { leagueList, isSameBuild } from '../../src/engine/arena/league';
+import { type ArenaPuzzle, arenaDailySeed, arenaPuzzle, arenaScore } from '../../src/engine/arena/puzzle';
 import { decodePuzzle, encodePuzzle } from '../../src/engine/placement/code';
 import { type Puzzle, makePuzzle } from '../../src/engine/placement/puzzle';
 import { optimizePuzzle, puzzleResult, puzzleScore } from '../../src/engine/placement/score';
@@ -15,6 +18,10 @@ export interface Job {
   /** A player's arrangement to score, or a seed to describe the puzzle. */
   code?: string;
   seed?: string;
+  /** A day: describes that day's arena puzzle of every league. */
+  arenaDay?: string;
+  /** Arena: other players' builds of the same puzzle, first one first (their codes). */
+  seen?: string[];
   /** Which fights count. The player never sees it. */
   seedBase: number;
   fights: number;
@@ -24,21 +31,59 @@ export interface Job {
 
 export interface PuzzleFacts {
   seed: string;
-  goal: Puzzle['goal'];
+  goal: Puzzle['goal'] | 'arena';
   hero: string;
   /** Null for the target dummy. */
   opponent: string | null;
 }
 
+/** A league's arena puzzle. */
+export interface ArenaFacts {
+  seed: string;
+  league: string;
+  leagueName: string;
+  target: string;
+}
+
+/** How an arena entry did. */
+export interface ArenaResult extends ArenaFacts {
+  /** Fights won, 0 to 1: against the target, and on average against the league's other builds. */
+  won: number;
+  others: number;
+  /** The same build as one of the league's (its name), or as one of `seen` (its place in there). */
+  same: { league: string } | { seen: number } | null;
+}
+
 export type JobResult =
-  | { ok: true; puzzle: PuzzleFacts; score: number | null; /** The arrangement, always written the same way. */ code: string | null; optimized: string | null }
+  | { ok: true; puzzle: PuzzleFacts; score: number | null; /** The arrangement, always written the same way. */ code: string | null; optimized: string | null; arena?: ArenaResult; /** For `arenaDay`. */ leagues?: ArenaFacts[] }
   | { ok: false; why: 'unreadable' | 'changed' | 'does_not_fit' };
+
+const arenaFacts = (p: ArenaPuzzle): ArenaFacts => ({ seed: p.seed, league: p.league, leagueName: p.limits.name, target: p.target.name });
+
+function runArena(data: GameData, job: Job, code: string): JobResult {
+  const read = decodeArena(data, code);
+  if (!read.ok) return { ok: false, why: read.why };
+  const { puzzle: p, entry } = read;
+  const s = arenaScore(data, p, entry, job.seedBase);
+  const known = [p.target, ...p.others].find((r) => isSameBuild(data, r.entry, entry));
+  const seen = (job.seen ?? []).findIndex((c) => {
+    const other = decodeEntry(ARENA_CODE.exec(c)?.[0].split('.')[3] ?? '');
+    return !!other && isSameBuild(data, other, entry);
+  });
+  const arena: ArenaResult = { ...arenaFacts(p), won: s.target, others: s.others.reduce((a, b) => a + b, 0) / Math.max(1, s.others.length), same: known ? { league: known.name } : seen >= 0 ? { seen } : null };
+  return { ok: true, puzzle: { seed: p.seed, goal: 'arena', hero: data.heroes.get(entry.hero)?.name ?? entry.hero, opponent: p.target.name }, score: s.score, code: encodeArena(p, entry), optimized: null, arena };
+}
 
 export function runJob(data: GameData, job: Job): JobResult {
   const facts = (p: Puzzle): PuzzleFacts => {
     const nameOf = (id: string) => data.heroes.get(id)?.name ?? id;
     return { seed: p.seed, goal: p.goal, hero: nameOf(p.layout.hero!), opponent: p.opponent ? p.opponent.name : null };
   };
+  if (job.arenaDay !== undefined) {
+    const leagues = leagueList(data).flatMap((l) => arenaPuzzle(data, arenaDailySeed(l.id, job.arenaDay!)) ?? []).map(arenaFacts);
+    return { ok: true, puzzle: { seed: job.arenaDay, goal: 'arena', hero: '', opponent: null }, score: null, code: null, optimized: null, leagues };
+  }
+  if (job.code !== undefined && /oga1\./i.test(job.code)) return runArena(data, job, job.code);
   if (job.code === undefined) return { ok: true, puzzle: facts(makePuzzle(data, job.seed!)), score: null, code: null, optimized: null };
   const read = decodePuzzle(data, job.code);
   if (!read.ok) return read;

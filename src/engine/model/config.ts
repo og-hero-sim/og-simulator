@@ -51,6 +51,30 @@ export const ConfigSchema = z
       .strict(),
     /** Supply Ability cost per item rarity. */
     supply_cost: z.object({ common: int, uncommon: int, rare: int, epic: int, legendary: int }).strict(),
+    /** The shop's odds and prices, for the coins a reroll brings (economy.ts). */
+    shop: z
+      .object({
+        slots: int,
+        reroll_cost: int,
+        reroll_cost_up_every: int,
+        /** % per slot; `merged` = items with a recipe, their rarity drawn evenly, always on sale. */
+        odds: z.object({ common: nonneg, uncommon: nonneg, rare: nonneg, epic: nonneg, merged: nonneg }).strict(),
+        sale_price_pct: nonneg,
+        other_sale_pct: nonneg,
+        sell_pct: nonneg,
+        /** Items that don't sell for sell_pct of their value. */
+        sells_for: z.record(z.string(), nonneg),
+        /** Items a merge doesn't use up, except in these recipes. */
+        kept_in_merges: z.record(z.string(), z.object({ used_up_by: z.array(z.string()) }).strict()),
+        /** Items a recipe needs that aren't in its components. */
+        needs_also: z.record(z.string(), z.array(z.string())),
+        /** The pet that merges everything, and the coins it pays per merge at each star level. */
+        merge_coins: z.object({ pet: z.string(), by_stars: z.array(nonneg).min(1) }).strict(),
+        /** From these stars on it can always be used again. */
+        merge_always_from_stars: int,
+      })
+      .strict()
+      .optional(),
     blessings: z
       .object({
         max_per_hero: int,

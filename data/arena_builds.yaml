@@ -1,0 +1,1230 @@
+# The arena puzzles' builds, best first in each league: found by the simulator (npm run arena-builds), or made by a player (`by`).
+# Made by the command; by hand only builds marked `by`. Stars, rarities and limits are in arena_leagues.yaml.
+# wins = % won against each of the league's builds, in the order here (50 = itself). any_coins = without the coin limit, never an opponent.
+builds:
+  - league: master
+    name: burn
+    hero: spark
+    gear: { weapon: primal_flame, shield: celestial_shield, rings: [natures_ring, archwizards_ring], gloves: [lightning_gloves, gloves_of_plague] }
+    mythic: [celestial_shield, natures_ring, gloves_of_plague, primal_flame, lightning_gloves, archwizards_ring]
+    pets: [ice_reaper, yeti, sheep]
+    links: [short_term_memory, master_negotiator]
+    start: [combat_hammer, advanced_magic_crystal_fall, wizards_hat, fairy]
+    wins: [50, 75, 100, 100, 100, 100, 100, 60, 90, 100, 100, 100]
+    bag:
+      - primal_flame 7 0 0
+      - celestial_shield 3 5 90
+      - natures_ring 6 1 0
+      - archwizards_ring 1 0 0
+      - lightning_gloves 5 1 0
+      - gloves_of_plague 7 3 90
+      - thunder_dragon 3 3 0
+      - fusion_magic_icicle_rain 0 1 0
+      - thunder_dragon 3 1 90
+      - lavafield_flask 5 0 90
+      - training_staff 2 1 180
+      - hat_thief 5 2 180
+      - lightning_rod_wand 0 3 0
+      - lightning_rod_wand 2 0 90
+      - advanced_magic_thunderstrike 1 3 0
+      - torch 6 5 90
+      - intermediate_magic_spark 6 4 90
+      - whetstone 5 4 0
+      - leather_helmet 0 0 0
+      - beginner_magic_ice_beat 2 3 0
+      - snow_powder 5 5 0
+  - league: master
+    name: Gladius
+    hero: rebecca
+    gear: { weapon: staff_of_vitality, shield: wooden_shield_gear, rings: [gold_ring, garnet_ring], gloves: [gloves_of_plague, brawlers_gloves] }
+    mythic: [wooden_shield_gear, brawlers_gloves, staff_of_vitality, gold_ring, garnet_ring, gloves_of_plague]
+    pets: [hedgehog, jellyfish_princess]
+    links: [gigantization, valiant_hero]
+    start: [anvil, gladius, combat_hammer, blood_stone]
+    wins: [25, 50, 77.5, 87.5, 75, 100, 42.5, 100, 55, 100, 100, 100]
+    bag:
+      - staff_of_vitality 5 3 180
+      - wooden_shield_gear 0 4 0
+      - gold_ring 2 1 0
+      - garnet_ring 3 4 0
+      - gloves_of_plague 5 1 90
+      - brawlers_gloves 3 5 0
+      - longsword 3 0 90
+      - bloodstained_axe 1 3 0
+      - plate_helmet 2 2 90
+      - gladius 7 0 0
+      - bloody_crown 0 2 0
+      - mithril_helmet 4 4 180
+      - gladius 2 4 180
+      - gladius 7 2 180
+      - gladius 4 2 90
+      - gladius 3 2 0
+      - mithril_shield 0 0 90
+      - bloodstained_dagger 3 1 90
+      - leather_gloves 6 4 0
+      - blood_soaked_gloves 2 0 0
+      - plate_helmet 6 5 0
+      - large_hp_potion 7 4 0
+      - whetstone 6 2 0
+      - plate_helmet 4 3 90
+      - rock 0 1 0
+      - rock 4 5 0
+      - gladius 6 0 0
+  - league: master
+    name: burn + Thunder Dragon
+    hero: spark
+    gear: { weapon: primal_flame, shield: celestial_shield, rings: [natures_ring, archwizards_ring], gloves: [lightning_gloves, brawlers_gloves] }
+    mythic: [brawlers_gloves, celestial_shield, primal_flame, natures_ring, archwizards_ring, lightning_gloves]
+    pets: [yeti, seiren, tiger]
+    links: [master_negotiator, meow]
+    start: [archmages_staff, astrape, combat_hammer]
+    wins: [0, 22.5, 50, 82.5, 100, 100, 95, 52.5, 90, 0, 90, 97.5]
+    bag:
+      - primal_flame 7 0 180
+      - celestial_shield 1 4 0
+      - natures_ring 5 0 0
+      - archwizards_ring 5 1 0
+      - lightning_gloves 6 0 0
+      - brawlers_gloves 6 1 0
+      - thunder_dragon 3 1 90
+      - wizards_hat 5 5 180
+      - thunder_dragon 3 3 0
+      - archmages_staff 5 4 270
+      - lightning_rod_wand 2 5 270
+      - hat_thief 5 2 0
+      - astrape 1 0 90
+      - archmages_staff 2 1 0
+      - intermediate_magic_magic_missile 0 0 0
+      - transformation_magic_drizzle 0 2 0
+      - wizards_hat 0 4 90
+      - whetstone 1 2 0
+  - league: master
+    name: poison
+    hero: venom
+    gear: { weapon: elderwood_bow, shield: celestial_shield, rings: [natures_ring, silver_ring], gloves: [gloves_of_plague, lightning_gloves] }
+    mythic: [natures_ring, celestial_shield, elderwood_bow, gloves_of_plague, lightning_gloves, silver_ring]
+    pets: [venomous_spider]
+    links: []
+    start: [fairy, spider_fang, poison_bow, poison_powder]
+    wins: [0, 12.5, 17.5, 50, 50, 100, 100, 65, 47.5, 100, 100, 100]
+    bag:
+      - elderwood_bow 0 2 90
+      - celestial_shield 1 5 90
+      - natures_ring 2 3 0
+      - silver_ring 0 5 0
+      - gloves_of_plague 0 3 90
+      - lightning_gloves 3 3 0
+      - venomous_fairy 5 3 0
+      - venomous_fairy 0 0 0
+      - poison_bow 4 2 0
+      - spider_fang 0 4 90
+      - poison_potion 3 2 0
+      - poison_powder 2 4 0
+  - league: master
+    name: Piggycalibur
+    hero: rebecca
+    gear: { weapon: staff_of_vitality, shield: celestial_shield, rings: [archwizards_ring, garnet_ring], gloves: [gloves_of_plague, brawlers_gloves] }
+    mythic: [archwizards_ring, staff_of_vitality, garnet_ring, gloves_of_plague, brawlers_gloves, celestial_shield]
+    pets: []
+    links: []
+    start: [anvil, combat_hammer, miracle_sword, smithing_stone]
+    wins: [0, 25, 0, 50, 50, 75, 100, 45, 77.5, 60, 100, 80]
+    bag:
+      - staff_of_vitality 4 5 270
+      - celestial_shield 7 3 0
+      - archwizards_ring 6 1 0
+      - garnet_ring 6 2 0
+      - gloves_of_plague 5 4 90
+      - brawlers_gloves 2 3 90
+      - greatsword 1 4 90
+      - broom 4 3 90
+      - friendly_dog 0 3 180
+      - blood_soaked_gloves 1 1 0
+      - gladius 2 1 90
+      - piggycalibur 5 0 0
+      - piggycalibur 1 0 90
+      - mithril_helmet 6 0 0
+      - bloody_crown 7 0 90
+      - warriors_helmet 2 5 0
+      - miracle_sword 0 2 90
+      - dagger 4 0 0
+      - pulverizing_hammer 0 0 0
+      - big_spike 0 5 0
+  - league: master
+    name: Blood Frenzy
+    hero: darkan
+    gear: { weapon: meteor_hammer, shield: celestial_shield, rings: [natures_ring, mighty_warriors_ring], gloves: [clerics_gloves, gloves_of_plague] }
+    mythic: [mighty_warriors_ring, gloves_of_plague, natures_ring, celestial_shield, clerics_gloves, meteor_hammer]
+    pets: []
+    links: [thats_mine, courage_to_protect_all]
+    start: [anvil, blood_frenzy, combat_hammer, serrated_sword]
+    wins: [0, 0, 0, 0, 25, 50, 62.5, 97.5, 92.5, 82.5, 100, 92.5]
+    bag:
+      - meteor_hammer 6 4 0
+      - celestial_shield 1 3 0
+      - natures_ring 5 4 0
+      - mighty_warriors_ring 4 0 0
+      - clerics_gloves 1 5 0
+      - gloves_of_plague 4 4 0
+      - mithril_gloves 1 1 90
+      - bloodletting_sword 6 0 0
+      - blood_stone 0 2 0
+      - mithril_shield 0 0 0
+      - blood_frenzy 2 2 180
+      - bloody_crown 6 3 0
+      - blood_soaked_gloves 7 2 90
+      - mithril_helmet 2 1 90
+      - mithril_helmet 3 1 270
+      - hp_potion 0 5 0
+      - club 1 0 90
+      - golden_pig 4 2 0
+      - training_sword 0 3 0
+      - pulverizing_hammer 7 0 0
+      - spiked_club 5 1 0
+      - dagger 1 2 90
+      - plate_helmet 4 1 90
+      - smithing_stone 3 0 0
+      - rock 5 0 0
+      - rock 5 5 0
+      - whetstone 2 3 90
+  - league: master
+    name: Prince's Dagger
+    hero: fighter
+    gear: { weapon: princes_dagger, shield: infernal_shield, rings: [natures_ring, gold_ring], gloves: [gloves_of_plague, lightning_gloves] }
+    mythic: [natures_ring, gloves_of_plague, lightning_gloves, gold_ring, infernal_shield, princes_dagger]
+    pets: [white_wolf_captain, blue_wolf]
+    links: [enhancement_master]
+    start: [anvil, combat_hammer, leather_helmet, mithril_ingot]
+    wins: [0, 57.5, 5, 0, 0, 37.5, 50, 100, 7.5, 90, 72.5, 100]
+    bag:
+      - princes_dagger 6 4 0
+      - natures_ring 5 3 0
+      - gold_ring 4 3 0
+      - lightning_gloves 2 3 0
+      - bloodstained_axe 2 3 180
+      - mithril_helmet 7 3 270
+      - mithril_shield 4 0 90
+      - large_hp_potion 3 0 0
+      - absorbing_necklace 4 5 90
+      - blood_frenzy 0 1 270
+      - mithril_helmet 7 2 0
+      - gladius 0 0 90
+      - plate_armor 6 0 0
+      - hp_potion 2 0 0
+      - leather_gloves 0 4 90
+      - plate_helmet 5 2 180
+      - plate_helmet 4 2 270
+      - bloodstained_dagger 1 4 0
+      - mithril_helmet 5 4 180
+      - plate_helmet 4 4 90
+      - mithril_helmet 1 3 0
+      - combat_hammer 6 2 0
+      - whetstone 0 5 0
+      - gloves_of_plague 2 4 0
+      - infernal_shield 4 1 90
+      - leather_gloves 2 1 0
+  - league: master
+    name: spike
+    hero: rose
+    gear: { weapon: spiral_spear, shield: spiked_shield_gear, rings: [ring_of_chaotic_spikes, natures_ring], gloves: [clerics_gloves, lightning_gloves] }
+    mythic: [spiral_spear, spiked_shield_gear, lightning_gloves, natures_ring, ring_of_chaotic_spikes, clerics_gloves]
+    pets: []
+    links: []
+    start: [anvil, combat_hammer, spiked_whip, mithril_ingot, buckler]
+    wins: [40, 0, 47.5, 35, 55, 2.5, 0, 50, 67.5, 100, 60, 60]
+    bag:
+      - spiral_spear 3 0 90
+      - spiked_shield_gear 0 4 0
+      - ring_of_chaotic_spikes 5 3 0
+      - natures_ring 5 1 0
+      - clerics_gloves 4 1 90
+      - lightning_gloves 5 2 90
+      - berserk_potion 2 1 0
+      - berserk_potion 3 2 0
+      - mithril_shield 7 2 0
+      - large_hp_potion 2 3 90
+      - red_rose 0 1 90
+      - spiked_shield 7 4 0
+      - steel_spike 2 0 0
+      - steel_spike 2 2 0
+      - steel_spike 3 5 0
+      - mithril_gloves 6 1 90
+      - spiked_shield 0 3 90
+      - spiked_whip 4 3 90
+      - large_hp_potion 4 2 0
+      - mithril_helmet 7 0 0
+      - hp_potion 0 0 0
+      - hp_potion 6 2 0
+  - league: master
+    name: burn
+    hero: rose
+    gear: { weapon: primal_flame, shield: celestial_shield, rings: [mighty_warriors_ring, archwizards_ring], gloves: [gloves_of_plague, lightning_gloves] }
+    mythic: [archwizards_ring, mighty_warriors_ring, primal_flame, lightning_gloves, celestial_shield, gloves_of_plague]
+    pets: [polar_bear, phoenix]
+    links: [gigantization, aesthetic_insight]
+    start: [serrated_sword, anvil, blood_stone, steel_spike]
+    wins: [10, 45, 10, 52.5, 22.5, 7.5, 92.5, 32.5, 50, 10, 92.5, 10]
+    bag:
+      - primal_flame 3 0 0
+      - celestial_shield 0 3 90
+      - mighty_warriors_ring 6 2 0
+      - archwizards_ring 5 0 0
+      - gloves_of_plague 4 2 0
+      - lightning_gloves 4 1 0
+      - fairy 1 1 0
+      - spiked_armor 2 4 0
+      - spiked_shield 6 3 90
+      - bloodletting_sword 5 1 90
+  - league: master
+    name: burn
+    hero: raven
+    gear: { weapon: staff_of_vitality, shield: infernal_shield, rings: [natures_ring, garnet_ring], gloves: [guards_gloves, lightning_gloves] }
+    mythic: [guards_gloves, natures_ring, garnet_ring, staff_of_vitality, lightning_gloves, infernal_shield]
+    pets: []
+    links: []
+    start: [winged_boots, hunters_bow, large_crow, combat_hammer]
+    wins: [0, 0, 100, 0, 40, 17.5, 10, 0, 90, 50, 7.5, 55]
+    bag:
+      - staff_of_vitality 0 2 180
+      - infernal_shield 7 1 0
+      - natures_ring 5 4 0
+      - garnet_ring 5 2 0
+      - guards_gloves 6 4 0
+      - lightning_gloves 4 3 90
+      - large_crow 2 1 0
+      - flaming_trail 2 4 90
+      - winged_boots 1 0 0
+      - hawks_claw_gloves 2 3 90
+      - flaming_trail 3 5 90
+      - fairy_blessing 6 3 0
+      - winged_boots 0 5 90
+      - hp_potion 3 1 0
+      - flaming_trail 1 2 0
+      - broom 3 0 90
+      - torch 6 0 90
+      - flaming_trail 7 3 0
+      - focus_potion 2 0 0
+      - crows_claw 5 1 90
+      - winged_boots 0 0 0
+  - league: master
+    name: burn
+    hero: mage
+    gear: { weapon: spiral_spear, shield: celestial_shield, rings: [silver_ring, archwizards_ring], gloves: [gloves_of_plague, clerics_gloves] }
+    mythic: [celestial_shield, silver_ring, spiral_spear, clerics_gloves, gloves_of_plague, archwizards_ring]
+    pets: []
+    links: []
+    start: [combat_hammer, wyrdwood_staff, torch, hp_potion]
+    wins: [0, 0, 10, 0, 0, 0, 27.5, 40, 7.5, 92.5, 50, 85]
+    bag:
+      - spiral_spear 2 0 0
+      - celestial_shield 1 0 0
+      - silver_ring 4 0 0
+      - archwizards_ring 4 4 0
+      - gloves_of_plague 4 2 0
+      - clerics_gloves 1 3 90
+      - blazing_spirit 6 1 0
+      - scorching_firefly 3 1 0
+      - flame_staff 5 0 90
+      - lavafield_flask 0 2 90
+      - lavafield_flask 5 4 0
+      - lavafield_flask 6 4 0
+      - lavafield_flask 3 5 90
+      - blazing_hound 4 2 0
+      - torch 0 0 0
+      - broom 0 5 90
+      - large_hp_potion 1 4 90
+      - buckler 6 1 0
+      - absorbing_necklace 7 4 0
+      - large_hp_potion 4 1 90
+      - hp_potion 3 0 0
+      - hp_potion 0 3 0
+  - league: master
+    name: Blood Frenzy
+    hero: barbarian
+    gear: { weapon: meteor_hammer, shield: celestial_shield, rings: [natures_ring, mighty_warriors_ring], gloves: [clerics_gloves, gloves_of_plague] }
+    mythic: [mighty_warriors_ring, gloves_of_plague, natures_ring, celestial_shield, clerics_gloves, meteor_hammer]
+    pets: []
+    links: []
+    start: [anvil, blood_frenzy, club]
+    wins: [0, 0, 2.5, 0, 20, 7.5, 0, 40, 90, 45, 15, 50]
+    bag:
+      - meteor_hammer 6 4 0
+      - celestial_shield 1 3 0
+      - natures_ring 5 4 0
+      - mighty_warriors_ring 4 0 0
+      - clerics_gloves 1 5 0
+      - gloves_of_plague 4 4 0
+      - mithril_gloves 1 1 90
+      - bloodletting_sword 6 0 0
+      - blood_stone 0 2 0
+      - mithril_shield 0 0 0
+      - blood_frenzy 2 2 180
+      - bloody_crown 6 3 0
+      - blood_soaked_gloves 7 2 90
+      - mithril_helmet 2 1 90
+      - mithril_helmet 3 1 270
+      - hp_potion 0 5 0
+      - club 1 0 90
+      - golden_pig 4 2 0
+      - training_sword 0 3 0
+      - pulverizing_hammer 7 0 0
+      - spiked_club 5 1 0
+      - dagger 1 2 90
+      - plate_helmet 4 1 180
+      - smithing_stone 3 0 0
+      - rock 5 0 0
+      - rock 5 3 0
+      - whetstone 2 3 90
+  - league: master
+    name: burn
+    hero: spark
+    gear: { weapon: primal_flame, shield: celestial_shield, rings: [natures_ring, archwizards_ring], gloves: [lightning_gloves, gloves_of_plague] }
+    mythic: [celestial_shield, natures_ring, gloves_of_plague, primal_flame, lightning_gloves, archwizards_ring]
+    pets: [ice_reaper, yeti, sheep]
+    links: [short_term_memory, master_negotiator]
+    any_coins: true
+    start: [combat_hammer, advanced_magic_crystal_fall, wizards_hat, fairy]
+    wins: [65, 75, 100, 100, 100, 95, 100, 85, 100, 100, 100, 100]
+    bag:
+      - primal_flame 7 0 180
+      - celestial_shield 6 5 90
+      - natures_ring 6 0 0
+      - archwizards_ring 0 0 0
+      - lightning_gloves 1 5 0
+      - gloves_of_plague 5 0 0
+      - thunder_dragon 3 3 0
+      - fusion_magic_icicle_rain 0 1 0
+      - thunder_dragon 3 1 90
+      - lavafield_flask 5 1 90
+      - snowball 7 4 0
+      - hat_thief 5 2 180
+      - lightning_rod_wand 3 5 90
+      - lightning_rod_wand 2 0 270
+      - torch 2 4 0
+      - torch 0 3 90
+      - golden_pig 2 1 0
+      - whetstone 5 4 90
+      - leather_helmet 1 0 0
+      - leather_helmet 2 2 0
+      - snow_powder 6 4 0
+  - league: diamond
+    name: burn
+    hero: spark
+    gear: { weapon: primal_flame, shield: celestial_shield, rings: [natures_ring, archwizards_ring], gloves: [lightning_gloves, gloves_of_plague] }
+    mythic: [celestial_shield, archwizards_ring]
+    pets: [seiren, jellyfish_princess, ice_reaper]
+    links: [ill_be_having_that, meow]
+    start: [astrape, archmages_staff, hp_potion, leather_helmet]
+    wins: [50, 100, 100, 97.5, 82.5, 100, 100, 100, 100, 100, 100, 97.5]
+    bag:
+      - primal_flame 0 0 0
+      - celestial_shield 4 5 90
+      - natures_ring 0 5 0
+      - archwizards_ring 4 2 0
+      - lightning_gloves 2 1 0
+      - gloves_of_plague 2 2 0
+      - intermediate_magic_magic_missile 4 2 270
+      - lavafield_flask 1 1 0
+      - thunder_dragon 4 0 90
+      - staff_of_the_sage 7 2 0
+      - intermediate_magic_ignite 6 1 0
+      - lavafield_flask 2 5 90
+      - astrape 3 1 180
+      - staff_of_the_sage 6 2 0
+      - blazing_spirit 0 3 270
+      - training_staff 4 4 90
+      - broom 1 0 90
+      - leather_helmet 7 0 0
+      - leather_helmet 1 5 0
+  - league: diamond
+    name: Spiral Spear
+    hero: rebecca
+    gear: { weapon: spiral_spear, shield: celestial_shield, rings: [natures_ring, ring_of_chaotic_spikes], gloves: [lightning_gloves, gloves_of_plague] }
+    mythic: [gloves_of_plague, celestial_shield]
+    pets: [phoenix, venomous_spider, ice_reaper]
+    links: [aesthetic_insight, price_of_the_pact]
+    start: [broom, steel_spike, blood_stone, hp_potion]
+    wins: [0, 50, 100, 100, 25, 100, 100, 100, 100, 100, 100, 100]
+    bag:
+      - spiral_spear 7 1 0
+      - celestial_shield 3 5 90
+      - natures_ring 1 2 0
+      - ring_of_chaotic_spikes 6 3 0
+      - lightning_gloves 5 3 0
+      - gloves_of_plague 5 2 0
+      - broom 0 4 90
+      - plate_helmet 7 0 270
+      - blood_soaked_gloves 4 4 90
+      - dragon_knight 2 1 0
+      - broom 0 5 90
+      - large_hp_potion 4 2 0
+      - spiked_armor 5 4 0
+  - league: diamond
+    name: Prince's Dagger
+    hero: fighter
+    gear: { weapon: princes_dagger, shield: iron_shield, rings: [natures_ring, gold_ring], gloves: [lightning_gloves, gloves_of_plague] }
+    mythic: [gloves_of_plague, natures_ring]
+    pets: [brown_wolf, hunting_hawk, ice_reaper]
+    links: []
+    start: [combat_hammer, anvil, warrior_flesh, friendly_dog]
+    wins: [0, 0, 50, 92.5, 80, 100, 92.5, 100, 100, 100, 100, 100]
+    bag:
+      - princes_dagger 6 0 0
+      - iron_shield 2 0 0
+      - natures_ring 4 3 0
+      - gold_ring 7 3 0
+      - lightning_gloves 2 3 0
+      - gloves_of_plague 1 4 90
+      - spiked_shield 2 4 0
+      - mithril_helmet 1 3 0
+      - mithril_shield 5 2 0
+      - well_trained_dog 4 4 0
+      - warriors_helmet 4 0 0
+      - blood_frenzy 0 1 270
+      - mithril_helmet 7 2 90
+      - dagger 4 1 270
+      - heros_circlet 6 4 0
+      - mithril_helmet 1 0 270
+      - mithril_helmet 0 0 270
+      - plate_helmet 0 4 90
+      - mithril_helmet 6 2 90
+      - plate_helmet 6 3 180
+      - gladius 3 0 0
+      - combat_hammer 0 5 90
+      - spiked_club 6 5 90
+      - plate_helmet 4 4 90
+      - broom 3 3 0
+  - league: diamond
+    name: Everfrozen
+    hero: kai
+    gear: { weapon: everfrozen, shield: celestial_shield, rings: [natures_ring, mighty_warriors_ring], gloves: [brawlers_gloves, gloves_of_plague] }
+    mythic: [mighty_warriors_ring, gloves_of_plague]
+    pets: [hunting_hawk, seiren, venomous_spider]
+    links: [parting_rose, safety_first]
+    start: [anvil, serrated_sword, combat_hammer, assault_spear, club]
+    wins: [2.5, 0, 7.5, 50, 55, 62.5, 35, 100, 97.5, 97.5, 100, 100]
+    bag:
+      - everfrozen 1 3 90
+      - celestial_shield 7 1 0
+      - natures_ring 4 2 0
+      - mighty_warriors_ring 0 5 0
+      - brawlers_gloves 3 5 90
+      - gloves_of_plague 3 2 90
+      - spiked_gloves 7 4 0
+      - bloodletting_sword 6 0 0
+      - leather_helmet 0 0 0
+      - mithril_shield 1 5 90
+      - lance 3 4 270
+      - leather_helmet 0 2 0
+      - plate_helmet 1 1 90
+      - mithril_helmet 4 3 0
+      - mithril_helmet 1 2 270
+      - plate_helmet 1 4 90
+      - club 2 1 90
+      - anvil 6 5 0
+      - dagger 6 3 90
+      - pulverizing_hammer 4 5 90
+      - spiked_club 3 0 90
+      - plate_helmet 2 4 90
+      - whetstone 5 3 90
+      - whetstone 0 4 90
+      - hp_potion 0 1 0
+      - blood_stone 5 2 0
+      - plate_helmet 0 3 180
+      - steak 1 0 0
+      - rock 4 1 0
+      - plate_helmet 7 0 0
+      - smithing_stone 5 0 0
+      - rock 5 1 0
+      - plate_helmet 2 2 270
+  - league: diamond
+    name: burn + Thunder Dragon
+    hero: spark
+    gear: { weapon: primal_flame, shield: celestial_shield, rings: [natures_ring, archwizards_ring], gloves: [lightning_gloves, gloves_of_plague] }
+    mythic: [celestial_shield, natures_ring]
+    pets: [ice_reaper, yeti, sheep]
+    links: [short_term_memory, master_negotiator]
+    start: [lightning_rod_wand, advanced_magic_crystal_fall, wizards_hat, fairy]
+    wins: [17.5, 75, 20, 45, 50, 7.5, 55, 100, 75, 100, 100, 40]
+    bag:
+      - primal_flame 7 0 0
+      - celestial_shield 7 3 0
+      - natures_ring 6 1 0
+      - archwizards_ring 3 5 0
+      - lightning_gloves 2 3 0
+      - gloves_of_plague 5 1 0
+      - thunder_dragon 3 1 90
+      - fusion_magic_icicle_rain 0 1 0
+      - thunder_dragon 3 3 0
+      - lavafield_flask 5 0 90
+      - magic_shield 5 4 90
+      - hat_thief 5 2 180
+      - lightning_rod_wand 0 3 0
+      - lightning_rod_wand 2 0 270
+      - advanced_magic_thunderstrike 1 3 0
+      - torch 6 5 90
+      - intermediate_magic_spark 0 0 90
+      - whetstone 2 1 90
+      - leather_helmet 4 5 0
+      - beginner_magic_ice_beat 5 5 0
+      - snow_powder 2 2 0
+  - league: diamond
+    name: burn
+    hero: mage
+    gear: { weapon: spiral_spear, shield: celestial_shield, rings: [silver_ring, archwizards_ring], gloves: [gloves_of_plague, clerics_gloves] }
+    mythic: [clerics_gloves, celestial_shield]
+    pets: [skeleton_reaper, yeti, seiren]
+    links: [electrostatic_force, do_you_want_to_build_a_snowball]
+    start: [wyrdwood_staff, torch, broom, hp_potion]
+    wins: [0, 0, 0, 37.5, 92.5, 50, 100, 2.5, 97.5, 100, 100, 100]
+    bag:
+      - spiral_spear 1 5 90
+      - celestial_shield 1 2 90
+      - silver_ring 0 2 0
+      - archwizards_ring 0 3 0
+      - gloves_of_plague 4 2 0
+      - clerics_gloves 4 4 0
+      - blazing_spirit 6 1 0
+      - scorching_firefly 3 1 0
+      - flame_staff 4 1 90
+      - lavafield_flask 2 0 0
+      - lavafield_flask 3 0 90
+      - lavafield_flask 0 0 0
+      - lavafield_flask 6 4 0
+      - blazing_hound 4 2 0
+      - torch 0 4 0
+      - broom 5 0 90
+      - large_hp_potion 5 4 0
+      - buckler 1 0 0
+      - absorbing_necklace 1 3 0
+      - large_hp_potion 2 3 0
+      - hp_potion 7 4 0
+      - hp_potion 1 1 0
+  - league: diamond
+    name: Everfrozen
+    hero: barbarian
+    gear: { weapon: everfrozen, shield: celestial_shield, rings: [natures_ring, mighty_warriors_ring], gloves: [lightning_gloves, gloves_of_plague] }
+    mythic: [mighty_warriors_ring, celestial_shield]
+    pets: [red_dragon, eagle, hunting_hawk]
+    links: []
+    start: [serrated_sword, anvil, combat_hammer, wooden_shield]
+    wins: [0, 0, 7.5, 65, 45, 0, 50, 100, 100, 87.5, 97.5, 100]
+    bag:
+      - everfrozen 4 1 0
+      - celestial_shield 6 0 90
+      - natures_ring 6 3 0
+      - mighty_warriors_ring 7 1 0
+      - lightning_gloves 1 2 90
+      - gloves_of_plague 5 1 0
+      - mithril_gloves 5 3 0
+      - bloodletting_sword 5 2 90
+      - leather_helmet 0 2 0
+      - mithril_shield 0 4 0
+      - lance 0 1 270
+      - bloody_crown 2 5 0
+      - blood_soaked_gloves 5 4 0
+      - mithril_helmet 3 3 180
+      - mithril_helmet 2 3 0
+      - leather_helmet 5 0 0
+      - club 0 3 90
+      - anvil 2 2 180
+      - training_sword 6 4 90
+      - pulverizing_hammer 3 4 90
+      - spiked_club 1 0 90
+      - plate_helmet 7 3 90
+      - whetstone 4 5 90
+      - rock 7 5 0
+      - rock 1 4 0
+      - blood_stone 0 0 0
+      - plate_helmet 4 0 270
+      - hp_potion 5 5 0
+  - league: diamond
+    name: Spiral Spear + Dragon Knight
+    hero: rebecca
+    gear: { weapon: spiral_spear, shield: infernal_shield, rings: [natures_ring, ring_of_chaotic_spikes], gloves: [brawlers_gloves, gloves_of_plague] }
+    mythic: [gloves_of_plague, infernal_shield]
+    pets: [phoenix, venomous_spider, ice_reaper]
+    links: [valiant_hero, artisans_spirit]
+    start: [broom, steel_spike, spear, leather_armor]
+    wins: [0, 0, 0, 0, 0, 97.5, 0, 50, 10, 85, 12.5, 92.5]
+    bag:
+      - spiral_spear 1 0 90
+      - infernal_shield 7 1 0
+      - natures_ring 1 1 0
+      - ring_of_chaotic_spikes 3 3 0
+      - brawlers_gloves 1 2 90
+      - gloves_of_plague 3 2 90
+      - broom 4 5 90
+      - plate_helmet 2 1 90
+      - whetstone 3 1 0
+      - dragon_knight 5 3 90
+      - broom 1 5 90
+      - spear 4 1 0
+      - spiked_armor 5 1 0
+  - league: diamond
+    name: Prince's Dagger + Skull Crusher
+    hero: fighter
+    gear: { weapon: princes_dagger, shield: wooden_shield_gear, rings: [gold_ring, natures_ring], gloves: [lightning_gloves, gloves_of_plague] }
+    mythic: [lightning_gloves, princes_dagger]
+    pets: []
+    links: []
+    start: [spiked_whip, mithril_ingot, anvil]
+    wins: [0, 0, 0, 2.5, 25, 2.5, 0, 90, 50, 20, 65, 92.5]
+    bag:
+      - princes_dagger 3 0 0
+      - wooden_shield_gear 1 0 0
+      - gold_ring 6 2 0
+      - natures_ring 0 1 0
+      - lightning_gloves 3 4 90
+      - gloves_of_plague 1 4 90
+      - golden_hero_statue 2 5 270
+      - mithril_gloves 0 2 90
+      - plate_helmet 5 0 0
+      - broom 7 0 0
+      - skull_crusher 3 3 90
+      - broom 4 5 90
+      - mithril_shield 7 4 0
+      - warriors_helmet 0 5 0
+      - steel_spike 7 3 0
+      - mithril_helmet 5 1 0
+      - leather_helmet 6 0 0
+      - plate_helmet 2 0 180
+      - golden_hero_statue 4 2 270
+      - gladius 0 3 90
+      - rock 2 4 0
+      - whetstone 0 4 90
+      - plate_helmet 2 1 180
+      - buckler 0 0 0
+      - skull_crusher 1 2 90
+      - plate_helmet 6 3 90
+      - golden_hero_statue 4 4 270
+      - leather_gloves 6 4 0
+      - rock 2 3 0
+      - rock 6 1 0
+  - league: diamond
+    name: Torch
+    hero: barbarian
+    gear: { weapon: meteor_hammer, shield: celestial_shield, rings: [natures_ring, mighty_warriors_ring], gloves: [clerics_gloves, gloves_of_plague] }
+    mythic: [mighty_warriors_ring, meteor_hammer]
+    pets: []
+    links: []
+    start: [serrated_sword, combat_hammer, leather_gloves, smithing_stone]
+    wins: [0, 0, 0, 2.5, 0, 0, 12.5, 15, 80, 50, 70, 100]
+    bag:
+      - meteor_hammer 6 4 0
+      - celestial_shield 6 0 90
+      - natures_ring 0 4 0
+      - mighty_warriors_ring 2 3 0
+      - clerics_gloves 7 3 90
+      - gloves_of_plague 4 3 0
+      - mithril_gloves 6 3 0
+      - bloodletting_sword 5 0 0
+      - blood_stone 2 2 0
+      - mithril_shield 2 0 0
+      - blood_frenzy 2 2 180
+      - bloody_crown 7 1 90
+      - mithril_gloves 4 4 0
+      - mithril_helmet 1 0 270
+      - mithril_helmet 1 2 90
+      - hp_potion 0 3 0
+      - torch 0 1 90
+      - steak 0 5 0
+      - training_sword 6 1 0
+      - pulverizing_hammer 5 3 0
+      - dagger 1 3 0
+      - plate_helmet 4 1 180
+      - smithing_stone 4 2 0
+      - rock 5 5 0
+      - leather_helmet 4 0 0
+      - whetstone 3 1 90
+      - plate_helmet 0 2 90
+  - league: diamond
+    name: poison
+    hero: venom
+    gear: { weapon: elderwood_bow, shield: celestial_shield, rings: [natures_ring, silver_ring], gloves: [gloves_of_plague, lightning_gloves] }
+    mythic: [natures_ring, gloves_of_plague]
+    pets: [venomous_spider]
+    links: []
+    start: [fairy, spider_fang, poison_bow, poison_powder]
+    wins: [0, 0, 0, 0, 0, 0, 2.5, 87.5, 35, 30, 50, 15]
+    bag:
+      - elderwood_bow 0 2 90
+      - celestial_shield 1 5 90
+      - natures_ring 2 3 0
+      - silver_ring 0 5 0
+      - gloves_of_plague 0 3 90
+      - lightning_gloves 3 3 0
+      - venomous_fairy 5 3 0
+      - venomous_fairy 0 0 0
+      - poison_bow 4 2 0
+      - spider_fang 0 4 90
+      - poison_potion 3 2 0
+      - poison_powder 2 4 0
+  - league: diamond
+    name: spike
+    hero: rose
+    gear: { weapon: spiral_spear, shield: spiked_shield_gear, rings: [ring_of_chaotic_spikes, natures_ring], gloves: [clerics_gloves, lightning_gloves] }
+    mythic: [clerics_gloves, natures_ring]
+    pets: []
+    links: [artisans_spirit]
+    start: [steel_spike, spiked_whip, mithril_ingot]
+    wins: [2.5, 0, 0, 0, 60, 0, 0, 7.5, 7.5, 0, 85, 50]
+    bag:
+      - spiral_spear 4 0 90
+      - spiked_shield_gear 4 3 0
+      - ring_of_chaotic_spikes 6 2 0
+      - natures_ring 2 4 0
+      - clerics_gloves 0 1 0
+      - lightning_gloves 6 1 90
+      - warriors_helmet 7 1 90
+      - berserk_potion 2 2 0
+      - red_rose_rapier 2 5 90
+      - red_rose 3 2 90
+      - red_rose 1 0 90
+      - red_rose 0 4 90
+      - steel_spike 2 3 0
+      - steel_spike 3 3 0
+      - steel_spike 0 3 0
+      - steel_spike 1 2 0
+      - mithril_shield 7 3 0
+      - spiked_whip 4 1 0
+      - large_hp_potion 2 1 90
+      - large_hp_potion 5 4 90
+      - hp_potion 1 5 0
+  - league: diamond
+    name: burn
+    hero: spark
+    gear: { weapon: primal_flame, shield: celestial_shield, rings: [natures_ring, archwizards_ring], gloves: [lightning_gloves, gloves_of_plague] }
+    mythic: [celestial_shield, archwizards_ring]
+    pets: [seiren, jellyfish_princess, ice_reaper]
+    links: [ill_be_having_that, meow]
+    any_coins: true
+    start: [astrape, archmages_staff, hp_potion, leather_helmet]
+    wins: [75, 95, 100, 95, 80, 95, 100, 100, 100, 100, 100, 100]
+    bag:
+      - primal_flame 2 0 0
+      - celestial_shield 0 2 90
+      - natures_ring 3 0 0
+      - archwizards_ring 5 4 0
+      - lightning_gloves 4 4 0
+      - gloves_of_plague 5 3 0
+      - intermediate_magic_magic_missile 4 2 90
+      - lavafield_flask 0 0 90
+      - thunder_dragon 4 0 90
+      - staff_of_the_sage 6 2 0
+      - beginner_magic_ice_beat 6 1 0
+      - lavafield_flask 0 1 90
+      - astrape 3 1 180
+      - staff_of_the_sage 7 2 0
+      - blazing_spirit 1 3 0
+      - training_staff 6 0 270
+      - broom 3 5 90
+      - leather_helmet 0 4 0
+      - leather_helmet 1 3 0
+  - league: platinum
+    name: Staff of Vitality
+    hero: rebecca
+    gear: { weapon: staff_of_vitality, shield: infernal_shield, rings: [gold_ring, garnet_ring], gloves: [gloves_of_plague, brawlers_gloves] }
+    mythic: []
+    pets: [blue_wolf, eagle]
+    links: [aesthetic_insight]
+    start: [assault_spear, mithril_ingot, warrior_flesh]
+    wins: [50, 62.5, 37.5, 100, 100, 100, 100, 100, 100, 100, 100, 100]
+    bag:
+      - staff_of_vitality 1 3 0
+      - infernal_shield 3 0 0
+      - gold_ring 6 2 0
+      - garnet_ring 4 1 0
+      - gloves_of_plague 1 1 90
+      - brawlers_gloves 5 2 0
+      - stone_hammer 4 3 90
+      - dagger 2 5 90
+      - golden_dragon 2 3 0
+      - mithril_helmet 0 4 180
+      - gladius 5 1 90
+      - lance 1 2 90
+      - whip 1 0 90
+      - mithril_helmet 0 5 180
+      - bloody_crown 7 4 90
+      - lance 7 0 0
+      - steak 5 5 0
+      - broom 0 1 0
+      - plate_helmet 6 3 90
+      - large_hp_potion 5 0 90
+      - mithril_helmet 2 1 90
+      - buckler 0 0 0
+      - whetstone 4 5 90
+      - rock 4 0 0
+  - league: platinum
+    name: Staff of Vitality + Lance
+    hero: rebecca
+    gear: { weapon: staff_of_vitality, shield: celestial_shield, rings: [gold_ring, garnet_ring], gloves: [gloves_of_plague, brawlers_gloves] }
+    mythic: []
+    pets: [sheep, jellyfish_princess]
+    links: [aesthetic_insight]
+    start: [assault_spear, dragon, training_sword]
+    wins: [37.5, 50, 42.5, 97.5, 100, 100, 100, 100, 100, 100, 97.5, 97.5]
+    bag:
+      - staff_of_vitality 1 2 0
+      - celestial_shield 1 5 90
+      - gold_ring 4 3 0
+      - garnet_ring 3 1 0
+      - gloves_of_plague 7 4 90
+      - brawlers_gloves 4 4 90
+      - stone_hammer 5 2 0
+      - broom 3 3 0
+      - golden_dragon 5 0 0
+      - mithril_helmet 2 4 0
+      - gladius 1 1 90
+      - lance 4 5 270
+      - piggycalibur 7 1 0
+      - mithril_helmet 2 3 0
+      - bloody_crown 0 0 0
+      - lance 2 2 90
+      - dagger 4 0 0
+      - broom 0 3 0
+      - plate_helmet 0 2 180
+      - bloodstained_dagger 2 0 90
+  - league: platinum
+    name: spike
+    hero: rose
+    gear: { weapon: spiral_spear, shield: celestial_shield, rings: [ring_of_chaotic_spikes, natures_ring], gloves: [clerics_gloves, lightning_gloves] }
+    mythic: []
+    pets: [blue_wolf, yeti, ice_reaper]
+    links: []
+    start: [dragon, steel_spike]
+    wins: [62.5, 57.5, 50, 7.5, 100, 62.5, 47.5, 42.5, 97.5, 100, 100, 95]
+    bag:
+      - spiral_spear 2 0 0
+      - celestial_shield 0 5 90
+      - ring_of_chaotic_spikes 4 1 0
+      - natures_ring 7 4 0
+      - clerics_gloves 1 3 90
+      - lightning_gloves 5 4 0
+      - steel_spike 0 4 0
+      - blood_soaked_gloves 2 5 0
+      - fairy 3 4 0
+      - warriors_helmet 3 2 90
+      - hp_potion 3 1 0
+      - warriors_helmet 7 1 90
+      - steel_spike 7 0 0
+      - steel_spike 5 1 0
+      - red_rose 5 0 90
+      - steel_spike 0 3 0
+      - mithril_shield 4 2 0
+      - spiked_whip 5 3 0
+      - large_hp_potion 1 4 90
+      - warriors_helmet 3 0 0
+      - mithril_shield 6 1 0
+      - fairy_dragon 0 1 0
+      - hp_potion 7 3 0
+      - whetstone 5 5 0
+      - warrior_flesh 0 0 0
+      - leather_helmet 5 2 0
+  - league: platinum
+    name: Gladius
+    hero: rose
+    gear: { weapon: everfrozen, shield: celestial_shield, rings: [ring_of_chaotic_spikes, natures_ring], gloves: [clerics_gloves, gloves_of_plague] }
+    mythic: []
+    pets: []
+    links: []
+    start: [big_spike, mithril_ingot, gladius]
+    wins: [0, 2.5, 92.5, 50, 100, 17.5, 45, 95, 75, 100, 100, 92.5]
+    bag:
+      - everfrozen 0 2 90
+      - celestial_shield 1 3 0
+      - ring_of_chaotic_spikes 3 2 0
+      - natures_ring 4 0 0
+      - clerics_gloves 3 0 90
+      - gloves_of_plague 4 2 0
+      - big_spike 2 3 0
+      - leather_helmet 5 4 0
+      - fairy 3 4 0
+      - bloody_crown 0 1 0
+      - large_hp_potion 2 1 90
+      - warriors_helmet 1 0 0
+      - big_spike 6 1 0
+      - steel_spike 5 5 0
+      - red_rose 0 3 0
+      - big_spike 0 5 0
+      - mithril_shield 3 3 90
+      - spiked_whip 5 3 0
+      - skull_crusher 5 0 0
+      - mithril_helmet 7 3 90
+      - bloody_crown 6 0 0
+      - gladius 6 2 90
+      - mithril_shield 1 5 90
+      - plate_gloves 4 1 0
+  - league: platinum
+    name: Spiral Spear
+    hero: darkan
+    gear: { weapon: spiral_spear, shield: infernal_shield, rings: [natures_ring, gold_ring], gloves: [lightning_gloves, brawlers_gloves] }
+    mythic: []
+    pets: [venomous_spider, blue_wolf]
+    links: []
+    start: [mithril_ingot, warrior_flesh, friendly_dog]
+    wins: [0, 0, 0, 0, 50, 75, 95, 100, 97.5, 100, 97.5, 100]
+    bag:
+      - spiral_spear 7 2 0
+      - infernal_shield 1 2 90
+      - natures_ring 2 1 0
+      - gold_ring 5 3 0
+      - lightning_gloves 5 1 90
+      - brawlers_gloves 1 1 0
+      - bloodstained_axe 4 0 90
+      - plate_helmet 4 3 180
+      - mithril_shield 3 5 90
+      - well_trained_dog 0 4 180
+      - bloody_crown 7 0 90
+      - leather_helmet 3 1 0
+      - warriors_helmet 0 0 180
+      - whip 2 4 180
+      - leather_armor 5 4 0
+      - hp_potion 2 3 0
+      - leather_helmet 4 4 0
+      - plate_helmet 6 3 180
+      - plate_helmet 1 3 270
+      - big_spike 2 0 0
+      - leather_helmet 3 4 0
+      - hp_potion 0 3 0
+      - mithril_shield 0 1 0
+  - league: platinum
+    name: Prince's Dagger
+    hero: fighter
+    gear: { weapon: princes_dagger, shield: wooden_shield_gear, rings: [gold_ring, natures_ring], gloves: [lightning_gloves, gloves_of_plague] }
+    mythic: []
+    pets: []
+    links: []
+    start: [spiked_club, mithril_ingot, wooden_shield]
+    wins: [0, 0, 37.5, 82.5, 25, 50, 60, 100, 100, 100, 32.5, 100]
+    bag:
+      - princes_dagger 3 0 0
+      - wooden_shield_gear 0 1 0
+      - gold_ring 1 1 0
+      - natures_ring 1 3 0
+      - lightning_gloves 5 3 0
+      - gloves_of_plague 6 1 0
+      - golden_hero_statue 7 4 0
+      - mithril_gloves 1 2 90
+      - plate_helmet 5 1 0
+      - broom 2 3 90
+      - skull_crusher 6 3 0
+      - broom 0 5 90
+      - mithril_shield 6 0 90
+      - warriors_helmet 1 4 0
+      - steel_spike 5 2 0
+      - mithril_helmet 5 0 0
+      - leather_helmet 4 5 0
+      - plate_helmet 3 2 90
+      - golden_hero_statue 2 1 0
+      - pulverizing_hammer 3 4 90
+      - rock 6 2 0
+      - whetstone 1 0 90
+      - plate_helmet 2 0 180
+      - buckler 0 0 0
+      - skull_crusher 7 1 0
+      - plate_helmet 4 2 90
+      - golden_hero_statue 5 4 0
+      - leather_gloves 3 5 90
+  - league: platinum
+    name: Prince's Dagger + Blood Frenzy
+    hero: fighter
+    gear: { weapon: princes_dagger, shield: celestial_shield, rings: [natures_ring, gold_ring], gloves: [lightning_gloves, brawlers_gloves] }
+    mythic: []
+    pets: [white_wolf_captain, blue_wolf]
+    links: [enhancement_master]
+    start: [mithril_ingot, combat_hammer, warrior_flesh]
+    wins: [0, 0, 52.5, 55, 5, 40, 50, 17.5, 100, 82.5, 12.5, 82.5]
+    bag:
+      - princes_dagger 6 0 0
+      - celestial_shield 0 5 90
+      - natures_ring 1 4 0
+      - gold_ring 4 3 0
+      - lightning_gloves 2 3 0
+      - brawlers_gloves 1 3 0
+      - bloodstained_axe 2 3 180
+      - smithing_stone 4 2 0
+      - mithril_shield 4 1 90
+      - well_trained_dog 4 4 0
+      - bloody_crown 3 0 90
+      - blood_frenzy 0 1 270
+      - mithril_helmet 6 2 90
+      - whip 4 0 90
+      - leather_armor 6 4 0
+      - training_sword 2 0 0
+      - leather_gloves 7 3 0
+      - plate_helmet 7 2 90
+      - plate_helmet 2 4 0
+      - warrior_flesh 5 3 0
+      - combat_hammer 0 0 90
+      - leather_helmet 4 4 0
+      - plate_helmet 0 4 90
+      - buckler 5 2 0
+  - league: platinum
+    name: Staff of Vitality
+    hero: bjorn
+    gear: { weapon: staff_of_vitality, shield: celestial_shield, rings: [gold_ring, garnet_ring], gloves: [gloves_of_plague, brawlers_gloves] }
+    mythic: []
+    pets: [blue_wolf, venomous_spider]
+    links: []
+    start: [gladius, longsword, training_sword, buckler]
+    wins: [0, 0, 57.5, 5, 0, 0, 82.5, 50, 0, 32.5, 100, 85]
+    bag:
+      - staff_of_vitality 4 0 0
+      - celestial_shield 4 4 0
+      - gold_ring 5 5 0
+      - garnet_ring 7 1 0
+      - gloves_of_plague 5 1 0
+      - brawlers_gloves 4 3 0
+      - broom 5 4 90
+      - bloodstained_axe 2 3 180
+      - blood_soaked_gloves 6 5 0
+      - gladius 6 0 90
+      - bloody_crown 0 4 90
+      - mithril_helmet 5 0 0
+      - gladius 6 1 180
+      - greatsword 2 0 180
+      - gladius 5 3 90
+      - gladius 7 2 0
+      - mithril_shield 0 2 0
+      - bloodstained_dagger 1 4 90
+      - leather_gloves 3 0 0
+      - blood_soaked_gloves 7 5 0
+      - leather_gloves 3 1 0
+      - rock 1 5 0
+      - whetstone 1 2 0
+      - plate_helmet 3 2 0
+  - league: platinum
+    name: burn
+    hero: mage
+    gear: { weapon: spiral_spear, shield: celestial_shield, rings: [silver_ring, archwizards_ring], gloves: [gloves_of_plague, clerics_gloves] }
+    mythic: []
+    pets: []
+    links: []
+    start: [wyrdwood_staff, torch, broom]
+    wins: [0, 0, 2.5, 25, 2.5, 0, 0, 100, 50, 30, 52.5, 92.5]
+    bag:
+      - spiral_spear 2 0 0
+      - celestial_shield 1 0 0
+      - silver_ring 4 0 0
+      - archwizards_ring 4 4 0
+      - gloves_of_plague 4 2 0
+      - clerics_gloves 1 3 90
+      - blazing_spirit 6 1 0
+      - scorching_firefly 3 1 0
+      - flame_staff 5 0 90
+      - lavafield_flask 0 2 90
+      - lavafield_flask 5 4 0
+      - lavafield_flask 6 4 0
+      - lavafield_flask 3 5 90
+      - blazing_hound 4 2 0
+      - torch 0 0 0
+      - broom 0 5 90
+      - large_hp_potion 1 4 90
+      - buckler 6 1 0
+      - absorbing_necklace 7 4 0
+      - large_hp_potion 4 1 90
+      - hp_potion 3 0 0
+      - hp_potion 0 3 0
+  - league: platinum
+    name: Flaming Trail
+    hero: acrobat
+    gear: { weapon: staff_of_vitality, shield: infernal_shield, rings: [natures_ring, garnet_ring], gloves: [guards_gloves, lightning_gloves] }
+    mythic: []
+    pets: []
+    links: [focus_training]
+    start: [winged_boots, black_feather, leather_boots]
+    wins: [0, 0, 0, 0, 0, 0, 17.5, 67.5, 70, 50, 62.5, 45]
+    bag:
+      - staff_of_vitality 2 0 90
+      - infernal_shield 1 3 90
+      - natures_ring 6 1 0
+      - garnet_ring 5 1 0
+      - guards_gloves 7 1 0
+      - lightning_gloves 6 2 90
+      - large_crow 2 1 0
+      - flaming_trail 4 4 90
+      - winged_boots 1 4 90
+      - marksmans_hat 7 4 90
+      - fairy_blessing 5 2 0
+      - winged_boots 1 1 0
+      - winged_boots 4 5 90
+      - hp_potion 6 5 0
+      - flaming_trail 5 0 90
+      - broom 0 3 0
+      - torch 0 1 0
+      - flaming_trail 5 3 90
+      - focus_potion 1 0 0
+      - hawks_claw_gloves 4 3 0
+      - winged_boots 3 4 0
+      - poison_powder 0 0 0
+  - league: platinum
+    name: Well-Trained Dog
+    hero: bjorn
+    gear: { weapon: spiral_spear, shield: infernal_shield, rings: [natures_ring, gold_ring], gloves: [lightning_gloves, brawlers_gloves] }
+    mythic: []
+    pets: [white_wolf_captain, blue_wolf]
+    links: []
+    start: [mithril_ingot, combat_hammer, warrior_flesh]
+    wins: [0, 2.5, 0, 0, 2.5, 67.5, 87.5, 0, 47.5, 37.5, 50, 10]
+    bag:
+      - spiral_spear 7 2 0
+      - infernal_shield 1 2 90
+      - natures_ring 3 0 0
+      - gold_ring 5 3 0
+      - lightning_gloves 5 1 90
+      - brawlers_gloves 2 1 0
+      - bloodstained_axe 4 0 90
+      - warrior_flesh 1 3 0
+      - mithril_shield 3 5 90
+      - well_trained_dog 0 4 180
+      - bloody_crown 7 0 90
+      - blood_frenzy 3 1 270
+      - mithril_helmet 0 0 180
+      - whip 2 4 180
+      - leather_armor 5 4 0
+      - hp_potion 4 3 0
+      - leather_helmet 4 4 0
+      - plate_helmet 6 3 180
+      - plate_helmet 1 5 0
+      - combat_hammer 1 0 90
+      - leather_helmet 3 4 0
+      - hp_potion 0 3 0
+      - mithril_shield 0 1 0
+  - league: platinum
+    name: Blood Frenzy
+    hero: barbarian
+    gear: { weapon: meteor_hammer, shield: celestial_shield, rings: [natures_ring, mighty_warriors_ring], gloves: [clerics_gloves, gloves_of_plague] }
+    mythic: []
+    pets: []
+    links: []
+    start: [mithril_ingot, leather_gloves, wooden_shield]
+    wins: [0, 2.5, 5, 7.5, 0, 0, 17.5, 15, 7.5, 55, 90, 50]
+    bag:
+      - meteor_hammer 6 4 0
+      - celestial_shield 1 3 0
+      - natures_ring 5 4 0
+      - mighty_warriors_ring 4 0 0
+      - clerics_gloves 1 5 0
+      - gloves_of_plague 4 4 0
+      - mithril_gloves 1 1 90
+      - bloodletting_sword 6 0 0
+      - blood_stone 0 2 0
+      - mithril_shield 0 0 0
+      - blood_frenzy 2 2 180
+      - bloody_crown 6 3 0
+      - blood_soaked_gloves 7 2 90
+      - mithril_helmet 2 1 90
+      - mithril_helmet 3 1 270
+      - hp_potion 0 5 0
+      - club 1 0 90
+      - golden_pig 4 2 0
+      - training_sword 0 3 0
+      - pulverizing_hammer 7 0 0
+      - dagger 1 2 90
+      - plate_helmet 4 1 180
+      - smithing_stone 3 0 0
+      - rock 5 0 0
+      - rock 5 3 0
+      - whetstone 2 3 90
+      - red_dust 4 3 0

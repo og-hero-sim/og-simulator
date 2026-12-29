@@ -5,11 +5,13 @@ import { join } from 'node:path';
 import { ChannelType, Collection, PermissionFlagsBits as P } from 'discord.js';
 import { describe, expect, it } from 'vitest';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
+import { encodeArena } from '../../src/engine/arena/code';
+import { arenaPuzzle } from '../../src/engine/arena/puzzle';
 import { encodePuzzle } from '../../src/engine/placement/code';
 import { makePuzzle } from '../../src/engine/placement/puzzle';
 import { loadConfig } from '../src/config';
 import { Bot } from '../src/discord';
-import { type Job, type JobResult, runJob } from '../src/puzzle-job';
+import { type ArenaFacts, type ArenaResult, type Job, type JobResult, runJob } from '../src/puzzle-job';
 import { Puzzles } from '../src/puzzles-discord';
 import { Requests } from '../src/requests';
 import { Store } from '../src/store';
@@ -33,6 +35,8 @@ function world(o: { can?: bigint[] } = {}) {
     failAt: null as string | null,
     problems: [] as string[],
     username: 'Monster Bot',
+    leagues: [] as ArenaFacts[],
+    same: {} as Record<string, ArenaResult['same']>,
   };
   const roles = new Collection<string, Made>([['everyone', { id: 'everyone', name: '@everyone' }]]);
   const channels = new Collection<string, Made>();
@@ -71,7 +75,16 @@ function world(o: { can?: bigint[] } = {}) {
   };
   const store = new Store(':memory:', () => w.now);
   const run = async (job: Omit<Job, 'gameDataDir'>): Promise<JobResult> => {
+    if (job.arenaDay) return { ok: true, puzzle: { seed: job.arenaDay, goal: 'arena', hero: '', opponent: null }, score: null, code: null, optimized: null, leagues: w.leagues.map((l) => ({ ...l, seed: `arena-${l.league}-${job.arenaDay}` })) };
     w.jobs.push(job);
+    if (/^OGA1/.test(job.code ?? '')) {
+      const [, at, , end] = job.code!.split('.') as [string, string, string, string];
+      if (end === 'illegal') return { ok: false, why: 'does_not_fit' };
+      const league = at.split('-')[1]!;
+      const twin = (job.seen ?? []).findIndex((c) => c.split('.').at(-1)!.split('-')[0] === end.split('-')[0]);
+      const arena: ArenaResult = { seed: at, league, leagueName: league === 'master' ? 'Master' : 'Diamond', target: 'Spark: Burn', won: 0.9, others: 0.5, same: w.same[end] ?? (twin >= 0 ? { seen: twin } : null) };
+      return { ok: true, puzzle: { seed: at, goal: 'arena', hero: 'Rose', opponent: 'Spark: Burn' }, score: w.scores[end] ?? 50, code: job.code!, optimized: null, arena };
+    }
     const seed = job.seed ?? job.code!.split('.')[1]!;
     const puzzle = { seed, goal: 'win' as const, hero: 'Venom', opponent: 'Rebecca: Spike' };
     if (!job.code) return { ok: true, puzzle, score: null, code: null, optimized: null };
@@ -91,12 +104,12 @@ function world(o: { can?: bigint[] } = {}) {
     await slash(bot, mod as never, 'puzzles setup', opts);
     return sent.mod!.at(-1)!;
   };
-  const submit = async (user: string, end: string, x: { wrong?: string; trainer?: boolean; seed?: string } = {}) => {
+  const submit = async (user: string, end: string, x: { wrong?: string; trainer?: boolean; seed?: string; code?: string } = {}) => {
     const out: string[] = [];
     let hidden = false;
     await bot.onCommand({
       commandName: 'submit', channelId: 'anywhere', user: { id: user, username: user }, member: { roles: x.trainer ? [store.get('puzzle:id:trainer')] : [] },
-      options: { getString: (k: string) => (k === 'code' ? `OGP1.${x.seed ?? TODAY}.abc.${end}` : (x.wrong ?? null)) },
+      options: { getString: (k: string) => (k === 'code' ? (x.code ?? `OGP1.${x.seed ?? TODAY}.abc.${end}`) : (x.wrong ?? null)) },
       deferReply: async (r: { flags?: number }) => void (hidden = !!r.flags), reply: async (m: { content: string }) => void out.push(m.content), editReply: async (m: { content: string }) => void out.push(m.content),
     } as never);
     return { text: out.at(-1)!, hidden };
@@ -251,12 +264,12 @@ describe('review by officials', () => {
     expect(s.store.approvedPuzzles()).toEqual([]);
     await s.press(at, m, 'Approve', 'judge');
     expect(m.content).toContain('✅ Approved by <@judge>');
-    expect(s.puzzles.entries().files![0]!.attachment.toString()).toBe(`OGP1.${TODAY}.abc.win\n`);
+    expect((await s.puzzles.entries()).files![0]!.attachment.toString()).toBe(`OGP1.${TODAY}.abc.win\n`);
     await s.press(at, m, 'Undo', 'judge');
     expect(m.content).not.toContain('Approved');
     await s.press(at, m, 'Reject', 'judge');
     expect(m.content).toContain('❌ Rejected');
-    expect(s.puzzles.entries().content).toMatch(/No entry/);
+    expect((await s.puzzles.entries()).content).toMatch(/No entry/);
   });
 });
 
@@ -288,7 +301,89 @@ describe('the daily puzzle', () => {
   });
 });
 
+describe('arena puzzles', () => {
+  const arenaReady = async () => {
+    const s = world();
+    s.w.leagues = [{ seed: '', league: 'master', leagueName: 'Master', target: 'Spark: Burn' }, { seed: '', league: 'diamond', leagueName: 'Diamond', target: 'Kai: Frost' }];
+    await s.press('mod', await s.setup(), 'Create');
+    const send = (user: string, end: string, x: { league?: string; day?: string; trainer?: boolean; wrong?: string } = {}) => s.submit(user, '', { ...x, code: `OGA1.arena-${x.league ?? 'master'}-${x.day ?? '2026-12-29'}.abc.${end}` });
+    return { ...s, send };
+  };
+  const board = (s: Awaited<ReturnType<typeof arenaReady>>) => s.sent['puzzle-leaderboard']!.find((m) => m.content.includes('Arena leaderboard'))!.content;
+
+  it('posts every league once a day, each with its own link', async () => {
+    const s = await arenaReady();
+    const posts = () => s.sent['daily-puzzle']!.filter((m) => m.content.includes('Arena puzzles'));
+    expect(posts()).toHaveLength(1);
+    expect(posts()[0]!.content).toMatch(/\*\*Master\*\*: beat \*\*Spark: Burn\*\*\n\*\*Diamond\*\*: beat \*\*Kai: Frost\*\*/);
+    expect(posts()[0]!.components![0]!.components.map((c) => c.url)).toEqual(['master', 'diamond'].map((l) => `${cfg.site}#puzzle=arena-${l}-2026-12-29`));
+    await s.send('ana', 'a');
+    await s.puzzles.tick();
+    expect(posts()).toHaveLength(1);
+    s.w.now += 86_400_000;
+    await s.puzzles.tick();
+    expect(posts()[1]!.content).toMatch(/Yesterday's best\*\*\nMaster: 🥇 \*\*Name ana\*\*: 50/);
+  });
+
+  it('has a board per league, apart from the placement puzzles', async () => {
+    const s = await arenaReady();
+    s.w.scores = { a: 70, b: 85, c: 40, p: 99 };
+    expect((await s.send('ana', 'a')).text).toMatch(/You scored \*\*70\*\* in Master: 90% of the fights against Spark: Burn, 50% on average/);
+    await s.send('ben', 'b', { league: 'diamond' });
+    expect((await s.send('ana', 'c')).text).toContain('Your best in Master today stays 70.');
+    await s.submit('ana', 'p');
+    expect(board(s)).toMatch(/Master, 2026-12-29\*\*\n🥇 \*\*Name ana\*\*: 70\n\n\*\*Diamond, 2026-12-29\*\*\n🥇 \*\*Name ben\*\*: 85/);
+    expect(s.sent['puzzle-leaderboard']!.find((m) => m.content.includes('Puzzle leaderboard'))!.content).toMatch(/Today, 2026-12-29\*\*\n🥇 \*\*Name ana\*\*: 99\n\n/);
+    expect(s.sent['puzzle-results']!.map((m) => m.content)).toContain('<@ana> scored **70** in the Master arena puzzle of 2026-12-29 (1st so far).');
+  });
+
+  it('gives the credit to whoever found a build first', async () => {
+    const s = await arenaReady();
+    s.w.same = { copy: { league: 'Spark: Burn' } };
+    s.w.scores = { 'x-1': 60, 'x-2': 90 };
+    expect((await s.send('ana', 'copy')).text).toMatch(/in the league already.*doesn't count/);
+    await s.send('ana', 'x-1');
+    expect((await s.send('ben', 'x-2')).text).toMatch(/<@ana> sent in nearly the same build first today, so it doesn't count/);
+    // Their own build made better still counts.
+    expect((await s.send('ana', 'x-2')).text).toContain("That's your best in Master today, and number 1 so far.");
+    expect(board(s)).not.toContain('Name ben');
+  });
+
+  it("explains a build that breaks its league's rules, and doesn't count old or practice puzzles", async () => {
+    const s = await arenaReady();
+    expect((await s.send('ana', 'illegal')).text).toMatch(/breaks a rule of its league/);
+    expect((await s.send('ana', 'a', { day: '2026-12-28' })).text).toMatch(/day is over/);
+    expect((await s.send('ana', 'a', { day: 'rabc' })).text).toMatch(/Only today's puzzles count/);
+    expect(board(s)).not.toContain('Name ana');
+  });
+
+  it("sends a trainer's strong build to the officials; approved ones come out with the player's name", async () => {
+    const s = await arenaReady();
+    s.w.scores = { a: 90, b: 90, c: 10 };
+    await s.send('ana', 'b');
+    await s.send('ana', 'a', { trainer: true });
+    await s.send('ana', 'c', { trainer: true });
+    const review = s.sent['puzzle-review']!;
+    expect(review).toHaveLength(1);
+    expect(review[0]!.content).toMatch(/\*\*90\*\* in Master\n\*\*Rose\*\*: Beat \*\*Spark: Burn\*\*/);
+    await s.press(chan(s, 'puzzle-review').id, review[0]!, 'Approve', 'judge');
+    expect(s.store.approvedPuzzles()).toEqual([]);
+    expect((await s.puzzles.entries()).files!.map((f) => [f.name, f.attachment.toString()])).toEqual([['arena-entries.txt', 'OGA1.arena-master-2026-12-29.abc.a Name ana\n']]);
+  });
+});
+
 describe('scoring', () => {
+  it('scores a real arena build, and knows one it has seen', { timeout: 120_000 }, () => {
+    const { data } = loadGameDataFromDir('data');
+    const p = arenaPuzzle(data, 'arena-platinum-2026-12-30')!;
+    const entry = { ...p.target.entry, placements: p.target.entry.placements.filter((q) => data.gear.has(q.item)) };
+    const code = encodeArena(p, entry);
+    const r = runJob(data, { gameDataDir: '', code, seedBase: 5, fights: 0, seen: [encodeArena(p, p.target.entry), code] });
+    expect(r).toMatchObject({ ok: true, code, puzzle: { goal: 'arena', opponent: p.target.name }, arena: { league: 'platinum', leagueName: 'Platinum', same: { seen: 1 } } });
+    expect(runJob(data, { gameDataDir: '', arenaDay: '2026-12-30', seedBase: 0, fights: 0 })).toMatchObject({ ok: true, leagues: ['master', 'diamond', 'platinum', 'random'].map((league) => ({ league })) });
+  });
+
+
   it('scores a real code against a known best arrangement', { timeout: 120_000 }, () => {
     const { data } = loadGameDataFromDir('data');
     // The seed decides the goal: a damage puzzle is quicker.

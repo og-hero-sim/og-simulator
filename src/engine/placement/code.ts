@@ -64,8 +64,9 @@ export function decodePuzzle(data: GameData, code: string): ReadPuzzle {
   return { ok: true, puzzle, placements };
 }
 
-/** A link to a puzzle: "#puzzle=daily" (today's), "#puzzle=<seed>" or "#puzzle=<code>" (someone's arrangement). */
+/** A link to a puzzle: "#puzzle=daily" (today's), "#puzzle=<seed>" or "#puzzle=<code>" (someone's
+ * arrangement); "#puzzle=arena", "#puzzle=arena-<league>-<day>" and "#puzzle=OGA1…" for the arena puzzles, "#puzzle=best" for the best builds. */
 export function puzzleSeedFromHash(hash: string): string | null {
-  const text = /^#puzzle=([A-Za-z0-9.-]{1,300})$/.exec(hash)?.[1];
-  return text && (isPuzzleSeed(text) || PUZZLE_CODE.test(text)) ? text : null;
+  const text = /^#puzzle=([A-Za-z0-9.-]{1,500})$/.exec(hash)?.[1];
+  return text && (isPuzzleSeed(text) || PUZZLE_CODE.test(text) || /^OGA1\.[a-z0-9.-]+$/.test(text)) ? text : null;
 }

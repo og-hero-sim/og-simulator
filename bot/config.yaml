@@ -163,3 +163,11 @@ puzzles:
   show: 10
   # Give up on scoring an entry after this long (the server has one slow core).
   timeout_min: 10
+  # Arena puzzles (owner, 2026-12-29): the same `/submit`, channels and roles, a leaderboard per league.
+  arena:
+    # An entry of a trainer goes to review from this score (0 to 100): approved builds join their league.
+    review_from: 70
+    # A build somebody sent in earlier that day (80% the same items) gets a score but doesn't count; false = it counts too.
+    first_finder_only: true
+    # Players per league on the leaderboard.
+    show: 5

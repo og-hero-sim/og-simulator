@@ -20,3 +20,4 @@ ui-shots/
 
 # Fights of the last npm run train-placement
 tools/placement/out/
+tools/arena/out/

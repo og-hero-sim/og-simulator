@@ -90,7 +90,7 @@ async function main() {
   const requests = new Requests(join(env.dataDir, 'requests'), {
     suggestions: (say) => bot.copySuggestions(say),
     entries: async (say) => {
-      const r = puzzles.entries();
+      const r = await puzzles.entries();
       await say({ content: r.content, files: r.files?.map((f) => ({ name: f.name, data: f.attachment })) });
     },
   });

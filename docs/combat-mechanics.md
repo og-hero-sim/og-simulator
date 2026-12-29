@@ -333,7 +333,7 @@ These numbers are your observations; they aren't on the wiki.
   - Raven's "Call it Survival Instinct" pays Focus and dodges **any** killing blow, not only weapon hits. [you] It's a dodge like any other: no damage, no Block used up, no on-hit effects, and an evaded hit counts as a Successful Evasion. [you, 2026-12-27]
   - Spiral Spear turns the blow into 1 damage: the hit lands and sets off its on-hit effects. The rest of the blow uses up no Block. [you, 2026-12-27]
   - **Echo** (Banshee's Hairpin) is extra Scream at the start of the battle: 30% of what was charged last round, 60% from 4★. The Battle page has a "Last Scream" box for what was charged last round. [you, 2026-12-24]
-  - **Deathrattle's Echoing Pain goes last**: only if nothing else saved the holder, right before death. (Official notes 1.46.0.)
+  - **Deathrattle's Echoing Pain goes last**: only if nothing else saved the holder, right before death. (Official notes 1.46.0.) When two of them that keep their charge (Banshee's Hairpin) kill each other, each goes off once. [UNVERIFIED: who falls first]
 - **When the time limit defeats you**, Echoing Pain still goes off, and you win if it kills the enemy. (Official notes 1.33.0.) Not in PvP, where HP % decides the winner.
 - **Execute** effects kill outright, ignoring Block, when their condition holds.
 

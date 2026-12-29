@@ -72,6 +72,8 @@ export interface OptimizeOptions {
   damageRef?: number;
   /** false: only gear and starting equipment may be in the bag (raids), so no shop item is ever added. */
   shopItems?: boolean;
+  /** false: no starting equipment is brought or swapped (arena puzzles, where everything has to be bought). */
+  startingEquipment?: boolean;
   durationS?: number;
   /** Skip builds that break the quest of an equipped skin the starting build meets (Dream Eater's Creature value …). */
   keepSkinQuests?: boolean;
@@ -810,6 +812,7 @@ function neighbour(rng: Rng, data: GameData, profile: Profile, base: LayoutData,
     }
 
     if (kind === 'supply') {
+      if (opts.startingEquipment === false) continue;
       // Starting equipment: swap one for another unlocked one, or bring one more, within Supply Ability.
       const sum = supplySummary(curLo);
       if (!sum) continue;

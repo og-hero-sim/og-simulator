@@ -1,15 +1,16 @@
 /**
- * Placement puzzles on Discord: `/submit`, the officials' review, the daily puzzle, the leaderboard, and `/puzzles setup`,
+ * Placement and arena puzzles on Discord: `/submit`, the officials' review, the daily puzzle, the leaderboard, and `/puzzles setup`,
  * which makes the channels and roles. It only ever adds: nothing on the server is changed or deleted.
  */
 import { type ButtonInteraction, ChannelType, type ChatInputCommandInteraction, type Client, type Guild, MessageFlags, PermissionFlagsBits as P, type TextChannel } from 'discord.js';
+import { arenaSeedParts } from '../../src/engine/arena/puzzle';
 import { dailySeed, dayOf } from '../../src/engine/placement/code';
 import type { BotConfig } from './config';
 import { rankedLines } from './leaderboard';
 import { showLeaderboard } from './leaderboard-discord';
-import type { JobResult } from './puzzle-job';
+import type { ArenaFacts, JobResult } from './puzzle-job';
 import type { RunPuzzle } from './puzzle-runner';
-import { CHANNELS, ID, type Part, type PuzzleChannel, WHY, boardView, dailyPost, dayBoard, monthBoard, parseReview, partKey, puzzleUrl, resultLine, reviewRow, reviewView, setupButtons, setupList } from './puzzles';
+import { CHANNELS, ID, type Part, type PuzzleChannel, WHY, arenaBoardView, arenaDayBoard, arenaMonthBoard, arenaPost, arenaResultLine, arenaScoreLine, boardView, dailyPost, dayBoard, monthBoard, parseReview, partKey, puzzleUrl, resultLine, reviewRow, reviewView, setupButtons, setupList } from './puzzles';
 import type { Store } from './store';
 
 export interface PuzzleDeps {
@@ -90,6 +91,7 @@ export class Puzzles {
   }
 
   private async submit(user: string, trainer: boolean, code: string, note: string | null): Promise<string> {
+    if (/oga1\./i.test(code)) return this.submitArena(user, trainer, code, note);
     const { store, cfg, site } = this.d;
     const at = this.today();
     const typed = /ogp1\.([a-z0-9-]{1,40})\.([a-z0-9]{1,8})\./i.exec(code);
@@ -119,6 +121,42 @@ export class Puzzles {
       const e = store.puzzleEntry(id)!;
       await this.quietly('sending a puzzle entry to the officials', async () => void (await (await this.channel('review'))?.send({ ...reviewView(e, r.puzzle, site), allowedMentions: { parse: [] } } as never)));
       lines.push('The officials will look at it. If they approve it, Optimize learns from it.');
+    } else if (note && !trainer) lines.push('Only players with the trainer role can report a wrong score here. Please post it in the suggestions forum.');
+    return lines.join('\n');
+  }
+
+  /** An arena build: scored against its league. A build somebody else found first that day, or one the league has, doesn't count. */
+  private async submitArena(user: string, trainer: boolean, code: string, note: string | null): Promise<string> {
+    const { store, cfg, site } = this.d;
+    const at = this.today();
+    const typed = /oga1\.([a-z0-9-]{1,40})\.([a-z0-9]{1,8})\./i.exec(code);
+    const seed = typed?.[1]!.toLowerCase();
+    const parts = seed ? arenaSeedParts(seed) : null;
+    if (!parts) return WHY.unreadable;
+    const seen = parts.day === at ? store.arenaSeen(seed!, at, user) : [];
+    const r = await this.d.run({ code, seedBase: this.seedBase(`${seed}.${typed![2]!.toLowerCase()}`), fights: 0, seen: seen.map((s) => s.code) });
+    if (!r.ok) return r.why === 'does_not_fit' ? 'That build breaks a rule of its league (coins, Mythic gear, links, pet points or the bag). Copy the code from the Puzzle page again.' : WHY[r.why];
+    const a = r.arena!;
+    const score = r.score!;
+    const known = a.same && ('league' in a.same ? `That build is in the league already (**${a.same.league}**)` : cfg.arena.first_finder_only ? `<@${seen[a.same.seen]!.user_id}> sent in nearly the same build first today` : null);
+    const day = parts.day === at && !known ? at : null;
+    const before = day ? arenaDayBoard(store, day, a.league).find((x) => x.userId === user) : undefined;
+    const review = trainer && !(a.same && 'league' in a.same) && (score >= cfg.arena.review_from || !!note) && !store.puzzleEntriesOf(r.code!).some((e) => e.review !== 'none');
+    const id = store.addPuzzleEntry({ user_id: user, seed: r.puzzle.seed, day, code: r.code!, goal: 'arena', score, note, review: review ? 'pending' : 'none', league: a.league });
+    const lines = [arenaScoreLine(score, a)];
+    if (known) lines.push(`${known}, so it doesn't count. Change it into something of your own.`);
+    else if (day) {
+      const board = arenaDayBoard(store, day, a.league);
+      const better = !before || score > before.value;
+      const place = board.findIndex((x) => x.value === board.find((b) => b.userId === user)!.value) + 1;
+      lines.push(better ? `That's your best in ${a.leagueName} today, and number ${place} so far.` : `Your best in ${a.leagueName} today stays ${before.value}.`);
+      if (better) await this.quietly('posting an arena result', async () => void (await (await this.channel('results'))?.send({ content: arenaResultLine(user, score, day, a, place), allowedMentions: { parse: [] } })));
+      await this.quietly('updating the arena leaderboard', () => this.updateArenaBoard());
+    } else lines.push(parts.day ? "That puzzle's day is over, so it doesn't count on the leaderboard." : "Only today's puzzles count on the leaderboard.");
+    if (review) {
+      const e = store.puzzleEntry(id)!;
+      await this.quietly('sending an arena entry to the officials', async () => void (await (await this.channel('review'))?.send({ ...reviewView(e, r.puzzle, site), allowedMentions: { parse: [] } } as never)));
+      lines.push('The officials will look at it. If they approve it, it joins the league.');
     } else if (note && !trainer) lines.push('Only players with the trainer role can report a wrong score here. Please post it in the suggestions forum.');
     return lines.join('\n');
   }
@@ -218,10 +256,17 @@ export class Puzzles {
   }
 
   /** `/puzzles entries`. */
-  entries(): { content: string; files?: { attachment: Buffer; name: string }[] } {
+  async entries(): Promise<{ content: string; files?: { attachment: Buffer; name: string }[] }> {
     const codes = this.d.store.approvedPuzzles();
-    if (!codes.length) return { content: 'No entry has been approved yet.' };
-    return { content: `${codes.length} approved arrangement${codes.length === 1 ? '' : 's'}. Send this file to the Claude project to train Optimize with it.`, files: [{ attachment: Buffer.from(`${codes.join('\n')}\n`), name: 'entries.txt' }] };
+    const builds = this.d.store.approvedArena();
+    if (!codes.length && !builds.length) return { content: 'No entry has been approved yet.' };
+    const file = (name: string, lines: string[]) => (lines.length ? [{ attachment: Buffer.from(`${lines.join('\n')}\n`), name }] : []);
+    const names = await this.names(builds.map((b) => b.user_id));
+    const count = [...(codes.length ? [`${codes.length} approved arrangement${codes.length === 1 ? '' : 's'}`] : []), ...(builds.length ? [`${builds.length} approved arena build${builds.length === 1 ? '' : 's'}`] : [])].join(' and ');
+    return {
+      content: `${count}. Send this to the Claude project: arrangements train Optimize, arena builds join their league.`,
+      files: [...file('entries.txt', codes), ...file('arena-entries.txt', builds.map((b) => `${b.code} ${(names.get(b.user_id) ?? '').replace(/\s+/g, ' ')}`.trim()))],
+    };
   }
 
   // ------------------------------------------------------------------ daily puzzle and leaderboard
@@ -246,8 +291,63 @@ export class Puzzles {
     store.set(key, await showLeaderboard(client, id, store.get(key), boardView(store, day, names, cfg.show, this.now())));
   }
 
-  /** Called every minute: posts the day's puzzle once. */
+  /** The day's arena puzzles, worked out once a day. */
+  private async leagues(day: string): Promise<ArenaFacts[]> {
+    const saved = this.d.store.get('puzzle:arena-day');
+    const known = saved ? (JSON.parse(saved) as { day: string; leagues: ArenaFacts[] }) : null;
+    if (known?.day === day) return known.leagues;
+    const r = await this.d.run({ arenaDay: day, seedBase: 0, fights: 0 });
+    const leagues = (r.ok && r.leagues) || [];
+    this.d.store.set('puzzle:arena-day', JSON.stringify({ day, leagues }));
+    return leagues;
+  }
+
+  /** The arena's own message under the other leaderboard. */
+  async updateArenaBoard(): Promise<void> {
+    const { store, client, cfg } = this.d;
+    const id = this.idOf('leaderboard');
+    const day = this.today();
+    const leagues = await this.leagues(day);
+    if (!id || !leagues.length) return;
+    const { show } = cfg.arena;
+    const names = await this.names([...leagues.flatMap((l) => arenaDayBoard(store, day, l.league).slice(0, show)), ...arenaMonthBoard(store, day, leagues).slice(0, show)].map((x) => x.userId));
+    const key = `puzzle:arena-board:${id}`;
+    store.set(key, await showLeaderboard(client, id, store.get(key), arenaBoardView(store, day, leagues, names, show, this.now())));
+  }
+
+  /** Called every minute: posts the day's arena puzzles once, after the placement puzzle. */
+  private async arenaTick(day: string): Promise<void> {
+    const { store, site } = this.d;
+    if (store.get('puzzle:arena-posted') === day) return;
+    // Marked first: a post that fails is told once, not every minute.
+    store.set('puzzle:arena-posted', day);
+    const leagues = await this.leagues(day);
+    if (!leagues.length) return;
+    const yesterday = new Date(this.now() - 86_400_000).toISOString().slice(0, 10);
+    const best = leagues.map((l) => [l.league, arenaDayBoard(store, yesterday, l.league)] as const).filter(([, b]) => b.length);
+    const names = await this.names(best.map(([, b]) => b[0]!.userId));
+    const winners = new Map(best.map(([l, b]) => [l, rankedLines(b.slice(0, 1), names, 1)[0]!]));
+    await (await this.channel('daily'))!.send({ ...arenaPost(site, day, leagues, winners), allowedMentions: { parse: [] } } as never);
+    await this.updateArenaBoard();
+  }
+
+  /** Called every minute: posts the day's puzzles once. */
   async tick(): Promise<void> {
+    if (this.posting || !this.ready()) return;
+    const day = this.today();
+    await this.placementTick();
+    if (!this.ready() || this.d.store.get('puzzle:posted') !== day || this.posting) return;
+    this.posting = true;
+    try {
+      await this.arenaTick(day);
+    } catch (e) {
+      await this.d.problem('posting the arena puzzles', e);
+    } finally {
+      this.posting = false;
+    }
+  }
+
+  private async placementTick(): Promise<void> {
     const { store, cfg, site } = this.d;
     const day = this.today();
     if (this.posting || !this.ready() || store.get('puzzle:posted') === day) return;

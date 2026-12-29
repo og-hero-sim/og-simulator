@@ -58,6 +58,25 @@ heroes:
 # (2026-12-24); epic and legendary are [UNVERIFIED].
 supply_cost: { common: 2, uncommon: 3, rare: 4, epic: 6, legendary: 8 }
 
+# The shop (owner, 2026-12-29), for the estimate of coins per reroll (src/engine/economy.ts). Nothing in a battle uses it.
+shop:
+  slots: 4                                       # items shown (wiki)
+  reroll_cost: 1                                 # goes up by 1 every 50 rerolls in the arena (official notes 1.36.0)
+  reroll_cost_up_every: 50
+  # What each slot shows: 20% each. `merged` = an item with a recipe: its rarity is drawn evenly, and it's always on sale.
+  odds: { common: 20, uncommon: 20, rare: 20, epic: 20, merged: 20 }
+  sale_price_pct: 50                             # a sale is half price (wiki)
+  other_sale_pct: 0                              # [UNVERIFIED] how often the others are on sale: not known yet, so 0
+  sell_pct: 50                                   # selling gives half the value, rounded up (owner)
+  sells_for: { pile_of_gold: 4 }                 # [UNVERIFIED] "Looks like it would easily fetch 4 Coins at the Shop."
+  # Not used up by a merge: the Anvil only in Massive Hammer (owner, 2026-12-24); a hammer turns Golden Pigs into Piles of Gold (owner, 2026-12-29) and [UNVERIFIED] isn't used up by it.
+  kept_in_merges: { anvil: { used_up_by: [massive_hammer] }, combat_hammer: { used_up_by: [stone_hammer, pulverizing_hammer, lightning_rod_wand] } }
+  needs_also: { pile_of_gold: [combat_hammer] }  # tools a recipe needs that its components don't list
+  # Coins the Mimic pays per item it merges, by its stars: 1 since 1★, one more at 5★ [UNVERIFIED: "one more" is my reading].
+  merge_coins: { pet: mimic, by_stars: [0, 1, 1, 1, 1, 2, 2] }
+  # Rerolls until the Mimic can always be used again: 50% at 2★ + 50% at 4★.
+  merge_always_from_stars: 4
+
 blessings:
   max_per_hero: 5
   default_level: 9                               # my account's Dragon's Blessing level (new heroes start here)

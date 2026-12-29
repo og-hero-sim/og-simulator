@@ -1526,7 +1526,13 @@ class Battle implements EffectApi {
     this.logOn && this.emitLog({ type: 'status', side: owner.side, source: owner.id, detail: `${owner.name}: starts with ${Math.round(n)} ${status} from last round` });
   }
 
+  /** Sides whose counter is being released right now. */
+  private releasing = new Set<Side>();
+
   releaseCounter(owner: CombatItem, status: string, keep = false) {
+    // Two Deathrattles that keep their charge: each release is a killing blow that sets the other one off. Once each is
+    // enough, or it never ends [UNVERIFIED: who falls first].
+    if (this.releasing.has(owner.side)) return;
     const own = this.sides[owner.side];
     const n = stacksOf(own, status);
     if (n <= 0) return;
@@ -1535,7 +1541,12 @@ class Battle implements EffectApi {
       this.countSpent(owner, status, n);
     }
     this.logOn && this.emitLog({ type: 'effect', side: owner.side, source: owner.id, detail: `${owner.name}: releases ${Math.round(n)} ${status}` });
-    this.damage(own, this.sides[other(owner.side)], n, 'effect', owner);
+    this.releasing.add(owner.side);
+    try {
+      this.damage(own, this.sides[other(owner.side)], n, 'effect', owner);
+    } finally {
+      this.releasing.delete(owner.side);
+    }
   }
 
   /**

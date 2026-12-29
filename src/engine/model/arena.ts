@@ -1,0 +1,82 @@
+/** data/arena_leagues.yaml and data/arena_builds.yaml — the arena puzzles: what everyone's account is like in a league, and the builds played there. */
+import { z } from 'zod';
+import { Id, Rarity } from './common';
+
+const stars = z.number().int().min(0);
+const range = z.tuple([stars, stars]);
+const byRarity = <T extends z.ZodTypeAny>(v: T) => z.object({ rare: v, epic: v, legendary: v }).strict();
+
+export const ArenaLeagueSchema = z
+  .object({
+    id: z.string().regex(/^[a-z]+$/),
+    name: z.string().min(1),
+    /** Its colour is this rarity's. */
+    color: Rarity,
+    hero_stars: byRarity(stars),
+    pet_stars: stars,
+    /** Every weapon's artifact. */
+    artifact_stars: stars,
+    auras: z.record(Id, stars),
+    /** How many gear pieces may be Mythic; the rest is Legendary. */
+    mythic_gear: stars,
+    /** What the items may cost together. */
+    coins: z.number().int().positive(),
+  })
+  .strict();
+export type ArenaLeague = z.infer<typeof ArenaLeagueSchema>;
+
+export const ArenaLeaguesFileSchema = z
+  .object({
+    rules: z
+      .object({
+        target_weight: z.number().min(0).max(100),
+        target_fights: z.number().int().positive().multipleOf(2),
+        other_fights: z.number().int().positive().multipleOf(2),
+        same_build_pct: z.number().min(0).max(100),
+        best_target_pct: z.number().min(0).max(100),
+      })
+      .strict(),
+    leagues: z.array(ArenaLeagueSchema).min(1),
+    random: z
+      .object({
+        name: z.string().min(1),
+        color: Rarity,
+        hero_stars: byRarity(range),
+        pet_stars: z.object({ rare: range, epic: range, legendary: range, mythic: range }).strict(),
+        artifact_stars: range,
+        aura_stars: z.record(Id, range),
+        /** How often a gear piece has each rarity. */
+        gear_rarity: z.object({ epic: z.number().min(0), legendary: z.number().min(0), mythic: z.number().min(0) }).strict(),
+        coins: z.number().int().positive(),
+      })
+      .strict(),
+  })
+  .strict();
+export type ArenaLeagues = z.infer<typeof ArenaLeaguesFileSchema>;
+
+export const ArenaBuildSchema = z
+  .object({
+    league: z.string().min(1),
+    /** What it deals most of its damage with. */
+    name: z.string().min(1),
+    hero: Id,
+    gear: z.object({ weapon: Id.nullable(), shield: Id.nullable(), rings: z.array(Id).max(2), gloves: z.array(Id).max(2) }).strict(),
+    mythic: z.array(Id).default([]),
+    pets: z.array(Id).max(3).default([]),
+    links: z.array(Id).max(2).default([]),
+    /** "item x y rotation" for everything in the bag, gear included. */
+    bag: z.array(z.string().regex(/^[a-z0-9_]+ \d+ \d+ (0|90|180|270)$/)).min(1),
+    /** Whose build it is (left out: the simulator found it, `npm run arena-builds`). */
+    by: z.string().min(1).optional(),
+    /** Only in puzzles from this day on, so a day's puzzle doesn't change when a build is added. */
+    since: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    /** Over the league's coin limit, to show what coins buy: never an opponent. */
+    any_coins: z.literal(true).optional(),
+    /** The starting equipment that saves the most coins on the way to it (arena/start.ts). */
+    start: z.array(Id).optional(),
+    /** % won against the league's builds, in the file's order (its own place: 50). */
+    wins: z.array(z.number().min(0).max(100)).optional(),
+  })
+  .strict();
+export type ArenaBuild = z.infer<typeof ArenaBuildSchema>;
+export const ArenaBuildsFileSchema = z.object({ builds: z.array(ArenaBuildSchema) }).strict();

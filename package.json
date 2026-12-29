@@ -15,6 +15,7 @@
     "docs-rules": "tsx tools/docs-rules.ts",
     "strong-builds": "tsx tools/placement/strong-builds.ts",
     "train-placement": "tsx tools/placement/train.ts",
+    "arena-builds": "tsx tools/arena/builds.ts",
     "sim": "tsx src/cli.ts",
     "dev": "vite",
     "build": "vite build",

@@ -1,0 +1,2 @@
+# Arena builds the officials approved on Discord, one "<code> <player's name on Discord>" per line (from the bot: /puzzles entries).
+# `npm run arena-builds 0` puts them in their league, with the name shown on the site.

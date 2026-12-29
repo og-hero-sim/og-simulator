@@ -1,0 +1,49 @@
+# The arena leagues of the arena puzzles: how strong everyone's account is there, so only the build decides.
+# The owner's (2026-12-29): the leagues, hero stars for epics and legendaries, pet stars, artifact stars and aura stars.
+# "getting all 8* heroes is only a job for a big spender on the game so that should be the absolute top league. Up to 8 stars on
+# epics and like 4 on legendaries can be the one below. Then 1 lower can be like 1 star legendaries with 4 star ish epics."
+# [UNVERIFIED] = not given by the owner, picked to have something to play with: change the number, nothing else.
+rules:
+  target_weight: 50            # % of the score that beating the target counts for (owner); the rest is the average over the league's other builds
+  target_fights: 40            # fights against the target, half of them from its side
+  other_fights: 10             # fights against each other build, half of them from its side
+  same_build_pct: 80           # [UNVERIFIED] this much of two bags the same = the same build: credit stays with whoever had it first
+  best_target_pct: 50          # [UNVERIFIED] how often the league's best build is the day's target; other days it's one of the others
+leagues:
+  - id: master
+    name: Master
+    color: mythic
+    hero_stars: { rare: 8, epic: 8, legendary: 8 }
+    pet_stars: 5
+    artifact_stars: 4
+    auras: { blessing_of_order: 2, judicators_blade: 2 }
+    mythic_gear: 6             # [UNVERIFIED] all of it ("master league build is full mythic" in the players' chat)
+    coins: 160                 # [UNVERIFIED] what the items may cost together
+  - id: diamond
+    name: Diamond
+    color: legendary
+    hero_stars: { rare: 8, epic: 8, legendary: 4 }   # rare: [UNVERIFIED]
+    pet_stars: 4
+    artifact_stars: 4
+    auras: { blessing_of_order: 1, judicators_blade: 1 }
+    mythic_gear: 2             # [UNVERIFIED] "Diamond is 2 mythic" in the players' chat
+    coins: 160                 # [UNVERIFIED]
+  - id: platinum
+    name: Platinum
+    color: epic
+    hero_stars: { rare: 6, epic: 4, legendary: 1 }   # rare: [UNVERIFIED]
+    pet_stars: 3
+    artifact_stars: 0
+    auras: { blessing_of_order: 0, judicators_blade: 0 }
+    mythic_gear: 0             # [UNVERIFIED]
+    coins: 160                 # [UNVERIFIED]
+# The Random league: every hero, pet and gear piece gets its own stars and rarity from the day, the same for everyone. All [UNVERIFIED].
+random:
+  name: Random
+  color: rare
+  hero_stars: { rare: [4, 9], epic: [2, 8], legendary: [0, 5] }
+  pet_stars: { rare: [3, 6], epic: [2, 5], legendary: [1, 4], mythic: [0, 5] }
+  artifact_stars: [0, 4]
+  aura_stars: { blessing_of_order: [0, 2], judicators_blade: [0, 2] }
+  gear_rarity: { epic: 35, legendary: 45, mythic: 20 }
+  coins: 160

@@ -72,9 +72,9 @@ export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
 export const SUBMIT = {
   type: ApplicationCommandType.ChatInput,
   name: 'submit',
-  description: 'Send your arrangement of a placement puzzle',
+  description: 'Send your best from the Puzzle page: an arena build or a placement',
   options: [
-    { type: Type.String, name: 'code', description: 'Copy it with "Copy my best for Discord" on the Puzzle page', required: true, max_length: 300 },
+    { type: Type.String, name: 'code', description: 'Copy it with "Copy my best for Discord" on the Puzzle page', required: true, max_length: 600 },
     { type: Type.String, name: 'wrong', description: "Only if the simulator scores it wrong: what does the game do differently?", max_length: 300 },
   ],
 } as RESTPostAPIChatInputApplicationCommandsJSONBody;
