@@ -610,11 +610,23 @@ export async function puzzle(page: Page, screen: Screen, take: Take) {
   await take('puzzle-dragging');
   await page.mouse.up();
   const placed = await page.locator('.puzzle-bag .item-cell').count();
-  await take('puzzle-one-placed', { locked: screen.width >= 1100, extra: placed ? [] : [{ rule: 'puzzle', what: 'dragging from the storage', detail: 'nothing landed in the bag' }] });
+  // One item is enough for a breakdown, and putting it down doesn't open its details over that.
+  await page.mouse.move(cells.x + cells.width / 2 + 3, cells.y + cells.height / 2 + 3);
+  await page.locator('.puzzle-work li').first().waitFor({ timeout: 30000 }).catch(() => {});
+  const told = await page.locator('.puzzle-work li').count();
+  await take('puzzle-one-placed', { locked: screen.width >= 1100, extra: [...(placed ? [] : [{ rule: 'puzzle' as const, what: 'dragging from the storage', detail: 'nothing landed in the bag' }]), ...(told ? [] : [{ rule: 'puzzle' as const, what: 'the breakdown', detail: "isn't there after an item was put down" }])] });
   await page.waitForFunction(() => /^100/.test(document.querySelector('.puzzle-rows b')?.textContent ?? ''), undefined, { timeout: 90000 });
   await page.getByRole('button', { name: /^Optimize/ }).last().click();
   await scored();
   await take('puzzle-optimized', { extra: (await score.textContent())!.startsWith('100') ? [] : [{ rule: 'puzzle', what: "Optimize's arrangement", detail: "isn't scored as 100" }] });
+  await page.waitForFunction(() => !document.querySelector('.puzzle-breakdown.old'));
+  await page.locator('.puzzle-work li').first().hover();
+  const lines = await page.locator('.puzzle-work li').count();
+  const items = await page.locator('.puzzle-work li .bd-icon').count();
+  await take('puzzle-breakdown', { locked: screen.width >= 1100, extra: lines >= items && items > 5 ? [] : [{ rule: 'puzzle', what: 'the breakdown', detail: `${items} items in it` }] });
+  await page.getByRole('button', { name: 'Details' }).click();
+  await take('puzzle-fight');
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   // A strong build with a pet and an artifact.
   await page.evaluate(() => (location.hash = '#puzzle=r-241'));
   await page.reload();

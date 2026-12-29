@@ -7,6 +7,10 @@ import { loadGameDataFromDir, readDataDir } from '../../src/engine/loader-node';
 import { decodePuzzle, encodePuzzle, puzzleCheck, puzzleSeedFromHash } from '../../src/engine/placement/code';
 import { type Puzzle, makePuzzle, scatter } from '../../src/engine/placement/puzzle';
 import { Rng } from '../../src/engine/rng';
+import { buildLoadout } from '../../src/engine/loadout';
+import { combineMonteCarlo, runMonteCarlo, runMonteCarloPart } from '../../src/engine/combat/montecarlo';
+import { puzzleEnemy } from '../../src/engine/placement/score';
+import { workRows } from '../../src/ui/components/PuzzleBreakdown';
 import { PuzzlePage } from '../../src/ui/components/PuzzlePage';
 import { enginePool } from '../../src/ui/workers/pool';
 import { STORAGE_COLS, allStored, freeSpot } from '../../src/ui/state/puzzleStorage';
@@ -60,6 +64,23 @@ describe('Puzzle page', () => {
     expect([saved.now.length, saved.stored!.length]).toEqual([DAMAGE.layout.placements.length - 1, 1]);
   }, 30000);
 
+  it('breaks down what each item did (owner, 2026-12-29), also while items are still missing', async () => {
+    open(DAMAGE);
+    const list = await screen.findByRole('list', { name: 'What each item did' }, { timeout: 20000 });
+    const lines = within(list).getAllByRole('listitem');
+    expect(lines.length).toBeGreaterThanOrEqual(DAMAGE.layout.placements.length);
+    expect(lines[0]!.textContent).toMatch(/\d+%$/);
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    expect(within(await screen.findByRole('dialog')).getByRole('region', { name: 'Battle breakdown' })).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+    fireEvent.click(document.querySelector('.puzzle-bag .item-cell')!);
+    fireEvent.keyDown(document.querySelector('.puzzle-bag .bag')!, { key: 'Delete' });
+    expect(score()).toBe('1 left');
+    await waitFor(() => expect(document.querySelector('.puzzle-breakdown:not(.old)')).toBeTruthy(), { timeout: 20000 });
+    fireEvent.click(screen.getByRole('button', { name: 'Empty the bag' }));
+    expect(screen.queryByRole('list', { name: 'What each item did' })).toBeNull();
+  }, 60000);
+
   it("somebody's shared arrangement opens but isn't mine to send; the bag empties and fills again with a click", async () => {
     open(DAMAGE, encodePuzzle(data, DAMAGE, another(DAMAGE)));
     await waitFor(() => expect(score()).toMatch(/\d/), { timeout: 20000 });
@@ -96,6 +117,21 @@ describe('Puzzle page', () => {
     expect(said[0]).toMatch(/another version of the game data/);
     expect(screen.getByRole('tab', { name: "Today's" }).getAttribute('aria-selected')).toBe('true');
   });
+});
+
+it("the breakdown adds up to all my damage, however the fights were split, and says which items do nothing", () => {
+  const lo = buildLoadout(data, DAMAGE.profile, DAMAGE.layout);
+  const enemy = puzzleEnemy(data, DAMAGE);
+  const opts = { mode: 'target_dummy' as const, seed: 1000 };
+  const all = runMonteCarlo(lo, enemy, 6, opts);
+  const split = combineMonteCarlo([runMonteCarloPart(lo, enemy, 4, 2, opts), runMonteCarloPart(lo, enemy, 0, 4, opts)]);
+  for (const [id, w] of Object.entries(all.work)) expect(split.work[id]!.damage, id).toBeCloseTo(w.damage, 3);
+  const rows = workRows(data, lo, all.work);
+  expect(rows.reduce((a, r) => a + r.share, 0)).toBeCloseTo(1, 5);
+  expect(rows.reduce((a, r) => a + r.damage, 0) / all.damage.mean).toBeCloseTo(1, 1);
+  // Golden Pig needs a Tool under its dots.
+  const pig = buildLoadout(data, DAMAGE.profile, { ...DAMAGE.layout, bag: undefined, placements: [{ id: 'pig', item: 'golden_pig', x: 2, y: 2, rotation: 0, supply: false }] });
+  expect(workRows(data, pig, runMonteCarlo(pig, enemy, 2, opts).work).find((r) => r.id === 'pig')).toMatchObject({ idle: true, damage: 0 });
 });
 
 it('puzzle links: today, a seed or a code, and nothing else', () => {
