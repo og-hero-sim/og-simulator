@@ -1973,3 +1973,54 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .puzzle-foe > span { display: grid; min-width: 0; }
 .puzzle-foe > img { width: 40px; height: 40px; object-fit: contain; image-rendering: pixelated; }
 .puzzle-foe .bag-preview { flex: none; }
+
+/* The Build page with boxes a player moved (ArrangeLayer.tsx): every box gets its place in px from App.tsx. */
+.arrange-toggle { margin-left: 6px; }
+@media (min-width: 1481px) {
+  .app.locked .main.build.slim-left.arranged { position: relative; display: block; padding: 0; margin: 12px 16px; }
+  .main.build.slim-left.arranged > .build-setup, .main.build.slim-left.arranged .build-gear { display: contents; }
+  .main.build.slim-left.arranged :is(.build-strip, .setup-hero, .setup-pets, .setup-skins, .setup-links, .setup-gear, .build-bag, .build-items, .build-details) { position: absolute; margin: 0; min-width: 0; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; }
+  .main.build.slim-left.arranged :is(.build-strip, .setup-hero, .setup-pets, .setup-skins, .setup-links, .setup-gear, .build-details) > .panel { flex: 1; min-height: 0; margin: 0; box-sizing: border-box; padding-top: 8px; padding-bottom: 8px; }
+  /* Too small for what's in it: it scrolls, except while something opens out of it. */
+  .main.build.slim-left.arranged :is(.build-strip, .setup-hero, .setup-pets, .setup-skins, .setup-links, .setup-gear) > .panel:not(:has([aria-expanded='true']:not(.chevron), .slot-popout, .picker-list)) { overflow: auto; }
+  .main.build.slim-left.arranged :is(.setup-pets, .setup-skins, .setup-links, .setup-gear) > .panel { display: flex; flex-direction: column; }
+  .main.build.slim-left.arranged :is(.setup-pets, .setup-skins, .setup-links, .setup-gear) > .panel > .panel-body { flex: 1; display: flex; flex-direction: column; justify-content: safe center; }
+  .main.build.slim-left.arranged .panel.folded { flex: none !important; }
+  .app.locked .main.build.slim-left.arranged > .build-bag > .bag-box { flex: 1; min-height: 0; }
+  .app.locked .main.build.slim-left.arranged > .build-bag > .bag-box > .panel { width: auto; min-height: 0; overflow: auto; box-sizing: border-box; }
+  .app.locked .main.build.slim-left.arranged .bag-and-storage { min-height: 100px; }
+  .main.build.slim-left.arranged .build-details > .panel { overflow: auto; }
+  .main.build.slim-left.arranged .setup-gear .gear-row { min-width: 0; }
+  .main.build.slim-left.arranged .build-gear.list > .setup-gear.wide-box > .panel > .panel-body { display: grid; align-content: start; }
+  .main.build.slim-left.arranged .slim-box > .panel { padding-left: 10px; padding-right: 10px; }
+  .main.build.slim-left.arranged .slim-box > .panel:not(.folded) .panel-tools { display: none; }
+  .main.build.slim-left.arranged .slim-box h2 { white-space: nowrap; }
+  .main.build.slim-left.arranged .slim-box .slot-tiles { --slot: 44px; }
+  .main.build.slim-left.arranged .slim-box .slot-tile { width: 44px; height: 44px; padding: 3px; }
+  .main.build.slim-left.arranged .setup-gear .gear-row > div[style] { margin-left: 0 !important; }
+  .main.build.slim-left.arranged .setup-gear .artifact-pick { min-width: 0; flex-wrap: wrap; white-space: normal; }
+  .main.build.slim-left.arranged .setup-gear .artifact-pick .muted { white-space: nowrap; }
+  .main.build.slim-left.arranged .item-dock-empty { flex-direction: column; align-items: flex-start; gap: 8px; }
+}
+.arrange-layer { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+.arrange-layer.on { z-index: 46; }
+.arrange-line { position: absolute; pointer-events: auto; touch-action: none; }
+.arrange-line.row { cursor: col-resize; }
+.arrange-line.col { cursor: row-resize; }
+.arrange-line::before { content: ''; position: absolute; border-radius: 4px; background: transparent; }
+.arrange-line.row::before { left: calc(50% - 2px); width: 4px; top: 0; height: 100%; }
+.arrange-line.col::before { top: calc(50% - 2px); height: 4px; left: 0; width: 100%; }
+.arrange-layer.on .arrange-line::before { background: var(--border-strong); }
+.arrange-line:hover::before, .arrange-line:active::before, .arrange-line:focus-visible::before { background: var(--accent) !important; }
+.arrange-line:focus-visible { outline: none; }
+.arrange-box { position: absolute; pointer-events: auto; }
+.arrange-grab { width: 100%; height: 100%; padding: 0; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--accent); border-radius: var(--radius); background: color-mix(in srgb, var(--bg) 62%, transparent); cursor: grab; touch-action: none; }
+.arrange-grab:hover, .arrange-grab:focus-visible { background: color-mix(in srgb, var(--accent) 16%, color-mix(in srgb, var(--bg) 62%, transparent)); }
+.arrange-name, .arrange-held { padding: 4px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--accent); font-weight: 700; color: var(--text); }
+.arrange-box.held { opacity: 0.45; }
+.arrange-layer.holding, .arrange-layer.holding .arrange-grab { cursor: grabbing; }
+.arrange-out { position: absolute; top: 6px; right: 6px; }
+.arrange-drop { position: absolute; border: 2px solid var(--accent); border-radius: var(--radius); background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.arrange-held { position: absolute; translate: -50% -130%; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); white-space: nowrap; }
+.arrange-bar { position: absolute; bottom: 14px; left: 50%; translate: -50% 0; pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--accent); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); white-space: nowrap; }
+.arrange-new { cursor: grab; touch-action: none; border-style: dashed; }

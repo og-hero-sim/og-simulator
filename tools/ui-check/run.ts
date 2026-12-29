@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { build, preview } from 'vite';
 import type { Page } from 'playwright-core';
 import { openBrowser } from './browser';
-import { buildWindows, fightResult, firstVisit, gearList, look, navOnPage, puzzle, raidResult, tryOuts, returning, type Screen, SCREENS, tour, zoomed } from './flows';
+import { arranged, buildWindows, fightResult, firstVisit, gearList, look, navOnPage, puzzle, raidResult, tryOuts, returning, type Screen, SCREENS, tour, zoomed } from './flows';
 import { FIX, type Problem } from './rules';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -101,6 +101,7 @@ await Promise.all(
       ['firstVisit', {}, firstVisit],
       ['tryOuts', returning('compact'), tryOuts],
       ['puzzle', returning('compact'), puzzle],
+      ['arranged', returning('compact'), arranged],
     ];
     for (const [name, storage, flow] of flows) if (!flowOnly || flowOnly === name) await visit(screen, storage, flow);
   }),

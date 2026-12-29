@@ -174,7 +174,7 @@ describe('the Build tab', () => {
     expect(page.querySelector('.build-setup [data-tour="battle.hero"]')).toBeTruthy();
     expect(page.querySelector('.build-items [data-tour="battle.items"]')).toBeTruthy();
     expect(page.querySelector('.build-bag .bag-box')).toBeTruthy();
-    expect(screen.getByText(/Click an item on the right to put it in the bag/)).toBeTruthy();
+    expect(screen.getByText(/Click an item in the list to put it in the bag/)).toBeTruthy();
   }, 30000);
 
   it('shows Remove item only over a box other than the Bag box, and dropping in any of them removes the item', async () => {
