@@ -11,12 +11,14 @@ import { formatShown, parseAbbrev } from '../../engine/numbers';
 import { IssueLine } from './StatsPanel';
 import { AbbrevInput, ArtifactStars, BlessingsEditor, sortPets } from './SetupEditors';
 import { IconText } from '../keywordIcons';
+import { skinSkillText } from '../state/skinText';
+import { MaxFoeButton } from './MaxFoe';
 import { GearIcon, rarityColor } from './BagGrid';
 import { artifactMainStat, artifactStarsOf } from '../../engine/artifacts';
 import { LockPic, Pic } from './Pic';
 import { classIcon, statusIcon } from '../assets';
 import { StatTile } from './Chips';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export { sortPets } from './SetupEditors';
 
@@ -131,11 +133,11 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
           <h2>
             Heroes <span className="small muted">{owned.size} of {data.heroes.size} owned</span>
           </h2>
-          {!editingEnemy && <MaxEverythingToggle />}
+          {editingEnemy ? <MaxFoeButton data={data} profile={profile} onChange={onChange} /> : <MaxEverythingToggle />}
           <div className="small muted panel-note">
             {editingEnemy
               ? "The enemy's heroes, stars, skill links and blessings (saved with this build)."
-              : "Click a hero to mark it as owned and set its stars and Dragon's Blessings."}
+              : "Click a hero to set its stars and Dragon's Blessings."}
           </div>
           {issues.map((i, k) => (
             <div key={k} className={`issue ${i.level === 'info' ? '' : i.level}`}>
@@ -206,7 +208,7 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
             {[...data.skins.values()]
               .filter((s) => !s.enemy_only)
               .map((skin) => (
-                <label key={skin.id} className="row small owned-row" title={`${skin.name} (${skin.skill ? skinHeroes(skin) || '—' : 'no skill'})${skin.skill ? `\n${skin.skill.name}: ${skin.skill.reward}` : ''}`}>
+                <label key={skin.id} className="row small owned-row" title={`${skin.name} (${skin.skill ? skinHeroes(skin) || '—' : 'no skill'})${skin.skill ? `\n${skin.skill.name}: ${skinSkillText(skin, ownedSkins.get(skin.id) ?? 0)}` : ''}`}>
                   <span className="skin-pic pic-frame" style={{ ['--rc' as string]: rarityColor(skin.rarity ?? 'legendary') }}>
                     <Pic icon={skin.icon} size={40} />
                   </span>
@@ -367,7 +369,9 @@ function HeroTile({ hero, owned, onOpen }: { hero: Hero; owned: OwnedHero | unde
 /** The hero's popup over the dimmed page: owned, stars, Supply Ability, Dragon's Blessings, skills and skill links. */
 function HeroPopup({ hero, owned, data, profile, update, onClose }: { hero: Hero; owned: OwnedHero | undefined; data: GameData; profile: Profile; update: (fn: (p: Profile) => void) => void; onClose: () => void }) {
   const cfg = data.config!;
-  const edit = (fn: (h: OwnedHero) => void) => update((p) => fn(p.heroes.find((x) => x.id === hero.id)!));
+  /** How it was while owned, for a slip onto "-" and back. */
+  const before = useRef(owned);
+  if (owned) before.current = owned;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -391,35 +395,33 @@ function HeroPopup({ hero, owned, data, profile, update, onClose }: { hero: Hero
           </button>
         </div>
         <div className="row small" style={{ marginTop: 10 }}>
-          <label>
-            <input
-              type="checkbox"
-              checked={!!owned}
-              aria-label={`Own ${hero.name}`}
-              onChange={(e) =>
+          {/* One choice for owned and stars (Discord suggestion, 2026-12-28); back from "-", its blessings and links come back too. */}
+          <label className="muted">
+            Stars{' '}
+            <select
+              value={owned ? owned.stars : ''}
+              aria-label={`${hero.name} stars`}
+              onChange={(e) => {
+                const to = e.target.value;
                 update((p) => {
-                  if (e.target.checked) p.heroes.push({ id: hero.id, stars: 0, links: [], skin: null });
-                  else p.heroes = p.heroes.filter((h) => h.id !== hero.id);
-                })
-              }
-            />{' '}
-            I own {hero.name}
+                  const h = p.heroes.find((x) => x.id === hero.id);
+                  if (to === '') p.heroes = p.heroes.filter((x) => x.id !== hero.id);
+                  else if (h) h.stars = Number(to);
+                  else p.heroes.push({ id: hero.id, links: [], skin: null, ...structuredClone(before.current), stars: Number(to) });
+                });
+              }}
+            >
+              <option value="" title="Not owned">
+                -
+              </option>
+              {Array.from({ length: cfg.heroes.max_stars + 1 }, (_, s) => (
+                <option key={s} value={s}>
+                  {s}★
+                </option>
+              ))}
+            </select>
           </label>
-          {owned && (
-            <>
-              <label className="muted">
-                Stars{' '}
-                <select value={owned.stars} onChange={(e) => edit((h) => void (h.stars = Number(e.target.value)))} aria-label={`${hero.name} stars`}>
-                  {Array.from({ length: cfg.heroes.max_stars + 1 }, (_, s) => (
-                    <option key={s} value={s}>
-                      {s}★
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <span className="muted">Supply Ability {cfg.heroes.supply_ability_base[hero.rarity] + cfg.heroes.supply_ability_per_star * owned.stars}</span>
-            </>
-          )}
+          {owned && <span className="muted">Supply Ability {cfg.heroes.supply_ability_base[hero.rarity] + cfg.heroes.supply_ability_per_star * owned.stars}</span>}
         </div>
         {owned ? (
           <>
@@ -452,7 +454,7 @@ function HeroPopup({ hero, owned, data, profile, update, onClose }: { hero: Hero
             </section>
           </>
         ) : (
-          <p className="small muted">Tick "I own {hero.name}" to set its stars and Dragon's Blessings.</p>
+          <p className="small muted">Not owned. Pick its stars to add {hero.name} and set the Dragon's Blessings.</p>
         )}
       </div>
     </div>

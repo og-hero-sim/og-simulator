@@ -3,7 +3,8 @@
  * sprites into plain RGBA pictures for src/engine/screenshot. Nothing leaves the browser.
  */
 import type { GameData } from '../engine/loader';
-import { type CatalogItem, type RgbaImage, catalogFrom } from '../engine/screenshot';
+import { type CatalogItem, type PetPicture, type RgbaImage, catalogFrom } from '../engine/screenshot';
+import { assetUrl } from './assets';
 import { imageUrl } from './staticData';
 
 /** Pixels of a decoded picture. */
@@ -66,4 +67,24 @@ export function catalogFor(data: GameData): Promise<CatalogItem[]> {
   });
   cached = { data, catalog };
   return catalog;
+}
+
+let cachedPets: { data: GameData; pets: Promise<PetPicture[]> } | null = null;
+
+/** Every pet's picture, decoded (once per data set), to find the pets over the bag. */
+export function petPicturesFor(data: GameData): Promise<PetPicture[]> {
+  if (cachedPets?.data === data) return cachedPets.pets;
+  const pets = Promise.all(
+    [...data.pets.values()].map(async (p) => {
+      if (!p.icon) return null;
+      try {
+        const el = await loadImage(assetUrl(p.icon));
+        return { id: p.id, sprite: pixelsOf(el, el.naturalWidth, el.naturalHeight) };
+      } catch {
+        return null;
+      }
+    }),
+  ).then((l) => l.filter((x): x is PetPicture => !!x));
+  cachedPets = { data, pets };
+  return pets;
 }

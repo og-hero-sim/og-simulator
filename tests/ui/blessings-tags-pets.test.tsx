@@ -107,12 +107,12 @@ gear:
 });
 
 describe('blessings', () => {
-  it('a hero ticked in the Profile tab is just owned (0★, no blessings); every hero has 5 blessing slots, with no level to set (2026-10-20)', () => {
+  it('a hero given 0★ in the Profile tab is just owned (0★, no blessings); every hero has 5 blessing slots, with no level to set (2026-10-20)', () => {
     expect(data.config!.blessings.default_level).toBe(9);
     const onChange = vi.fn();
     render(<ProfileEditor data={data} profile={profileWith('')} issues={[]} loadoutIssues={[]} onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Open Erwen' }));
-    fireEvent.click(screen.getByLabelText('Own Erwen'));
+    fireEvent.change(screen.getByLabelText('Erwen stars'), { target: { value: '0' } });
     const next = onChange.mock.calls.at(-1)![0] as Profile;
     expect(next.heroes.find((h) => h.id === 'erwen')).toEqual({ id: 'erwen', stars: 0, links: [], skin: null });
     cleanup();

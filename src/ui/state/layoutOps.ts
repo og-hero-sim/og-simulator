@@ -140,6 +140,29 @@ export function importedBag(layout: UiLayout, items: readonly { itemId: string; 
   return { ...layout, placements };
 }
 
+/**
+ * The Pets box after a bag read from a screenshot (Discord suggestion, 2026-12-28): the pets seen, at the stars I have
+ * them at, or the fewest the screenshot allows when that's more (`raised`). On as long as the pet points last.
+ */
+export function petsFromScreenshot(
+  profile: Pick<Profile, 'owned_pets' | 'pets'>,
+  seen: readonly { id: string; stars: number; active: boolean; kept?: number }[],
+  cost: (id: string, stars: number) => number,
+  points: number,
+): { pets: Profile['pets']; raised: string[] } {
+  const raised: string[] = [];
+  let left = points;
+  const pets = seen.map((s) => {
+    const had = profile.pets.find((p) => p.id === s.id)?.stars ?? profile.owned_pets.find((p) => p.id === s.id)?.stars;
+    if (had !== undefined && s.stars > had) raised.push(s.id);
+    const stars = Math.max(had ?? 0, s.stars);
+    const active = s.active && cost(s.id, stars) <= left;
+    if (active) left -= cost(s.id, stars);
+    return { id: s.id, stars, active, ...(s.kept ? { kept: s.kept } : {}) };
+  });
+  return { pets, raised };
+}
+
 type GearSetup = Profile['gear'];
 type GearRefLike = GearSetup['rings'][number];
 

@@ -132,7 +132,7 @@ describe('Profile: hero cards and pictures (user, 2026-12-12)', () => {
     expect(screen.queryByRole('dialog', { name: 'Raven' })).toBeNull();
     // A hero I don't own: dimmed card, "not owned", and the popup offers to own it.
     fireEvent.click(screen.getByRole('button', { name: 'Open Bjorn' }));
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'Bjorn' })).getByLabelText('Own Bjorn'));
+    fireEvent.change(within(screen.getByRole('dialog', { name: 'Bjorn' })).getByLabelText('Bjorn stars'), { target: { value: '0' } });
     expect((onChange.mock.calls.at(-1)![0] as Profile).heroes.some((h) => h.id === 'bjorn')).toBe(true);
   });
 

@@ -12,6 +12,7 @@ export * from './blessings';
 export * from './grid';
 export * from './image';
 export * from './match';
+export * from './pets';
 
 /** Items and gear with a sprite (path under data/images/) and a shape can be recognised. */
 export function catalogFrom(

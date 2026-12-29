@@ -41,6 +41,8 @@ import { blessingValue } from '../state/blessingText';
 import { artifactMainStat, artifactStarsOf } from '../../engine/artifacts';
 import { AbbrevInput, HeroSelect } from './SetupEditors';
 import { NumInput } from './NumInput';
+import { editProfile } from '../state/opponentEdit';
+import { MaxFoeButton } from './MaxFoe';
 import { OpponentSetup } from './OpponentSetup';
 import { ImportCodeDialog } from './CodeDialogs';
 
@@ -395,6 +397,7 @@ export function BattleTab(p: Props) {
           <button className="small" onClick={p.onEditEnemy} title="Its storage, bag size and enhanced slots, and saving it as a build">
             Open in the Build page
           </button>
+          <MaxFoeButton data={data} profile={foe.profile} onChange={(fp) => editFoe((b) => editProfile({ ...b, profile: fp }, () => {}))} />
           {foeBrowsing && <span className="muted">Click an item to add it, or drag it into the bag.</span>}
         </div>
       )}

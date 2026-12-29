@@ -312,3 +312,17 @@ Looked at `https://roguebag.com/en/placement/new` (a similar fan site) for how i
 - Violet Assassin takes up 3x2 cells in the game's bag (a player's screenshot), not a T (`### / .#. / .#.`, from the wiki). Its picture is unchanged.
 - Broom: a 3 s cooldown (wiki 5.5 s) and 0.20x Block (wiki 0.05x). The player's own Broom reads 0.2018. Its card hasn't been seen, so the rest of its text is still the wiki's.
 - Files changed: data/items.yaml.
+
+## 2026-12-28: hero skill pictures of Erwen and Bjorn (wiki API)
+
+| Source | Extracted | Data files |
+|---|---|---|
+| https://overgearedhero.fandom.com/wiki/Erwen | 2 skill pictures: Hero_Skill-Spirit_Affinity.png, Hero_Skill-Chasing_Arrow.png | `data/images/skills/spirit_affinity.png`, `chasing_arrow.png`, `data/heroes.yaml` (`icon`) |
+| https://overgearedhero.fandom.com/wiki/Bjorn | 2 skill pictures: Hero_Skill-Giantization.png, Hero_Skill-Flesh_Burst.png | `data/images/skills/gigantization.png`, `flesh_burst.png`, `data/heroes.yaml` (`icon`) |
+
+No numbers or texts were taken. The wiki's picture is called "Giantization", our skill "Gigantization": our name is unchanged until the owner decides. All are `source: wiki`, `verified: false`.
+
+## 2026-12-28: skin texts per star level and the Double Up picture (no web fetch)
+
+- `data/skins.yaml` `at_stars`: the per-star numbers already in each skin's own entry, laid out so the text can show one star level. No new numbers. Talin's Gift Box has none per star, so its text stays the same.
+- `data/images/modes/double_up.png`: redrawn from a player's screenshot of the game's mode list, because the fan kit doesn't have it.

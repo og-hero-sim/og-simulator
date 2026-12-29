@@ -11,7 +11,8 @@ import { type Loadout, type LoadoutIssue, buildHeroIds, buildLoadout, buildValue
 import type { EnemyBuild, GameMode, LayoutData, Profile } from '../engine/model';
 import { gameModeOf, type SaveNote, accountToProfile, adoptLegacy, profileToAccount, readAccount, readBuild, writeAccount, writeBuild } from '../engine/saves';
 import { aggregateStats } from '../engine/stats';
-import { assetUrl, classIcon, petCostIcon } from './assets';
+import { assetUrl, classIcon, copyIcon, petCostIcon, trashIcon } from './assets';
+import { buildContentNames } from './state/buildContents';
 import { bagImageBlob, copyImage, downloadBlob } from './bagImage';
 import { availableSupplies, supplySummary, validateLoadout } from '../engine/validate';
 import { type Snapshot, downloadText } from './api';
@@ -55,7 +56,7 @@ import { Panel } from './components/Panel';
 import { maxedProfile, unmaxProfile } from './state/maxAll';
 import { ColorEditor } from './colorEdit';
 import { type BoxView, useBoxView } from './components/SlotTiles';
-import { BuildStats, GearEditor, HeroEditor, HeroInfo, LinksEditor, PetsEditor, SkinsEditor, petPoints } from './components/SetupEditors';
+import { BuildStats, GearEditor, HeroEditor, HeroInfo, LinksEditor, PetsEditor, SkinsEditor, petCost, petPoints } from './components/SetupEditors';
 import { OptimizePanel } from './components/OptimizePanel';
 import { ProfileEditor } from './components/ProfileEditor';
 import { type IssueAction, IssuesPanel, ItemStats } from './components/StatsPanel';
@@ -80,6 +81,7 @@ import {
   updateStored,
   importedBag,
   equipFromScreenshot,
+  petsFromScreenshot,
   withIds,
 } from './state/layoutOps';
 import { ScreenshotImport } from './components/ScreenshotImport';
@@ -367,6 +369,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   });
   /** Saved builds' files, read when the list opens with previews on. */
   const [previewTexts, setPreviewTexts] = useState<Record<string, string>>({});
+  /** The names of what's in each saved build, for the build list's search. */
+  const [buildContents, setBuildContents] = useState<Record<string, string[]>>({});
 
   const togglePreview = () => {
     const next = !previewOn;
@@ -1358,6 +1362,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       }
     }
     if (previewOn) setPreviewTexts(out);
+    if (data) setBuildContents(Object.fromEntries(Object.entries(out).map(([n, text]) => [n, buildContentNames(text, data)])));
     setBuildModes(Object.fromEntries(Object.entries(out).flatMap(([n, text]) => (gameModeOf(text) ? [[n, gameModeOf(text)!]] : []))));
   };
 
@@ -1539,17 +1544,24 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       setCellSize(null);
       return;
     }
-    const frame = el.querySelector<HTMLElement>('.bag-and-storage');
     const page = el.closest<HTMLElement>('.main.build');
+    let frame: HTMLElement | null = null;
     const fit = () => {
+      // Folding the Bag box away and opening it again makes a new frame: measuring the old one left the bag tiny
+      // (Discord report, 2026-12-28).
+      const now = el.querySelector<HTMLElement>('.bag-and-storage');
+      if (now !== frame) {
+        if (frame) ro?.unobserve(frame);
+        if (now) ro?.observe(now);
+        frame = now;
+      }
       if (!wideBuild || mobile || !frame || !page) return setCellSize(fitCellSize(el.clientWidth, bagCellsAcross + (mobile ? 0 : STORAGE_CELLS)));
       const left = page.querySelector<HTMLElement>('.build-setup')?.offsetWidth ?? 0;
       setCellSize(growCellSize(page.clientWidth - left, frame.clientHeight, bagCellsDown, settings.itemsWidth ? frame.clientWidth : undefined), undefined, BIG_SIZE);
     };
-    fit();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
+    fit();
     ro?.observe(el);
-    if (frame) ro?.observe(frame);
     if (page) ro?.observe(page);
     return () => ro?.disconnect();
   }, [mobile, wideBuild, bagCellsAcross, bagCellsDown, tab, step, settings.itemsWidth]);
@@ -1811,6 +1823,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
           </>
         }
         renderPreview={previewOf}
+        contents={buildContents}
         onOpenList={() => void loadPreviews()}
         modes={buildModes}
         mode={modeSection}
@@ -2148,21 +2161,26 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
           initial={shotImport.blob}
           target={editingEnemy ? "the enemy's bag" : 'your bag'}
           onCancel={() => setShotImport(false)}
-          onImport={(items, cols) => {
+          onImport={(items, cols, seenPets) => {
             setShotImport(false);
             editBag((l) => importedBag(l, items, cols));
             let flagged: string[] = [];
+            let raisedPets: string[] = [];
             if (bagProfile) {
               const eq = equipFromScreenshot(bagProfile.gear, items.map((r) => r.itemId), (id) => data.gear.get(id)?.slot);
               flagged = eq.unconfirmed;
-              if (JSON.stringify(eq.gear) !== JSON.stringify(bagProfile.gear)) updateBag((p) => void (p.gear = eq.gear));
+              // Its pets too, when the picture shows them.
+              const got = seenPets.length ? petsFromScreenshot(bagProfile, seenPets, (id, stars) => petCost(data, id, stars), petPoints(data, bagProfile, !!partnerId).max) : null;
+              raisedPets = got?.raised.map((id) => data.pets.get(id)?.name ?? id) ?? [];
+              const pets = got?.pets ?? bagProfile.pets;
+              if (JSON.stringify([eq.gear, pets]) !== JSON.stringify([bagProfile.gear, bagProfile.pets])) updateBag((p) => void Object.assign(p, { gear: eq.gear, pets }));
             }
             setUnsureRarity(new Set(flagged));
             setSelected(null);
             setPinned(null);
             const unsure = items.filter((r) => !r.confident).length;
             setMessage({
-              text: `${items.length} item(s) put in the bag from the screenshot${unsure ? `; ${unsure} marked to check` : ''}.${flagged.length ? ` Gear equipped: check the rarity of ${flagged.length} piece(s) in the Gear box.` : ''} Ctrl+Z undoes it.`,
+              text: `${items.length} item(s)${seenPets.length ? ` and ${seenPets.length} pet(s)` : ''} put in the build from the screenshot${unsure ? `; ${unsure} marked to check` : ''}.${flagged.length ? ` Gear equipped: check the rarity of ${flagged.length} piece(s) in the Gear box.` : ''}${raisedPets.length ? ` ${raisedPets.join(', ')}: raised to the fewest stars it can have there.` : ''} Ctrl+Z undoes it.`,
             });
           }}
         />
@@ -2330,32 +2348,10 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                   {mobile && <Bin onDrop={onTrash} />}
                 </div>
               </div>
-              <div className="row small bag-tools" style={{ marginTop: 6 }}>
+              <div className="row small bag-tools">
                 <button className="primary" onClick={fightNow} title="Go to the Battle tab and run the battle as it's set there">
                   ⚔ Fight
                 </button>
-                <button ref={clearButton} className="bag-tool" disabled={!bagLayout.placements.length && !storedOwn} onClick={() => (setClearStorage(!bagLayout.placements.length), setAskClear(true))}>
-                  Clear all
-                </button>
-                {/* A pair (user, 2026-12-12): a screenshot into the bag, and the bag out as a picture on the clipboard. */}
-                <button className="bag-tool" onClick={() => setShotImport({ blob: null })} title="Read a bag from a game screenshot (or paste one with Ctrl+V)">
-                  <ShotIcon dir="in" /> Screenshot → bag
-                </button>
-                <span className="copy-wrap">
-                  <button
-                    className="bag-tool"
-                    disabled={bagLayout.placements.length === 0}
-                    title="Copy a picture of this bag to the clipboard (Export also saves it as a file)"
-                    onClick={() => void copyBagPicture()}
-                  >
-                    <ShotIcon dir="out" /> Bag → screenshot
-                  </button>
-                  {copied !== null && (
-                    <span key={copied} className="copied-note" role="status">
-                      Copied!
-                    </span>
-                  )}
-                </span>
                 {/* Show or hide pets' and skins' items in the bag (user, 2026-12-14). */}
                 {!editingEnemy && hasSpawns && (
                   <label
@@ -2369,8 +2365,34 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                     <input type="checkbox" checked={!settings.hideSpawns} onChange={(e) => setSettings({ hideSpawns: !e.target.checked })} /> Pet spawns
                   </label>
                 )}
+                {/* Pictures only, at the right (Discord suggestion, 2026-12-28): a screenshot into the bag, the bag as a
+                    picture on the clipboard, and the bin. */}
+                <span className="bag-icons">
+                  <button className="bag-tool icon-only" aria-label="Screenshot → bag" onClick={() => setShotImport({ blob: null })} title="Screenshot → bag: read a bag from a game screenshot (or paste one with Ctrl+V)">
+                    <ShotIcon dir="in" />
+                  </button>
+                  <span className="copy-wrap">
+                    <button
+                      className="bag-tool icon-only"
+                      aria-label="Bag → screenshot"
+                      disabled={bagLayout.placements.length === 0}
+                      title="Bag → screenshot: copy a picture of this bag to the clipboard (Export also saves it as a file)"
+                      onClick={() => void copyBagPicture()}
+                    >
+                      <img className="bag-tool-pic" src={copyIcon()} alt="" />
+                    </button>
+                    {copied !== null && (
+                      <span key={copied} className="copied-note" role="status">
+                        Copied!
+                      </span>
+                    )}
+                  </span>
+                  <button ref={clearButton} className="bag-tool icon-only" aria-label="Clear all" title="Clear all: empty the bag" disabled={!bagLayout.placements.length && !storedOwn} onClick={() => (setClearStorage(!bagLayout.placements.length), setAskClear(true))}>
+                    <img className="bag-tool-pic" src={trashIcon()} alt="" />
+                  </button>
+                </span>
               </div>
-              <div className="row small" style={{ justifyContent: 'space-between', marginTop: 6 }}>
+              <div className="row small bag-foot">
                 {value && (
                   <span
                     className="build-value"

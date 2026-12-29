@@ -1,9 +1,9 @@
 /**
- * The sidebar (user, 2026-12-12), in place of the old top tabs: Profile, a list to pick the game mode, a list to pick
- * the page (Build, Battle, Optimize), and a Developer entry (Item editor, Data) at the bottom, which opens and closes.
+ * The sidebar (user, 2026-12-12), in place of the old top tabs: the pages (Profile, Build, Battle, Optimize), under them
+ * the game modes (Discord suggestion, 2026-12-28: the pages change what's on screen, so they go together at the top), and a Developer entry (Item editor, Data) at the bottom, which opens and closes.
  * It also has what the top bar had (tester, 2026-12-15): the name, Tutorial, Export / Import account and Settings.
  */
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { menuIcon, navIcon } from '../assets';
 import type { Section } from './BattleTab';
 import { SlideList } from './SlideList';
@@ -101,11 +101,21 @@ export function SideToolButtons({ tools: t, small = false }: { tools: SideTools;
   );
 }
 
-const NavIcon = ({ name }: { name: Parameters<typeof navIcon>[0] }) => <img className={`side-icon${name === 'profile' || name === 'optimize' ? ' white' : ''}`} src={navIcon(name)} alt="" aria-hidden="true" />;
+/** `white`: drawn in white only; `dark-on`: black on the gold pill, where its own gold can't be seen. */
+const NavIcon = ({ name }: { name: Parameters<typeof navIcon>[0] }) => <img className={`side-icon${name === 'profile' || name === 'optimize' ? ' white' : name === 'battle' ? ' dark-on' : ''}`} src={navIcon(name)} alt="" aria-hidden="true" />;
 
 const MODE_ITEMS = MODES.map((m) => ({ ...m, icon: <NavIcon name={m.id} /> }));
-const PAGE_ITEMS = MODE_PAGES.map((p) => ({ id: p.page, label: p.label, icon: <NavIcon name={p.page} /> }));
+type ListedPage = 'profile' | 'bag' | 'battle' | 'optimize';
+const PAGE_ITEMS: { id: ListedPage; label: string; icon: ReactNode }[] = MODE_PAGES.map((p) => ({ id: p.page, label: p.label, icon: <NavIcon name={p.page} /> }));
+const PROFILE_ITEM = [{ id: 'profile' as ListedPage, label: 'Profile', icon: <NavIcon name="profile" /> }];
+const WITH_PROFILE = [...PROFILE_ITEM, ...PAGE_ITEMS];
 const isMode = (s: NavSection): s is Section => s !== 'profile' && s !== 'dev';
+
+/** Profile and the open mode's pages, one list; `profileOnly`: the others are on the page itself (Settings). */
+function PageList({ section, mode, page, onGo, small = false, profileOnly = false }: { section: NavSection; mode: Section; page: Page; onGo: (section: NavSection, page: Page) => void; small?: boolean; profileOnly?: boolean }) {
+  const here: ListedPage | null = section === 'profile' ? 'profile' : isMode(section) && !profileOnly ? (page as ListedPage) : null;
+  return <SlideList label="Pages" className="page-list" items={profileOnly ? PROFILE_ITEM : WITH_PROFILE} value={here} current="page" onPick={(p) => (p === 'profile' ? onGo('profile', 'profile') : onGo(isMode(section) ? section : mode, p))} small={small} />;
+}
 
 /**
  * Two lists: which mode, and which page of it (Discord suggestion, 2026-12-27: Build, Battle and Optimize were listed
@@ -115,10 +125,19 @@ const isMode = (s: NavSection): s is Section => s !== 'profile' && s !== 'dev';
 export function ModeAndPage({ section, mode, page, onGo, small = false, across = false }: { section: NavSection; mode: Section; page: Page; onGo: (section: NavSection, page: Page) => void; small?: boolean; across?: boolean }) {
   const open = isMode(section);
   const here = open ? (page as 'bag' | 'battle' | 'optimize') : null;
+  const modes = <SlideList label="Game mode" className="mode-list" items={MODE_ITEMS} value={open ? section : mode} idle={!open} onPick={(m) => onGo(m, here ?? 'bag')} small={small} across={across} />;
+  // On the page itself, Profile stays in the sidebar.
+  if (across)
+    return (
+      <>
+        {modes}
+        <SlideList label="Pages" className="page-list" items={PAGE_ITEMS} value={here} current="page" onPick={(p) => onGo(open ? section : mode, p)} across />
+      </>
+    );
   return (
     <>
-      <SlideList label="Game mode" className="mode-list" items={MODE_ITEMS} value={open ? section : mode} idle={!open} onPick={(m) => onGo(m, here ?? 'bag')} small={small} across={across} />
-      <SlideList label="Pages" className="page-list" items={PAGE_ITEMS} value={here} current="page" onPick={(p) => onGo(open ? section : mode, p)} small={small} across={across} />
+      <PageList section={section} mode={mode} page={page} onGo={onGo} small={small} />
+      {modes}
     </>
   );
 }
@@ -131,10 +150,7 @@ export function SideRail({ section, mode, page, onGo, tools, onShow, lists = tru
         ☰
       </button>
       <nav className="rail-nav" aria-label="Sections">
-        <button className={`rail-item${section === 'profile' ? ' active' : ''}`} aria-label="Profile" title="Profile" aria-current={section === 'profile' ? 'page' : undefined} onClick={() => onGo('profile', 'profile')}>
-          <NavIcon name="profile" />
-        </button>
-        {lists && <ModeAndPage section={section} mode={mode} page={page} onGo={onGo} small />}
+        {lists ? <ModeAndPage section={section} mode={mode} page={page} onGo={onGo} small /> : <PageList section={section} mode={mode} page={page} onGo={onGo} small profileOnly />}
       </nav>
       <SideToolButtons tools={tools} small />
     </div>
@@ -199,19 +215,9 @@ export function Sidebar({ section, mode, page, onGo, dataErrors = 0, tools, onHi
           ☰
         </button>
       </div>
-      <ul className="side-main">
-        <li>
-          <button className={`side-item side-profile${section === 'profile' ? ' current active' : ''}`} aria-current={section === 'profile' ? 'page' : undefined} onClick={() => onGo('profile', 'profile')}>
-            <NavIcon name="profile" />
-            <span className="side-label">Profile</span>
-          </button>
-        </li>
-      </ul>
-      {lists && (
-        <div className="side-lists">
-          <ModeAndPage section={section} mode={mode} page={page} onGo={onGo} />
-        </div>
-      )}
+      <div className="side-lists">
+        {lists ? <ModeAndPage section={section} mode={mode} page={page} onGo={onGo} /> : <PageList section={section} mode={mode} page={page} onGo={onGo} profileOnly />}
+      </div>
       <div className="side-bottom">
         <ul>{group('dev', 'Developer', DEV_PAGES)}</ul>
         <SideToolButtons tools={tools} />

@@ -119,7 +119,9 @@ describe('turning a held item', () => {
       expect(animate).toHaveBeenCalledTimes(1);
       const [frames, opts] = animate.mock.calls[0]!;
       expect(frames[0].transform).toMatch(/rotate\(-90deg\)/);
-      expect(frames[1].transform).toBe('none');
+      expect(frames[1].transform).toBe('rotate(0deg)');
+      // Held in the middle of a cell, it turns round the pointer: that spot is the same before and after.
+      expect(frames[0].transformOrigin).toBe(frames[1].transformOrigin);
       expect(opts.duration).toBe(200);
       act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
     } finally {

@@ -24,6 +24,11 @@ export const SkinSchema = z
         reward: z.string(),
         /** "Skin Skill by Grade" text; the slash-separated numbers are what each star (1…5) adds. */
         by_grade: z.string().optional(),
+        /**
+         * The same skill at each star level: `text` is the reward with {1}, {2} … where a number changes, `more` a line
+         * added from 1★, `values` those numbers at 0★ to 5★ (worked out from `by_grade`).
+         */
+        at_stars: z.object({ text: z.string().optional(), more: z.string().optional(), values: z.array(z.array(z.number()).length(6)).min(1) }).strict().optional(),
       })
       .strict()
       .optional(),

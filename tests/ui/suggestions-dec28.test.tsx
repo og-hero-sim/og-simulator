@@ -112,7 +112,7 @@ it('Haste for a while adds to the Haste an item already has, down to the shortes
   expect(cooldownWithHaste(2, 0, 35)).toBe(0);
 });
 
-it("an item boosted for a while shows its faster cooldown, and the switch counts it in", async () => {
+it("an item boosted for a while shows its faster cooldown", async () => {
   const store = browserStore(localStorage);
   await store.writeAccount('version: 13\nheroes: [{ id: erwen, stars: 9 }]\n');
   await store.writeBuild('b', 'version: 13\nhero: erwen\ngear: { weapon: null, shield: { id: celestial_shield, rarity: legendary, tier: 0, level: 0 }, rings: [], gloves: [] }\nplacements: [{ id: s1, item: celestial_shield, x: 0, y: 0 }, { id: b1, item: hunters_bow, x: 4, y: 0 }]\n');
@@ -123,10 +123,9 @@ it("an item boosted for a while shows its faster cooldown, and the switch counts
   const boost = document.querySelector<HTMLElement>('.idr-boost')!;
   const [now, boosted] = [...boost.textContent!.matchAll(/([\d.]+)s/g)].map((m) => Number(m[1]));
   expect(boosted).toBeLessThan(now!);
-  const stats = () => document.querySelector('.item-drawer')!.textContent!;
-  const before = stats().split(`${boosted!.toFixed(2)}s`).length;
-  fireEvent.click(within(boost).getByText('Count it in'));
-  expect(stats().split(`${boosted!.toFixed(2)}s`).length).toBe(before + 1);
+  // Nothing to switch: the time is right there (Discord suggestion, 2026-12-28).
+  expect(within(boost).queryByRole('button')).toBeNull();
+  expect(within(boost).queryByRole('switch')).toBeNull();
 }, 30000);
 
 it("the marks of the game's own emphasis never show", () => {

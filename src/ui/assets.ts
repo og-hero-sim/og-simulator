@@ -22,14 +22,18 @@ const files = import.meta.glob(
     '../../data/assets/07_UI/Icon/T_UI_Icon_Collection.png',
     '../../data/assets/07_UI/Icon/T_UI_Icon_MailBig*.png',
     '../../data/assets/07_UI/Icon/T_UI_Icon_Setting.png',
+    '../../data/assets/07_UI/Icon/T_UI_Icon_Copy.png',
+    '../../data/assets/07_UI/Icon/T_UI_Icon_Trashcan(Close).png',
     // The sidebar's Profile, modes and their pages.
     '../../data/assets/07_UI/Icon/T_UI_Icon_{Job,ClanRaid,EndlessTower,TrainingSmall,Battle,Wrench}.png',
     '../../data/assets/07_UI/Icon/FundType/T_UI_Icon_FundType_Chapter.png',
-    '../../data/assets/07_UI/Icon/ArenaType/T_UI_Icon_ArenaType_Relay.png',
     '../../data/assets/07_UI/Icon/LobbyBtn/T_UI_Icon_LobbyBtn_{Stadium,BagPackage_Bag}.png',
     // Portraits the fan kit lacks, from the wiki (Bjorn, Erwen); their `icon:` starts with images/.
     '../../data/images/heroes/*.png',
     '../../data/images/skins/*.png',
+    // Bjorn's and Erwen's skill pictures, from the wiki; the Double Up icon, redrawn from a player's in-game screenshot.
+    '../../data/images/skills/*.png',
+    '../../data/images/modes/*.png',
     // Artifacts and relics, cut from the user's in-game screenshots (2026-12-12).
     '../../data/images/artifacts/*.png',
     '../../data/images/relics/*.png',
@@ -64,13 +68,17 @@ const NAV_ICONS = {
   arena: 'LobbyBtn/T_UI_Icon_LobbyBtn_Stadium.png',
   raid: 'T_UI_Icon_ClanRaid.png',
   endless: 'T_UI_Icon_EndlessTower.png',
-  double_up: 'ArenaType/T_UI_Icon_ArenaType_Relay.png',
+  double_up: 'images/modes/double_up.png',
   testing: 'T_UI_Icon_TrainingSmall.png',
   bag: 'LobbyBtn/T_UI_Icon_LobbyBtn_BagPackage_Bag.png',
   battle: 'T_UI_Icon_Battle.png',
   optimize: 'T_UI_Icon_Wrench.png',
 } as const;
-export const navIcon = (name: keyof typeof NAV_ICONS): string => assetUrl(`07_UI/Icon/${NAV_ICONS[name]}`);
+export const navIcon = (name: keyof typeof NAV_ICONS): string => assetUrl(NAV_ICONS[name].startsWith('images/') ? NAV_ICONS[name] : `07_UI/Icon/${NAV_ICONS[name]}`);
+
+/** The game's copy icon and trash can (the Bag box's tools). */
+export const copyIcon = (): string => assetUrl('07_UI/Icon/T_UI_Icon_Copy.png');
+export const trashIcon = (): string => assetUrl('07_UI/Icon/T_UI_Icon_Trashcan(Close).png');
 
 /** The game's coin. */
 export const coinIcon = (): string => assetUrl('images/stats/coin.png');

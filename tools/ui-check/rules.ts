@@ -10,6 +10,7 @@ export type RuleId =
   | 'page-scroll'
   | 'off-screen'
   | 'cut-off'
+  | 'sticks-out'
   | 'covered'
   | 'squeezed-name'
   | 'uneven'
@@ -32,6 +33,7 @@ export const FIX: Record<RuleId, string> = {
   'off-screen': 'Part of this can not be reached. Fit its box into the space it has; do not hide the overflow. A popout goes through SlotHost, which keeps it on screen (fitPopout).',
   'cut-off': 'A parent with overflow hidden slices through this. Make room for it. Only a long name may be shortened, with text-overflow: ellipsis and the full name in its title.',
   covered: 'Something lies on top of this control, so a click misses it. Move one of the two.',
+  'sticks-out': 'This is wider than the box it belongs to. Let it wrap (flex-wrap, max-width: 100%), or let the text in a button break onto a second line.',
   'squeezed-name': 'Only a letter or two of this name can be read. Give it its own line on narrow screens, or make the boxes beside it smaller.',
   uneven: 'These should line up and miss by a few pixels. Give them the same grid column or the same size variable, not a margin that happens to fit.',
   'broken-picture': 'The picture is missing or stretched. Fix its path, or use object-fit: contain.',
@@ -142,6 +144,30 @@ export function measure({ locked }: MeasureOptions): Problem[] {
     if (s.overflowY === 'hidden' && el.scrollHeight > el.clientHeight + 2) add('cut-off', name(el), `${el.scrollHeight - el.clientHeight}px of its content is hidden`);
     // In a page that must fit, only lists scroll. A whole box that scrolls means it got too little room.
     if (locked && (s.overflowY === 'auto' || s.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 2 && !el.closest('[role=dialog], .item-float')) add('cut-off', `${name(el)} scrolls`, `${el.scrollHeight - el.clientHeight}px of the box is out of sight`);
+  }
+
+  // --- past the edge of its own box: a notice wider than its panel, a word or picture wider than its button or frame
+  for (const el of document.querySelectorAll('.panel *, .slot-popout *')) {
+    if (!visible(el) || getComputedStyle(el).position !== 'static' || el.closest('svg')) continue;
+    const home = el.closest('.gear-pic, .slot-tile') ?? el.parentElement!.closest('button') ?? el.closest('.slot-popout, .panel')!;
+    if (home === el || !home.contains(el) || clipper(el, 'x')?.el !== clipper(home, 'x')?.el) continue;
+    const [r, h] = [el.getBoundingClientRect(), home.getBoundingClientRect()];
+    const pic = el.tagName === 'IMG' ? Math.max(h.top - r.top, r.bottom - h.bottom) : 0;
+    const past = Math.max(h.left - r.left, r.right - h.right, pic);
+    if (past > 2) add('sticks-out', name(el), `${px(past)} past ${name(home)}`);
+  }
+  // Loose text in a button (no element of its own).
+  for (const el of document.querySelectorAll('button')) {
+    if (!visible(el) || getComputedStyle(el).overflowX !== 'visible') continue;
+    const h = el.getBoundingClientRect();
+    for (const t of el.childNodes) {
+      if (t.nodeType !== 3 || !t.textContent!.trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(t);
+      const r = range.getBoundingClientRect();
+      const past = Math.max(h.left - r.left, r.right - h.right);
+      if (r.width && past > 1) add('sticks-out', name(el), `its text goes ${px(past)} past it`);
+    }
   }
 
   // --- a control under something else

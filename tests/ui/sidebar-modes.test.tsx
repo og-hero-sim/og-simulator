@@ -36,9 +36,12 @@ describe('sidebar', () => {
     expect(document.querySelector('.topbar')).toBeNull();
     const names = (list: string) => within(side().getByRole('list', { name: list })).getAllByRole('button').map((b) => b.textContent);
     const rows = [...screen.getByRole('navigation', { name: 'Sections' }).querySelectorAll('.side-item:not(.side-tool)')].map((b) => b.textContent);
-    expect(rows).toEqual(['Profile', 'Developer']);
+    expect(rows).toEqual(['Developer']);
     expect(names('Game mode')).toEqual(['Chapters', 'Arena', 'Raid', 'Endless Tower', 'Double Up', 'Testing']);
-    expect(names('Pages')).toEqual(['Build', 'Battle', 'Optimize']);
+    // Profile and the pages are one list, above the modes (Discord suggestion, 2026-12-28).
+    expect(names('Pages')).toEqual(['Profile', 'Build', 'Battle', 'Optimize']);
+    const lists = side().getAllByRole('list').map((l) => l.getAttribute('aria-label'));
+    expect(lists.indexOf('Pages')).toBeLessThan(lists.indexOf('Game mode'));
     // A mode keeps the page you're on (Discord suggestion, 2026-12-27).
     goTo('Optimize');
     fireEvent.click(side().getByRole('button', { name: 'Raid' }));

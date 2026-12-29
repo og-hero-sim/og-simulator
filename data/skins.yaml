@@ -13,6 +13,9 @@
     quest: Must consume a total of 300 Focus.
     reward: When gaining Dodge, gain the same amount of Focus, and Attack DMG increases by 1% per Dodge stack.
     by_grade: For each stack of Dodge, Attack DMG increases by an additional 0.5%/0.5%/0.5%/1%/1.5%.
+    at_stars:
+      text: "When gaining Dodge, gain the same amount of Focus, and Attack DMG increases by {1}% per Dodge stack."
+      values: [[1, 1.5, 2, 2.5, 3.5, 5]]
   quest_check: {type: run, note: consume 300 Focus in total over the run}
   available: {classes: [ranger]}
   status: complete
@@ -87,6 +90,9 @@
     quest: By round 4, fill 90% of all Backpack slots with Items.
     reward: Immediately summon 3 [Blood Moon Familiar] to your Backpack.
     by_grade: Summon 1/1/1/1/2 additional [Blood Moon Familiar].
+    at_stars:
+      text: "Immediately summon {1} [Blood Moon Familiar] to your Backpack."
+      values: [[3, 4, 5, 6, 7, 9]]
   quest_check: {type: bag_fill, min_pct: 90}
   available: {all: true}
   status: complete
@@ -113,6 +119,9 @@
     quest: Must own Creature worth a total of 30 Coin in the Backpack.
     reward: When an enemy gains a Buff, remove 2 Spike for each [Witch's Mirror] you own. For each enemy Spike stack Remove during battle, your Healing Effect increases by 0.5%.
     by_grade: 1★ remove 1 more Spike per Witch's Mirror · 2★ Healing Effect +0.5% more per removed Spike · 3★ remove 1 more · 4★ remove 1 more · 5★ Healing Effect +1% more.
+    at_stars:
+      text: "When an enemy gains a Buff, remove {1} Spike for each [Witch's Mirror] you own. For each enemy Spike stack Remove during battle, your Healing Effect increases by {2}%."
+      values: [[2, 3, 3, 4, 5, 5], [0.5, 0.5, 1, 1, 1, 2]]
   quest_check: {type: bag_value, tags_any: [creature], min: 30}
   available: {heroes: [trixie]}
   status: complete
@@ -205,6 +214,9 @@
     quest: Must simultaneously own 1 Lithinum Greatshield and 2 HP Potion.
     reward: In the Shop, the appearance rate of Red Dust increases by 15%, and the appearance rate of Anvil decreases by 15%.
     by_grade: Item appearance rate is additionally increased/decreased by 5%/5%/5%/5%/15%
+    at_stars:
+      text: "In the Shop, the appearance rate of Red Dust increases by {1}%, and the appearance rate of Anvil decreases by {1}%."
+      values: [[15, 20, 25, 30, 35, 50]]
   quest_check: {type: bag_items, items: [{item: lithinum_greatshield, count: 1}, {item: hp_potion, count: 2}]}
   available: {heroes: [bjorn]}
   status: shop
@@ -226,6 +238,9 @@
     quest: You must fill the designated slots with [Armor] of Rare Grade or higher and start the battle. Once the quest is completed, all items in the designated slots will be sacrificed!
     reward: "Start of Battle: All Legendary Grade [Sword] attack 1 times each. Repeats for each Legendary Grade [Sword] in your Backpack."
     by_grade: At the start of battle, each [Sword] attacks 1/1/1/1/1 more times.
+    at_stars:
+      more: "At the start of battle, each [Sword] attacks {1} more time(s)."
+      values: [[0, 1, 2, 3, 4, 5]]
   quest_check: {type: run, note: "the designated slots are picked in game (and sacrificed afterwards), so the bag can't show it"}
   available: {classes: [warrior]}
   status: complete
@@ -301,6 +316,9 @@
     quest: "Must simultaneously own 1 of each: Air Walker, Wind Spirit, and Leather Gloves."
     reward: In the Shop, the appearance rate of Hawk's Claw increases by 15%, and the appearance rate of Venomous Insect decreases by 15%.
     by_grade: Item appearance rate is additionally increased/decreased by 5%/5%/5%/5%/15%
+    at_stars:
+      text: "In the Shop, the appearance rate of Hawk's Claw increases by {1}%, and the appearance rate of Venomous Insect decreases by {1}%."
+      values: [[15, 20, 25, 30, 35, 50]]
   quest_check: {type: bag_items, items: [{item: air_walker, count: 1}, {item: wind_spirit, count: 1}, {item: leather_gloves, count: 1}]}
   available: {classes: [ranger]}
   status: shop
@@ -322,6 +340,9 @@
     quest: Before Round 4 ends, you must hit 150 times with [Sword].
     reward: On inflicting 30 Poison or on [Sword] hit, inflict 5 Freeze for 3 sec. For each enemy Freeze stack, Poison Crit Rate and Poison Crit DMG increase by 0.5%.
     by_grade: Inflict 1 additional Freeze at each grade.
+    at_stars:
+      text: "On inflicting 30 Poison or on [Sword] hit, inflict {1} Freeze for 3 sec. For each enemy Freeze stack, Poison Crit Rate and Poison Crit DMG increase by 0.5%."
+      values: [[5, 6, 7, 8, 9, 10]]
   quest_check: {type: run, note: "150 [Sword] hits before round 4 ends, counted over several battles"}
   available: {classes: [ranger]}
   status: complete
@@ -488,6 +509,9 @@
     quest: Reach 300 stacks of Focus during battle.
     reward: On [Bow] hit, 25% chance to fire a Beach Ball that deals extra DMG equal to 50% of Attack DMG. Enemies hit by Beach Ball take 5% increased Weapon Crit DMG.
     by_grade: Enemies hit by Beach Ball additionally take 5%/5%/5%/5%/5% increased Weapon Crit DMG.
+    at_stars:
+      text: "On [Bow] hit, 25% chance to fire a Beach Ball that deals extra DMG equal to 50% of Attack DMG. Enemies hit by Beach Ball take {1}% increased Weapon Crit DMG."
+      values: [[5, 10, 15, 20, 25, 30]]
   quest_check: {type: run, note: 300 Focus during a battle}
   available: {classes: [ranger]}
   status: complete
@@ -597,6 +621,9 @@
     quest: Until Round 4, you must not take HP DMG for 10 seconds during battle.
     reward: After 15s at battle start and upon completing the quest, cast [Sunspot Sphere] and then attack to deal damage. Damage increases based on the number of Debuff stacks removed by [Sunspot Sphere].
     by_grade: Final DMG is additionally increased by 50%/50%/50%/100%/150%.
+    at_stars:
+      more: "Final DMG is additionally increased by {1}%."
+      values: [[0, 50, 100, 150, 250, 400]]
   quest_check: {type: run, note: no HP damage for 10 seconds in a battle before round 4}
   available: {classes: [wizard]}
   status: partial
@@ -661,7 +688,14 @@
   hero: meow_mage
   rarity: legendary
   obtainable: Tropical Island Event
-  skill: {name: YOLO Wizard, quest: Spend a total of 60 Coin in a single round., reward: Instantly gain 3 Coin., by_grade: Gain an additional 2/2/3/2/3 Coin.}
+  skill:
+    name: YOLO Wizard
+    quest: Spend a total of 60 Coin in a single round.
+    reward: Instantly gain 3 Coin.
+    by_grade: Gain an additional 2/2/3/2/3 Coin.
+    at_stars:
+      text: "Instantly gain {1} Coin."
+      values: [[3, 5, 7, 10, 12, 15]]
   quest_check: {type: run, note: spend 60 Coin in one round (shop)}
   available: {all: true}
   status: shop
@@ -683,6 +717,9 @@
     quest: Must lose a total of 2000% HP.
     reward: You cannot recover HP beyond 30% of Max HP, but 80% of the HP you would lose is converted into [Bleed]. When you recover HP, remove [Bleed] equal to 1.5x the amount healed.
     by_grade: Bleed removed 2x / 2.5x / 3x / 3.5x / 4x the amount healed.
+    at_stars:
+      text: "You cannot recover HP beyond 30% of Max HP, but 80% of the HP you would lose is converted into [Bleed]. When you recover HP, remove [Bleed] equal to {1}x the amount healed."
+      values: [[1.5, 2, 2.5, 3, 3.5, 4]]
   quest_check: {type: run, note: lose 2000% HP in total over the run}
   available: {classes: [warrior]}
   status: complete
@@ -729,6 +766,9 @@
     quest: Must have 3 [Mr. Snowman].
     reward: Pack together 3 [Mr. Snowman] to mold a [Mr. Chubby Snowman]. As the star rating increases, the DMG that [Mr. Chubby Snowman] gains from removing debuffs increases.
     by_grade: DMG gained by Mr. Chubby Snowman from removing Freeze increases by 50% / 100% / 150% / 200% / 300%.
+    at_stars:
+      more: "DMG gained by [Mr. Chubby Snowman] from removing Freeze increases by {1}%."
+      values: [[0, 50, 100, 150, 200, 300]]
   quest_check: {type: bag_items, items: [{item: mr_chubby_snowman, count: 1}]}
   available: {classes: [wizard]}
   status: complete

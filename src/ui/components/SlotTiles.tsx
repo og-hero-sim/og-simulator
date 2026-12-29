@@ -35,8 +35,6 @@ export interface SlotTile {
   /** What the slot holds, or the slot's name when empty. */
   label: string;
   src?: string;
-  /** No frame at all (a skin whose effect isn't active, user 2026-12-13). */
-  frameless?: boolean;
   /** Rarity colour of the border. */
   color?: string;
   empty?: boolean;
@@ -82,7 +80,7 @@ export function SlotTiles({ tiles, open, onOpen, label, className = '' }: { tile
             <button
               key={t.key}
               role="listitem"
-              className={`slot-tile${t.empty ? ' empty' : ''}${t.glyph ? ` slot-${t.glyph}` : ''}${t.dim ? ' dim' : ''}${t.frameless ? ' frameless' : ''}${open === t.key ? ' open' : ''}`}
+              className={`slot-tile${t.empty ? ' empty' : ''}${t.glyph ? ` slot-${t.glyph}` : ''}${t.dim ? ' dim' : ''}${open === t.key ? ' open' : ''}`}
               style={t.color ? { ['--rc' as string]: t.color } : undefined}
               aria-label={t.label}
               aria-expanded={open === t.key}

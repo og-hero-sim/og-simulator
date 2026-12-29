@@ -25,6 +25,18 @@ export function maxedProfile(data: GameData, real: Profile): Profile {
   return p;
 }
 
+/** Every hero, pet and skin is owned at max stars. */
+export function isMaxed(data: GameData, p: Profile): boolean {
+  const m = maxes(data);
+  const all = (ids: Iterable<string>, mine: { id: string; stars: number }[], max: number) => [...ids].every((id) => mine.some((x) => x.id === id && x.stars === max));
+  return (
+    all(data.heroes.keys(), p.heroes, m.hero) &&
+    all(data.pets.keys(), p.owned_pets, m.pet) &&
+    all([...data.skins.values()].filter((s) => !s.enemy_only).map((s) => s.id), p.skins, m.skin) &&
+    p.pets.every((x) => x.stars === m.pet)
+  );
+}
+
 /**
  * An edit made on the maxed profile, with your own stars back: a star count still at the max is yours; one you
  * changed is kept. Heroes you don't own come back only if you gave them something (a link, a blessing, a skin),
