@@ -15,6 +15,19 @@ export interface Distribution {
   max: number;
 }
 
+/** What one of my items, or a status I inflicted ("status:burn"), did per fight on average. */
+export interface AverageWork {
+  damage: number;
+  healing: number;
+  block: number;
+  /** Stacks it applied, by status. */
+  statuses: Record<string, number>;
+  /** Stacks it cleansed, removed or stole. */
+  moved: number;
+  /** Times it went off, or one of its effects did. */
+  uses: number;
+}
+
 export interface MonteCarloResult {
   runs: number;
   wins: number;
@@ -28,6 +41,8 @@ export interface MonteCarloResult {
   playerHpLeftPct: number;
   enemyHpLeftPct: number;
   warnings: string[];
+  /** My side by item id and "status:<id>", averaged over every run. */
+  work: Record<string, AverageWork>;
   /** The first battle, for a sample. */
   sample: BattleResult;
   /** Each run: its seed and outcome. */
@@ -67,6 +82,8 @@ export interface RunOutcome {
   damage: number;
   playerHpFrac: number;
   enemyHpFrac: number;
+  /** What my items and statuses did in it. */
+  work: Record<string, AverageWork>;
 }
 
 /** Runs `from` … `from + count − 1` of a Monte Carlo (a chunk for one worker); run 0 also returns its full battle. */
@@ -75,6 +92,12 @@ export interface MonteCarloPart {
   outcomes: RunOutcome[];
   warnings: string[];
   sample?: BattleResult;
+}
+
+function addWork(to: Record<string, AverageWork>, id: string, w: AverageWork, times = 1): void {
+  const t = (to[id] ??= { damage: 0, healing: 0, block: 0, statuses: {}, moved: 0, uses: 0 });
+  for (const k of ['damage', 'healing', 'block', 'moved', 'uses'] as const) t[k] += w[k] * times;
+  for (const [s, n] of Object.entries(w.statuses)) t.statuses[s] = (t.statuses[s] ?? 0) + n * times;
 }
 
 export function runMonteCarloPart(loadout: Loadout, enemy: EnemyInput | EnemyInput[], from: number, count: number, opts: Omit<BattleOptions, 'log'> = {}): MonteCarloPart {
@@ -88,6 +111,11 @@ export function runMonteCarloPart(loadout: Loadout, enemy: EnemyInput | EnemyInp
     const r = runBattle(loadout, enemy, { ...opts, seed: s, ...(i === 0 ? {} : { trace: false }) });
     r.warnings.forEach((w) => warnings.add(w));
     if (i === 0) sample = r;
+    const work: Record<string, AverageWork> = {};
+    for (const [id, it] of Object.entries(r.items)) {
+      if (it.side === 'player') addWork(work, id, { damage: it.damage, healing: it.healing, block: it.block, statuses: it.statuses, moved: it.moved ?? 0, uses: it.triggers + it.activations + it.skillActivations });
+    }
+    for (const [id, damage] of Object.entries(r.statusDamage)) addWork(work, `status:${id}`, { damage, healing: 0, block: 0, statuses: {}, moved: 0, uses: 0 });
     outcomes.push({
       seed: s,
       winner: r.winner,
@@ -97,6 +125,7 @@ export function runMonteCarloPart(loadout: Loadout, enemy: EnemyInput | EnemyInp
       damage: r.player.damageDealt,
       playerHpFrac: r.player.hp / r.player.maxHp,
       enemyHpFrac: r.enemy.hp / r.enemy.maxHp,
+      work,
     });
   }
   return { from, outcomes, warnings: [...warnings], ...(sample ? { sample } : {}) };
@@ -112,6 +141,8 @@ export function combineMonteCarlo(parts: MonteCarloPart[]): MonteCarloResult {
   if (!sample) throw new Error('Monte Carlo parts are missing run 0.');
   const warnings = new Set<string>();
   for (const p of sorted) p.warnings.forEach((w) => warnings.add(w));
+  const work: Record<string, AverageWork> = {};
+  for (const o of outcomes) for (const [id, w] of Object.entries(o.work)) addWork(work, id, w, 1 / runs);
   const wins = outcomes.filter((r) => r.winner === 'player').length;
   return {
     runs,
@@ -124,6 +155,7 @@ export function combineMonteCarlo(parts: MonteCarloPart[]): MonteCarloResult {
     playerHpLeftPct: (outcomes.reduce((a, r) => a + r.playerHpFrac, 0) / runs) * 100,
     enemyHpLeftPct: (outcomes.reduce((a, r) => a + r.enemyHpFrac, 0) / runs) * 100,
     warnings: [...warnings],
+    work,
     sample,
     perRun: outcomes.map((r) => ({ seed: r.seed, winner: r.winner, reason: r.reason, duration: r.duration })),
   };

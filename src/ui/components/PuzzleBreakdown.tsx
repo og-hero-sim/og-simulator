@@ -1,0 +1,114 @@
+/**
+ * What each part of a puzzle's bag did, averaged over its fights (owner, 2026-12-29: "a breakdown while testing so I know
+ * what parts of the build work"): damage first, then who applied, healed, blocked or boosted something, and last the
+ * items that do nothing where they are.
+ */
+import type { AverageWork } from '../../engine/combat/montecarlo';
+import { buildSynergyReport } from '../../engine/effects/synergy';
+import type { GameData } from '../../engine/loader';
+import type { Loadout } from '../../engine/loadout';
+import { formatShown } from '../../engine/numbers';
+import { activity } from '../../engine/optimize';
+import { assetUrl, statusIcon } from '../assets';
+import { ItemIcon } from './BattleBag';
+import { Thumb } from './Chips';
+
+interface Did {
+  icon: string;
+  text: string;
+  title: string;
+}
+export interface WorkRow {
+  id: string;
+  name: string;
+  itemId?: string;
+  icon?: string;
+  damage: number;
+  /** Of all my damage, 0 to 1. */
+  share: number;
+  did: Did[];
+  /** Nothing at all, as it's placed now. */
+  idle: boolean;
+}
+
+const few = (n: number) => (n >= 10 ? String(Math.round(n)) : n.toFixed(1).replace(/\.0$/, ''));
+
+/** One row per item in the bag and per status that dealt damage. */
+export function workRows(data: GameData, loadout: Loadout, work: Readonly<Record<string, AverageWork>>): WorkRow[] {
+  const synergy = buildSynergyReport(loadout);
+  const total = Object.values(work).reduce((a, w) => a + w.damage, 0) || 1;
+  const rows: WorkRow[] = [...loadout.entries.values()].map((e) => {
+    const w = work[e.instanceId];
+    const did: Did[] = [];
+    for (const [id, n] of Object.entries(w?.statuses ?? {}).sort((a, b) => b[1] - a[1])) {
+      const st = data.statuses.get(id);
+      if (st && n >= 0.05) did.push({ icon: st.icon ? assetUrl(st.icon) : '', text: few(n), title: `${st.name}: ${few(n)} stacks per fight` });
+    }
+    if (w && w.healing >= 1) did.push({ icon: statusIcon('Healing'), text: formatShown(w.healing), title: `Heals ${formatShown(w.healing)} per fight` });
+    if (w && w.block >= 1) did.push({ icon: statusIcon('Block'), text: formatShown(w.block), title: `${formatShown(w.block)} Block per fight` });
+    if (w && w.moved >= 0.05) did.push({ icon: statusIcon('RemoveBuff'), text: few(w.moved), title: `Removes ${few(w.moved)} stacks per fight` });
+    const helped = new Set((synergy.get(e.instanceId)?.gives ?? []).flatMap((g) => g.targets));
+    if (helped.size) did.push({ icon: statusIcon('DamageEnhance_Global'), text: `${helped.size} item${helped.size > 1 ? 's' : ''}`, title: `Its dots work on ${helped.size} item${helped.size > 1 ? 's' : ''}` });
+    const damage = w?.damage ?? 0;
+    // Passive effects never "go off", so an item that only has those counts by what its dots reach.
+    const idle = !damage && !did.length && !w?.uses && activity(loadout, e.instanceId, synergy) === 0;
+    return { id: e.instanceId, name: e.def.name, itemId: e.def.id, damage, share: damage / total, did, idle };
+  });
+  for (const [key, w] of Object.entries(work)) {
+    const st = key.startsWith('status:') ? data.statuses.get(key.slice(7)) : undefined;
+    if (w.damage < 1 || loadout.entries.has(key)) continue;
+    // Not in the bag: a status, or an item a pet brought.
+    rows.push({ id: key, name: st?.name ?? key.replace(/^status:/, '').replace(/^./, (c) => c.toUpperCase()), icon: st?.icon ? assetUrl(st.icon) : undefined, damage: w.damage, share: w.damage / total, did: [], idle: false });
+  }
+  return rows.sort((a, b) => Number(a.idle) - Number(b.idle) || b.damage - a.damage || b.did.length - a.did.length || a.name.localeCompare(b.name));
+}
+
+/** A line of the list, with the gap under it. */
+export const LINE = 27;
+
+/** `room`: the height there is. Lines when they all fit in it, else a tile each with the picture and its number, so nothing scrolls. */
+export function PuzzleBreakdown({ data, loadout, work, room, onPoint }: { room: number; data: GameData; loadout: Loadout; work: Readonly<Record<string, AverageWork>>; onPoint: (id: string | null) => void }) {
+  const rows = workRows(data, loadout, work);
+  const most = Math.max(...rows.map((r) => r.share), 1e-9);
+  const icon = (r: WorkRow) => (r.itemId ? <ItemIcon data={data} itemId={r.itemId} size={24} /> : r.icon ? <Thumb src={r.icon} size={22} /> : <span className="bd-icon bd-status" />);
+  const pct = (r: WorkRow) => (r.share >= 0.005 ? `${Math.round(100 * r.share)}%` : '<1%');
+  const bar = (r: WorkRow) => (
+    <span className="puzzle-bar best" aria-hidden="true">
+      <span style={{ width: `${(100 * r.share) / most}%` }} />
+    </span>
+  );
+  const point = (r: WorkRow) => () => onPoint(loadout.entries.has(r.id) ? r.id : null);
+  if (rows.length * LINE > room)
+    return (
+      <ul className="puzzle-work tiles" aria-label="What each item did" onMouseLeave={() => onPoint(null)}>
+        {rows.map((r) => (
+          <li key={r.id} className={r.idle ? 'idle' : ''} title={[r.name, r.damage ? `${formatShown(r.damage)} damage per fight` : '', ...r.did.map((d) => d.title), r.idle ? 'Does nothing here' : ''].filter(Boolean).join('\n')} onMouseEnter={point(r)}>
+            {icon(r)}
+            {r.damage > 0 ? <b>{pct(r)}</b> : <span className="puzzle-work-did">{r.did[0] ? <span>{r.did[0].icon && <img src={r.did[0].icon} alt="" />}{r.did[0].text.replace(/ items?$/, '')}</span> : '-'}</span>}
+            {bar(r)}
+          </li>
+        ))}
+      </ul>
+    );
+  return (
+    <ul className="puzzle-work" aria-label="What each item did" onMouseLeave={() => onPoint(null)}>
+      {rows.map((r) => (
+        <li key={r.id} className={r.idle ? 'idle' : ''} title={r.damage ? `${formatShown(r.damage)} damage per fight` : undefined} onMouseEnter={point(r)}>
+          {icon(r)}
+          <span className="puzzle-work-name" title={r.name}>{r.name}</span>
+          <span className="puzzle-work-did">
+            {r.did.slice(0, 3).map((d) => (
+              <span key={d.title} title={d.title}>
+                {d.icon && <img src={d.icon} alt="" />}
+                {d.text}
+              </span>
+            ))}
+            {r.idle && 'Does nothing here'}
+          </span>
+          {r.damage > 0 && <b>{pct(r)}</b>}
+          {r.damage > 0 && bar(r)}
+        </li>
+      ))}
+    </ul>
+  );
+}
