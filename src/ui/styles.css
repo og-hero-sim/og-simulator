@@ -1945,6 +1945,7 @@ button.chip-switch { color: var(--text); font-family: inherit; }
   .app.locked .main.build.slim-left.arranged .bag-and-storage { min-height: 100px; }
   .main.build.slim-left.arranged .build-details > .panel { overflow: auto; }
   .main.build.slim-left.arranged .setup-gear .gear-row { min-width: 0; }
+  .main.build.slim-left.arranged .build-gear.list > .setup-gear.wide-box > .panel > .panel-body { display: grid; align-content: start; }
   .main.build.slim-left.arranged .slim-box > .panel { padding-left: 10px; padding-right: 10px; }
   .main.build.slim-left.arranged .slim-box > .panel:not(.folded) .panel-tools { display: none; }
   .main.build.slim-left.arranged .slim-box h2 { white-space: nowrap; }

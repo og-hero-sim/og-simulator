@@ -30,7 +30,7 @@ export const GAP = 12;
 /** A folded box keeps its title bar. */
 const FOLDED_H = 46;
 /** Less than this and a box can't be used. */
-const MIN: Record<BoxId, [number, number]> = { build: [300, 92], hero: [170, 92], pets: [180, 120], skins: [112, 130], links: [112, 130], gear: [190, 120], bag: [360, 250], items: [250, 220], details: [220, 140] };
+const MIN: Record<BoxId, [number, number]> = { build: [300, 92], hero: [170, 92], pets: [180, 120], skins: [112, 130], links: [112, 130], gear: [190, 160], bag: [360, 250], items: [250, 220], details: [220, 140] };
 
 const isBox = (n: Node): n is { box: BoxId; size: number } => 'box' in n;
 const share = (n: Node) => Math.max(0.0001, n.size);
@@ -167,6 +167,27 @@ export function placeBoxes(tree: Node, w: number, h: number, folded: ReadonlySet
   return { boxes, borders };
 }
 
+/** The same row or column with its sizes in px, so changing one leaves the others as they are. */
+function inPx(n: { dir: Dir; size: number; of: Node[] }, sizes: number[], folded: ReadonlySet<string>): Node[] {
+  const shut = (c: Node) => n.dir === 'col' && fixedHeight(c, folded) !== null;
+  const open = n.of.map((_, k) => k).filter((k) => !shut(n.of[k]!));
+  // A folded box remembers its share for when it opens again.
+  const perShare = open.length ? open.reduce((s, k) => s + sizes[k]!, 0) / open.reduce((s, k) => s + share(n.of[k]!), 0) : 1;
+  return n.of.map((c, k) => ({ ...c, size: shut(c) ? share(c) * perShare : sizes[k]! }));
+}
+
+/** A row or column got `by` px longer at one end: only the boxes at that end change, not every box in it. */
+function stretch(n: Node, axis: 0 | 1, by: number, end: 'first' | 'last', r: { w: number; h: number }, folded: ReadonlySet<string>): Node {
+  if (isBox(n)) return n;
+  const sizes = portions(n, n.dir === 'row' ? r.w : r.h, folded);
+  const roomOf = (k: number) => (n.dir === 'row' ? { w: sizes[k]!, h: r.h } : { w: r.w, h: sizes[k]! });
+  if ((n.dir === 'row') !== (axis === 0)) return { ...n, of: n.of.map((c, k) => stretch(c, axis, by, end, roomOf(k), folded)) };
+  const open = n.of.map((_, k) => k).filter((k) => axis === 0 || fixedHeight(n.of[k]!, folded) === null);
+  const k = end === 'first' ? open[0] : open[open.length - 1];
+  if (k === undefined) return n;
+  return { ...n, of: inPx(n, sizes, folded).map((c, i) => (i === k ? { ...stretch(c, axis, by, end, roomOf(i), folded), size: Math.max(1, c.size + by) } : c)) };
+}
+
 /** Drags a line by `by` px: what one neighbour gains the other gives, as far as both keep what they need. */
 export function dragBorder(tree: Node, border: Pick<Border, 'path' | 'at'>, by: number, w: number, h: number, folded: ReadonlySet<string> = new Set()): Node {
   const go = (n: Node, r: { w: number; h: number }, path: number[]): Node => {
@@ -180,8 +201,8 @@ export function dragBorder(tree: Node, border: Pick<Border, 'path' | 'at'>, by: 
     const [a, b] = [border.at, border.at + 1];
     const least2 = (k: number) => Math.min(sizes[k]!, least(n.of[k]!, axis, folded));
     const move = Math.max(least2(a) - sizes[a]!, Math.min(by, sizes[b]! - least2(b)));
-    // Every size in px from now on, so the ones not dragged stay as they are.
-    return { ...n, of: n.of.map((c, k) => ({ ...c, size: folded.size && isBox(c) && folded.has(c.box) ? c.size : sizes[k]! + (k === a ? move : k === b ? -move : 0) })) };
+    const room = (k: number) => (n.dir === 'row' ? { w: sizes[k]!, h: r.h } : { w: r.w, h: sizes[k]! });
+    return { ...n, of: inPx(n, sizes, folded).map((c, k) => (k === a ? { ...stretch(c, axis, move, 'last', room(k), folded), size: c.size + move } : k === b ? { ...stretch(c, axis, -move, 'first', room(k), folded), size: c.size - move } : c)) };
   };
   return go(tree, { w, h }, border.path);
 }

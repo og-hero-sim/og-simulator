@@ -1977,7 +1977,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     beginDrag(e, st ? { kind: 'stored', id: st.id, item: gearId, rotation: st.rotation ?? 0, grab: 0, inCell: { x: 0.5, y: 0.5 }, scope: 'build' } : { kind: 'item', id: gearId, item: gearId, rotation: 0, grab: 0, inCell: { x: 0.5, y: 0.5 }, scope: 'build' });
   };
   const gearBox = () => (
-    <div className="setup-gear" style={placeOf('gear') ?? showIf(['gear'])}>
+    <div className={`setup-gear${(places?.gear?.w ?? 0) > 560 ? ' wide-box' : ''}`} style={placeOf('gear') ?? showIf(['gear'])}>
             <Panel id="battle.gear" title="Gear" tools={gearToggle}>
               <GearEditor data={data} profile={bagProfile} update={updateBag} loadout={loadout}
                 stored={(bagLayout.storage ?? []).map((s) => s.item)} onDragGear={dragGear}

@@ -58,6 +58,9 @@ describe('the places', () => {
     const line = borders.find((b) => b.dir === 'row' && b.path.length === 0)!;
     const after = placeBoxes(dragBorder(usual, line, 100, W, H), W, H).boxes;
     expect(after.items!.w).toBeCloseTo(boxes.items!.w - 100);
+    // Only the boxes at the line: the bag gets it all, Hero and Pets beyond it keep their width.
+    expect(after.bag!.w).toBeCloseTo(boxes.bag!.w + 100);
+    expect(after.pets!.w).toBeCloseTo(boxes.pets!.w);
     const most = placeBoxes(dragBorder(usual, line, 5000, W, H), W, H).boxes;
     expect(most.items!.w).toBeGreaterThanOrEqual(249);
     tidyPage(dragBorder(usual, line, -5000, W, H));
