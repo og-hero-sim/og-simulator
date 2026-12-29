@@ -20,7 +20,7 @@ import {
   type ThreadChannel,
 } from 'discord.js';
 import { keyOf, parseChapterWave, wavesIn } from './chapters';
-import { COMMANDS, type CommandCall, suggest } from './commands';
+import { COMMANDS, type CommandCall, SUBMIT, suggest } from './commands';
 import { exportApproved, exportDue } from './exporter';
 import type { GitHub } from './github';
 import { creditCommand, leaderboardDetails, leaderboardReport, leaderboardView, standings, syncLeaderboard } from './leaderboard';
@@ -31,6 +31,7 @@ import { finishTicket, keepPictures, readTicket } from './pipeline';
 import { type Input, type Picture, type Ticket, advance, afterReading, handle, newRun, newTicket, runPlan } from './session';
 import { type SuggestionDeps, type SuggestionForum, exportSuggestions } from './suggestions-discord';
 import { CLEAR, type ClearList, clearTicked, clearView, isDoneReply, newClearList, setTicks } from './suggestions-done';
+import type { Puzzles } from './puzzles-discord';
 import type { VideoSubmissions } from './videos-discord';
 import { type CheckMode, ID, checkChapter, closeRow, redoRow, checkChapterWave, checkModal, listingView, modNote, parseTicketButton, ticketView } from './ui';
 
@@ -45,6 +46,8 @@ export interface BotContext extends Deps {
   suggestionsForum?: SuggestionForum | null;
   /** The video submissions forum. */
   videos?: VideoSubmissions | null;
+  /** The placement puzzles (`/submit`, `/puzzles`). */
+  puzzles?: Puzzles | null;
 }
 
 /** Sends one message of an answer to a slash command. */
@@ -187,6 +190,7 @@ export class Bot {
   // ------------------------------------------------------------------ entry points
 
   async onButton(i: ButtonInteraction): Promise<void> {
+    if (i.customId.startsWith('ogp:')) return this.ctx.puzzles?.onButton(i);
     if (i.customId === CLEAR.delete || i.customId === CLEAR.cancel) return this.onClear(i);
     // Both submit buttons ask for the chapter (and wave) first; pictures only once it's known to be wanted.
     if (i.customId === ID.steps || i.customId === ID.chapter) {
@@ -277,7 +281,7 @@ export class Bot {
     if (!modChannelId) return;
     try {
       const ch = (await client.channels.fetch(modChannelId)) as TextChannel;
-      await client.application!.commands.set(COMMANDS, ch.guildId);
+      await client.application!.commands.set([...COMMANDS, SUBMIT], ch.guildId);
     } catch (e) {
       const denied = (e as { code?: number }).code === 50001;
       await this.error('setting up the slash commands', denied ? 'Discord refused. Add me to the server again with the invite link in bot/README.md (nothing is lost)' : e);
@@ -298,6 +302,7 @@ export class Bot {
 
   /** A slash command. Everybody in #mod-channel sees the answer. */
   async onCommand(i: ChatInputCommandInteraction): Promise<void> {
+    if (i.commandName === SUBMIT.name) return this.ctx.puzzles?.onSubmit(i);
     if (!this.inModChannel(i)) {
       const where = this.ctx.modChannelId ? `Use this in <#${this.ctx.modChannelId}>.` : 'No MOD_CHANNEL_ID is set on the server.';
       return void (await i.reply({ content: where, flags: MessageFlags.Ephemeral }));
@@ -330,12 +335,27 @@ export class Bot {
   }
 
   private async answer(call: CommandCall, user: { id: string; username: string }, say: Say): Promise<void> {
+    if (call.name === 'puzzles') return this.puzzleCommand(call, user.id, say);
     if (call.name === 'suggestions') return exportSuggestions(this.suggestionDeps(say));
     if (call.name === 'clear-suggestions') return this.listFinished(user.id, say);
     if (call.name === 'leaderboard' || call.name === 'credit') return this.leaderboardCommand(call, say);
     const answer = await runCommand(call, { store: this.ctx.store, cfg: this.ctx.cfg, exportNow: this.exportNow(), who: user.username, retry: (n, who) => this.retry(n, who) });
     for (const part of Array.isArray(answer) ? answer : [answer]) await say(typeof part === 'string' ? { content: part } : part);
     if (call.name === 'approve' || call.name === 'reject') await this.refreshListing().catch((e) => this.error('updating the listing', e));
+  }
+
+  /** `/puzzles …`. */
+  private async puzzleCommand({ sub, opts }: CommandCall, userId: string, say: Say): Promise<void> {
+    const puzzles = this.ctx.puzzles;
+    if (!puzzles) return void (await say({ content: 'Placement puzzles are off.' }));
+    if (sub === 'entries') return void (await say(puzzles.entries()));
+    const { guild } = (await this.ctx.client.channels.fetch(this.ctx.modChannelId!)) as TextChannel;
+    await say(await puzzles.setup(guild, userId, opts.officials ?? null));
+  }
+
+  /** The same file as `/suggestions`, for deploy/ask.sh on the server: nothing is posted. */
+  async copySuggestions(say: (a: { content: string; files?: { name: string; data: Buffer }[] }) => Promise<void>): Promise<void> {
+    await exportSuggestions({ ...this.suggestionDeps(async () => {}), mod: { send: (m) => say({ content: m.content.replace(/^(<@\d+> ?)+/, ''), files: m.files }) } });
   }
 
   /** Closes tickets nobody has answered for a day. */

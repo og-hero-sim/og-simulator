@@ -1,6 +1,6 @@
-# The monster-data Discord bot. Installed by install.sh to /etc/systemd/system/.
+# The Overgeared Hero Simulator Discord bot. Installed by install.sh to /etc/systemd/system/.
 [Unit]
-Description=OG-Sim monster-data Discord bot
+Description=Overgeared Hero Simulator Discord bot
 After=network-online.target
 Wants=network-online.target
 

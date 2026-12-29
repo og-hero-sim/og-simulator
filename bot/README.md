@@ -1,6 +1,9 @@
-# Monster-data Discord bot
+# Overgeared Hero Simulator bot
 
-Players send screenshots of the monsters they fight; the bot sorts and crops them, asks Claude to read them, builds
+One Discord bot for everything around the simulator: chapter monsters from screenshots, the suggestions forum, video
+submissions, and the [placement puzzles](#placement-puzzles).
+
+**Chapter monsters.** Players send screenshots of the monsters they fight; the bot sorts and crops them, asks Claude to read them, builds
 a monster code with a test link (Developer → Monster builder), and keeps a list of the chapters still missing.
 
 ## How a submission goes
@@ -103,6 +106,29 @@ bot finds it by name, there is nothing to set up on the server). For every new p
   Discord has archived).
 - The server installs ffmpeg by itself, a few minutes after the update that brought this.
 
+## Placement puzzles
+
+Players rearrange the same items on the site's Puzzle page, press **Copy my best for Discord** and send the code with
+`/submit` (the only command everyone can use, in any channel). The bot uses no Claude tokens for this.
+
+- `/puzzles setup` makes the category, four channels and two roles in `config.yaml` (`puzzles`), and gives the bot its name.
+  It shows the full list first and makes nothing before **Create**. It only adds. It needs **Manage Channels** and
+  **Manage Roles**. Stopped halfway, or a channel deleted? Run it again: it makes what's missing.
+- **Score**: the bot fights the entry itself, against Optimize's own arrangement in the same secret fights
+  (`bot/src/puzzle-job.ts`, a program of its own so the bot keeps answering). 100 = as good as Optimize. Only the player sees
+  the answer; #puzzle-results gets the score without the code.
+- **Leaderboard**: best score on today's puzzle, and each day's best added up per month. Days are UTC.
+- **Review**: entries of players with the Puzzle Trainer role go to #puzzle-review when they score `review_from` or more, or
+  when the player fills in `wrong` (the simulator scores it wrong). Whoever sees that channel can approve.
+- `/puzzles entries` gives the approved codes as a file. They go into `tools/placement/entries.txt`, and
+  `npm run train-placement` teaches them to Optimize.
+- Deleting one of the channels switches the puzzles off until `/puzzles setup` runs again.
+
+## Asking the bot from the server
+
+`sudo bash /opt/og-bot/repo/bot/deploy/ask.sh suggestions` gets the same files as `/suggestions` without Discord, in
+`/var/lib/og-bot/requests/suggestions/`. `ask.sh entries` does the same for the approved puzzle codes.
+
 ## Rules and settings
 
 All rules are in [`config.yaml`](config.yaml): rounds per chapter, boss rush and gauntlet chapters, the 25-chapter
@@ -144,11 +170,11 @@ What install.sh sets up:
 ## Discord setup
 
 - Developer portal → Bot: turn on **Message Content Intent** (the bot reads answers in its threads).
-- Invite link (Manage Channels, View Audit Log, View Channel, Add Reactions, Send Messages, Embed Links, Attach Files, Read Message History,
+- Invite link (Manage Channels, Manage Roles, View Audit Log, View Channel, Add Reactions, Send Messages, Embed Links, Attach Files, Read Message History,
   Create Private Threads, Send Messages in Threads, Manage Threads):
-  `https://discord.com/oauth2/authorize?client_id=1581451420878635168&scope=bot+applications.commands&permissions=360777370832`
-  Manage Threads lets it delete finished threads. Manage Channels is only for submissions opened as channels before
-  2026-12-24; it can go once those are finished. When a permission is missing in the listing channel, the bot says
+  `https://discord.com/oauth2/authorize?client_id=1581451420878635168&scope=bot+applications.commands&permissions=361045806288`
+  Manage Threads lets it delete finished threads. Manage Channels and Manage Roles are for `/puzzles setup`, and can go once it has run
+  (Manage Channels only when no submission from before 2026-12-24 is still open as a channel). When a permission is missing in the listing channel, the bot says
   which one in #mod-channel as it starts.
 - Listing channel: players should be able to see it and press buttons, but not post (so the listing stays put). They need
   Send Messages in Threads, Attach Files and Read Message History there, to answer in their thread.

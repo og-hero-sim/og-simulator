@@ -2,7 +2,7 @@
   "name": "og-monster-bot",
   "version": "0.1.0",
   "private": true,
-  "description": "Discord bot that collects chapter monster data from screenshots (plan: monster-data bot plan v2)",
+  "description": "Overgeared Hero Simulator Discord bot: chapter monsters, suggestions, videos and placement puzzles",
   "type": "module",
   "scripts": {
     "start": "tsx src/main.ts",

@@ -1,4 +1,4 @@
-/** Starts the monster-data bot. Run on the server by systemd (deploy/og-bot.service). */
+/** Starts the Overgeared Hero Simulator bot. Run on the server by systemd (deploy/og-bot.service). */
 import { createWriteStream, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -11,6 +11,9 @@ import { loadConfig } from './config';
 import { Bot } from './discord';
 import { readEnv } from './env';
 import { GitHub } from './github';
+import { puzzleRunner } from './puzzle-runner';
+import { Puzzles } from './puzzles-discord';
+import { Requests } from './requests';
 import { Store } from './store';
 import { discordForum } from './suggestions-discord';
 import { ffmpegShrinker } from './video-shrink';
@@ -55,8 +58,17 @@ async function main() {
         },
       })
     : null;
-  const bot = new Bot({
+  const puzzles: Puzzles = new Puzzles({
+    cfg: cfg.puzzles,
+    site: cfg.site,
+    client,
+    store,
+    run: puzzleRunner(env.gameDataDir, cfg.puzzles.timeout_min * 60_000),
+    problem: (where, e) => bot.error(where, e),
+  });
+  const bot: Bot = new Bot({
     videos,
+    puzzles,
     cfg,
     data: loaded.data,
     store,
@@ -72,6 +84,14 @@ async function main() {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`Download failed (${res.status}).`);
       return new Uint8Array(await res.arrayBuffer());
+    },
+  });
+
+  const requests = new Requests(join(env.dataDir, 'requests'), {
+    suggestions: (say) => bot.copySuggestions(say),
+    entries: async (say) => {
+      const r = puzzles.entries();
+      await say({ content: r.content, files: r.files?.map((f) => ({ name: f.name, data: f.attachment })) });
     },
   });
 
@@ -93,6 +113,10 @@ async function main() {
     const videoCatchUp = () => void videos?.catchUp().catch((e) => bot.error('looking for video submissions', e));
     videoCatchUp();
     setInterval(videoCatchUp, 60 * 60_000);
+    const puzzleDay = () => void puzzles.tick().catch((e) => bot.error('posting the daily puzzle', e));
+    puzzleDay();
+    setInterval(puzzleDay, 60_000);
+    setInterval(() => void requests.tick().catch((e) => bot.error('answering a question from the server', e)), 5_000);
     // Approved monsters → a data PR, once a day (config export.every_hours).
     setInterval(() => void bot.exportIfDue().catch((e) => bot.error('making the data PR', e)), 60 * 60_000);
   });

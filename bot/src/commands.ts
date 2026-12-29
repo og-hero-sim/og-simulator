@@ -1,5 +1,5 @@
 /**
- * The bot's slash commands for #mod-channel: what Discord shows while someone types (`COMMANDS`) and what it suggests
+ * The bot's slash commands for #mod-channel, and players' `/submit`: what Discord shows while someone types (`COMMANDS`) and what it suggests
  * for each box (`suggest`). What a command does is in mod.ts and discord.ts.
  */
 import { ApplicationCommandOptionType as Type, ApplicationCommandType, ChannelType, PermissionFlagsBits, type RESTPostAPIChatInputApplicationCommandsJSONBody } from 'discord.js';
@@ -60,7 +60,24 @@ export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
       { type: Type.Integer, name: 'number', description: 'How many. Replaces the number you gave before', required: true, min_value: 0, max_value: 999 },
     ]),
   ]),
+  command('puzzles', 'Placement puzzles', [
+    sub('setup', 'Make the puzzle channels and roles. Shows the list first', [
+      { type: Type.Role, name: 'officials', description: 'A role that may approve entries. Leave out to make a new one' },
+    ]),
+    sub('entries', 'A file with the approved arrangements, to train Optimize with'),
+  ]),
 ];
+
+/** The one command for players: it works in every channel. */
+export const SUBMIT = {
+  type: ApplicationCommandType.ChatInput,
+  name: 'submit',
+  description: 'Send your arrangement of a placement puzzle',
+  options: [
+    { type: Type.String, name: 'code', description: 'Copy it with "Copy my best for Discord" on the Puzzle page', required: true, max_length: 300 },
+    { type: Type.String, name: 'wrong', description: "Only if the simulator scores it wrong: what does the game do differently?", max_length: 300 },
+  ],
+} as RESTPostAPIChatInputApplicationCommandsJSONBody;
 
 /** `/help`, made from the list above so the two can't differ. */
 export const HELP = [

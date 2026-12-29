@@ -111,6 +111,20 @@ CREATE TABLE IF NOT EXISTS suggestion_posts (
 );
 CREATE TABLE IF NOT EXISTS suggestion_extra (user_id TEXT PRIMARY KEY, extra INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS puzzle_entries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id TEXT NOT NULL,
+  seed TEXT NOT NULL,
+  day TEXT,
+  code TEXT NOT NULL,
+  goal TEXT NOT NULL,
+  score REAL NOT NULL,
+  note TEXT,
+  review TEXT NOT NULL DEFAULT 'none',
+  reviewer TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS puzzle_entries_day ON puzzle_entries(day);
 CREATE TABLE IF NOT EXISTS ticket_log (submission_id INTEGER NOT NULL, at INTEGER NOT NULL, who TEXT NOT NULL, text TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS ticket_log_by_sub ON ticket_log (submission_id, at);
 CREATE TABLE IF NOT EXISTS item_notes (
@@ -397,6 +411,41 @@ export class Store {
     return this.db.prepare('SELECT user_id, extra FROM suggestion_extra').all() as { user_id: string; extra: number }[];
   }
 
+  // ------------------------------------------------------------------ placement puzzles
+
+  /** `day` only for today's puzzle on its own day: that's what counts on the leaderboard. */
+  addPuzzleEntry(e: Pick<PuzzleEntry, 'user_id' | 'seed' | 'day' | 'code' | 'goal' | 'score' | 'note' | 'review'>): number {
+    const r = this.db
+      .prepare('INSERT INTO puzzle_entries (user_id, seed, day, code, goal, score, note, review, created_at) VALUES (@user_id, @seed, @day, @code, @goal, @score, @note, @review, @at)')
+      .run({ ...e, at: this.now() });
+    return Number(r.lastInsertRowid);
+  }
+
+  puzzleEntry(id: number): PuzzleEntry | undefined {
+    return this.db.prepare('SELECT * FROM puzzle_entries WHERE id = ?').get(id) as PuzzleEntry | undefined;
+  }
+
+  /** Every arrangement sent in with this code, first one first. */
+  puzzleEntriesOf(code: string): PuzzleEntry[] {
+    return this.db.prepare('SELECT * FROM puzzle_entries WHERE code = ? ORDER BY id').all(code) as PuzzleEntry[];
+  }
+
+  reviewPuzzle(id: number, review: PuzzleEntry['review'], reviewer: string | null) {
+    this.db.prepare('UPDATE puzzle_entries SET review = ?, reviewer = ? WHERE id = ?').run(review, reviewer, id);
+  }
+
+  /** Codes officials approved, for tools/placement/entries.txt. */
+  approvedPuzzles(): string[] {
+    return (this.db.prepare("SELECT code FROM puzzle_entries WHERE review = 'approved' GROUP BY code ORDER BY MIN(id)").all() as { code: string }[]).map((r) => r.code);
+  }
+
+  /** Each player's best score per daily puzzle from one day to another, both included; whoever had a score first comes first. */
+  puzzleBests(from: string, to: string): { user_id: string; day: string; score: number }[] {
+    const rows = this.db.prepare('SELECT user_id, day, score FROM puzzle_entries WHERE day BETWEEN ? AND ? ORDER BY score DESC, id').all(from, to) as { user_id: string; day: string; score: number }[];
+    const seen = new Set<string>();
+    return rows.filter((r) => !seen.has(`${r.day}|${r.user_id}`) && seen.add(`${r.day}|${r.user_id}`));
+  }
+
   get(key: string): string | null {
     return (this.db.prepare('SELECT value FROM kv WHERE key = ?').get(key) as { value: string } | undefined)?.value ?? null;
   }
@@ -404,6 +453,21 @@ export class Store {
   set(key: string, value: string) {
     this.db.prepare('INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value);
   }
+}
+
+export interface PuzzleEntry {
+  id: number;
+  user_id: string;
+  seed: string;
+  day: string | null;
+  code: string;
+  goal: string;
+  score: number;
+  /** Why the player thinks the simulator scores it wrong. */
+  note: string | null;
+  review: 'none' | 'pending' | 'approved' | 'rejected';
+  reviewer: string | null;
+  created_at: number;
 }
 
 export interface UsageRow { model: string; input: number; cacheRead: number; cacheWrite: number; output: number }
