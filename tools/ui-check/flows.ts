@@ -520,6 +520,35 @@ export async function navOnPage(page: Page, screen: Screen, take: Take) {
   await border.dblclick();
 }
 
+/** The Puzzle page: a fresh puzzle, an item picked and one moved, and the opponent's build. */
+export async function puzzle(page: Page, screen: Screen, take: Take) {
+  await page.waitForSelector('.bag', { state: 'attached' });
+  await page.evaluate(() => (location.hash = '#puzzle=r-2'));
+  await page.reload();
+  await page.locator('.puzzle-bag .item-cell').first().waitFor();
+  const score = page.getByLabel('My score');
+  const scored = () => page.waitForFunction(() => /^[\d.]+$/.test(document.querySelector('.puzzle-score')?.textContent?.trim() ?? ''), undefined, { timeout: 90000 });
+  await scored();
+  await take('puzzle', { locked: screen.width >= 1100 });
+  const bag = await box(page, '.puzzle-bag .bag');
+  await page.locator('.puzzle-bag .item-cell').first().click();
+  const after = await box(page, '.puzzle-bag .bag');
+  const moved = Math.max(Math.abs(after.x - bag.x), screen.name === 'phone' ? 0 : Math.abs(after.y - bag.y));
+  await take('puzzle-item', { locked: screen.width >= 1100, extra: moved > 1 ? [{ rule: 'bag-moves', what: 'selecting an item', detail: `the bag moved ${Math.round(moved)}px` }] : [] });
+  const old = await score.textContent();
+  await page.getByRole('button', { name: /^Optimize/ }).last().click();
+  await scored();
+  await take('puzzle-optimized', { extra: (await score.textContent()) === old ? [{ rule: 'puzzle', what: "Optimize's arrangement", detail: 'the score stayed the same' }] : [] });
+  await page.getByRole('button', { name: "Today's" }).or(page.getByRole('tab', { name: "Today's" })).click();
+  await scored();
+  await take('puzzle-today');
+  const foe = page.locator('button.puzzle-foe');
+  if (await foe.count()) {
+    await foe.click();
+    await take('puzzle-opponent');
+  }
+}
+
 /** Someone who has never been here: the welcome box is open and the account is empty. */
 export async function firstVisit(page: Page, screen: Screen, take: Take) {
   await page.waitForSelector('.bag', { state: 'attached' });

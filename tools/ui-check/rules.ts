@@ -7,7 +7,7 @@
  */
 
 export type RuleId =
-  | 'page-scroll'
+  | 'puzzle' | 'page-scroll'
   | 'off-screen'
   | 'cut-off'
   | 'sticks-out'
@@ -29,6 +29,7 @@ export type RuleId =
 
 /** What to do about each one. Printed with every failure, so nobody has to look the rule up. */
 export const FIX: Record<RuleId, string> = {
+  puzzle: 'A row under the score puts that arrangement in the bag, and the score follows.',
   'page-scroll': 'This page must fit the window. Give the space back (smaller gaps, side by side, a shorter box) or let only the item list scroll. Never add a page scrollbar.',
   'off-screen': 'Part of this can not be reached. Fit its box into the space it has; do not hide the overflow. A popout goes through SlotHost, which keeps it on screen (fitPopout).',
   'cut-off': 'A parent with overflow hidden slices through this. Make room for it. Only a long name may be shortened, with text-overflow: ellipsis and the full name in its title.',

@@ -39,7 +39,7 @@ describe('sidebar', () => {
     expect(rows).toEqual(['Developer']);
     expect(names('Game mode')).toEqual(['Chapters', 'Arena', 'Raid', 'Endless Tower', 'Double Up', 'Testing']);
     // Profile and the pages are one list, above the modes (Discord suggestion, 2026-12-28).
-    expect(names('Pages')).toEqual(['Profile', 'Build', 'Battle', 'Optimize']);
+    expect(names('Pages')).toEqual(['Profile', 'Build', 'Battle', 'Optimize', 'Puzzle']);
     const lists = side().getAllByRole('list').map((l) => l.getAttribute('aria-label'));
     expect(lists.indexOf('Pages')).toBeLessThan(lists.indexOf('Game mode'));
     // A mode keeps the page you're on (Discord suggestion, 2026-12-27).

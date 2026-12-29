@@ -3,7 +3,7 @@
  * bags (fights.ts, on every CPU core), adds the player entries officials approved (entries.txt), and learns what each
  * dot connection is worth (src/engine/placement/learn.ts).
  *
- * Every tenth puzzle is only used to check the result: a new table replaces the old one only when it puts those
+ * A tenth of the puzzles is only used to check the result: a new table replaces the old one only when it puts those
  * puzzles' layouts in a better order. Takes about half an hour on 4 cores.
  *
  *   npm run train-placement -- [puzzles=1800] [--reuse] [--force]
@@ -29,10 +29,12 @@ const puzzles = Number(args.find((a) => /^\d+$/.test(a)) ?? 1800);
 const LAYOUTS = 12;
 const GOALS = { damage: { fights: 2 }, win: { fights: 3 } };
 type Goal = keyof typeof GOALS;
+/** New puzzles every day it runs: the table now has already seen its own ones, so it would always look better on those. */
+const TAG = `t${new Date().toISOString().slice(0, 10)}`;
 
 const run = (goal: Goal | 'entries', from: number, to: number, fights: number) =>
   new Promise<void>((done, fail) => {
-    const p = spawn(process.execPath, ['--import', 'tsx', join(here, 'fights.ts'), goal, 't', String(from), String(to), String(LAYOUTS), String(fights)], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] });
+    const p = spawn(process.execPath, ['--import', 'tsx', join(here, 'fights.ts'), goal, TAG, String(from), String(to), String(LAYOUTS), String(fights)], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] });
     p.stdout.pipe(createWriteStream(join(out, `${goal}-${from}.jsonl`)));
     p.on('close', (code) => (code === 0 ? done() : fail(new Error(`${goal} ${from}-${to} stopped with ${code}`))));
   });
@@ -53,7 +55,8 @@ const read = (goal: string): ScoredLayout[] =>
   readdirSync(out)
     .filter((f) => f.startsWith(`${goal}-`))
     .flatMap((f) => readFileSync(join(out, f), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as ScoredLayout));
-const heldOut = (r: ScoredLayout) => typeof r.p === 'number' && r.p % 10 === 0;
+/** Two neighbours: one of a random bag, one of a strong build's (fights.ts). */
+const heldOut = (r: ScoredLayout) => typeof r.p === 'number' && Math.floor(r.p / 2) % 10 === 0;
 
 const old = loadGameDataFromDir(join(root, 'data')).data.placement;
 const entries = read('entries');
@@ -65,8 +68,7 @@ for (const goal of Object.keys(GOALS) as Goal[]) {
   const rows = read(goal);
   layouts += rows.length;
   for (const r of rows) seen.add(r.p);
-  // Approved entries are for damage: that's what the puzzles score.
-  const extra = goal === 'damage' ? entries : [];
+  const extra = entries.filter((e) => (e as ScoredLayout & { goal?: Goal }).goal === goal);
   const test = rows.filter(heldOut);
   const now = orderScore(learn([...rows.filter((r) => !heldOut(r)), ...extra]), test);
   const before = old ? orderScore(old[goal], test) : null;

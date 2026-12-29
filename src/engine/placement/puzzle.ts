@@ -1,5 +1,5 @@
 /**
- * Placement puzzles: a random hero, gear and items in random spots, made from a seed. The same seed gives the same
+ * Placement puzzles: a strong build's items, or random gear and items, in random spots, made from a seed. The same seed gives the same
  * puzzle everywhere: the site's Puzzle page, the Discord bot that scores entries, and the training of the placement
  * table (tools/placement). Every puzzle is played with the same made-up account, so nobody's own stats matter.
  *
@@ -9,20 +9,30 @@
 import { distinctRotations, shopItemsFor, tryLayout } from '../optimize';
 import type { GameData, Gear, Item } from '../loader';
 import { buildLoadout } from '../loadout';
-import type { LayoutData, Profile } from '../model';
+import type { LayoutData, Profile, StrongBuild } from '../model';
 import { Rng } from '../rng';
+import { puzzleResult } from './score';
 
 type Placement = LayoutData['placements'][number];
 
+/** What a puzzle asks for: the most damage to the target dummy, or beating an opponent. */
+export type PuzzleGoal = 'damage' | 'win';
+
 export interface Puzzle {
   seed: string;
+  goal: PuzzleGoal;
   profile: Profile;
   /** The bag as it's dealt. Only x, y and rotation may change. */
   layout: LayoutData;
+  /** Who to beat (goal 'win'): a strong build with the same made-up account. */
+  opponent?: { name: string; profile: Profile; layout: LayoutData };
 }
 
 export interface PuzzleOptions {
-  /** Shop items dealt, on top of the gear. */
+  goal?: PuzzleGoal;
+  /** Deal the items of a strong build (data/strong_builds.yaml), or random gear and items. */
+  strong?: boolean;
+  /** Random deals: shop items on top of the gear. */
   items?: number;
 }
 
@@ -62,20 +72,17 @@ export function scatter(data: GameData, profile: Profile, base: LayoutData, item
   return null;
 }
 
-export function makePuzzle(data: GameData, seed: string, opts: PuzzleOptions = {}): Puzzle {
-  const hero = draw(seed, 'hero', [...data.heroes.values()], 1)[0]!;
-  const gearOf = (slot: Gear['slot'], n: number) => draw(seed, slot, [...data.gear.values()].filter((g) => g.slot === slot && g.shape), n);
-  const ref = (g: Gear) => ({ id: g.id, rarity: 'legendary' as const, tier: 0, level: 1 });
-  const weapon = gearOf('weapon', 1);
-  const shield = gearOf('shield', 1);
-  const rings = gearOf('ring', 2);
-  const gloves = gearOf('glove', 2);
-  const profile: Profile = {
+type GearIds = { weapon?: string; shield?: string; rings: string[]; gloves: string[] };
+
+/** The made-up account every puzzle is played with: the same stats for everyone, legendary gear. */
+function accountWith(hero: string, gear: GearIds): Profile {
+  const ref = (id: string) => ({ id, rarity: 'legendary' as const, tier: 0, level: 1 });
+  return {
     basic_stats: { hp: '1M', atk: '100K', initial_block: 0 },
     detailed_stats: {},
-    heroes: [{ id: hero.id, stars: 5, links: [], skin: null }],
-    active_hero: hero.id,
-    gear: { weapon: weapon[0] ? ref(weapon[0]) : null, shield: shield[0] ? ref(shield[0]) : null, rings: rings.map(ref), gloves: gloves.map(ref) },
+    heroes: [{ id: hero, stars: 5, links: [], skin: null }],
+    active_hero: hero,
+    gear: { weapon: gear.weapon ? ref(gear.weapon) : null, shield: gear.shield ? ref(gear.shield) : null, rings: gear.rings.map(ref), gloves: gear.gloves.map(ref) },
     pets: [],
     owned_pets: [],
     artifacts: [],
@@ -86,19 +93,91 @@ export function makePuzzle(data: GameData, seed: string, opts: PuzzleOptions = {
     equipped_skins: [],
     skin_quests_done: [],
   };
+}
+
+/** A strong build as a profile and a bag. */
+export function fromStrongBuild(b: StrongBuild): { profile: Profile; layout: LayoutData } {
+  const placements = b.bag.map((line, i): Placement => {
+    const [item, x, y, rotation] = line.split(' ') as [string, string, string, string];
+    return { id: `p${i + 1}`, item, x: Number(x), y: Number(y), rotation: Number(rotation) as Placement['rotation'], supply: false };
+  });
+  return { profile: accountWith(b.hero, b.gear), layout: { hero: b.hero, placements } };
+}
+
+/** The opponent's HP and ATK as a multiple of mine: steps of a quarter doubling, from 1/16 to 16 times. */
+const STEPS = 32;
+/** The match score the bag as dealt should end up at. */
+const CLOSE = -25;
+const strength = (step: number) => 2 ** ((step - STEPS / 2) / 4);
+
+/**
+ * Makes it a close fight: the opponent gets the most HP and ATK that the bag as dealt still nearly holds out against.
+ * Otherwise most puzzles would be won, or lost, whatever goes where.
+ */
+function evenOut(data: GameData, p: Puzzle & { opponent: NonNullable<Puzzle['opponent']> }): Puzzle {
+  const at = (step: number): Puzzle => {
+    const profile = { ...p.opponent.profile, basic_stats: { hp: Math.round(1e6 * strength(step)), atk: Math.round(1e5 * strength(step)), initial_block: 0 } };
+    return { ...p, opponent: { ...p.opponent, profile } };
+  };
+  // Stronger opponent, lower score: halve the range until the step where the dealt bag goes from winning to losing.
+  let [win, lose] = [0, STEPS];
+  while (lose - win > 1) {
+    const mid = (win + lose) >> 1;
+    if (puzzleResult(data, at(mid), p.layout.placements, { fights: 3, seedBase: 1 }) > 0) win = mid;
+    else lose = mid;
+  }
+  // Three fights can be lucky: check with more, and take a few steps where it's still too easy or hopeless.
+  let best = { step: lose, off: Infinity };
+  for (let k = 0, step = lose; k < 4 && step >= 0 && step <= STEPS; k++) {
+    const r = puzzleResult(data, at(step), p.layout.placements, { fights: 8, seedBase: 101 });
+    const off = Math.abs(r - CLOSE);
+    if (off >= best.off) break;
+    best = { step, off };
+    if (off <= 35) break;
+    step += r > CLOSE ? 1 : -1;
+  }
+  return at(best.step);
+}
+
+/**
+ * The puzzle of a seed. Today's puzzles always deal a strong build's items; others are strong or random, half each
+ * (random ones teach the table about items no strong build has yet). Half of all puzzles have an opponent to beat.
+ */
+export function makePuzzle(data: GameData, seed: string, opts: PuzzleOptions = {}): Puzzle {
+  const coin = (what: string) => new Rng(`${seed}|${what}`).next() < 0.5;
+  const pool = data.strong_builds.map((b, i) => ({ ...b, id: `${b.hero}:${b.name}:${i}` }));
+  const goal = opts.goal ?? (pool.length > 1 && coin('goal') ? 'win' : 'damage');
+  const strong = pool.length > 1 && (opts.strong ?? (seed.startsWith('daily-') || coin('strong')));
+  const dealt = strong ? draw(seed, 'strong', pool, 1)[0]! : null;
+  const rival = goal === 'win' ? draw(seed, 'opponent', pool.filter((b) => b.id !== dealt?.id), 1)[0] : undefined;
+  const done = (profile: Profile, layout: LayoutData): Puzzle => {
+    if (!rival) return { seed, goal: 'damage', profile, layout };
+    const opponent = { name: `${data.heroes.get(rival.hero)?.name ?? rival.hero}: ${rival.name}`, ...fromStrongBuild(rival) };
+    return evenOut(data, { seed, goal, profile, layout, opponent });
+  };
+
+  if (dealt) {
+    const { profile, layout } = fromStrongBuild(dealt);
+    const base = { ...layout, placements: [] };
+    const placements = scatter(data, profile, base, layout.placements, new Rng(`${seed}|scatter`));
+    if (placements) return done(profile, { ...base, placements });
+  }
+
+  const hero = draw(seed, 'hero', [...data.heroes.values()], 1)[0]!;
+  const gearOf = (slot: Gear['slot'], n: number) => draw(seed, slot, [...data.gear.values()].filter((g) => g.slot === slot && g.shape), n).map((g) => g.id);
+  const [weapon, shield, rings, gloves] = [gearOf('weapon', 1), gearOf('shield', 1), gearOf('ring', 2), gearOf('glove', 2)];
+  const profile = accountWith(hero.id, { weapon: weapon[0], shield: shield[0], rings, gloves });
   const base: LayoutData = { hero: hero.id, placements: [] };
   const shop = shopItemsFor(data, buildLoadout(data, profile, base));
-  const count = opts.items ?? ITEMS;
-  const gear = [...weapon, ...shield, ...rings, ...gloves];
   // A bag that turns out too full is dealt again with fewer items.
-  for (let n = count; n >= 1; n--) {
+  for (let n = opts.items ?? ITEMS; n >= 1; n--) {
     const picked: Item[] = draw(seed, 'dots', shop.filter((i) => i.dots.length > 0), Math.min(WITH_DOTS, n));
     const more = (from: Item[], k: number) => picked.push(...draw(seed, 'items', from.filter((i) => !picked.includes(i)), Math.max(0, Math.min(k, n - picked.length))));
     more(shop.filter((i) => i.stats.damage), WEAPONS);
     more(shop, n);
-    const all: Placement[] = [...gear, ...picked].map((d, i) => ({ id: `p${i + 1}`, item: d.id, x: 0, y: 0, rotation: 0, supply: false }));
+    const all: Placement[] = [...weapon, ...shield, ...rings, ...gloves, ...picked.map((i) => i.id)].map((item, i) => ({ id: `p${i + 1}`, item, x: 0, y: 0, rotation: 0, supply: false }));
     const placements = scatter(data, profile, base, all, new Rng(`${seed}|scatter|${n}`));
-    if (placements) return { seed, profile, layout: { ...base, placements } };
+    if (placements) return done(profile, { ...base, placements });
   }
   throw new Error(`No puzzle for "${seed}".`);
 }

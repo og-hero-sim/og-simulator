@@ -1,41 +1,57 @@
 /**
- * How a puzzle is scored: the damage an arrangement does to the target dummy, against what Optimize reaches with the
- * same items (100 = as good as Optimize). The site and the Discord bot both use this; the bot picks fights the player
- * hasn't seen, so an entry can't be tuned to a lucky one.
+ * How a puzzle is scored, against what Optimize reaches with the same items (100 = as good as Optimize):
+ * - the most damage: the damage as % of Optimize's;
+ * - beating an opponent: 100 plus the match score (my HP % left − the opponent's) above or below Optimize's.
+ *
+ * The site and the Discord bot both use this; the bot picks fights the player hasn't seen, so an entry can't be tuned
+ * to lucky ones.
  */
-import { runBattle } from '../combat/battle';
-import { resolveEnemies } from '../combat/montecarlo';
+import { type BattleOptions, runBattle } from '../combat/battle';
+import { type MonteCarloResult, resolveEnemies } from '../combat/montecarlo';
+import type { EnemyInput } from '../combat/setup';
 import type { GameData } from '../loader';
 import { buildLoadout } from '../loadout';
-import type { LayoutData } from '../model';
-import { type OptimizeOptions, type OptimizeProgress, type OptimizeResult, type ScoredBattle, optimize } from '../optimize';
+import type { LayoutData, Profile } from '../model';
+import { type OptimizeOptions, type OptimizeProgress, type OptimizeResult, type ScoredBattle, matchScore, optimize, scoredBattle } from '../optimize';
 import type { Puzzle } from './puzzle';
 
 type Placement = LayoutData['placements'][number];
 
-const MODE = 'target_dummy';
 /** Fights behind each score shown. */
 export const PUZZLE_FIGHTS = 40;
 
-const dummy = (data: GameData) => resolveEnemies(data, { mode: MODE, enemy: 'target_dummy' });
+/** Another build as an opponent, by Arena rules. */
+export const opponentOf = (profile: Profile, placements: readonly Placement[], name = 'Opponent'): EnemyInput =>
+  ({ id: 'custom_enemy', name, hp: '1M', atk: 0, block: 0, damage_reduction: 0, attacks: [], boss: false, starting_statuses: [], resistances: {}, vulnerabilities: {}, immunities: [], traits: [], kind: 'player', build: { profile, placements: [...placements] } }) as EnemyInput;
+
+export const puzzleMode = (p: Puzzle): NonNullable<BattleOptions['mode']> => (p.goal === 'win' ? 'arena' : 'target_dummy');
+export const puzzleEnemy = (data: GameData, p: Puzzle): EnemyInput[] =>
+  p.opponent ? [opponentOf(p.opponent.profile, p.opponent.layout.placements, p.opponent.name)] : resolveEnemies(data, { mode: 'target_dummy', enemy: 'target_dummy' });
 
 /** What Optimize is asked to do with a puzzle: the same everywhere, so everyone plays against the same arrangement. */
-export const PUZZLE_OPTIMIZE: OptimizeOptions = { mode: MODE, goal: 'damage', seeds: 8, iterations: 60, shieldWeight: 0, balance: false, allowItemChanges: false, temperature: 5, seedBase: 1, searchSeed: 1 };
-
-export const puzzleOpponents = (data: GameData) => [{ name: 'Target dummy', enemy: dummy(data) }];
+export const puzzleOptimize = (p: Puzzle): OptimizeOptions => ({ mode: puzzleMode(p), goal: p.goal, seeds: 8, iterations: 60, shieldWeight: 0, balance: false, allowItemChanges: false, temperature: 5, seedBase: 1, searchSeed: 1 });
 
 /** Optimize's arrangement of the puzzle (the result's `best`). Yields after every fight, so nothing has to freeze. */
 export const optimizePuzzle = (data: GameData, p: Puzzle): Generator<OptimizeProgress, OptimizeResult, ScoredBattle[] | undefined> =>
-  optimize(data, p.profile, p.layout, puzzleOpponents(data), PUZZLE_OPTIMIZE);
+  optimize(data, p.profile, p.layout, [{ name: p.opponent?.name ?? 'Target dummy', enemy: puzzleEnemy(data, p) }], puzzleOptimize(p));
 
-/** Average damage of an arrangement. `seedBase` picks which fights. */
-export function puzzleDamage(data: GameData, p: Puzzle, placements: readonly Placement[], { fights = PUZZLE_FIGHTS, seedBase = 1000 } = {}): number {
+/** How an arrangement did: average damage, or average match score (-100 to 100). `seedBase` picks which fights. */
+export function puzzleResult(data: GameData, p: Puzzle, placements: readonly Placement[], { fights = PUZZLE_FIGHTS, seedBase = 1000 } = {}): number {
   const lo = buildLoadout(data, p.profile, { ...p.layout, placements: [...placements] });
-  const enemy = dummy(data);
+  const enemy = puzzleEnemy(data, p);
   let sum = 0;
-  for (let i = 0; i < fights; i++) sum += runBattle(lo, enemy, { mode: MODE, seed: seedBase + i, trace: false }).player.damageDealt;
+  for (let i = 0; i < fights; i++) {
+    const r = runBattle(lo, enemy, { mode: puzzleMode(p), seed: seedBase + i, trace: false });
+    sum += p.goal === 'win' ? matchScore(scoredBattle(r), 0).score : r.player.damageDealt;
+  }
   return sum / fights;
 }
 
-/** Damage as a score: 100 = the same as Optimize. */
-export const puzzleScore = (damage: number, optimized: number): number => (optimized > 0 ? Math.round((damage / optimized) * 1000) / 10 : 0);
+/** The same number from fights the worker pool ran. */
+export const resultOf = (p: Puzzle, r: MonteCarloResult): number => (p.goal === 'win' ? Math.min(100, r.playerHpLeftPct) - Math.max(0, r.enemyHpLeftPct) : r.damage.mean);
+
+/** A result as a score: 100 = the same as Optimize, never below 0. */
+export function puzzleScore(p: Pick<Puzzle, 'goal'>, result: number, optimized: number): number {
+  const score = p.goal === 'win' ? 100 + result - optimized : optimized > 0 ? (100 * result) / optimized : 0;
+  return Math.max(0, Math.round(score * 10) / 10);
+}

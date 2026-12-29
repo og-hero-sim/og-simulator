@@ -8,9 +8,9 @@ import { menuIcon, navIcon } from '../assets';
 import type { Section } from './BattleTab';
 import { SlideList } from './SlideList';
 
-export type Page = 'bag' | 'battle' | 'optimize' | 'profile' | 'editor' | 'data' | 'monster';
-/** Where the app is: the mode (or Profile / Developer) and the page in it. */
-export type NavSection = Section | 'profile' | 'dev';
+export type Page = 'bag' | 'battle' | 'optimize' | 'profile' | 'puzzle' | 'editor' | 'data' | 'monster';
+/** Where the app is: the mode (or Profile / Puzzle / Developer) and the page in it. */
+export type NavSection = Section | 'profile' | 'puzzle' | 'dev';
 
 export const MODES: { id: Section; label: string }[] = [
   { id: 'chapter', label: 'Chapters' },
@@ -105,16 +105,19 @@ export function SideToolButtons({ tools: t, small = false }: { tools: SideTools;
 const NavIcon = ({ name }: { name: Parameters<typeof navIcon>[0] }) => <img className={`side-icon${name === 'profile' || name === 'optimize' ? ' white' : name === 'battle' ? ' dark-on' : ''}`} src={navIcon(name)} alt="" aria-hidden="true" />;
 
 const MODE_ITEMS = MODES.map((m) => ({ ...m, icon: <NavIcon name={m.id} /> }));
-type ListedPage = 'profile' | 'bag' | 'battle' | 'optimize';
+type ListedPage = 'profile' | 'bag' | 'battle' | 'optimize' | 'puzzle';
 const PAGE_ITEMS: { id: ListedPage; label: string; icon: ReactNode }[] = MODE_PAGES.map((p) => ({ id: p.page, label: p.label, icon: <NavIcon name={p.page} /> }));
 const PROFILE_ITEM = [{ id: 'profile' as ListedPage, label: 'Profile', icon: <NavIcon name="profile" /> }];
-const WITH_PROFILE = [...PROFILE_ITEM, ...PAGE_ITEMS];
-const isMode = (s: NavSection): s is Section => s !== 'profile' && s !== 'dev';
+/** Placement puzzles: a page of its own, for no mode (players' idea, 2026-12-29). */
+const PUZZLE_ITEM = [{ id: 'puzzle' as ListedPage, label: 'Puzzle', icon: <NavIcon name="puzzle" /> }];
+const ALL_PAGES = [...PROFILE_ITEM, ...PAGE_ITEMS, ...PUZZLE_ITEM];
+const OWN_PAGES = [...PROFILE_ITEM, ...PUZZLE_ITEM];
+const isMode = (s: NavSection): s is Section => s !== 'profile' && s !== 'puzzle' && s !== 'dev';
 
-/** Profile and the open mode's pages, one list; `profileOnly`: the others are on the page itself (Settings). */
+/** Profile, the open mode's pages and Puzzle, one list; `profileOnly`: the others are on the page itself (Settings). */
 function PageList({ section, mode, page, onGo, small = false, profileOnly = false }: { section: NavSection; mode: Section; page: Page; onGo: (section: NavSection, page: Page) => void; small?: boolean; profileOnly?: boolean }) {
-  const here: ListedPage | null = section === 'profile' ? 'profile' : isMode(section) && !profileOnly ? (page as ListedPage) : null;
-  return <SlideList label="Pages" className="page-list" items={profileOnly ? PROFILE_ITEM : WITH_PROFILE} value={here} current="page" onPick={(p) => (p === 'profile' ? onGo('profile', 'profile') : onGo(isMode(section) ? section : mode, p))} small={small} />;
+  const here: ListedPage | null = section === 'profile' || section === 'puzzle' ? section : isMode(section) && !profileOnly ? (page as ListedPage) : null;
+  return <SlideList label="Pages" className="page-list" items={profileOnly ? OWN_PAGES : ALL_PAGES} value={here} current="page" onPick={(p) => (p === 'profile' || p === 'puzzle' ? onGo(p, p) : onGo(isMode(section) ? section : mode, p))} small={small} />;
 }
 
 /**

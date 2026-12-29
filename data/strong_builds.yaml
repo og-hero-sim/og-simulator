@@ -1,0 +1,115 @@
+# Made by `npm run strong-builds` (tools/placement/strong-builds.ts): strong builds the simulator found, for the
+# placement puzzles (their items are dealt, and they're the opponents) and for training the placement table.
+builds:
+  - name: "Black Bow"
+    hero: talin
+    gear: { weapon: novices_sword, shield: wooden_shield_gear, rings: [silver_ring, mighty_warriors_ring], gloves: [lightning_gloves, brawlers_gloves] }
+    bag: [novices_sword 7 3 0, wooden_shield_gear 2 0 90, silver_ring 3 5 0, mighty_warriors_ring 1 2 0, lightning_gloves 4 1 90, brawlers_gloves 5 5 0, bola 2 1 90, candlestick 1 3 0, fairy_blessing 6 2 0, crows_footsteps 0 3 180, training_bow 0 5 90, combat_hammer 4 4 0, poison_crossbow 4 2 0, black_bow 6 3 0, friendly_dog 4 0 270, hp_potion 0 0 0, leather_armor 6 0 0, large_hp_potion 1 0 0, hawks_claw_gloves 2 2 0, hunters_bow 0 1 0]
+  - name: "Burn"
+    hero: erwen
+    gear: { weapon: frost_staff, shield: celestial_shield, rings: [mighty_warriors_ring, archwizards_ring], gloves: [lightning_gloves, clerics_gloves] }
+    bag: [frost_staff 1 0 90, celestial_shield 2 2 0, mighty_warriors_ring 4 2 0, archwizards_ring 4 0 0, lightning_gloves 3 2 0, clerics_gloves 0 4 0, flaming_trail 0 1 90, fairy_dust 3 5 0, fairy_dragon 6 3 0, rope_trap 5 0 0, dragon_slayer 4 1 0, flaming_trail 7 0 0, crow_necklace 4 3 0, crows_claw 3 3 0, focus_potion 1 3 0, focus_potion 2 4 0, buckler 3 1 0, fairy_blessing 6 2 0, leather_gloves 1 2 90, air_walker 4 4 180, fairy_dust 6 5 0, hp_potion 1 4 0, hawks_claw_gloves 7 5 90, leather_gloves 2 5 90, hp_potion 0 0 0, leather_helmet 0 5 0]
+  - name: "Burn"
+    hero: lua
+    gear: { weapon: deathrattle, shield: celestial_shield, rings: [garnet_ring, natures_ring], gloves: [gloves_of_plague, clerics_gloves] }
+    bag: [celestial_shield 4 0 90, garnet_ring 3 2 0, natures_ring 5 3 0, gloves_of_plague 4 3 0, clerics_gloves 6 0 90, focus_potion 1 2 0, dragon 6 4 0, torch 3 1 90, fairy_dragon 0 0 0, flaming_trail 0 3 90, dragon_slayer 3 3 270, hp_potion 0 2 0, leather_gloves 1 5 0, leather_boots 2 0 90, glowstone 7 3 180, hp_potion 0 4 0, buckler 4 5 0, fairy_blessing 2 2 0, deathrattle 6 0 180, rope_trap 2 4 270, rope_trap 4 2 0, training_bow 6 2 0, hp_potion 0 5 0, hp_potion 1 4 0, whetstone 2 1 0]
+  - name: "Burn"
+    hero: mage
+    gear: { weapon: spiral_spear, shield: celestial_shield, rings: [silver_ring, archwizards_ring], gloves: [gloves_of_plague, clerics_gloves] }
+    bag: [spiral_spear 2 0 0, celestial_shield 1 0 0, silver_ring 4 0 0, archwizards_ring 4 4 0, gloves_of_plague 4 2 0, clerics_gloves 1 3 90, blazing_spirit 6 1 0, scorching_firefly 3 1 0, flame_staff 5 0 90, lavafield_flask 0 2 90, lavafield_flask 5 4 0, lavafield_flask 6 4 0, lavafield_flask 3 5 90, blazing_hound 4 2 0, torch 0 0 0, broom 0 5 90, large_hp_potion 1 4 90, buckler 6 1 0, absorbing_necklace 7 4 0, large_hp_potion 4 1 90, hp_potion 3 0 0, hp_potion 0 3 0]
+  - name: "Burn"
+    hero: raven
+    gear: { weapon: staff_of_vitality, shield: infernal_shield, rings: [natures_ring, garnet_ring], gloves: [guards_gloves, lightning_gloves] }
+    bag: [staff_of_vitality 2 0 90, infernal_shield 1 2 0, natures_ring 6 5 0, garnet_ring 6 3 0, guards_gloves 1 4 0, lightning_gloves 4 3 0, large_crow 2 1 0, flaming_trail 2 3 0, winged_boots 0 0 90, hawks_claw_gloves 3 4 0, flaming_trail 0 2 0, fairy_blessing 1 1 0, winged_boots 0 5 90, leather_boots 3 5 90, hp_potion 0 1 0, flaming_trail 5 1 0, broom 4 4 90, buckler 7 4 0, flaming_trail 5 0 90, focus_potion 3 1 0, crows_claw 6 1 90, winged_boots 6 2 90]
+  - name: "Dodge"
+    hero: fighter
+    gear: { weapon: princes_dagger, shield: iron_shield, rings: [natures_ring, gold_ring], gloves: [lightning_gloves, gloves_of_plague] }
+    bag: [princes_dagger 6 4 0, iron_shield 0 0 90, natures_ring 2 4 0, gold_ring 7 2 0, lightning_gloves 2 3 90, gloves_of_plague 4 4 0, bloodstained_axe 2 3 180, smithing_stone 0 4 90, mithril_shield 4 1 90, well_trained_dog 4 4 0, warriors_helmet 4 0 0, blood_frenzy 0 1 270, mithril_helmet 7 3 270, whip 0 5 270, leather_armor 6 0 0, training_sword 2 0 0, buckler 5 2 90, leather_gloves 1 3 0, mithril_helmet 1 4 180, plate_helmet 6 3 270, warrior_flesh 4 3 0, combat_hammer 3 0 0, leather_helmet 6 2 0, plate_helmet 4 2 0]
+  - name: "Dodge"
+    hero: sniper
+    gear: { weapon: everfrozen, shield: spiked_shield_gear, rings: [silver_ring, gold_ring], gloves: [forest_keepers_gloves, lightning_gloves] }
+    bag: [everfrozen 0 3 0, spiked_shield_gear 7 0 0, silver_ring 3 5 0, gold_ring 1 3 0, forest_keepers_gloves 3 2 0, lightning_gloves 2 3 90, combat_hammer 4 2 0, spear 0 1 90, black_bow 0 2 90, black_bow 5 2 90, air_walker 6 4 180, hp_potion 3 3 0, whip 1 5 270, fairy_forest_twig 1 4 270, leather_armor 4 4 0, buckler 4 0 0, broom 5 3 90, combat_hammer 5 0 90, friendly_dog 3 0 90, focus_potion 0 0 0, training_bow 1 0 90, hp_potion 5 1 0]
+  - name: "Dodge"
+    hero: trixie
+    gear: { weapon: princes_dagger, shield: celestial_shield, rings: [ring_of_chaotic_spikes, mighty_warriors_ring], gloves: [forest_keepers_gloves, guards_gloves] }
+    bag: [princes_dagger 0 4 0, celestial_shield 1 3 90, ring_of_chaotic_spikes 7 1 0, mighty_warriors_ring 7 4 0, forest_keepers_gloves 0 3 90, guards_gloves 7 3 90, whip 0 2 90, whetstone 6 4 0, whip 0 0 180, broom 2 0 90, broom 6 1 0, midwinter_brush 5 5 90, midwinter_brush 2 1 90, absorbing_necklace 4 2 0, absorbing_necklace 2 4 90, midwinter_brush 5 0 0, absorbing_necklace 6 0 90, hp_potion 5 4 0, frost_mages_hat 1 0 90, combat_hammer 4 4 0, buckler 5 3 0, beginner_magic_energy_bolt 3 2 90, leather_helmet 7 2 0]
+  - name: "Focus"
+    hero: ice_mage
+    gear: { weapon: elderwood_bow, shield: celestial_shield, rings: [ring_of_chaotic_spikes, garnet_ring], gloves: [guards_gloves, forest_keepers_gloves] }
+    bag: [elderwood_bow 2 3 0, celestial_shield 3 0 90, ring_of_chaotic_spikes 4 3 0, garnet_ring 1 1 0, guards_gloves 3 3 0, forest_keepers_gloves 6 2 90, combat_hammer 5 0 90, spear 5 5 90, thunder_dragon 5 3 90, hp_potion 7 0 0, broom 2 0 0, friendly_dog 3 4 0, spear 1 3 0, leather_armor 3 1 0, beginner_magic_ice_beat 5 2 0, broom 0 0 0, magic_shield 0 3 0, buckler 7 4 0, beginner_magic_energy_bolt 6 1 0, spark_gloves 7 2 90, spark_gloves 5 1 0]
+  - name: "Focus"
+    hero: rebecca
+    gear: { weapon: staff_of_vitality, shield: celestial_shield, rings: [gold_ring, garnet_ring], gloves: [gloves_of_plague, brawlers_gloves] }
+    bag: [staff_of_vitality 3 1 180, celestial_shield 7 4 0, gold_ring 0 3 0, garnet_ring 7 3 0, gloves_of_plague 2 1 0, brawlers_gloves 6 3 0, stone_hammer 5 1 90, broom 2 2 0, friendly_dog 0 0 270, blood_soaked_gloves 2 5 0, gladius 0 1 0, piggycalibur 1 3 0, piggycalibur 4 2 0, mithril_helmet 1 2 270, bloody_crown 3 5 0, longsword 5 3 0]
+  - name: "Freeze"
+    hero: ice_mage
+    gear: { weapon: omnicleaver, shield: celestial_shield, rings: [archwizards_ring, natures_ring], gloves: [clerics_gloves, lightning_gloves] }
+    bag: [omnicleaver 7 0 180, celestial_shield 5 0 90, archwizards_ring 4 1 0, natures_ring 5 1 0, clerics_gloves 6 4 90, lightning_gloves 4 0 90, large_hp_potion 6 5 90, ultimate_magic_blizzard 2 0 0, spell_thief 0 5 90, archmages_staff 3 3 270, archmages_staff 0 2 180, frost_mages_hat 4 5 180, fusion_magic_icicle_rain 1 3 0, ice_spear_staff 2 2 270, beginner_magic_energy_bolt 3 4 0, chilling_potion 6 2 0, training_staff 1 1 180, whetstone 5 4 90, friendly_dog 0 0 180, hp_potion 6 3 0, chilling_potion 7 4 0, frost_mages_hat 2 5 180, beginner_magic_ice_beat 6 1 0]
+  - name: "Freeze"
+    hero: lua
+    gear: { weapon: deathrattle, shield: celestial_shield, rings: [mighty_warriors_ring, archwizards_ring], gloves: [gloves_of_plague, guards_gloves] }
+    bag: [deathrattle 3 0 180, celestial_shield 4 4 0, mighty_warriors_ring 5 2 0, archwizards_ring 7 4 0, gloves_of_plague 3 2 90, guards_gloves 6 2 0, trackers_bow 7 0 0, broom 0 3 0, hawks_claw_gloves 2 1 0, arbalest 1 2 270, fairy_bow 1 4 90, beast_hunter 0 0 180, hawks_claw_gloves 7 3 90, war_hawk 5 3 90, fairy 5 0 0, glowstone 4 3 90, hawks_claw 2 2 270, shiny_bow 5 5 90, hawks_claw_gloves 0 2 0, hawks_claw_gloves 3 0 0]
+  - name: "Freeze"
+    hero: rebecca
+    gear: { weapon: omnicleaver, shield: celestial_shield, rings: [natures_ring, mighty_warriors_ring], gloves: [guards_gloves, clerics_gloves] }
+    bag: [omnicleaver 2 0 180, celestial_shield 6 4 90, natures_ring 5 4 0, mighty_warriors_ring 6 1 0, guards_gloves 3 2 0, clerics_gloves 7 2 0, mithril_helmet 3 1 0, mithril_helmet 1 3 180, greatsword 4 0 180, smithing_stone 5 1 90, wooden_shield 7 0 0, mithril_helmet 1 0 180, piggycalibur 2 4 90, gladius 5 0 90, whip 0 4 270, friendly_dog 0 2 180, mithril_helmet 3 3 0, gladius 5 2 90, dagger 6 3 90, golden_hero_statue 0 1 90, gladius 5 5 90, bloodstained_dagger 3 5 90, training_sword 1 5 90, leather_gloves 7 5 0]
+  - name: "Freeze"
+    hero: spearman
+    gear: { weapon: spiral_spear, shield: spiked_shield_gear, rings: [natures_ring, garnet_ring], gloves: [gloves_of_plague, clerics_gloves] }
+    bag: [spiral_spear 0 5 90, spiked_shield_gear 6 0 90, natures_ring 4 4 0, garnet_ring 3 1 0, gloves_of_plague 2 4 0, clerics_gloves 1 0 0, mithril_helmet 1 1 0, mithril_shield 3 2 0, broom 6 3 0, buckler 1 2 0, leather_armor 5 1 0, miracle_sword 0 0 180, hp_potion 2 0 0]
+  - name: "Omnicleaver"
+    hero: ice_mage
+    gear: { weapon: omnicleaver, shield: iron_shield, rings: [archwizards_ring, natures_ring], gloves: [clerics_gloves, lightning_gloves] }
+    bag: [omnicleaver 3 5 270, iron_shield 5 1 0, archwizards_ring 7 2 0, natures_ring 7 3 0, clerics_gloves 2 1 0, lightning_gloves 7 1 90, leather_gloves 6 1 0, hp_potion 0 1 0, midwinter_brush 4 3 90, whetstone 5 4 0, hp_potion 3 1 0, leather_armor 2 3 0, broom 2 2 90, broom 2 0 90, whetstone 6 2 0, midwinter_brush 5 0 90, buckler 4 4 0, beginner_magic_ice_beat 6 4 0, absorbing_necklace 7 4 0, leather_gloves 4 1 0, absorbing_necklace 0 3 90, midwinter_brush 1 0 0]
+  - name: "Poison"
+    hero: archer
+    gear: { weapon: deathrattle, shield: celestial_shield, rings: [silver_ring, natures_ring], gloves: [lightning_gloves, gloves_of_plague] }
+    bag: [deathrattle 1 1 0, celestial_shield 4 1 0, silver_ring 3 1 0, natures_ring 2 1 0, lightning_gloves 2 3 90, gloves_of_plague 3 2 90, broom 1 0 90, hawks_claw_gloves 5 1 90, golden_harpoon 5 2 180, violet_assassin 6 0 0, venomous_fairy 3 4 0, leather_gloves 3 3 0, violet_assassin 0 4 90, broom 0 1 0, marksmans_hat 7 4 90, bear_trap 6 3 0, clone_potion 6 4 0, poison_bow 4 0 90, hp_potion 4 3 0, glowstone 0 0 90, buckler 6 5 0]
+  - name: "Poison"
+    hero: ice_mage
+    gear: { weapon: exotic_spear, shield: celestial_shield, rings: [garnet_ring, natures_ring], gloves: [guards_gloves, brawlers_gloves] }
+    bag: [exotic_spear 7 1 0, celestial_shield 4 0 90, garnet_ring 4 1 0, natures_ring 5 1 0, guards_gloves 6 1 0, brawlers_gloves 2 1 0, absorbing_necklace 3 3 0, broom 2 2 0, leather_armor 5 4 0, intermediate_magic_icicle_summon 0 1 0, training_staff 1 1 0, beginner_magic_ice_beat 1 0 0, magic_shield 1 4 0, whetstone 0 3 90, buckler 0 0 0]
+  - name: "Poison"
+    hero: lua
+    gear: { weapon: deathrattle, shield: celestial_shield, rings: [mighty_warriors_ring, archwizards_ring], gloves: [gloves_of_plague, guards_gloves] }
+    bag: [deathrattle 3 1 0, celestial_shield 0 2 0, mighty_warriors_ring 0 4 0, archwizards_ring 0 5 0, gloves_of_plague 2 5 0, guards_gloves 1 2 90, widow_spider 6 0 90, venomous_crossbow 3 0 270, broom 7 3 0, violet_assassin 4 4 90, poison_bow 3 4 0, venomous_crossbow 1 3 180, glowstone 2 2 270, venomous_fairy 1 0 0, fairy 5 2 0, fairy_blessing 4 3 90, glowstone 0 0 0, clone_potion 5 1 0, fairy_blessing 2 3 0, glowstone 0 1 0, venomous_insect 7 2 0]
+  - name: "Prince's Dagger"
+    hero: fighter
+    gear: { weapon: princes_dagger, shield: wooden_shield_gear, rings: [gold_ring, ring_of_chaotic_spikes], gloves: [brawlers_gloves, gloves_of_plague] }
+    bag: [princes_dagger 3 0 0, wooden_shield_gear 7 0 0, gold_ring 0 1 0, ring_of_chaotic_spikes 1 0 0, brawlers_gloves 4 2 90, gloves_of_plague 5 5 90, golden_hero_statue 0 2 0, mithril_gloves 3 2 90, spiked_gloves 0 0 90, plate_helmet 2 0 180, broom 2 3 0, skull_crusher 3 3 90, broom 5 4 90, mithril_shield 6 5 90, warriors_helmet 0 5 0, steel_spike 3 5 0, mithril_helmet 3 4 90, leather_helmet 1 1 0, smithing_stone 6 0 0, golden_hero_statue 6 2 270, spiked_club 6 3 90, whetstone 1 2 90, whetstone 2 1 0, plate_helmet 0 4 180, training_sword 1 3 0, skull_crusher 5 0 0, plate_helmet 2 2 90, golden_hero_statue 4 4 0, leather_gloves 6 1 0]
+  - name: "Spike"
+    hero: cecilia
+    gear: { weapon: vampire_crossbow, shield: celestial_shield, rings: [gold_ring, ring_of_chaotic_spikes], gloves: [clerics_gloves, forest_keepers_gloves] }
+    bag: [vampire_crossbow 0 1 270, celestial_shield 4 0 0, gold_ring 4 2 0, ring_of_chaotic_spikes 2 2 0, clerics_gloves 2 5 0, forest_keepers_gloves 2 3 90, frozen_dog 6 4 0, millennium_dragon 5 2 0, beginner_magic_ice_beat 5 5 0, ice_spear_staff 3 0 180, alchemy_magic_ice_spear 5 0 270, ice_spear_staff 2 4 90, transformation_magic_spell_amplification 4 3 90, hp_potion 1 5 0, hourglass 6 4 90, broom 0 0 90, magic_shield 7 2 0, hp_potion 0 5 0, magic_stone 4 5 180, leather_armor 0 3 0]
+  - name: "Spike"
+    hero: ice_mage
+    gear: { weapon: elderwood_bow, shield: celestial_shield, rings: [ring_of_chaotic_spikes, garnet_ring], gloves: [guards_gloves, forest_keepers_gloves] }
+    bag: [elderwood_bow 2 3 0, celestial_shield 1 0 90, ring_of_chaotic_spikes 3 3 0, garnet_ring 3 1 0, guards_gloves 4 3 0, forest_keepers_gloves 3 2 90, combat_hammer 5 3 0, spear 6 1 0, thunder_dragon 1 1 0, buckler 7 5 0, broom 1 3 0, friendly_dog 3 4 0, spear 3 0 90, leather_armor 4 1 0, beginner_magic_ice_beat 0 2 0, broom 7 1 0, wooden_shield 6 4 0, transformation_magic_instant_freeze 0 4 0, beginner_magic_energy_bolt 6 0 0]
+  - name: "Spike"
+    hero: spark
+    gear: { weapon: flowing_blade, shield: celestial_shield, rings: [ring_of_chaotic_spikes, gold_ring], gloves: [lightning_gloves, guards_gloves] }
+    bag: [flowing_blade 0 2 0, celestial_shield 2 4 0, ring_of_chaotic_spikes 1 5 0, gold_ring 4 5 0, lightning_gloves 1 4 90, guards_gloves 3 5 0, flame_gloves 7 4 90, broom 4 2 90, whetstone 0 1 90, lightning_rod_wand 5 5 90, spark_gloves 5 4 90, broom 5 1 90, buckler 2 1 0, training_staff 5 0 90, whetstone 1 1 90, leather_gloves 6 4 90, broom 5 3 90, combat_hammer 4 3 0, leather_armor 3 0 0]
+  - name: "Spike"
+    hero: trixie
+    gear: { weapon: princes_dagger, shield: celestial_shield, rings: [ring_of_chaotic_spikes, mighty_warriors_ring], gloves: [forest_keepers_gloves, guards_gloves] }
+    bag: [princes_dagger 4 4 0, celestial_shield 2 5 90, ring_of_chaotic_spikes 3 4 0, mighty_warriors_ring 4 1 0, forest_keepers_gloves 4 2 90, guards_gloves 2 4 0, flame_mages_hat 7 4 90, hp_potion 1 2 0, hat_thief 2 1 270, hat_thief 0 4 0, broom 0 1 0, wizards_hat 5 1 90, magic_shield 5 0 90, hp_potion 7 0 0, transformation_magic_charm 3 0 0, flame_mages_hat 5 3 0, hat_thief 6 1 180, transformation_magic_charm 6 4 90, transformation_magic_charm 1 0 0]
+  - name: "Thunderbolt Spike"
+    hero: rebecca
+    gear: { weapon: thunderbolt_spike, shield: celestial_shield, rings: [garnet_ring, ring_of_chaotic_spikes], gloves: [guards_gloves, forest_keepers_gloves] }
+    bag: [thunderbolt_spike 4 3 0, garnet_ring 0 5 0, ring_of_chaotic_spikes 2 1 0, guards_gloves 3 1 0, forest_keepers_gloves 2 2 90, spiked_gloves 3 3 0, warrior_flesh 0 0 0, blood_soaked_gloves 5 3 0, plate_gloves 3 2 0, mithril_gloves 6 4 270, mithril_gloves 3 4 180, mithril_gloves 5 4 0, mithril_gloves 3 5 0, plate_gloves 5 5 0, training_sword 6 5 90, friendly_dog 0 1 180, anvil 6 0 180, leather_gloves 6 3 90, longsword 0 3 90, leather_gloves 7 4 90, spiked_gloves 4 2 90, celestial_shield 7 1 0, mithril_gloves 0 4 90, smithing_stone 6 2 90, plate_gloves 7 3 90, spiked_club 2 4 0, skull_crusher 4 1 90]
+  - name: "Vamp"
+    hero: barbarian
+    gear: { weapon: meteor_hammer, shield: celestial_shield, rings: [natures_ring, mighty_warriors_ring], gloves: [clerics_gloves, gloves_of_plague] }
+    bag: [meteor_hammer 6 4 0, celestial_shield 1 3 0, natures_ring 5 4 0, mighty_warriors_ring 4 0 0, clerics_gloves 1 5 0, gloves_of_plague 4 4 0, mithril_gloves 1 1 90, bloodletting_sword 6 0 0, blood_stone 0 2 0, mithril_shield 0 0 0, blood_frenzy 2 2 180, bloody_crown 6 3 0, blood_soaked_gloves 7 2 90, mithril_helmet 2 1 90, mithril_helmet 3 1 270, hp_potion 0 5 0, club 1 0 90, golden_pig 4 2 0, training_sword 0 3 0, pulverizing_hammer 7 0 0, spiked_club 5 1 0, dagger 1 2 90, plate_helmet 4 1 180, smithing_stone 3 0 0, rock 5 0 0, rock 5 3 0, whetstone 2 3 90, red_dust 4 3 0]
+  - name: "Vamp"
+    hero: fighter
+    gear: { weapon: princes_dagger, shield: iron_shield, rings: [natures_ring, gold_ring], gloves: [lightning_gloves, gloves_of_plague] }
+    bag: [princes_dagger 5 4 0, iron_shield 1 0 90, natures_ring 4 3 0, gold_ring 3 4 0, lightning_gloves 3 3 0, gloves_of_plague 6 2 90, bloodstained_axe 0 1 180, lance 4 0 270, gladius 1 4 90, gladius 2 5 90, plate_helmet 5 2 270, mithril_helmet 3 2 0, miracle_sword 2 1 90, gladius 5 3 90, buckler 3 0 0, smithing_stone 7 2 0, warriors_helmet 0 4 90, rock 4 4 0, plate_gloves 4 5 180, training_sword 2 2 0, plate_helmet 7 1 90, plate_gloves 7 5 0, mithril_helmet 0 1 180, mithril_helmet 7 4 0, leather_gloves 0 2 90, whetstone 1 5 90, rock 7 3 0, whetstone 4 2 90, mithril_helmet 0 0 0]
+  - name: "Vamp"
+    hero: rebecca
+    gear: { weapon: staff_of_vitality, shield: wooden_shield_gear, rings: [gold_ring, garnet_ring], gloves: [gloves_of_plague, brawlers_gloves] }
+    bag: [staff_of_vitality 4 0 180, wooden_shield_gear 3 3 0, gold_ring 6 1 0, garnet_ring 0 5 0, gloves_of_plague 3 2 0, brawlers_gloves 5 1 0, longsword 0 0 90, bloodstained_axe 2 1 0, blood_soaked_gloves 5 3 90, gladius 5 4 90, bloody_crown 5 2 0, mithril_helmet 4 3 270, gladius 1 2 180, mithril_helmet 3 0 180, friendly_dog 4 4 90, greatsword 7 1 180, gladius 6 0 90, gladius 1 4 0, mithril_shield 0 3 0, smithing_stone 1 1 0, bloodstained_dagger 0 1 0, red_dust 2 5 0, blood_soaked_gloves 6 3 90, mithril_gloves 5 0 0, training_sword 6 5 90, red_dust 3 5 0]
+  - name: "Vamp"
+    hero: spearman
+    gear: { weapon: primal_flame, shield: wooden_shield_gear, rings: [archwizards_ring, silver_ring], gloves: [lightning_gloves, gloves_of_plague] }
+    bag: [primal_flame 4 1 270, wooden_shield_gear 7 3 0, archwizards_ring 4 4 0, silver_ring 0 4 0, lightning_gloves 4 2 90, gloves_of_plague 5 2 90, dagger 7 1 0, lance 3 3 270, piggycalibur 1 2 0, bloody_crown 0 0 90, heros_circlet 6 5 0, mithril_gloves 2 1 90, massive_hammer 2 0 0, piggycalibur 5 0 90, training_sword 1 0 0, leather_armor 2 4 0, red_dust 2 2 0, whetstone 4 5 90, gladius 0 5 90, hp_potion 0 3 0, gladius 5 4 90, mithril_helmet 5 5 90, mithril_helmet 0 2 90, mithril_helmet 2 3 0, rock 6 2 0]

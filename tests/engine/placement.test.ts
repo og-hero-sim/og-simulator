@@ -7,8 +7,8 @@ import { buildLoadout } from '../../src/engine/loadout';
 import { optimize, tryLayout } from '../../src/engine/optimize';
 import { PUZZLE_CODE, dailySeed, dayOf, decodePuzzle, encodePuzzle, isPuzzleSeed, puzzleCheck } from '../../src/engine/placement/code';
 import { type ScoredLayout, learn } from '../../src/engine/placement/learn';
-import { makePuzzle } from '../../src/engine/placement/puzzle';
-import { PUZZLE_OPTIMIZE, puzzleDamage, puzzleOpponents, puzzleScore } from '../../src/engine/placement/score';
+import { type Puzzle, fromStrongBuild, makePuzzle } from '../../src/engine/placement/puzzle';
+import { puzzleEnemy, puzzleOptimize, puzzleResult, puzzleScore } from '../../src/engine/placement/score';
 import { connections, layoutWorth, searchByTable } from '../../src/engine/placement/table';
 import { Rng } from '../../src/engine/rng';
 import { orderScore } from '../../tools/placement/order';
@@ -42,10 +42,45 @@ describe('puzzles', () => {
     const more = { ...data, items: new Map(data.items) };
     more.items.set('zz_new', { ...data.items.get('rock')!, id: 'zz_new' });
     const same = Array.from({ length: 12 }, (_, i) => `s${i}`).filter((s) => {
-      const [a, b] = [makePuzzle(data, s), makePuzzle(more, s)];
+      const deal = (d: typeof data) => makePuzzle(d, s, { goal: 'damage', strong: false });
+      const [a, b] = [deal(data), deal(more)];
       return JSON.stringify(a.layout.placements) === JSON.stringify(b.layout.placements);
     });
     expect(same.length).toBeGreaterThanOrEqual(9);
+  });
+});
+
+describe('opponents', () => {
+  const wins = Array.from({ length: 30 }, (_, i) => `w${i}`).map((s) => makePuzzle(data, s)).filter((p) => p.goal === 'win').slice(0, 8);
+
+  it('are strong builds of several kinds that fit their bag, Spike included', () => {
+    const names = data.strong_builds.map((b) => b.name);
+    expect(new Set(names).size).toBeGreaterThanOrEqual(6);
+    for (const kind of ['Spike', 'Burn', 'Poison']) expect(names.filter((n) => n === kind).length, kind).toBeGreaterThanOrEqual(2);
+    expect(data.strong_builds.some((b) => b.gear.shield === 'celestial_shield')).toBe(true);
+    for (const b of data.strong_builds) {
+      const { profile, layout } = fromStrongBuild(b);
+      expect(tryLayout(data, profile, layout, layout.placements), `${b.hero} ${b.name}`).not.toBeNull();
+    }
+  });
+
+  it('nearly always beat the bag as dealt, but not by so much that arranging it well is hopeless', () => {
+    expect(wins.length).toBe(8);
+    const dealt = wins.map((p) => puzzleResult(data, p, p.layout.placements, { fights: 10 }));
+    // A few fights only ever end one way or the other, so one of them may be off.
+    expect(dealt.filter((r) => r > 25).length, dealt.join()).toBeLessThanOrEqual(1);
+    expect(dealt.filter((r) => r < -85).length, dealt.join()).toBeLessThanOrEqual(1);
+  });
+
+  it("another opponent changes the puzzle's check", () => {
+    const [p, q] = wins as [Puzzle, Puzzle];
+    expect(puzzleCheck(data, { ...p, opponent: q.opponent })).not.toBe(puzzleCheck(data, p));
+  });
+
+  it("the daily puzzle always deals a strong build's items; without strong builds there are only damage puzzles", () => {
+    const kinds = new Set(data.strong_builds.map((b) => b.bag.map((x) => x.split(' ')[0]).sort().join()));
+    for (const d of ['2026-12-29', '2027-01-01', '2027-02-03']) expect(kinds).toContain(makePuzzle(data, dailySeed(d)).layout.placements.map((x) => x.item).sort().join());
+    for (const s of seeds) expect(makePuzzle({ ...data, strong_builds: [] }, s).goal).toBe('damage');
   });
 });
 
@@ -149,8 +184,8 @@ describe('the placement table', () => {
 
 describe('Optimize with the table', () => {
   const go = (seed: string, extra = {}) => {
-    const p = makePuzzle(data, seed);
-    return { p, r: run(optimize(data, p.profile, p.layout, puzzleOpponents(data), { ...PUZZLE_OPTIMIZE, seeds: 2, iterations: 24, ...extra })) };
+    const p = makePuzzle(data, seed, { goal: 'damage' });
+    return { p, r: run(optimize(data, p.profile, p.layout, [{ name: 'e', enemy: puzzleEnemy(data, p) }], { ...puzzleOptimize(p), seeds: 2, iterations: 24, ...extra })) };
   };
 
   it('fights the best arrangements by the table first, within the builds it was asked to try', () => {
@@ -172,7 +207,7 @@ describe('Optimize with the table', () => {
     const gains = seeds.map((s) => {
       const score = (table: boolean) => {
         const { p, r } = go(s, { table });
-        return puzzleDamage(data, p, r.best.placements, { fights: 6 });
+        return puzzleResult(data, p, r.best.placements, { fights: 6 });
       };
       return score(true) / score(false);
     });
@@ -181,7 +216,11 @@ describe('Optimize with the table', () => {
 });
 
 it('a score of 100 is as good as Optimize', () => {
-  expect(puzzleScore(500, 500)).toBe(100);
-  expect(puzzleScore(612.34, 500)).toBe(122.5);
-  expect(puzzleScore(5, 0)).toBe(0);
+  expect(puzzleScore({ goal: 'damage' }, 500, 500)).toBe(100);
+  expect(puzzleScore({ goal: 'damage' }, 612.34, 500)).toBe(122.5);
+  expect(puzzleScore({ goal: 'damage' }, 5, 0)).toBe(0);
+  // Against an opponent: 100 plus how much more HP % is left, so a narrow loss still scores.
+  expect(puzzleScore({ goal: 'win' }, 30, 30)).toBe(100);
+  expect(puzzleScore({ goal: 'win' }, -20, 30)).toBe(50);
+  expect(puzzleScore({ goal: 'win' }, -100, 60)).toBe(0);
 });

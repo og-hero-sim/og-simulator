@@ -4,15 +4,12 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { runBattle } from '../../src/engine/combat/battle';
-import { resolveEnemies } from '../../src/engine/combat/montecarlo';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { buildLoadout } from '../../src/engine/loadout';
-import { matchScore, scoredBattle } from '../../src/engine/optimize';
 import { decodePuzzle } from '../../src/engine/placement/code';
 import type { ScoredLayout } from '../../src/engine/placement/learn';
 import { type Puzzle, makePuzzle, scatter } from '../../src/engine/placement/puzzle';
-import { optimizePuzzle, puzzleDamage } from '../../src/engine/placement/score';
+import { optimizePuzzle, puzzleResult } from '../../src/engine/placement/score';
 import { connections } from '../../src/engine/placement/table';
 import { Rng } from '../../src/engine/rng';
 
@@ -28,6 +25,8 @@ function row(p: string | number, puzzle: Puzzle, placements: Placements, y: numb
   for (const x of connections(buildLoadout(data, puzzle.profile, { ...puzzle.layout, placements }))) c[`${x.from}>${x.to}`] = (c[`${x.from}>${x.to}`] ?? 0) + 1;
   return { p, y, c, weight };
 }
+/** Damage is compared in %, so its logarithm is learned; match scores as shares. */
+const asLabel = (p: Puzzle, result: number) => (p.goal === 'win' ? result / 100 : Math.log(Math.max(1, result)));
 const write = (r: ScoredLayout) => console.log(JSON.stringify(r));
 
 /** The bag as dealt, and random other layouts of it. */
@@ -53,34 +52,24 @@ if (goal === 'entries') {
     bySeed.set(read.puzzle.seed, at);
   }
   for (const [seed, { puzzle, entries }] of bySeed) {
-    const score = (pl: Placements) => Math.log(Math.max(1, puzzleDamage(data, puzzle, pl, { fights: Number(fights) })));
+    const score = (pl: Placements) => asLabel(puzzle, puzzleResult(data, puzzle, pl, { fights: Number(fights) }));
     const g = optimizePuzzle(data, puzzle);
     let r = g.next();
     while (!r.done) r = g.next();
     const others = [...randomLayouts(puzzle), r.value.best.placements].map((pl) => ({ pl, y: score(pl) }));
-    for (const o of others) write(row(seed, puzzle, o.pl, o.y));
+    for (const o of others) write({ ...row(seed, puzzle, o.pl, o.y), goal: puzzle.goal } as ScoredLayout);
     // Officials say it's good, so it's never below the best other layout, whatever the simulator makes of it.
     const best = Math.max(...others.map((o) => o.y));
-    for (const e of entries) write(row(seed, puzzle, e, Math.max(best, score(e)), ENTRY_WEIGHT));
+    for (const e of entries) write({ ...row(seed, puzzle, e, Math.max(best, score(e)), ENTRY_WEIGHT), goal: puzzle.goal } as ScoredLayout);
   }
 } else {
   for (let p = Number(from); p < Number(to); p++) {
-    const puzzle = makePuzzle(data, `${tag}-${p}`);
-    // To beat an opponent: the same build as it was dealt, by Arena rules.
-    const mirror = { id: 'custom_enemy', name: 'Mirror', hp: '1M', atk: 0, block: 0, damage_reduction: 0, attacks: [], boss: false, starting_statuses: [], resistances: {}, vulnerabilities: {}, immunities: [], traits: [], kind: 'player' as const, build: { profile: puzzle.profile, placements: puzzle.layout.placements } };
-    const enemy = goal === 'win' ? resolveEnemies(data, { mode: 'arena', enemy: mirror as never }) : [];
+    // Half strong builds' items, half random; to win, always against a strong build.
+    const puzzle = makePuzzle(data, `${tag}-${p}`, { goal: goal as Puzzle['goal'], strong: p % 2 === 1 });
     for (const placements of randomLayouts(puzzle)) {
-      let y: number;
-      if (goal === 'damage') {
-        const damage = puzzleDamage(data, puzzle, placements, { fights: Number(fights), seedBase: 1 });
-        if (damage <= 0) continue;
-        y = Math.log(damage);
-      } else {
-        const lo = buildLoadout(data, puzzle.profile, { ...puzzle.layout, placements });
-        y = 0;
-        for (let k = 0; k < Number(fights); k++) y += matchScore(scoredBattle(runBattle(lo, enemy, { mode: 'arena', seed: 1 + k, trace: false })), 0).score / 100 / Number(fights);
-      }
-      write(row(p, puzzle, placements, y));
+      const result = puzzleResult(data, puzzle, placements, { fights: Number(fights), seedBase: 1 });
+      if (goal === 'damage' && result <= 0) continue;
+      write(row(p, puzzle, placements, asLabel(puzzle, result)));
     }
   }
 }

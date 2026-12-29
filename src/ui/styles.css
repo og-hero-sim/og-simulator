@@ -107,7 +107,7 @@ h3 { font-size: calc(13px * var(--fs, 1)); font-weight: 600; margin: 12px 0 6px;
 .main { display: grid; grid-template-columns: 320px minmax(0, 1fr) 360px; gap: 12px; padding: 12px; align-items: start; }
 @media (max-width: 1480px) {
   .main { grid-template-columns: 300px minmax(0, 1fr); }
-  .main:not(.build):not(.battle-tab) > :last-child { grid-column: 1 / -1; }
+  .main:not(.build):not(.battle-tab):not(.puzzle) > :last-child { grid-column: 1 / -1; }
 }
 /* Build tab: the build strip across the top, then hero, gear, pets, skins | bag with its storage | items (user, 2026-10-20). */
 .main.build { grid-template-columns: minmax(340px, 1fr) minmax(560px, 620px) minmax(280px, 1fr); }
@@ -1927,3 +1927,47 @@ button.chip-switch { color: var(--text); font-family: inherit; }
   .profile-page.fit-page .hero-tile { gap: 6px; padding-right: 2px; }
   .profile-page.fit-page .hero-caption { font-size: calc(11px * var(--fs, 1)); }
 }
+
+/* Placement puzzles: the scores and the item's details on the left, the bag takes the rest. */
+.shell .main.puzzle { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 12px; padding: 12px 16px; }
+.puzzle-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
+.puzzle-side > .panel { flex: none; margin: 0; }
+.puzzle-side > .item-panel { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+/* A long card scrolls inside its own frame. */
+.puzzle-side > .item-panel > .panel-body, .puzzle-side > .item-panel .item-dock { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.puzzle-side > .item-panel .item-drawer.docked { flex: 0 1 auto; min-height: 0; max-height: none !important; overflow: auto; }
+.main.puzzle .tabs button { display: inline-flex; align-items: center; gap: 6px; }
+.main.puzzle .tabs img { width: 18px; height: 18px; object-fit: contain; image-rendering: pixelated; }
+.puzzle-hero { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.puzzle-hero > img { width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; }
+.puzzle-score { margin-left: auto; font-size: calc(30px * var(--fs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
+.puzzle-score.beat { color: var(--ok); }
+.puzzle-bar { display: block; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
+.puzzle-bar.now { margin: 8px 0 10px; }
+.puzzle-bar > * { display: block; height: 100%; border-radius: 4px; background: var(--muted); transition: width 0.25s; }
+.puzzle-bar.now > *, .puzzle-bar.best > * { background: var(--accent); }
+.puzzle-bar.par > * { background: var(--ok); }
+.puzzle-rows { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.puzzle-row { width: 100%; height: 100%; display: grid; gap: 3px; padding: 6px 8px 8px; border-radius: 10px; background: var(--panel-2); text-align: left; font-weight: 500; }
+.puzzle-row:disabled { opacity: 1; cursor: default; color: inherit; }
+.puzzle-row b { font-size: calc(16px * var(--fs, 1)); font-variant-numeric: tabular-nums; }
+.puzzle-row .puzzle-bar { height: 4px; }
+.puzzle-actions { display: flex; gap: 8px; margin-top: 10px; }
+.puzzle-actions .primary { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.puzzle-actions img { width: 16px; height: 16px; object-fit: contain; image-rendering: pixelated; }
+.puzzle-bag { margin: 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.puzzle-bag-room { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+.puzzle-bag .bag-wrap { padding: 0; }
+@media (max-width: 1099px), (max-height: 599px) { .puzzle-bag-room { min-height: min(560px, 80vh); } }
+@media (max-width: 820px) {
+  .shell .main.puzzle { grid-template-columns: minmax(0, 1fr); padding: 10px; }
+  .puzzle-side { display: contents; }
+  .puzzle-side > .item-panel { order: 3; }
+  .puzzle-bag { order: 2; }
+  .puzzle-bag-room { min-height: 0; }
+  .puzzle-turn { justify-content: center; margin-top: 8px; }
+}
+.puzzle-foe { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel-2); text-align: left; box-sizing: border-box; }
+.puzzle-foe > span { display: grid; min-width: 0; }
+.puzzle-foe > img { width: 40px; height: 40px; object-fit: contain; image-rendering: pixelated; }
+.puzzle-foe .bag-preview { flex: none; }

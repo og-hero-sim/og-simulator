@@ -13,7 +13,7 @@ const tools: SideTools = { onTutorial: () => {}, onExport: () => {}, exportTitle
 describe('the folded sidebar', () => {
   const strip = (section: Parameters<typeof SideRail>[0]['section'], page: Parameters<typeof SideRail>[0]['page']) => {
     const onGo = vi.fn();
-    render(<SideRail section={section} mode={section === 'profile' || section === 'dev' ? 'chapter' : section} page={page} onGo={onGo} tools={tools} onShow={() => {}} />);
+    render(<SideRail section={section} mode={section === 'profile' || section === 'puzzle' || section === 'dev' ? 'chapter' : section} page={page} onGo={onGo} tools={tools} onShow={() => {}} />);
     return { onGo, nav: within(screen.getByRole('navigation', { name: 'Sections' })) };
   };
 
