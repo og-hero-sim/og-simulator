@@ -102,7 +102,7 @@ export function SideToolButtons({ tools: t, small = false }: { tools: SideTools;
 }
 
 /** `white`: drawn in white only; `dark-on`: black on the gold pill, where its own gold can't be seen. */
-const NavIcon = ({ name }: { name: Parameters<typeof navIcon>[0] }) => <img className={`side-icon${name === 'profile' || name === 'optimize' ? ' white' : name === 'battle' ? ' dark-on' : ''}`} src={navIcon(name)} alt="" aria-hidden="true" />;
+const NavIcon = ({ name }: { name: Parameters<typeof navIcon>[0] }) => <img className={`side-icon${name === 'profile' || name === 'optimize' ? ' white' : name === 'battle' ? ' dark-on' : name === 'double_up' ? ' pale' : ''}`} src={navIcon(name)} alt="" aria-hidden="true" />;
 
 const MODE_ITEMS = MODES.map((m) => ({ ...m, icon: <NavIcon name={m.id} /> }));
 type ListedPage = 'profile' | 'bag' | 'battle' | 'optimize' | 'puzzle';

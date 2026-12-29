@@ -325,4 +325,4 @@ No numbers or texts were taken. The wiki's picture is called "Giantization", our
 ## 2026-12-28: skin texts per star level and the Double Up picture (no web fetch)
 
 - `data/skins.yaml` `at_stars`: the per-star numbers already in each skin's own entry, laid out so the text can show one star level. No new numbers. Talin's Gift Box has none per star, so its text stays the same.
-- `data/images/modes/double_up.png`: redrawn from a player's screenshot of the game's mode list, because the fan kit doesn't have it.
+- `data/images/modes/double_up.png`: redrawn from a player's screenshot of the game's mode list, because the fan kit doesn't have it. Only the two figures: the red border and dark background are left out (owner, 2026-12-29).
