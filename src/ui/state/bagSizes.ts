@@ -1,4 +1,5 @@
 /** The class bag sizes (config bag.sizes: "x26", "x32", "x38") as bag masks, and the enhanced-slot skill a build's hero has. */
+import { sizeMask } from '../../engine/bag';
 import type { GameData } from '../../engine/loader';
 import type { Profile } from '../../engine/model';
 import { activeLinks } from '../../engine/loadout';
@@ -8,13 +9,6 @@ export interface BagSize {
   name: string;
   /** Row-major, 8 wide (null = the full bag, no mask). */
   mask: number[] | null;
-}
-
-/** A size's rows (`#` = cell) as an 8-wide mask; narrower rows are centred. */
-export function sizeMask(rows: readonly string[], width = 8): number[] {
-  const w = Math.max(...rows.map((r) => r.length));
-  const left = Math.floor((width - Math.min(width, w)) / 2);
-  return rows.flatMap((r) => Array.from({ length: width }, (_, x) => (r[x - left] === '#' ? 1 : 0)));
 }
 
 /**

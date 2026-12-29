@@ -38,6 +38,22 @@ describe('puzzles', () => {
     }
   });
 
+  it("come with the class's bags of different sizes, except the days before that was so", () => {
+    const slots = (p: Puzzle) => p.layout.bag?.mask.filter(Boolean).length ?? 48;
+    const all = Array.from({ length: 24 }, (_, i) => makePuzzle(data, `size${i}`, { goal: 'damage' }));
+    expect(new Set(all.map(slots))).toEqual(new Set([26, 32, 38, 48]));
+    for (const p of all) {
+      expect(tryLayout(data, p.profile, p.layout, p.layout.placements)).not.toBeNull();
+      // The gear is always there: one weapon, one shield, two rings, two gloves.
+      expect(p.layout.placements.filter((q) => data.gear.has(q.item))).toHaveLength(6);
+    }
+    // Played already when smaller bags came: the same puzzle, so the codes still count.
+    expect(puzzleCheck(data, makePuzzle(data, 'daily-2026-12-29'))).toBe('9uuz82');
+    expect(puzzleCheck(data, makePuzzle(data, 'daily-2026-12-30'))).toBe('157zgoj');
+    const later = ['2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04'].map((d) => slots(makePuzzle(data, dailySeed(d))));
+    expect(Math.min(...later)).toBeLessThan(48);
+  });
+
   it('a new item in the data leaves the other draws alone', () => {
     const more = { ...data, items: new Map(data.items) };
     more.items.set('zz_new', { ...data.items.get('rock')!, id: 'zz_new' });
@@ -93,8 +109,13 @@ describe('opponents', () => {
   });
 
   it("the daily puzzle always deals a strong build's items; without strong builds there are only damage puzzles", () => {
-    const kinds = new Set(data.strong_builds.map((b) => b.bag.map((x) => x.split(' ')[0]).sort().join()));
-    for (const d of ['2026-12-29', '2027-01-01', '2027-02-03']) expect(kinds).toContain(makePuzzle(data, dailySeed(d)).layout.placements.map((x) => x.item).sort().join());
+    const itemsOf = (b: (typeof data.strong_builds)[number]) => b.bag.map((x) => x.split(' ')[0]!);
+    // A smaller bag has some of them.
+    const partOf = (all: string[], some: string[]) => some.every((x) => some.filter((y) => y === x).length <= all.filter((y) => y === x).length);
+    for (const d of ['2026-12-29', '2027-01-01', '2027-02-03']) {
+      const { hero, placements } = makePuzzle(data, dailySeed(d)).layout;
+      expect(data.strong_builds.some((b) => b.hero === hero && partOf(itemsOf(b), placements.map((x) => x.item))), d).toBe(true);
+    }
     for (const s of seeds) expect(makePuzzle({ ...data, strong_builds: [] }, s).goal).toBe('damage');
   });
 });

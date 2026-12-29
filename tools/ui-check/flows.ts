@@ -580,33 +580,48 @@ export async function navOnPage(page: Page, screen: Screen, take: Take) {
   await border.dblclick();
 }
 
-/** The Puzzle page: a fresh puzzle, an item picked and one moved, and the opponent's build. */
+/** The Puzzle page: a fresh puzzle, an item picked in the storage and dragged into the bag, and the opponent's build. */
 export async function puzzle(page: Page, screen: Screen, take: Take) {
   await page.waitForSelector('.bag', { state: 'attached' });
   await page.evaluate(() => (location.hash = '#puzzle=r-2'));
   await page.reload();
-  await page.locator('.puzzle-bag .item-cell').first().waitFor();
+  await page.locator('.puzzle-bag .stored-item').first().waitFor();
   const score = page.getByLabel('My score');
   const scored = () => page.waitForFunction(() => /^[\d.]+$/.test(document.querySelector('.puzzle-score')?.textContent?.trim() ?? ''), undefined, { timeout: 90000 });
-  await scored();
-  await take('puzzle', { locked: screen.width >= 1100 });
+  // The storage lines up with the bag: their tops beside each other, or their left edges below each other.
+  const first = await page.evaluate(() => {
+    const at = (q: string) => document.querySelector(q)!.getBoundingClientRect();
+    const [slot, store] = [at('.puzzle-bag .bag'), at('.puzzle-bag .storage')];
+    const border = slot.width / 10; // the bag's empty cells round its 8 columns
+    return Math.min(Math.abs(slot.top + border - store.top), Math.abs(slot.left + border - store.left));
+  });
+  await take('puzzle', { locked: screen.width >= 1100, extra: first > 4 ? [{ rule: 'puzzle', what: 'the storage beside the bag', detail: `${Math.round(first)}px out of line` }] : [] });
   const bag = await box(page, '.puzzle-bag .bag');
-  await page.locator('.puzzle-bag .item-cell').first().click();
+  await page.locator('.puzzle-bag .stored-item').first().click();
   const after = await box(page, '.puzzle-bag .bag');
   const moved = Math.max(Math.abs(after.x - bag.x), screen.name === 'phone' ? 0 : Math.abs(after.y - bag.y));
   await take('puzzle-item', { locked: screen.width >= 1100, extra: moved > 1 ? [{ rule: 'bag-moves', what: 'selecting an item', detail: `the bag moved ${Math.round(moved)}px` }] : [] });
-  const old = await score.textContent();
+  // Dragged from the storage into the bag.
+  const item = await box(page, '.puzzle-bag .stored-item');
+  const cells = await box(page, '.puzzle-bag .bag');
+  await page.mouse.move(item.x + 10, item.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(cells.x + cells.width / 2, cells.y + cells.height / 2, { steps: 8 });
+  await take('puzzle-dragging');
+  await page.mouse.up();
+  const placed = await page.locator('.puzzle-bag .item-cell').count();
+  await take('puzzle-one-placed', { locked: screen.width >= 1100, extra: placed ? [] : [{ rule: 'puzzle', what: 'dragging from the storage', detail: 'nothing landed in the bag' }] });
+  await page.waitForFunction(() => /^100/.test(document.querySelector('.puzzle-rows b')?.textContent ?? ''), undefined, { timeout: 90000 });
   await page.getByRole('button', { name: /^Optimize/ }).last().click();
   await scored();
-  await take('puzzle-optimized', { extra: (await score.textContent()) === old ? [{ rule: 'puzzle', what: "Optimize's arrangement", detail: 'the score stayed the same' }] : [] });
+  await take('puzzle-optimized', { extra: (await score.textContent())!.startsWith('100') ? [] : [{ rule: 'puzzle', what: "Optimize's arrangement", detail: "isn't scored as 100" }] });
   // A strong build with a pet and an artifact.
   await page.evaluate(() => (location.hash = '#puzzle=r-241'));
   await page.reload();
   await page.locator('.puzzle-brought img').nth(1).waitFor();
-  await scored();
   await take('puzzle-pet', { locked: screen.width >= 1100 });
   await page.getByRole('button', { name: "Today's" }).or(page.getByRole('tab', { name: "Today's" })).click();
-  await scored();
+  await page.locator('.puzzle-bag .stored-item').first().waitFor();
   await take('puzzle-today');
   const foe = page.locator('button.puzzle-foe');
   if (await foe.count()) {

@@ -37,6 +37,15 @@ export function turnedCells(def: Item | Gear | undefined, rotation: 0 | 90 | 180
   return fp ? placeFootprint(fp, { x: 0, y: 0, rotation }).cells : null;
 }
 
+/** The colour of an item that isn't in the bag: gear has the rarity it's equipped at, as it does in the bag. */
+export function looseColor(loadout: Pick<Loadout, 'data' | 'profile'>, item: string): string {
+  const { data, profile } = loadout;
+  const g = profile.gear;
+  const gear = data.gear.has(item);
+  const worn = gear ? [g.weapon, g.shield, ...g.rings, ...g.gloves].find((r) => r?.id === item) : undefined;
+  return rarityColor(worn?.rarity ?? data.items.get(item)?.rarity ?? null, gear && !worn);
+}
+
 /** How a held item looks. */
 export function lookOf(loadout: Loadout, d: DragItem): DragLook | null {
   const def = defFor(loadout, d);
@@ -44,7 +53,7 @@ export function lookOf(loadout: Loadout, d: DragItem): DragLook | null {
   if (!def || !cells) return null;
   const isGear = loadout.data.gear.has(d.item);
   const entry = d.kind === 'placed' ? loadout.entries.get(d.id) : undefined;
-  const color = entry?.kind === 'gear' && entry.gearRarity ? rarityColor(entry.gearRarity) : rarityColor('rarity' in def ? (def.rarity as string) : null, isGear);
+  const color = entry?.kind === 'gear' && entry.gearRarity ? rarityColor(entry.gearRarity) : looseColor(loadout, d.item);
   return { cells, color, gear: entry ? entry.kind === 'gear' : isGear, sprite: spriteOf(def as Parameters<typeof spriteOf>[0], d.rotation) };
 }
 

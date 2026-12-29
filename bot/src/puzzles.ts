@@ -58,7 +58,7 @@ export function dailyPost(site: string, day: string, p: PuzzleFacts, winners: st
     content: [
       `# 🧩 Daily puzzle, ${day}`,
       `**${p.hero}**: ${goalText(p)}`,
-      'Rearrange the bag, press **Copy my best for Discord**, then send it with `/submit`. 100 = as good as Optimize.',
+      'Put every item in the bag, press **Copy my best for Discord**, then send it with `/submit`. 100 = as good as Optimize.',
       ...(winners.length ? ['', "**Yesterday's best**", ...winners] : []),
     ].join('\n'),
     components: row(link("Play today's puzzle", puzzleUrl(site, 'daily'))),

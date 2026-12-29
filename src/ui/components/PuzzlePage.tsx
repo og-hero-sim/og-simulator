@@ -1,5 +1,5 @@
 /**
- * Placement puzzles (players' idea, 2026-12-29): a bag of items in random spots; move and turn them to deal the most
+ * Placement puzzles (players' idea, 2026-12-29): a hero, a bag and a storage full of items; put them all in the bag to deal the most
  * damage to the target dummy, or to beat an opponent. Optimize plays the same bag, and its result counts as 100.
  * Today's puzzle is the same for everyone; its code goes to Discord, where the bot scores it again for the leaderboard.
  */
@@ -18,8 +18,9 @@ import { aggregateStats } from '../../engine/stats';
 import { validateLoadout } from '../../engine/validate';
 import { assetUrl, classIcon, copyIcon, navIcon } from '../assets';
 import { type DragItem, useDragLook } from '../drag';
-import { keyOnSelected, landing, lookOf } from '../state/bagEdit';
-import type { KeyAction, UiLayout } from '../state/layoutOps';
+import { dropInBag, keyOnSelected, landing, lookOf } from '../state/bagEdit';
+import { type KeyAction, type UiLayout, toStorage, updateStored } from '../state/layoutOps';
+import { STORAGE_COLS, allStored, freeSpot } from '../state/puzzleStorage';
 import { readPuzzle, savePuzzle, today } from '../state/puzzles';
 import { itemLook, itemWorth } from '../state/worth';
 import { useMedia } from '../useMedia';
@@ -33,6 +34,7 @@ import { Dialog } from './Dialog';
 import { ItemDrawer } from './ItemDrawer';
 import { Panel } from './Panel';
 import { versionText } from './Sidebar';
+import { Storage, storedView } from './Storage';
 
 type Placement = LayoutData['placements'][number];
 type Placed = Placement[];
@@ -76,8 +78,14 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
   const day = dayOf(puzzle.seed);
   const check = useMemo(() => puzzleCheck(data, puzzle), [data, puzzle]);
   const saved = useMemo(() => readPuzzle(puzzle.seed, check), [puzzle, check]);
-  const [placements, setPlacements] = useState<Placement[]>(shown ?? saved?.now ?? dealt);
-  const [past, setPast] = useState<Placement[][]>([]);
+  const start = useMemo(() => allStored(data, dealt), [data, dealt]);
+  /** An arrangement of every item, or none of them placed. */
+  const layoutOf = (ps: readonly Placement[], storage?: UiLayout['storage']) => ({ ...puzzle.layout, placements: [...ps], ...(storage?.length ? { storage } : {}) }) as UiLayout;
+  const [layout, setLayout] = useState<UiLayout>(() => (shown ? layoutOf(shown) : saved ? layoutOf(saved.now, saved.stored) : layoutOf([], start.stored)));
+  const stored = useMemo(() => layout.storage ?? [], [layout]);
+  // In the order dealt, whatever was placed first: that's how a code and the bot have them.
+  const placements = useMemo(() => dealt.flatMap((d) => layout.placements.find((p) => p.id === d.id) ?? []), [dealt, layout]);
+  const [past, setPast] = useState<UiLayout[]>([]);
   const [best, setBest] = useState<Result | null>(saved?.best ?? null);
   const [par, setPar] = useState<Result | null>(saved?.par ?? null);
   const [progress, setProgress] = useState(0);
@@ -89,11 +97,11 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
 
   const loadout = useMemo(() => buildLoadout(data, puzzle.profile, { ...puzzle.layout, placements }), [data, puzzle, placements]);
   const issues = useMemo(() => validateLoadout(loadout, null).filter((i) => i.level === 'error'), [loadout]);
-  const fits = loadout.layout.issues.length === 0 && !issues.length;
+  const fits = !stored.length && loadout.layout.issues.length === 0 && !issues.length;
   const enemy = useMemo(() => puzzleEnemy(data, puzzle), [data, puzzle]);
   const opponent = useMemo(() => (puzzle.opponent ? buildLoadout(data, puzzle.opponent.profile, puzzle.opponent.layout) : null), [data, puzzle]);
 
-  useEffect(() => savePuzzle(puzzle.seed, { check, now: placements, best: best ?? undefined, par: par ?? undefined }), [puzzle, check, placements, best, par]);
+  useEffect(() => savePuzzle(puzzle.seed, { check, now: placements, stored, best: best ?? undefined, par: par ?? undefined }), [puzzle, check, placements, stored, best, par]);
 
   const fight = useCallback(
     async (ps: Placed): Promise<Fought> => {
@@ -104,11 +112,10 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
   );
   const note = useCallback((ps: Placed, d: Fought) => setFought((m) => new Map(m).set(shape(ps), d)), []);
 
-  // The bag as dealt, and Optimize's go at it.
+  // Optimize's go at it.
   useEffect(() => {
     let gone = false;
     const failed = (e: Error) => !gone && say(`Couldn't score this puzzle: ${e.message}`, true);
-    void fight(dealt).then((d) => !gone && note(dealt, d), failed);
     if (!par) {
       const pool = enginePool();
       const key = pool.startOptimize({ opponents: [{ enemy }], opts: { mode: puzzleMode(puzzle) } });
@@ -136,22 +143,22 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
       clearTimeout(t);
     };
   }, [placements, fits, mine, fight, note]);
-  // Only what I made counts as my best: not the bag as dealt, somebody's shared one or Optimize's.
-  const notMine = useMemo(() => new Set([shape(dealt), ...(shown ? [shape(shown)] : []), ...(par ? [shape(par.placements)] : [])]), [dealt, shown, par]);
+  // Only what I made counts as my best: not somebody's shared one or Optimize's.
+  const notMine = useMemo(() => new Set([...(shown ? [shape(shown)] : []), ...(par ? [shape(par.placements)] : [])]), [shown, par]);
   useEffect(() => {
     if (fits && mine !== undefined && par && !notMine.has(shape(placements)) && mine.result > (best?.result ?? -Infinity)) setBest({ ...mine, placements });
   }, [fits, mine, par, placements, best, notMine]);
 
-  const change = (next: Placement[]) => {
-    if (shape(next) === shape(placements)) return;
-    setPast((p) => [...p.slice(-99), placements]);
-    setPlacements(next);
+  const change = (next: UiLayout) => {
+    if (JSON.stringify(next) === JSON.stringify(layout)) return;
+    setPast((p) => [...p.slice(-99), layout]);
+    setLayout(next);
   };
   const undo = () => {
     const last = past.at(-1);
     if (!last) return;
     setPast(past.slice(0, -1));
-    setPlacements(last);
+    setLayout(last);
   };
   const undoRef = useRef(undo);
   undoRef.current = undo;
@@ -165,24 +172,38 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   const onKey = (action: KeyAction) => {
-    if (!selected || action === 'remove') return; // every item stays
-    const r = keyOnSelected({ placements } as UiLayout, loadout, selected, action);
+    if (!selected) return;
+    const placed = placements.find((p) => p.id === selected);
+    // Every item stays in the puzzle: Delete only takes one out of the bag.
+    if (action === 'remove') {
+      if (!placed) return;
+      const to = freeSpot(data, stored, start.rows, placed.item, placed.rotation);
+      return change(toStorage(layout, selected, to.x, to.y));
+    }
+    const r = keyOnSelected(layout, loadout, selected, action);
     if (!r) return;
     setSelected(r.selected);
-    if (r.layout) change(r.layout.placements);
+    if (r.layout) change(r.layout);
   };
   const onDrop = (d: DragItem, x: number, y: number) => {
-    const at = d.kind === 'placed' ? landing(loadout, d, x, y) : null;
+    const at = d.kind === 'item' ? null : landing(loadout, d, x, y);
     if (!at) return;
+    const r = dropInBag(layout, d, at);
+    setSelected(r.selected);
+    change(r.layout);
+  };
+  const onStore = (d: DragItem, x: number, y: number) => {
+    if (d.kind === 'item') return;
     setSelected(d.id);
-    change(placements.map((p) => (p.id === d.id ? { ...p, x: at.x, y: at.y, rotation: d.rotation } : p)));
+    change(updateStored(d.kind === 'placed' ? toStorage(layout, d.id, x, y) : layout, d.id, { x, y, rotation: d.rotation }));
   };
   useDragLook('puzzle', (d) => lookOf(loadout, d));
 
-  // The bag is as big as its box allows.
+  // The bag and the storage are as big as their box allows: beside each other, or the storage below.
   const box = useRef<HTMLDivElement>(null);
   const phone = useMedia('(max-width: 820px)');
-  useCellSize();
+  const cell = useCellSize();
+  const [below, setBelow] = useState(false);
   const margin = marginFor(loadout.bag.width, loadout.bag.height, [...loadout.layout.items.values()].flatMap((i) => i.cells));
   const across = loadout.bag.width + 2 * margin;
   const down = loadout.bag.height + 2 * margin;
@@ -190,7 +211,14 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
     const el = box.current;
     if (!el || phone) return;
     const owner = {};
-    const fit = () => setCellSize(el.clientWidth && el.clientHeight ? Math.max(24, Math.min(el.clientWidth / across, el.clientHeight / down)) : BASE_SIZE, owner, BIG_SIZE);
+    const fit = () => {
+      if (!el.clientWidth || !el.clientHeight) return setCellSize(BASE_SIZE, owner, BIG_SIZE);
+      const [w, h] = [el.clientWidth - 4, el.clientHeight - 4];
+      const beside = Math.min(w / (across + STORAGE_COLS + 0.25), h / Math.max(down, start.rows + 1));
+      const under = Math.min(w / Math.max(across, STORAGE_COLS), h / (down + start.rows - 0.5));
+      setBelow(under > beside);
+      setCellSize(Math.max(24, beside, under), owner, BIG_SIZE);
+    };
     fit();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
     ro?.observe(el);
@@ -198,12 +226,15 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
       ro?.disconnect();
       setCellSize(null, owner);
     };
-  }, [phone, across, down]);
+  }, [phone, across, down, start.rows]);
 
-  const stats = useMemo(() => aggregateStats(loadout), [loadout]);
-  const synergy = useMemo(() => buildSynergyReport(loadout), [loadout]);
-  const startStats = useMemo(() => battleStartStats(loadout, enemy[0]!), [loadout, enemy]);
+  // An item in the storage shows its details as it is on its own.
   const card = selected ?? hovered;
+  const lone = stored.find((p) => p.id === card);
+  const shownIn = useMemo(() => (lone ? buildLoadout(data, puzzle.profile, { ...puzzle.layout, placements: dealt.filter((p) => p.id === lone.id) }) : loadout), [data, puzzle, dealt, lone, loadout]);
+  const stats = useMemo(() => aggregateStats(shownIn), [shownIn]);
+  const synergy = useMemo(() => buildSynergyReport(shownIn), [shownIn]);
+  const startStats = useMemo(() => battleStartStats(shownIn, enemy[0]!), [shownIn, enemy]);
   const cardStats = card ? stats.items.get(card) : undefined;
 
   const hero = data.heroes.get(puzzle.layout.hero!)!;
@@ -216,10 +247,10 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
   const score = (d: Fought | undefined | null) => (!d || !par ? null : puzzleScore(puzzle, d.result, par.result));
   const now = fits ? score(mine) : null;
   const rows: { label: string; at: Fought | undefined | null; tone: string; go?: () => void; title?: string }[] = [
-    { label: 'As dealt', at: fought.get(shape(dealt)), tone: 'dealt', go: () => change(dealt), title: 'Put everything back as it was dealt' },
-    { label: 'Optimize', at: par, tone: 'par', ...(day || !par ? {} : { go: () => change(par.placements), title: "Show Optimize's arrangement" }) },
-    { label: 'My best', at: best, tone: 'best', ...(best ? { go: () => change(best.placements), title: 'Back to my best arrangement' } : {}) },
+    { label: 'Optimize', at: par, tone: 'par', ...(day || !par ? {} : { go: () => change(layoutOf(par.placements)), title: "Show Optimize's arrangement" }) },
+    { label: 'My best', at: best, tone: 'best', ...(best ? { go: () => change(layoutOf(best.placements)), title: 'Back to my best arrangement' } : {}) },
   ];
+  const slots = loadout.bag.mask.filter((v) => v).length;
   const top = Math.max(100, now ?? 0, ...rows.map((r) => score(r.at) ?? 0));
   const bar = (v: number | null): CSSProperties => ({ width: `${v === null ? 0 : (v / top) * 100}%` });
   const entry = best;
@@ -252,7 +283,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
             <img src={hero.icon ? assetUrl(hero.icon) : classIcon(hero.class)} alt="" />
             <div>
               <b>{hero.name}</b>
-              <div className="small muted">{day ? versionText(day) : 'Random puzzle'}</div>
+              <div className="small muted">{day ? versionText(day) : 'Random'} · {slots} slots</div>
             </div>
             {brought.length > 0 && (
               <div className="puzzle-brought">
@@ -262,7 +293,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
               </div>
             )}
             <div className={`puzzle-score${now !== null && now >= 100 ? ' beat' : ''}`} aria-label="My score" title={mine && inWords(mine)}>
-              {!fits ? <span className="small">Doesn't fit</span> : now === null ? '…' : now.toFixed(1)}
+              {stored.length ? <span className="small">{stored.length} left</span> : !fits ? <span className="small">Doesn't fit</span> : now === null ? '…' : now.toFixed(1)}
             </div>
           </div>
           <div className="puzzle-bar now" aria-hidden="true">
@@ -309,22 +340,25 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
             <button disabled={!past.length} onClick={undo} title="Undo the last change (Ctrl+Z)">
               Undo
             </button>
-            <button className="primary" disabled={!entry} onClick={() => void copyEntry()} title={entry ? 'Copies a code to send on Discord with /submit' : 'Move something first'}>
+            <button disabled={!placements.length} onClick={() => change(layoutOf([], start.stored))} title="Put every item back in the storage">
+              Empty the bag
+            </button>
+            <button className="primary" disabled={!entry} onClick={() => void copyEntry()} title={entry ? 'Copies a code to send on Discord with /submit' : 'Put every item in the bag first'}>
               <img src={copyIcon()} alt="" /> Copy my best for Discord
             </button>
           </div>
         </Panel>
         {cardStats && card && (
-          <Panel title="Item" className="item-panel has-item" style={{ ['--rc' as string]: itemLook(loadout, card)?.color } as CSSProperties}>
+          <Panel title="Item" className="item-panel has-item" style={{ ['--rc' as string]: itemLook(shownIn, card)?.color } as CSSProperties}>
             <div className="item-dock">
               <ItemDrawer
                 s={cardStats}
                 syn={synergy.get(card)}
                 start={startStats?.get(card)}
                 names={(id) => stats.items.get(id)?.name ?? id}
-                image={(loadout.layout.items.get(card)?.def as { image?: string } | undefined)?.image}
-                worth={itemWorth(loadout, card)}
-                look={itemLook(loadout, card)}
+                image={(shownIn.layout.items.get(card)?.def as { image?: string } | undefined)?.image}
+                worth={itemWorth(shownIn, card)}
+                look={itemLook(shownIn, card)}
                 items={data.items}
                 docked
               />
@@ -333,7 +367,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
         )}
       </div>
       <div className="panel puzzle-bag">
-        <div className="puzzle-bag-room" ref={box} onDragStart={(e) => e.preventDefault()}>
+        <div className={`puzzle-bag-room${below || phone ? ' below' : ''}`} ref={box} style={{ ['--half' as string]: `${cell / 2}px` }} onDragStart={(e) => e.preventDefault()}>
           <BagGrid
             sized={!phone}
             loadout={loadout}
@@ -347,8 +381,23 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
             onHover={setHovered}
             onToggleMask={() => {}}
             onDrop={onDrop}
+            acceptsNew
             dropTarget={(d, x, y) => landing(loadout, d, x, y)}
             onKey={onKey}
+          />
+          <Storage
+            scope="puzzle"
+            items={stored.flatMap((st) => storedView(loadout, st) ?? [])}
+            width={STORAGE_COLS * cell}
+            height={start.rows * cell}
+            selected={selected}
+            look={(d) => lookOf(loadout, d)}
+            onSelect={setSelected}
+            onHover={setHovered}
+            onRotate={() => onKey('rotate')}
+            onKey={onKey}
+            onDrop={onStore}
+            top={below || phone ? 0 : cell / 2}
           />
         </div>
         {phone && selected && (

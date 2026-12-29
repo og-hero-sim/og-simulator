@@ -1,5 +1,6 @@
 /** What this browser remembers of placement puzzles: my arrangement and my best one, per puzzle. */
 import type { LayoutData } from '../../engine/model';
+import type { Stored } from './layoutOps';
 
 type Placement = LayoutData['placements'][number];
 
@@ -7,6 +8,8 @@ export interface SavedPuzzle {
   /** The puzzle's check (placement/code.ts): with other items now, what's saved is dropped. */
   check: string;
   now: Placement[];
+  /** What's in the storage (left out: nothing). */
+  stored?: Stored[];
   best?: { result: number; wins: number; placements: Placement[] };
   /** Optimize's arrangement and its result, so it isn't worked out twice. */
   par?: { result: number; wins: number; placements: Placement[] };

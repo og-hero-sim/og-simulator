@@ -9,6 +9,7 @@ import { type Puzzle, makePuzzle, scatter } from '../../src/engine/placement/puz
 import { Rng } from '../../src/engine/rng';
 import { PuzzlePage } from '../../src/ui/components/PuzzlePage';
 import { enginePool } from '../../src/ui/workers/pool';
+import { STORAGE_COLS, allStored, freeSpot } from '../../src/ui/state/puzzleStorage';
 import { readPuzzle, savePuzzle } from '../../src/ui/state/puzzles';
 
 const { data } = loadGameDataFromDir(join(__dirname, '../../data'));
@@ -36,21 +37,35 @@ const score = () => screen.getByLabelText('My score').textContent!;
 const tile = (name: string) => within(screen.getByRole('list', { name: 'Scores' })).getByRole('button', { name: new RegExp(`^${name}`) }) as HTMLButtonElement;
 
 describe('Puzzle page', () => {
-  it('scores the bag as dealt, with nothing to send yet', async () => {
+  it('starts with every item in the storage: no score and nothing to send until all are in the bag', async () => {
+    savePuzzle(DAMAGE.seed, { check: 'old', now: [] });
+    render(<PuzzlePage data={data} say={(t) => said.push(t)} link={DAMAGE.seed} />);
+    const n = DAMAGE.layout.placements.length;
+    expect(within(screen.getByRole('region', { name: 'Storage' })).getAllByTitle(/in storage/)).toHaveLength(n);
+    expect(document.querySelectorAll('.puzzle-bag .item-cell')).toHaveLength(0);
+    expect(score()).toBe(`${n} left`);
+    expect(screen.getByText(new RegExp(`${DAMAGE.layout.bag?.mask.filter(Boolean).length ?? 48} slots`))).toBeTruthy();
+    expect((screen.getByRole('button', { name: /Copy my best/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('scores the bag once everything is in it; Delete takes an item out, and it goes to a free spot of the storage', async () => {
     open(DAMAGE);
     expect(screen.getByText('Target dummy')).toBeTruthy();
     await waitFor(() => expect(score()).toMatch(/^\d+\.\d$/), { timeout: 20000 });
     expect(tile('Optimize').textContent).toContain('100.0');
-    expect(tile('My best').textContent).toContain('-');
-    expect((screen.getByRole('button', { name: /Copy my best/ }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(document.querySelector('.puzzle-bag .item-cell')!);
+    fireEvent.keyDown(document.querySelector('.puzzle-bag .bag')!, { key: 'Delete' });
+    expect(score()).toBe('1 left');
+    const saved = readPuzzle(DAMAGE.seed, puzzleCheck(data, DAMAGE))!;
+    expect([saved.now.length, saved.stored!.length]).toEqual([DAMAGE.layout.placements.length - 1, 1]);
   }, 30000);
 
-  it("somebody's shared arrangement opens but isn't mine to send; the bag as dealt is one click away", async () => {
+  it("somebody's shared arrangement opens but isn't mine to send; the bag empties and fills again with a click", async () => {
     open(DAMAGE, encodePuzzle(data, DAMAGE, another(DAMAGE)));
     await waitFor(() => expect(score()).toMatch(/\d/), { timeout: 20000 });
     expect((screen.getByRole('button', { name: /Copy my best/ }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(tile('As dealt'));
-    await waitFor(() => expect(readPuzzle(DAMAGE.seed, puzzleCheck(data, DAMAGE))!.now).toEqual(DAMAGE.layout.placements));
+    fireEvent.click(screen.getByRole('button', { name: 'Empty the bag' }));
+    await waitFor(() => expect(readPuzzle(DAMAGE.seed, puzzleCheck(data, DAMAGE))).toMatchObject({ now: [], stored: { length: DAMAGE.layout.placements.length } }));
     // Undo goes back to the shared one.
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(readPuzzle(DAMAGE.seed, puzzleCheck(data, DAMAGE))!.now).toEqual(another(DAMAGE)));
@@ -96,4 +111,20 @@ it('remembers the last 20 puzzles, and drops one whose items changed', () => {
   expect(readPuzzle('s24', 'other')).toBeNull();
   localStorage.setItem('og-sim/puzzles', 'broken');
   expect(readPuzzle('s24', 'c')).toBeNull();
+});
+
+it('the storage holds every item without one lying on another, and always has room left', () => {
+  for (const seed of ['daily-2026-12-29', 'r-3', 'r-11', 'r-241', DAMAGE.seed]) {
+    const items = makePuzzle(data, seed).layout.placements;
+    const { stored, rows } = allStored(data, items);
+    expect(rows).toBeGreaterThanOrEqual(8);
+    const cells = stored.flatMap((s) => {
+      const shape = (data.items.get(s.item) ?? data.gear.get(s.item))!.shape!;
+      const [mx, my] = [Math.min(...shape.map((c) => c.x)), Math.min(...shape.map((c) => c.y))];
+      return shape.map((c) => `${Math.round(s.x * STORAGE_COLS) + c.x - mx},${Math.round(s.y * rows) + c.y - my}`);
+    });
+    expect(new Set(cells).size, seed).toBe(cells.length);
+    const spot = freeSpot(data, stored, rows, 'rock', 0);
+    expect(cells).not.toContain(`${Math.round(spot.x * STORAGE_COLS)},${Math.round(spot.y * rows)}`);
+  }
 });

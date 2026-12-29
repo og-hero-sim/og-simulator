@@ -4,10 +4,12 @@
  */
 import { type KeyboardEvent, useLayoutEffect, useRef, useState } from 'react';
 import type { Cell } from '../../engine/bag';
+import type { Loadout } from '../../engine/loadout';
 import { type DragItem, type DragLook, beginDrag, dragJustEnded, playDrop, useDraggedId, useDropTarget } from '../drag';
-import { type KeyAction, keyAction } from '../state/layoutOps';
+import { defFor, looseColor, turnedCells } from '../state/bagEdit';
+import { type KeyAction, type Stored, keyAction } from '../state/layoutOps';
 import { useSettings } from '../settings';
-import { SIZE, type SpriteInfo, useCellSize, rarityPaint, spriteScale } from './BagGrid';
+import { SIZE, type SpriteInfo, useCellSize, rarityPaint, spriteOf, spriteScale } from './BagGrid';
 import { TrashIcon } from './BuildPicker';
 
 /** Stored items are drawn at the bag's size (user, 2026-10-20). */
@@ -27,6 +29,25 @@ export interface StoredView {
   /** Top-left corner as shares (0–1) of the box. */
   x: number;
   y: number;
+}
+
+/** A stored item as the box draws it, like the bag's; null for one without a shape. */
+export function storedView(loadout: Loadout, st: Stored): StoredView | null {
+  const def = defFor(loadout, { kind: 'stored', id: st.id, item: st.item });
+  const cells = turnedCells(def, st.rotation);
+  if (!def || !cells) return null;
+  return {
+    id: st.id,
+    item: st.item,
+    name: def.name,
+    cells,
+    rotation: st.rotation,
+    color: looseColor(loadout, st.item),
+    gear: loadout.data.gear.has(st.item),
+    sprite: spriteOf(def as Parameters<typeof spriteOf>[0], st.rotation),
+    x: st.x,
+    y: st.y,
+  };
 }
 
 interface Props {

@@ -43,7 +43,7 @@ for (let i = Number(from); i < Number(to); i++) {
   let start: Pick<Puzzle, 'profile' | 'layout'>;
   if (before) start = before[i % before.length]!.puzzle;
   else {
-    const p = makePuzzle(data, `strong-${i}`, { items: 1 });
+    const p = makePuzzle(data, `strong-${i}`, { items: 1, size: 'full' });
     // Half of them can survive a killing blow, like most Arena builds.
     if (rng.next() < 0.5) p.profile.gear.shield = { id: 'celestial_shield', rarity: 'legendary', tier: 0, level: 1 };
     const base = { ...p.layout, placements: [] };
@@ -55,7 +55,7 @@ for (let i = Number(from); i < Number(to); i++) {
     if (!placements) continue;
     start = { profile: p.profile, layout: { ...base, placements } };
   }
-  const others = before ? rng.sample(before.filter((_, k) => k !== i % before.length), 5).map((r) => r.puzzle) : [0, 1, 2, 3].map((k) => makePuzzle(data, `sparring-${i}-${k}`));
+  const others = before ? rng.sample(before.filter((_, k) => k !== i % before.length), 5).map((r) => r.puzzle) : [0, 1, 2, 3].map((k) => makePuzzle(data, `sparring-${i}-${k}`, { size: 'full' }));
   const g = optimize(shopOf(data, theme), start.profile, start.layout, others.map((o, k) => ({ name: `${k}`, enemy: [opponentOf(o.profile, o.layout.placements)] })), {
     mode: 'arena', goal: 'win', seeds: 3, iterations: 120, shieldWeight: 0, allowItemChanges: true, valueBudget: BUDGET, temperature: 5, seedBase: 1, searchSeed: i,
   });

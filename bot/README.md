@@ -108,7 +108,7 @@ bot finds it by name, there is nothing to set up on the server). For every new p
 
 ## Placement puzzles
 
-Players rearrange the same items on the site's Puzzle page, press **Copy my best for Discord** and send the code with
+Players arrange the same items in a bag on the site's Puzzle page, press **Copy my best for Discord** and send the code with
 `/submit` (the only command everyone can use, in any channel). The bot uses no Claude tokens for this.
 
 - `/puzzles setup` makes the category, four channels and two roles in `config.yaml` (`puzzles`), and gives the bot its name.
