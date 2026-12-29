@@ -7,7 +7,7 @@ import { decodeArena, encodeArena } from '../../src/engine/arena/code';
 import { fromArenaBuild, limitsOf, loadoutOf, sideOf } from '../../src/engine/arena/league';
 import { arenaCheck, arenaPuzzle, arenaScore } from '../../src/engine/arena/puzzle';
 import { loadGameDataFromDir, readDataDir } from '../../src/engine/loader-node';
-import { workRows } from '../../src/ui/components/PuzzleBreakdown';
+import { tileText, workRows } from '../../src/ui/components/PuzzleBreakdown';
 import { PuzzlePage } from '../../src/ui/components/PuzzlePage';
 import { readArena, saveArena } from '../../src/ui/state/arenas';
 import { enginePool } from '../../src/ui/workers/pool';
@@ -130,6 +130,16 @@ describe('Best builds', () => {
     expect(screen.getByRole('listitem', { name: new RegExp(`^Hero: ${data.heroes.get(second.hero)!.name}`) })).toBeTruthy();
   }, 40000);
 
+  it("shows every league's own coin limit, not one for all", () => {
+    open(null);
+    fireEvent.click(screen.getByRole('tab', { name: 'Best builds' }));
+    for (const id of ['master', 'diamond', 'platinum']) {
+      const l = limitsOf(all, id)!;
+      expect(screen.getByRole('region', { name: l.name }).querySelector('.best-coins-used')!.textContent).toMatch(new RegExp(`^ ?\\d+ / ${l.coins}$`));
+    }
+    expect(screen.getByRole('tab', { name: 'Coin limit' }).textContent).not.toMatch(/\d/);
+  });
+
   it('remembers which puzzles were open', () => {
     open(null);
     expect(screen.getByRole('tab', { name: 'Arena' }).getAttribute('aria-selected')).toBe('true');
@@ -141,8 +151,12 @@ describe('Best builds', () => {
 });
 
 describe('the breakdown of what each item did', () => {
+  it('keeps the numbers on the tiles short, so they are not cut off', () => {
+    expect(['45.1M', '1.68M', '8.01M', '950K', '26.4M', '3 items', '0.2', '14'].map(tileText)).toEqual(['45M', '1.7M', '8M', '950K', '26M', '3', '0.2', '14']);
+  });
+
   it('adds up copies of an item when there is no room for one tile each', () => {
-    const b = all.arena_builds.map(fromArenaBuild).find((e) => e.placements.filter((p) => p.item === 'plate_helmet').length > 3)!;
+    const b = { ...fromArenaBuild(all.arena_builds[0]!), placements: [0, 1, 2, 3].map((x) => ({ id: `h${x}`, item: 'plate_helmet', x, y: 0, rotation: 0 as const, supply: false })) };
     const limits = limitsOf(all, 'master')!;
     const loadout = loadoutOf(all, sideOf(all, limits, b));
     const copies = [...loadout.entries.values()].filter((e) => e.def.id === 'plate_helmet').map((e) => e.instanceId);

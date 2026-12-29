@@ -82,6 +82,9 @@ export function workRows(data: GameData, loadout: Loadout, work: Readonly<Record
   return rows.sort((a, b) => Number(a.idle) - Number(b.idle) || b.damage - a.damage || b.did.length - a.did.length || a.name.localeCompare(b.name));
 }
 
+/** A number short enough for a tile: 45.1M is 45M, 1.68M is 1.7M. The tile's title has it in full. */
+export const tileText = (t: string) => t.replace(/ items?$/, '').replace(/^(\d+\.\d+)(?=[A-Z])/, (n) => few(Number(n)));
+
 /** A line of the list, with the gap under it. */
 export const LINE = 27;
 /** A line of tiles, with the gap under it. */
@@ -109,7 +112,7 @@ export function PuzzleBreakdown({ data, loadout, work, room, onPoint }: { room: 
           <li key={r.id} className={r.idle ? 'idle' : ''} title={[r.count > 1 ? `${r.count}× ${r.name}, together` : r.name, r.damage ? `${formatShown(r.damage)} damage per fight` : '', ...r.did.map((d) => d.title), r.idle ? 'Does nothing here' : ''].filter(Boolean).join('\n')} onMouseEnter={point(r)}>
             {icon(r)}
             {r.count > 1 && <span className="puzzle-work-count">{r.count}</span>}
-            {r.damage > 0 ? <b>{pct(r)}</b> : <span className="puzzle-work-did">{r.did[0] ? <span>{r.did[0].icon && <img src={r.did[0].icon} alt="" />}{r.did[0].text.replace(/ items?$/, '')}</span> : '-'}</span>}
+            {r.damage > 0 ? <b>{pct(r)}</b> : <span className="puzzle-work-did">{r.did[0] ? <span>{r.did[0].icon && <img src={r.did[0].icon} alt="" />}{tileText(r.did[0].text)}</span> : '-'}</span>}
             {bar(r)}
           </li>
         ))}

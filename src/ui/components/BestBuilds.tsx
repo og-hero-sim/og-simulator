@@ -21,12 +21,11 @@ const average = (b: ArenaBuild, at: number) => {
 export function BestBuilds({ data, onTry }: { data: GameData; onTry: (league: string, entry: ArenaEntry) => void }) {
   const leagues = leagueList(data).filter((l) => l.id !== RANDOM);
   const [rich, setRich] = useState(false);
-  const limit = limitsOf(data, leagues[0]!.id)!.coins;
   return (
     <>
       <div className="tabs best-coins" role="tablist" aria-label="Coins">
         <button role="tab" aria-selected={!rich} className={rich ? '' : 'active'} title="For the items and the rerolls to find them" onClick={() => setRich(false)}>
-          <img src={coinIcon()} alt="" /> {limit} coins
+          <img src={coinIcon()} alt="" /> Coin limit
         </button>
         <button role="tab" aria-selected={rich} className={rich ? 'active' : ''} title="The same league with as many coins as it likes" onClick={() => setRich(true)}>
           <img src={coinIcon()} alt="" /> No coin limit
@@ -73,7 +72,7 @@ function Card({ data, limits, color, b, at, builds, free, noFree, onShow, onTry 
       <header>
         <h2 style={{ ['--rc' as string]: color } as CSSProperties}>{limits.name}</h2>
         <span className="best-coins-used small" title={`${cost.items} coins for the items, the rest for about ${cost.rerolls} rerolls, without starting equipment`}>
-          <img src={coinIcon()} alt="Coins" /> {cost.total}
+          <img src={coinIcon()} alt="Coins" /> {b.any_coins ? cost.total : `${cost.total} / ${limits.coins}`}
         </span>
         <button className="primary" onClick={onTry} title="Change it and test it against the league">
           Try it
