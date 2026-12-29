@@ -2311,13 +2311,15 @@ class Battle implements EffectApi {
     });
   }
 
-  multiplyStatus(owner: CombatItem, target: Combatant, status: string, pct: number) {
+  multiplyStatus(owner: CombatItem, target: Combatant, status: string, pct: number, depth: number) {
     const s = target.statuses.get(status);
     if (!s) return;
     const n = Math.floor((s.stacks * pct) / 100 + 1e-9);
     if (n <= 0) return;
     addStacks(target, status, n, s.inflicter);
     this.logOn && this.emitLog({ type: 'status', side: owner.side, source: owner.id, target: target.side, amount: n, detail: `${owner.name}: ${status} on ${target.name} +${pct}% (+${n}, now ${stacksOf(target, status)})` });
+    // They count as inflicted: Nature's Ring's 2.5x sets off Belladonna's Tear in one big hit (owner, 2026-12-29).
+    this.emit('on_status_applied', owner.side, owner, depth, status, n);
   }
 
   addPlayerStat(owner: CombatItem, target: Combatant, stat: string, amount: number, durationS?: number) {
