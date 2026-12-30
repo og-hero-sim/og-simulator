@@ -240,6 +240,8 @@ export const ConfigSchema = z
         hp_below_waits_for_unseal: z.boolean().default(true),
         /** [UNVERIFIED] "Remove 5 random debuffs": 5 stacks or 5 whole statuses. */
         removal_unit: z.enum(['stacks', 'statuses']),
+        /** "More stacks than N times the opponent's HP %" (Parting Rose): an opponent who is Invincible, or still has Celestial Shield's Invincible to come, counts as being at 100% HP. */
+        invincible_counts_as_full_hp: z.boolean(),
         /** Waterdrop Cushion: missing 2.3% uses 3 stacks (ceil) or 2.3 (exact). */
         refill_rounding: z.enum(['ceil', 'exact']).default('ceil'),
         /** Confirmed (user, 2026-12-24). A heal takes delayed HP loss (Bleed) off by its whole amount, also the part that is wasted. */

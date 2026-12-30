@@ -2160,7 +2160,10 @@ class Battle implements EffectApi {
     if (cond.status_over_foe_hp) {
       const foe = this.sides[other(c.side)];
       const foePct = (100 * Math.max(0, foe.hp)) / Math.max(1, foe.maxHp);
-      if (stacksOf(c, cond.status_over_foe_hp.status) <= cond.status_over_foe_hp.factor * foePct) return false;
+      const { status, factor } = cond.status_over_foe_hp;
+      const stacks = stacksOf(c, status);
+      if (stacks <= factor * foePct) return false;
+      if (stacks <= factor * 100 && this.cfg.combat.invincible_counts_as_full_hp && this.invincibleNowOrLater(foe)) return false;
     }
     return true;
   }
@@ -2648,6 +2651,21 @@ class Battle implements EffectApi {
   /** Per-battle limit counter: per item, or one shared by every copy of the item on that side (limit.shared). */
   private limitKey(it: CombatItem, effect: ItemEffect, index: number): string {
     return effect.limit?.shared ? `${it.side}:${it.itemId}#${index}` : `${it.id}#${index}`;
+  }
+
+  /** Invincible, or with an unused save from a killing blow that makes it Invincible (Celestial Shield). */
+  private invincibleNowOrLater(c: Combatant): boolean {
+    if (hasBehaviour(c, this.defs, 'invincible')) return true;
+    return this.owners(c).some((it) =>
+      it.effects.some(
+        ({ effect, index }) =>
+          effect.trigger === 'on_lethal' &&
+          effect.limit &&
+          effect.action === 'apply_status' &&
+          this.defs.get(effect.status ?? '')?.behaviour === 'invincible' &&
+          (this.limitCounts.get(this.limitKey(it, effect, index)) ?? 0) < effect.limit.per_battle,
+      ),
+    );
   }
 
   /** Once-per-battle saves from a killing blow (Celestial Shield's Invincible) a side hasn't used yet. */

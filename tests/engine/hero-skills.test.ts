@@ -8,7 +8,8 @@ import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { buildLoadout } from '../../src/engine/loadout';
 import type { EnemyInput } from '../../src/engine/combat/setup';
 import { LayoutSchema } from '../../src/engine/model';
-import { ENEMY, combatData, combatLoadout } from '../combat-fixture';
+import { opponentOf } from '../../src/engine/placement/score';
+import { ENEMY, combatData, combatLoadout, combatProfile } from '../combat-fixture';
 
 const P = 'value: 1, source: manual, verified: true';
 const calm = { traits: ['short_time_limit'] };
@@ -145,6 +146,28 @@ describe('mechanics for hero skills', () => {
     const lower = fightWith(data, ['spiker', 'blade'], { hp: '101K' }, 3); // one hit → ~1% → 10 > 9.9 → execute
     expect(lower.log.some((e) => e.detail?.includes('executes'))).toBe(true);
     expect(lower.winner).toBe('player');
+  });
+
+  it('execute: an Invincible enemy, or one whose Celestial Shield is still to come, counts as being at 100% HP (owner, 2026-12-30: "only kill before invincibility ends or before cs pops if you have above the 100% spike ratio")', () => {
+    // Each attack takes 20% of the 20M HP of an arena player; the save makes the enemy Invincible for 4s, without healing.
+    const save = '{ trigger: on_lethal, limit: { per_battle: 1 }, target: player, action: apply_status, status: invincible, stacks: 1, duration_s: 4 }';
+    const rose = (spikes: number, foe: string[]) => {
+      const data = withSkill(['{ trigger: passive, condition: { who: self, status_over_foe_hp: { status: spike, factor: 6 } }, target: enemy, action: execute }'], `
+- { id: thorns, name: Thorns, rarity: common, tags: [tool], footprint: "#", effects: [{ trigger: battle_start, target: player, action: apply_status, status: spike, stacks: ${spikes} }], ${P} }
+- { id: saver, name: Saver, rarity: common, tags: [tool], footprint: "#", effects: [${save}], ${P} }
+- { id: crusher, name: Crusher, rarity: common, tags: [weapon], footprint: "#", stats: { damage: { ratio: 40, scales_with: atk }, cooldown: 1, accuracy: 1000 }, ${P} }`);
+      const placements = foe.map((item, i) => ({ id: item, item, x: i, y: 0, rotation: 0 as const, supply: false }));
+      const r = runBattle(combatLoadout(['thorns', 'crusher'], '', data, heroProfile()), [opponentOf(combatProfile('', data), { placements }, 'Foe')], { mode: 'arena', durationS: 14, log: true, seed: 2 });
+      return { at: r.log.find((e) => e.detail?.includes('executes'))?.t, popped: r.log.find((e) => /invincible/i.test(e.detail ?? ''))?.t, r };
+    };
+    const plain = rose(300, []);
+    expect(plain.at).toBeGreaterThan(0);
+    const saved = rose(300, ['saver']);
+    expect(saved.popped).toBeGreaterThan(plain.at!);
+    expect(saved.at === undefined || saved.at >= saved.popped! + 4).toBe(true);
+    // Above 6 x 100: nothing holds it back.
+    expect(rose(601, ['saver']).at).toBeLessThan(0.1);
+    expect(rose(600, ['saver']).at ?? 99).toBeGreaterThan(1);
   });
 
   it('roll_group: both parts happen together or not at all (Battle Cry)', () => {

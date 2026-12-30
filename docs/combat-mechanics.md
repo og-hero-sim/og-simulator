@@ -341,6 +341,7 @@ These numbers are your observations; they aren't on the wiki.
   - **Deathrattle's Echoing Pain goes last**: only if nothing else saved the holder, right before death. (Official notes 1.46.0.) When two of them that keep their charge (Banshee's Hairpin) kill each other, each goes off once. [UNVERIFIED: who falls first]
 - **When the time limit defeats you**, Echoing Pain still goes off, and you win if it kills the enemy. (Official notes 1.33.0.) Not in PvP, where HP % decides the winner.
 - **Execute** effects kill outright, ignoring Block, when their condition holds.
+  - **Parting Rose** against an enemy who is Invincible, or whose Celestial Shield hasn't gone off yet: the enemy counts as being at 100% HP, so it takes more than 1000 Spike, or 600 with the Mythic blessing. After the Invincible it goes by their HP % again. [you, 2026-12-30] [config: `invincible_counts_as_full_hp`]
 
 ---
 
@@ -568,6 +569,7 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `combat.refill_rounding` | `ceil` |
 | `combat.heal_clears_delayed` | `full_amount` |
 | `combat.removal_unit` | `stacks` |
+| `combat.invincible_counts_as_full_hp` | `true` |
 | `combat.skill_hits_are_weapon_hits` | `true` |
 | `combat.skill_damage_gets_attack_dmg` | `true` |
 | `multi_fight.carry_cooldowns` | `true` |
