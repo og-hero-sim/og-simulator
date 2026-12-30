@@ -757,6 +757,12 @@ export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
   await page.waitForTimeout(100);
   if ((await items()) >= had) await take('arena-dragged-off', { extra: [{ rule: 'puzzle', what: 'dragging an item off the bag', detail: 'it is still in the bag' }] });
   await page.evaluate(() => window.scrollTo(0, 0));
+  await page.locator('.arena-tools').getByRole('button', { name: 'Export' }).click();
+  await take('arena-export');
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+  await page.locator('.arena-tools').getByRole('button', { name: 'Import' }).click();
+  await take('arena-import');
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
   await page.locator('button.puzzle-foe').click();
   await page.locator('.battle-chip').first().waitFor();
   await take('arena-target');

@@ -27,6 +27,7 @@ import { dropInBag, keyOnSelected, landing, lookOf } from '../state/bagEdit';
 import { type KeyAction, type UiLayout, toStorage, updateStored } from '../state/layoutOps';
 import { STORAGE_COLS, allStored, freeSpot } from '../state/puzzleStorage';
 import { withSpawns } from '../state/puzzleBag';
+import { arrangementFromCode, puzzleBuildCode } from '../state/puzzleCodes';
 import { readPuzzle, savePuzzle, today } from '../state/puzzles';
 import { itemLook, itemWorth } from '../state/worth';
 import { useMedia } from '../useMedia';
@@ -37,7 +38,7 @@ import { ArenaPage } from './ArenaPage';
 import { BagPreview } from './BagPreview';
 import { BestBuilds } from './BestBuilds';
 import { BuildPreview } from './BuildPreview';
-import { copyText } from './CodeDialogs';
+import { ExportCodeDialog, ImportCodeDialog, copyText } from './CodeDialogs';
 import { runBattle } from '../../engine/combat/battle';
 import { BattlePicker } from './BattlePicker';
 import { Dialog } from './Dialog';
@@ -167,6 +168,9 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
   const [seen, setSeen] = useState<{ key: string; r: MonteCarloResult; loadout: Loadout } | null>(null);
   const [showOpponent, setShowOpponent] = useState(false);
   const [showFights, setShowFights] = useState(false);
+  /** The build being exported (mine or the opponent's), and whether Import is open. */
+  const [exporting, setExporting] = useState<{ name: string; profile: Puzzle['profile']; layout: LayoutData } | null>(null);
+  const [importing, setImporting] = useState(false);
   /** An item just put down: its details stay closed, so the breakdown does too. `over` until the mouse has left it. */
   const [putDown, setPutDown] = useState<{ id: string; over: boolean } | null>(null);
   /** The item a line of the breakdown points at. */
@@ -261,6 +265,18 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
     if (JSON.stringify(next) === JSON.stringify(layout)) return;
     setPast((p) => [...p.slice(-99), layout]);
     setLayout(withSpawns(data, puzzle.profile, next));
+  };
+  const importCode = (code: string) => {
+    try {
+      const { others, slots: marked, placements: ps } = arrangementFromCode(data, dealt, puzzle.layout, code);
+      const has = new Set(ps.map((p) => p.id));
+      change(layoutOf({ placements: ps, slots: marked?.slice(0, enhancer?.count ?? 0) }, start.stored.filter((s) => !has.has(s.id))));
+      setImporting(false);
+      pick(null);
+      say(`Put this puzzle's items where the code has them.${others ? ` ${others} of the code's items aren't in this puzzle, so they were left out.` : ''}`);
+    } catch (e) {
+      say(`Couldn't import the code: ${(e as Error).message}`, true);
+    }
   };
   const undo = () => {
     const last = past.at(-1);
@@ -399,7 +415,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
   return (
     <>
       {showOpponent && opponent && puzzle.opponent && (
-        <Dialog title={puzzle.opponent.name} onCancel={() => setShowOpponent(false)} actions={[]} cancelLabel="Close" className="build-preview-dialog">
+        <Dialog title={puzzle.opponent.name} onCancel={() => setShowOpponent(false)} actions={[{ label: 'Export', onClick: () => (setExporting(puzzle.opponent!), setShowOpponent(false)) }]} cancelLabel="Close" className="build-preview-dialog">
           <BuildPreview loadout={opponent} />
         </Dialog>
       )}
@@ -413,6 +429,10 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
           />
         </Dialog>
       )}
+      {exporting && (
+        <ExportCodeDialog title={`Export ${exporting.name}`} puzzle allowAccount makeCode={(parts, withAccount) => puzzleBuildCode(exporting.name, exporting.profile, exporting.layout, parts, withAccount)} onClose={() => setExporting(null)} />
+      )}
+      {importing && <ImportCodeDialog title="Import a build code" allowAccount={false} note="This puzzle's items go where the code has them. Undo brings your bag back." onImport={importCode} onClose={() => setImporting(false)} />}
       <RemoveOverlay scope="puzzle" text="Back to the storage" />
       <div className="puzzle-side" ref={side}>
         <Panel title="Random puzzle">
@@ -494,6 +514,12 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
             </button>
             <button disabled={!placed} onClick={() => change(layoutOf({ placements: [], slots }, start.stored))} title="Put every item back in the storage">
               Empty the bag
+            </button>
+            <button onClick={() => setImporting(true)} title="Put the items where a code from the Build page has them">
+              Import
+            </button>
+            <button disabled={!placed} onClick={() => setExporting({ name: `Puzzle ${hero.name}`, profile: puzzle.profile, layout: { ...puzzle.layout, ...layout } })} title="This build as a code for the Build and Battle pages">
+              Export
             </button>
             {enhancer && <SlotsButton enhancer={enhancer} marked={slots?.length ?? 0} on={marking} onToggle={() => (pick(null), setMarking(!marking))} />}
             <button className="primary" disabled={!entry} onClick={() => void copyEntry()} title={entry ? 'Copies a code to send on Discord with /submit' : 'Put every item in the bag first'}>
