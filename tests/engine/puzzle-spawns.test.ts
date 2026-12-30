@@ -15,8 +15,8 @@ import { tidyWork, withSpawns } from '../../src/ui/state/puzzleBag';
 const { data } = loadGameDataFromDir(join(__dirname, '../../data'));
 const limits = limitsOf(data, 'platinum')!;
 const build = fromArenaBuild(data.arena_builds.find((b) => b.league === 'platinum' && !b.any_coins)!);
-/** Half of its items, so there's room, and the two pets that bring items. */
-const base: ArenaEntry = { ...build, pets: ['venomous_spider', 'butterfly'], placements: build.placements.filter((p, i) => data.gear.has(p.item) || i % 3 === 0) };
+/** Its gear and two of its items, so there's room whatever the best build is, and the two pets that bring items. */
+const base: ArenaEntry = { ...build, pets: ['venomous_spider', 'butterfly'], placements: [...build.placements.filter((p) => data.gear.has(p.item)), ...build.placements.filter((p) => !data.gear.has(p.item)).slice(0, 2)] };
 const spawnsOf = (e: ArenaEntry) => e.placements.filter((p) => isSpawnItem(data, p.item));
 
 describe("pets' items in an arena build", () => {
@@ -27,7 +27,7 @@ describe("pets' items in an arena build", () => {
     expect(entryIssues(data, limits, entry)).toEqual([]);
     const one = spawnsOf(entry).at(-1)!;
     expect(entryIssues(data, limits, { ...entry, placements: entry.placements.filter((p) => p !== one) })).toEqual([]);
-    expect(entryIssues(data, limits, { ...entry, pets: [] }).join()).toMatch(/The pets don't bring that many/);
+    expect(entryIssues(data, limits, { ...entry, pets: [] }).join()).toMatch(/The pets and skins don't bring that many/);
   });
 
   it("don't change what the build costs or which build it is", () => {

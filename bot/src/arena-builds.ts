@@ -4,7 +4,7 @@
  */
 import { ButtonStyle, ComponentType } from 'discord.js';
 import { encodeLeagueBuild } from '../../src/engine/arena/code';
-import { type Limits, RANDOM, fromArenaBuild, guestRating, leagueList, leagueRatings, limitsOf, linkInfo } from '../../src/engine/arena/league';
+import { blessingText, type Limits, RANDOM, fromArenaBuild, guestRating, leagueList, leagueRatings, limitsOf, linkInfo } from '../../src/engine/arena/league';
 import { shownRating } from '../../src/engine/arena/groups';
 import { realismOf } from '../../src/engine/arena/realism';
 import { buildName } from '../../src/engine/arena/puzzle';
@@ -98,6 +98,8 @@ function specs(data: GameData, limits: Limits, r: Row, all: readonly Row[]): { n
     { name: 'Gear', value: [b.gear.weapon, b.gear.shield, ...b.gear.rings, ...b.gear.gloves].map(gear).filter(Boolean).join('\n') },
     { name: 'Pets', value: b.pets.map((p) => `${data.pets.get(p)?.name ?? p} ${limits.pet(p)}★`).join('\n') },
     { name: 'Skill links', value: b.links.map((l) => linkInfo(data, l)).map(({ name, hero, stars }) => `${name}${hero ? ` (${hero.name} ${stars}★)` : ''}`).join('\n') },
+    { name: 'Skins', value: (b.skins ?? []).map((s) => `${data.skins.get(s)?.name ?? s} ${limits.skin(s)}★`).join('\n') },
+    { name: 'Blessings', value: (b.blessings ?? []).map((x) => blessingText(data, limits, x)).join('\n') },
     { name: 'PvP auras', value: limits.auras.filter((a) => a.stars).map((a) => `${data.auras.get(a.id)?.name ?? a.id} ${a.stars}★`).join('\n') },
     { name: 'Start with', value: count((b.start ?? []).map(item)) },
     { name: 'Items in the bag', value: count(entry.placements.filter((p) => !data.gear.has(p.item)).map((p) => item(p.item)).sort()) },

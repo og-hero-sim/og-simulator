@@ -137,7 +137,7 @@ In Discord and on the site this one is called the **daily random puzzle** (owner
   - Trainers' builds also go to #puzzle-review from `arena.review_from`. `/puzzles entries` gives the approved ones as
     `arena-entries.txt`, to add by hand: put its lines in `tools/arena/entries.txt` and run `npm run arena-builds 0`.
   - `/builds` lists every league's builds, for everyone and in any channel. Picking one (or typing a hero, league or player)
-    shows its rating, realism, gear, pets, links, auras, starting equipment, items and what it wins against, with a link that
+    shows its rating, realism, gear, pets, links, skins, blessings, auras, starting equipment, items and what it wins against, with a link that
     opens it on the site. Only whoever typed it sees the answer. It shows the builds in the data, not entries still waiting.
 - Deleting one of the channels switches the puzzles off until `/puzzles setup` runs again.
 

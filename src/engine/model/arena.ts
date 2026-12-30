@@ -19,6 +19,9 @@ export const ArenaLeagueSchema = z
     auras: z.record(Id, stars),
     /** How many gear pieces may be Mythic; the rest is Legendary. */
     mythic_gear: stars,
+    /** How many of the Dragon's Blessings, and the best rarity they come in. */
+    blessings: z.object({ count: stars, rarity: Rarity }).strict(),
+    skin_stars: stars,
   })
   .strict();
 export type ArenaLeague = z.infer<typeof ArenaLeagueSchema>;
@@ -32,6 +35,8 @@ export const ArenaLeaguesFileSchema = z
         other_fights: z.number().int().positive().multipleOf(2),
         /** How much of a build's value a good player gets (arena/realism.ts): from full_pct on it's fully realistic, at none_pct not at all. */
         realism: z.object({ full_pct: z.number().min(1).max(100), none_pct: z.number().min(0).max(99) }).strict().refine((r) => r.full_pct > r.none_pct),
+        /** Where in its rarity's range everyone's blessing is: 0 the lowest, 100 the highest. */
+        blessing_roll_pct: z.number().min(0).max(100),
         same_build_pct: z.number().min(0).max(100),
         best_target_pct: z.number().min(0).max(100),
         builds_max: z.number().int().positive(),
@@ -50,6 +55,10 @@ export const ArenaLeaguesFileSchema = z
         pet_stars: z.object({ rare: range, epic: range, legendary: range, mythic: range }).strict(),
         artifact_stars: range,
         aura_stars: z.record(Id, range),
+        skin_stars: range,
+        blessings: stars,
+        /** Each blessing gets one of these, evenly. */
+        blessing_rarity: z.array(Rarity).min(1),
         /** How often a gear piece has each rarity. */
         gear_rarity: z.object({ epic: z.number().min(0), legendary: z.number().min(0), mythic: z.number().min(0) }).strict(),
       })
@@ -68,6 +77,8 @@ export const ArenaBuildSchema = z
     mythic: z.array(Id).default([]),
     pets: z.array(Id).max(3).default([]),
     links: z.array(Id).max(2).default([]),
+    blessings: z.array(Id).optional(),
+    skins: z.array(Id).max(2).optional(),
     /** "item x y rotation" for everything in the bag, gear included. */
     bag: z.array(z.string().regex(/^[a-z0-9_]+ \d+ \d+ (0|90|180|270)$/)).min(1),
     /** The enhanced slots, "x y" (Venom's Poison Coating, Cecilia's Instant Casting). */

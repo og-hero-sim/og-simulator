@@ -16,6 +16,8 @@ const files = import.meta.glob(
     '../../data/assets/07_UI/Icon/Star/T_UI_Icon_Star_12px.png',
     // The game's blue pet-cost gem (compact Pets box, user 2026-12-13).
     '../../data/assets/07_UI/Icon/T_UI_Icon_PetCost_7px.png',
+    // The classes' Dragon Gems (blessings in the arena puzzle).
+    '../../data/assets/07_UI/Icon/Dragon/T_UI_Icon_DragonGem_*_20px.png',
     // Hero skills (the hero window in Profile).
     '../../data/assets/07_UI/Icon/Skill/Character/*.png',
     // The sidebar's tools: Tutorial, Export / Import account, Settings.
@@ -57,6 +59,9 @@ export const classIcon = (cls: string): string => assetUrl(`07_UI/Icon/Job/T_UI_
 
 /** A status / stat icon from the fan kit's battle icons (T_UI_Icon_Status_<name>.png). */
 export const statusIcon = (name: string): string => assetUrl(`07_UI/Icon/TMPSpriteAssetMisc/T_UI_Icon_Status_${name}.png`);
+
+/** The Dragon Gem of a class: stands for the Dragon's Blessings. */
+export const dragonGem = (cls: string): string => assetUrl(`07_UI/Icon/Dragon/T_UI_Icon_DragonGem_${cls[0]!.toUpperCase()}${cls.slice(1)}_20px.png`);
 
 /** The game's own menu icons, for the sidebar's tools. */
 export const menuIcon = (name: 'Collection' | 'MailBig(Close)' | 'MailBig(Open)' | 'Setting'): string => assetUrl(`07_UI/Icon/T_UI_Icon_${name}.png`);

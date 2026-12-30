@@ -235,7 +235,7 @@ export function blessingSimulated(def: GameData['blessings'] extends Map<string,
 }
 
 /** What a blessing does in the simulator, for its tooltip. */
-function blessingHow(def: GameData['blessings'] extends Map<string, infer B> ? B : never, data: GameData): string {
+export function blessingHow(def: GameData['blessings'] extends Map<string, infer B> ? B : never, data: GameData): string {
   if (def.stat) return `Adds to ${data.stats.get(def.stat)?.name ?? def.stat}`;
   if (def.combat_bonus || def.item_inflict_statuses) return 'Works in battle only';
   if (def.skill_mods?.length) return `Changes ${data.skills.get(def.buffs_skill ?? '')?.name ?? 'its hero skill'}`;

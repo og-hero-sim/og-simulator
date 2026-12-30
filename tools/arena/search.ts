@@ -2,14 +2,14 @@
  * Looks for the best build of one arena league, on its own CPU core (started by builds.ts): league, minutes, first seed.
  *
  * It keeps a group of builds that all fight each other. Again and again it takes one (or starts from nothing), changes its
- * hero, gear, pets or links, lets Optimize pick and place the items against the group, and keeps the result when it does
+ * hero, gear, pets, links, blessings or skins, lets Optimize pick and place the items against the group, and keeps the result when it does
  * better than the group's weakest. Beating a strong build counts for more than beating a weak one, so the group gets
  * harder to beat as it goes. The leagues look at each other's groups now and then. State: out/<league>.json.
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
-import { type ArenaEntry, type Limits, type Placement, arenaRules, entryIssues, fromArenaBuild, gearIds, limitsOf, linkChoices, loadoutOf, mythicPieces, profileOf, sameShare, sideOf } from '../../src/engine/arena/league';
+import { type ArenaEntry, type Limits, type Placement, SKIN_SLOTS, arenaRules, blessingChoices, blessingOf, entryIssues, fromArenaBuild, gearIds, keepSetup, limitsOf, linkChoices, loadoutOf, mythicPieces, profileOf, sameShare, sideOf, skinChoices } from '../../src/engine/arena/league';
 import { bestSlots } from '../../src/engine/enhanced';
 import { realismOf } from '../../src/engine/arena/realism';
 import { ratingsOf } from '../../src/engine/arena/groups';
@@ -37,6 +37,12 @@ const FIGHTS = 20;
 /** Fights every change to a build is judged by, over all its opponents (the owner, 2026-12-30: "make it 100", so Optimize doesn't fit a build to a few lucky fights). */
 const CHANGE_FIGHTS = 100;
 
+/** Changes of blessings and skins tried per build, and the fights each is judged by. */
+const SETUP_TRIES = 8;
+const SETUP_FIGHTS = 100;
+/** The same for every single blessing and skin, where only the big differences matter. */
+const TRY_FIGHTS = 50;
+
 interface Member {
   id: number;
   entry: ArenaEntry;
@@ -58,6 +64,27 @@ const share = (a: ArenaEntry, b: ArenaEntry, fights = FIGHTS, base = 5000) => wi
 const ALWAYS = arenaRules(data).simulator_pets;
 const always = (pets: readonly string[]) => [...ALWAYS, ...pets.filter((p) => !ALWAYS.includes(p))];
 
+/** The blessings and skins that still fit, and drawn ones in the empty slots: there's no reason to leave one empty. */
+function fillSetup(l: Limits, e: Pick<ArenaEntry, 'hero' | 'blessings' | 'skins'>): Pick<ArenaEntry, 'blessings' | 'skins'> {
+  const kept = keepSetup(data, l, e);
+  const [blessings, skins] = [[...kept.blessings!], [...kept.skins!]];
+  const some = blessingChoices(data, e.hero).filter((b) => blessingOf(data, l, b.id));
+  while (blessings.length < l.blessings) {
+    const own = some.filter((b) => b.kind !== 'common' && !(b.kind === 'unique' && blessings.includes(b.id)));
+    blessings.push((rng.next() < 0.5 && rng.pick(own)?.id) || rng.pick(some.filter((b) => b.kind === 'common'))!.id);
+  }
+  const free = skinChoices(data, e.hero).filter((s) => s.status !== 'shop' || s.shop_coins).map((s) => s.id);
+  for (const s of rng.sample(free, free.length)) if (skins.length < SKIN_SLOTS && !skins.includes(s)) skins.push(s);
+  return { blessings, skins };
+}
+/** One or two blessings or a skin swapped. */
+function otherSetup(e: ArenaEntry): ArenaEntry {
+  const [blessings, skins] = [[...(e.blessings ?? [])], [...(e.skins ?? [])]];
+  if (rng.next() < 0.25) skins.splice(rng.int(Math.max(1, skins.length)), 1);
+  else for (let n = 1 + rng.int(2); n > 0; n--) blessings.splice(rng.int(Math.max(1, blessings.length)), 1);
+  return { ...e, ...fillSetup(limits, { hero: e.hero, blessings, skins }) };
+}
+
 /** Refits an entry to this league: fewer Mythic pieces, locked links and pets over the points out, items sold until it isn't pure fantasy. */
 function refit(e: ArenaEntry, l: Limits = limits): ArenaEntry | null {
   const links = linkChoices(data, l, e.hero);
@@ -65,6 +92,7 @@ function refit(e: ArenaEntry, l: Limits = limits): ArenaEntry | null {
   const worn = [...new Set(gearIds(cur.gear))];
   // The same piece twice takes two places.
   for (const g of [...e.mythic.filter((x) => worn.includes(x)), ...rng.sample(worn, worn.length)]) if (!cur.mythic.includes(g) && mythicPieces({ ...cur, mythic: [...cur.mythic, g] }) <= (l.mythic ?? 0)) cur.mythic.push(g);
+  Object.assign(cur, fillSetup(l, cur));
   cur.pets = always(cur.pets);
   delete cur.slots; // picked again at the end
   const points = () => sum(cur.pets.map((id) => petCost(l, id)));
@@ -213,6 +241,39 @@ function trim(s: State): void {
   }
 }
 
+/** How a build does against a few others, the first counting double, times its realism; -1 when it can't be played. */
+const rate = (x: ArenaEntry, foes: readonly Member[], fights = SETUP_FIGHTS) =>
+  entryIssues(data, limits, x).length ? -1 : sum(foes.map((m, i) => (i ? 1 : 2) * share(x, m.entry, 2 * Math.ceil(fights / foes.length / 2), 7000))) * realismOf(data, limits, x).realism;
+
+/** Other blessings and skins, one or two at a time. */
+function swapSetups(e: ArenaEntry, foes: readonly Member[]): ArenaEntry {
+  let now = rate(e, foes);
+  for (let k = 0; k < SETUP_TRIES; k++) {
+    const other = otherSetup(e);
+    const got = rate(other, foes);
+    if (got > now) [e, now] = [other, got];
+  }
+  return e;
+}
+
+/** The same build with the blessings and skins that suit it: every one is tried by itself, the best go together, then a few swaps. */
+function bestSetup(e: ArenaEntry, foes: readonly Member[]): ArenaEntry {
+  const bare = { ...e, blessings: [], skins: [] };
+  const base = rate(bare, foes, TRY_FIGHTS);
+  const gains = (ids: string[], of: (id: string) => ArenaEntry, n = 1) => ids.map((id) => ({ id, gain: (rate(of(id), foes, TRY_FIGHTS) - base) / n })).sort((a, b) => b.gain - a.gain);
+  const all = blessingChoices(data, e.hero).filter((b) => blessingOf(data, limits, b.id));
+  // As often as they fit, so a small bonus shows over the luck of the fights.
+  const many = gains(all.filter((b) => b.kind !== 'unique').map((b) => b.id), (id) => ({ ...bare, blessings: Array.from({ length: limits.blessings }, () => id) }), limits.blessings);
+  const own = gains(all.filter((b) => b.kind === 'unique').map((b) => b.id), (id) => ({ ...bare, blessings: [id] }));
+  const skins = gains(skinChoices(data, e.hero).filter((s) => s.status !== 'shop' || s.shop_coins).map((s) => s.id), (id) => ({ ...bare, skins: [id] })).slice(0, SKIN_SLOTS).map((s) => s.id);
+  const sets = [0, 1, 2].map((n) => {
+    const uniques = own.slice(0, n).map((b) => b.id);
+    return { ...bare, skins, blessings: [...uniques, ...Array.from({ length: limits.blessings - uniques.length }, (_, i) => many[i % 2 && many[1]!.gain > 0.5 * many[0]!.gain ? 1 : 0]!.id)] };
+  });
+  const best = sets.map((s) => ({ s, at: rate(s, foes) })).sort((a, b) => b.at - a.at)[0]!.s;
+  return swapSetups(best, foes);
+}
+
 /** Optimize picks and places the items against the best build and a few others. */
 function improve(e: ArenaEntry, s: State, iterations: number): { entry: ArenaEntry; win: number } {
   const [first, ...rest] = s.members;
@@ -225,7 +286,8 @@ function improve(e: ArenaEntry, s: State, iterations: number): { entry: ArenaEnt
   });
   let r = g.next();
   while (!r.done) r = g.next();
-  const entry: ArenaEntry = { ...e, placements: r.value.best.placements.map((p, i) => ({ ...p, id: `p${i + 1}` })) };
+  let entry: ArenaEntry = { ...e, placements: r.value.best.placements.map((p, i) => ({ ...p, id: `p${i + 1}` })) };
+  entry = swapSetups(entry, foes);
   // Venom's and Cecilia's slots, where they help most against the same builds.
   const pick = bestSlots(data, me.profile, side(entry).layout);
   let got = pick.next();
@@ -239,21 +301,29 @@ const save = (s: State) => {
   renameSync(`${fileOf(league)}.tmp`, fileOf(league));
 };
 
+const known = data.arena_builds.filter((b) => b.league === league && !b.any_coins).map(fromArenaBuild);
 let state = read(league);
 // A group from before a rule changed starts again from its own builds.
 const before = state && state.members.some((m) => ALWAYS.some((p) => !m.entry.pets.includes(p))) ? state.members.map((m) => m.entry) : [];
 if (!state || before.length) {
   state = { next: 1, tried: 0, members: [], wins: {} };
-  // The builds there are already: this league's, then the placement puzzles' strong builds.
-  const known = data.arena_builds.filter((b) => b.league === league && !b.any_coins).map(fromArenaBuild);
+  // The builds there are already: this league's, or the placement puzzles' strong builds.
   const strong = data.strong_builds.map((b): ArenaEntry => ({ hero: b.hero, gear: b.gear, mythic: b.mythic ?? [], pets: (b.pets ?? []).map((p) => p.id), links: [], placements: fromStrongBuild(b).layout.placements }));
-  for (const e of [...before, ...known, ...strong]) {
+  for (const e of [...before, ...known, ...(known.length ? [] : strong)]) {
     const fit = refit(e);
     if (fit) add(state, fit);
   }
 }
+// Builds from before there were blessings and skins get theirs.
+for (const m of [...state.members]) {
+  if (known.some((k) => k.hero === m.entry.hero && !k.blessings && sameShare(data, k, m.entry) === 1)) {
+    const foes = [...state.members].filter((o) => o !== m).slice(0, 5);
+    add(state, { ...bestSetup(m.entry, foes) });
+    save(state);
+  }
+}
 // Every build once more with shop pets and one or two of its own: worth less in a fight, but more of the build gets finished.
-for (const m of [...state.members].slice(0, 10)) {
+for (const m of [...state.members].slice(0, 4)) {
   const own = m.entry.pets.filter((p) => !shopPets.includes(p));
   for (const pets of [...own.map((p) => [...shopPets, p]), ...shopPets.flatMap((s) => own.map((p) => [s, ...own.filter((x) => x !== p)]))]) {
     const e: ArenaEntry = { ...structuredClone(m.entry), pets };

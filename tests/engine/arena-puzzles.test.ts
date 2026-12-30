@@ -36,8 +36,8 @@ describe('the leagues', () => {
     }
   });
 
-  it('give everyone the same HP and ATK, whatever the build', () => {
-    const [a, b] = [profileOf(data, limits('master'), first('master')), profileOf(data, limits('platinum'), first('platinum'))];
+  it('give everyone the same HP and ATK, whatever the build (HP blessings aside)', () => {
+    const [a, b] = [profileOf(data, limits('master'), { ...first('master'), blessings: [] }), profileOf(data, limits('platinum'), { ...first('platinum'), blessings: [] })];
     expect(a.basic_stats).toEqual(b.basic_stats);
   });
 

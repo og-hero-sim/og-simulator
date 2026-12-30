@@ -1,0 +1,94 @@
+/** Blessings and skins in the arena puzzles (owner, 2026-12-30: "can't pick blessings or skins in the arena puzzle"). */
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { decodeEntry, encodeEntry } from '../../src/engine/arena/code';
+import { type ArenaEntry, blessingChoices, blessingOf, entryIssues, entryOf, fromArenaBuild, keepSetup, limitsOf, loadoutOf, profileOf, sideOf, skinChoices } from '../../src/engine/arena/league';
+import { realismOf, realismText } from '../../src/engine/arena/realism';
+import { describe as describeBuild } from '../../src/engine/arena/standings';
+import { activeSkins, wantedSpawns } from '../../src/engine/combat/setup';
+import { computeAccountStats } from '../../src/engine/accountStats';
+import { loadGameDataFromDir } from '../../src/engine/loader-node';
+import { CODE_TABLE } from '../../src/engine/saves/codeTable';
+
+const { data } = loadGameDataFromDir(join(__dirname, '../../data'));
+const limits = (l: string, seed?: string) => limitsOf(data, l, seed)!;
+const bare = (hero: string): ArenaEntry => ({ hero, gear: { weapon: null, shield: null, rings: [], gloves: [] }, mythic: [], pets: [], links: [], placements: [] });
+const issues = (e: ArenaEntry, l = 'master') => entryIssues(data, limits(l), e);
+
+describe('blessings', () => {
+  it("come in the league's best rarity, in the middle of its range; a fixed one has its one value", () => {
+    expect(blessingOf(data, limits('master'), 'all_dmg')).toEqual({ id: 'all_dmg', rarity: 'mythic', value: 17.5 });
+    expect(blessingOf(data, limits('diamond'), 'all_dmg')).toEqual({ id: 'all_dmg', rarity: 'legendary', value: 12.5 });
+    expect(blessingOf(data, limits('platinum'), 'rose_spike_dmg')).toEqual({ id: 'rose_spike_dmg', rarity: 'epic', value: 15 });
+    expect(blessingOf(data, limits('platinum'), 'rose_parting_rose')).toBeNull();
+  });
+
+  it('count in the fight: a stat, and HP', () => {
+    const [lim, e] = [limits('master'), { ...bare('rose'), blessings: ['all_dmg', 'all_dmg', 'hp'] }];
+    const stat = (x: ArenaEntry) => computeAccountStats(data, profileOf(data, lim, x), x.hero).detailed.all_dmg_increase ?? 0;
+    expect(stat(e) - stat(bare('rose'))).toBeCloseTo(35);
+    expect(profileOf(data, lim, e).basic_stats.hp).toBe(1_125_000);
+    expect(profileOf(data, lim, bare('rose')).basic_stats.hp).toBe('1M');
+  });
+
+  it("are refused when there are too many, a unique one is there twice, it's another hero's, or it's too rare", () => {
+    expect(issues({ ...bare('rose'), blessings: ['all_dmg', 'all_dmg', 'all_dmg', 'all_dmg', 'rose_parting_rose'] })).toEqual([]);
+    expect(issues({ ...bare('rose'), blessings: Array(6).fill('all_dmg') as string[] })).toEqual(['Rose has 6 blessings; the maximum is 5.']);
+    expect(issues({ ...bare('rose'), blessings: ['rose_parting_rose', 'rose_parting_rose'] })).toEqual(['Rose has Parting Rose more than once (at most one of each unique blessing).']);
+    expect(issues({ ...bare('rose'), blessings: ['bow_weapon_dmg'] })[0]).toMatch(/can't have the blessing/);
+    expect(issues({ ...bare('rose'), blessings: ['rose_parting_rose'] }, 'platinum')[0]).toMatch(/too rare for Platinum/);
+  });
+});
+
+describe('skins', () => {
+  it("have the league's stars; a quest of the run counts as done, one about the bag needs the bag", () => {
+    const on = (e: ArenaEntry, l = 'master') => activeSkins(loadoutOf(data, sideOf(data, limits(l), e))).map((s) => [s.skin.id, s.stars]);
+    expect(on({ ...bare('raven'), skins: ['raven_apostle_of_death'] })).toEqual([['raven_apostle_of_death', 5]]);
+    expect(on({ ...bare('raven'), skins: ['raven_apostle_of_death'] }, 'platinum')).toEqual([['raven_apostle_of_death', 0]]);
+    const rose = { ...bare('rose'), skins: ['rose_eternal_red_moon'] };
+    expect(on(rose)).toEqual([]);
+    expect(wantedSpawns(loadoutOf(data, sideOf(data, limits('master'), rose))).size).toBe(0);
+  });
+
+  it("are refused when the hero can't use them, twice, or more than two", () => {
+    expect(issues({ ...bare('rose'), skins: ['raven_apostle_of_death'] })[0]).toMatch(/can't use the skin/);
+    expect(issues({ ...bare('rose'), skins: ['darkan_holy_night_wolf', 'darkan_holy_night_wolf'] })).toEqual(['Only 2 different skins.']);
+    expect(skinChoices(data, 'rose').some((s) => !s.skill || s.enemy_only)).toBe(false);
+  });
+
+  it('that give coins make a build more realistic, and the text says so', () => {
+    const placements = ['mithril_shield', 'mithril_helmet', 'greatsword', 'lance', 'steak', 'plate_helmet'].map((item, i) => ({ id: `p${i}`, item, x: 0, y: 0, rotation: 0 as const, supply: false }));
+    const [without, withCoins] = [[], ['meow_mage_cool_splash']].map((skins) => realismOf(data, limits('master'), { ...bare('rose'), placements, skins }));
+    expect([without!.coins, withCoins!.coins]).toEqual([52, 67]);
+    expect(withCoins!.share).toBeGreaterThan(without!.share);
+    expect(realismText(data, withCoins!)).toContain('67 coins');
+  });
+});
+
+describe('both', () => {
+  const e: ArenaEntry = { ...bare('rose'), placements: [{ id: 'p1', item: 'steak', x: 0, y: 0, rotation: 0, supply: false }], blessings: ['all_dmg', 'all_dmg', 'rose_spike_dmg'], skins: ['darkan_holy_night_wolf'] };
+
+  it('go through a code, a profile and the data file, and codes from before still read', () => {
+    expect(decodeEntry(encodeEntry(e))).toEqual(e);
+    expect(decodeEntry(encodeEntry({ ...e, skins: undefined }))).toEqual({ ...e, skins: undefined });
+    const { blessings: _b, skins: _s, ...old } = e;
+    expect(encodeEntry(old).split('-')).toHaveLength(8);
+    expect(decodeEntry(encodeEntry(old))).toEqual(old);
+    expect(entryOf(profileOf(data, limits('master'), e), e.placements)).toEqual(e);
+    expect(fromArenaBuild(describeBuild(data, 'master', limits('master'), { entry: e }, [], []))).toEqual(e);
+    for (const id of [...data.blessings.keys(), ...data.skins.keys()]) expect(CODE_TABLE).toContain(id);
+  });
+
+  it("keep what fits after another hero or league, and drop the rest", () => {
+    expect(keepSetup(data, limits('master'), { ...e, hero: 'raven' })).toEqual({ blessings: ['all_dmg', 'all_dmg'], skins: [] });
+    expect(blessingChoices(data, 'raven').some((b) => b.kind === 'class' && b.class !== 'ranger')).toBe(false);
+  });
+
+  it("the Random league rolls them for the day, the same for everyone", () => {
+    const [a, b] = [limits('random', 'arena-random-2026-12-31'), limits('random', 'arena-random-2026-12-31')];
+    const rolled = (l: typeof a) => [...data.blessings.keys()].map((id) => l.blessingRarity(id));
+    expect(rolled(a)).toEqual(rolled(b));
+    expect(new Set(rolled(a)).size).toBe(3);
+    for (const s of data.skins.keys()) expect(a.skin(s)).toBeLessThanOrEqual(5);
+  });
+});

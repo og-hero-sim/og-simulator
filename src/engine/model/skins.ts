@@ -47,6 +47,8 @@ export const SkinSchema = z
       .optional(),
     /** Who can use the skill: everyone, these classes, or these heroes. */
     available: z.object({ all: z.boolean().optional(), classes: z.array(ClassId).optional(), heroes: z.array(Id).optional() }).strict().optional(),
+    /** Coins its skill brings in a run, at 0★ to 5★ (one number: the same at all): only for how realistic an arena bag is. */
+    shop_coins: z.array(z.number().min(0)).min(1).optional(),
     /** complete / partial (some text isn't simulated) / shop (no battle effect) / needs_values (numbers missing). */
     status: z.enum(['complete', 'partial', 'shop', 'needs_values']).default('shop'),
     /** The skill in battle; `min_stars` / `max_stars` pick the version for the skin's stars. */

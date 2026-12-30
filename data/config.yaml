@@ -80,7 +80,7 @@ shop:
   merged_rarities: [uncommon, rare, epic]
   # Geezer's shop of merged items, by stars: 3 items, one more at 2★; one is free from 1★, the others half price; 3 free rerolls at 4★.
   merged_shop: { pet: geezer, items_by_stars: [3, 3, 4], free_by_stars: [0, 1], rerolls_by_stars: [0, 0, 0, 0, 3] }
-  start_coins: 52                                # an arena bag's (owner, 2026-12-30: "Assume a base 52 start"; skins and auras can add some)
+  start_coins: 52                                # an arena bag's (owner, 2026-12-30: "Assume a base 52 start"; skins add theirs, `shop_coins` in skins.yaml)
   space: 12                                      # [UNVERIFIED] items a player keeps for later merges
   max_rerolls: 150                               # [UNVERIFIED] nobody goes on for longer than this
 

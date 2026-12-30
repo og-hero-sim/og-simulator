@@ -13,7 +13,7 @@ import { opponentOf } from '../placement/score';
 import { Rng } from '../rng';
 import { type Losses, fieldAverage } from './groups';
 import { realismOf } from './realism';
-import { type ArenaEntry, type Limits, RANDOM, type Side, arenaRules, bought, entryIssues, fromArenaBuild, leagueRatings, limitsOf, lossesIn, loadoutOf, sideOf } from './league';
+import { type ArenaEntry, type Limits, RANDOM, type Side, arenaRules, bought, entryIssues, fromArenaBuild, keepSetup, leagueRatings, limitsOf, lossesIn, loadoutOf, sideOf } from './league';
 
 export interface ArenaRival extends Side {
   /** "Rebecca: Vamp". */
@@ -66,6 +66,8 @@ export function rivalsOf(data: GameData, limits: Limits, day: string | null = nu
       if (limits.id === RANDOM) {
         // Links the rolled stars don't open are left out; so is a build that doesn't fit any more.
         entry.links = entry.links.filter((l, i) => entryIssues(data, limits, { ...entry, links: [...entry.links.slice(0, i), l] }).length === 0);
+        // Blessings that are too rare on the day go too.
+        Object.assign(entry, keepSetup(data, limits, entry));
         entry.placements = bought(data, entry.placements); // pets with other stars bring other items
         if (entryIssues(data, limits, entry).length) return [];
       }

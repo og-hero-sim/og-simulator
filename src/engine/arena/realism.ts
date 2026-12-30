@@ -15,11 +15,14 @@ export interface Realism extends ShopTripResult {
   realism: number;
   /** The starting equipment it's worked out with: the best for this build. */
   start: string[];
+  /** Coins to begin with, the skins' included. */
+  coins: number;
 }
 
 /** Sets of starting equipment tried, and shopping trips to tell them apart. */
 const SETS = 8;
 const QUICK_RUNS = 30;
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const known = new WeakMap<GameData, Map<string, Realism>>();
 const itemsOf = (data: GameData, e: Pick<ArenaEntry, 'placements'>) => e.placements.map((p) => p.item).filter((id) => data.items.get(id)?.kind === 'item');
 
@@ -76,11 +79,12 @@ export function realismOf(data: GameData, limits: Limits, e: ArenaEntry, start?:
   const pets = [shop.merge_coins.pet, shop.merged_shop.pet].filter((id) => e.pets.includes(id)).map((id) => ({ id, stars: limits.pet(id) }));
   if (!known.has(data)) known.set(data, new Map());
   const mine = known.get(data)!;
+  const coins = sum((e.skins ?? []).map((id) => { const c = data.skins.get(id)?.shop_coins ?? [0]; return c[Math.min(limits.skin(id), c.length - 1)]!; }));
   // The gear, links and other pets don't change what the shop does.
-  const key = JSON.stringify([limits.id, limits.hero(e.hero), e.hero, items, pets, start ?? null]);
+  const key = JSON.stringify([limits.id, limits.hero(e.hero), e.hero, items, pets, start ?? null, coins]);
   const old = mine.get(key);
   if (old) return old;
-  const go = (s: readonly string[], runs?: number) => shopTrip(data, { hero: e.hero, items, pets, start: s, runs });
+  const go = (s: readonly string[], runs?: number) => shopTrip(data, { hero: e.hero, items, pets, start: s, runs, coins });
   let best = start ?? [];
   if (!start && items.length) {
     let most = -1;
@@ -91,7 +95,7 @@ export function realismOf(data: GameData, limits: Limits, e: ArenaEntry, start?:
   }
   const trip = items.length ? go(best) : { share: 1, done: 1, rerolls: 0, earned: 0 };
   const { full_pct, none_pct } = arenaRules(data).realism;
-  const out: Realism = { ...trip, realism: Math.max(0, Math.min(1, (100 * trip.share - none_pct) / (full_pct - none_pct))), start: [...best] };
+  const out: Realism = { ...trip, realism: Math.max(0, Math.min(1, (100 * trip.share - none_pct) / (full_pct - none_pct))), start: [...best], coins: shop.start_coins + coins };
   if (mine.size > 5000) mine.clear();
   mine.set(key, out);
   return out;
@@ -101,5 +105,5 @@ export function realismOf(data: GameData, limits: Limits, e: ArenaEntry, start?:
 export function realismText(data: GameData, r: Realism): string {
   const start = r.start.map((id) => data.items.get(id)?.name ?? id).join(', ');
   const { full_pct } = arenaRules(data).realism;
-  return `A good player ends up with ${Math.round(100 * r.share)}% of this bag's value on average (${full_pct}% or more is fully realistic): ${shopOf(data).start_coins} coins, ${start ? `starting with ${start}, ` : ''}about ${Math.round(r.rerolls)} rerolls${r.earned >= 1 ? `, and ${Math.round(r.earned)} coins from merging` : ''}. The score is multiplied by it.`;
+  return `A good player ends up with ${Math.round(100 * r.share)}% of this bag's value on average (${full_pct}% or more is fully realistic): ${r.coins} coins, ${start ? `starting with ${start}, ` : ''}about ${Math.round(r.rerolls)} rerolls${r.earned >= 1 ? `, and ${Math.round(r.earned)} coins from merging` : ''}. The score is multiplied by it.`;
 }

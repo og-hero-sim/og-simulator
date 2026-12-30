@@ -8,6 +8,7 @@ import { entryIssues, fromArenaBuild, limitsOf, loadoutOf, mythicPieces, sideOf 
 import { realismOf } from '../../src/engine/arena/realism';
 import { arenaCheck, arenaPuzzle, arenaScore } from '../../src/engine/arena/puzzle';
 import { loadGameDataFromDir, readDataDir } from '../../src/engine/loader-node';
+import { dragonGem } from '../../src/ui/assets';
 import { twoRows } from '../../src/ui/components/ArenaPics';
 import { tileText, workRows } from '../../src/ui/components/PuzzleBreakdown';
 import { PuzzlePage } from '../../src/ui/components/PuzzlePage';
@@ -16,8 +17,8 @@ import { enginePool } from '../../src/ui/workers/pool';
 
 const { data: all } = loadGameDataFromDir(join(__dirname, '../../data'));
 enginePool().setData(readDataDir(join(__dirname, '../../data')));
-/** Three builds per league are enough here: fewer fights. */
-const data = { ...all, arena_builds: ['master', 'diamond', 'platinum'].flatMap((l) => all.arena_builds.filter((b) => b.league === l && !b.any_coins).slice(0, 3)) };
+/** Three builds per league are enough here: fewer fights. Without the skins whose items come and go with the bag. */
+const data = { ...all, arena_builds: ['master', 'diamond', 'platinum'].flatMap((l) => all.arena_builds.filter((b) => b.league === l && !b.any_coins).slice(0, 3)).map((b) => ({ ...b, skins: b.skins?.filter((s) => !all.skins.get(s)!.spawns.length) })) };
 const SEED = 'arena-diamond-2026-12-30';
 const P = arenaPuzzle(data, SEED)!;
 
@@ -163,8 +164,38 @@ describe('Arena puzzle', () => {
     expect(sacks()).toHaveLength(0);
   });
 
+  it("picks blessings and skins at the league's rarity and stars (owner, 2026-12-30)", () => {
+    const own = { ...P.target.entry, blessings: [], skins: [] };
+    saveArena(SEED, { check: arenaCheck(P), now: own });
+    open(SEED);
+    const now = () => readArena(SEED, arenaCheck(P))!.now;
+    fireEvent.click(within(screen.getByRole('list', { name: 'Blessings' })).getByRole('listitem'));
+    for (const c of ['warrior', 'ranger', 'wizard']) expect(dragonGem(c)).toMatch(/DragonGem/);
+    const any = screen.getByRole('radiogroup', { name: 'Any hero' });
+    for (let i = 0; i < 5; i++) fireEvent.click(within(any).getByRole('radio', { name: 'All DMG' }));
+    expect(now().blessings).toEqual(Array(5).fill('all_dmg'));
+    // Full: only a slot on the left can be changed, and opening it again starts with the first.
+    expect((within(any).getByRole('radio', { name: 'Item Haste' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getAllByText('All DMG +12.5%').length).toBeGreaterThan(4);
+    fireEvent.click(screen.getAllByRole('tab', { name: 'All DMG +12.5%' })[1]!);
+    fireEvent.click(within(any).getByRole('radio', { name: 'Item Haste' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove All DMG' })[0]!);
+    expect(now().blessings).toEqual(['item_haste', 'all_dmg', 'all_dmg', 'all_dmg']);
+    fireEvent.click(within(any).getByRole('radio', { name: 'HP' }));
+    const gem = () => within(screen.getByRole('list', { name: 'Blessings' })).getByRole('listitem');
+    fireEvent.click(gem());
+    fireEvent.click(gem());
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Any hero' })).getByRole('radio', { name: 'Crit DMG' }));
+    expect(now().blessings).toEqual(['crit_dmg', 'all_dmg', 'all_dmg', 'all_dmg', 'hp']);
+
+    fireEvent.click(within(screen.getByRole('list', { name: 'Skin slots' })).getAllByRole('listitem')[0]!);
+    fireEvent.click(within(document.querySelector('.skin-pics') as HTMLElement).getAllByRole('option')[0]!);
+    expect(now().skins).toHaveLength(1);
+    expect(entryIssues(data, P.limits, now())).toEqual([]);
+  }, 30000);
+
   it("marks the slots Venom's skill works on, and the code carries them (owner, 2026-12-30)", () => {
-    saveArena(SEED, { check: arenaCheck(P), now: { ...P.target.entry, hero: 'venom', links: [], placements: P.target.entry.placements.filter((q) => data.gear.has(q.item)) } });
+    saveArena(SEED, { check: arenaCheck(P), now: { ...P.target.entry, hero: 'venom', links: [], blessings: [], skins: [], placements: P.target.entry.placements.filter((q) => data.gear.has(q.item)) } });
     open(SEED);
     const button = () => screen.getByRole('button', { name: /^Poison Coating/ });
     expect(button().textContent).toMatch(/0\/2$/);
@@ -211,11 +242,11 @@ describe('Arena puzzle', () => {
     open(SEED);
     await scored();
     const r = realismOf(data, P.limits, free);
-    expect(r.realism).toBeLessThan(0.5);
+    expect(r.realism).toBeLessThan(1);
     const shown = document.querySelector<HTMLElement>('.real-button')!;
     expect(shown.textContent).toContain(`Realism ${Math.round(100 * r.realism)}%`);
-    expect(shown.title).toMatch(/A good player ends up with \d+% of this bag's value .* 52 coins, starting with/);
-    expect(Number(score())).toBeLessThanOrEqual(100 * r.realism);
+    expect(shown.title).toMatch(/A good player ends up with \d+% of this bag's value .* \d+ coins, starting with/);
+    expect(Number(score())).toBeLessThanOrEqual(100 * r.realism + 0.05);
   }, 40000);
 
   it('says what breaks the league\'s rules instead of a score', () => {

@@ -2,13 +2,18 @@
  * What an arena puzzle's build brings besides its items: hero, gear, pets and skill links, as the same picture slots and
  * popouts as everywhere. The stars and rarities are the league's, so there's nothing to set but which.
  */
-import { type ArenaEntry, type Limits, gearIds, linkChoices, linkInfo, mythicPieces } from '../../engine/arena/league';
+import { type CSSProperties, useMemo, useState } from 'react';
+import { type ArenaEntry, type Limits, SKIN_SLOTS, blessingChoices, blessingOf, blessingText, gearIds, linkChoices, linkInfo, mythicPieces, sideOf, skinChoices, loadoutOf } from '../../engine/arena/league';
 import type { GameData, Gear, Hero } from '../../engine/loader';
+import { activeSkins } from '../../engine/combat/setup';
 import { CLASSES } from '../../engine/model';
-import { assetUrl, classIcon, petCostIcon } from '../assets';
+import { assetUrl, classIcon, dragonGem, petCostIcon } from '../assets';
+import { skinSkillText } from '../state/skinText';
 import { imageUrl } from '../staticData';
+import { TrashIcon } from './BuildPicker';
+import { IconText } from '../keywordIcons';
 import { rarityColor } from './BagGrid';
-import { petCost, sortPets } from './SetupEditors';
+import { blessingHow, blessingSimulated, petCost, sortPets } from './SetupEditors';
 import { Chips, PicGrid, PicGroups, SlotHost } from './SlotPopout';
 import { type SlotTile, SlotTiles, useOpenSlot } from './SlotTiles';
 
@@ -22,6 +27,8 @@ export interface ArenaEdits {
   onMythic: (id: string, on: boolean) => void;
   onPets: (ids: string[]) => void;
   onLinks: (ids: string[]) => void;
+  onBlessings: (ids: string[]) => void;
+  onSkins: (ids: string[]) => void;
 }
 
 const SLOTS: { slot: Gear['slot']; index: number; name: string }[] = [
@@ -41,6 +48,8 @@ export function ArenaSlots({ data, limits, entry, edit }: { data: GameData; limi
       <GearSlots data={data} limits={limits} entry={entry} edit={edit} />
       <PetSlots data={data} limits={limits} entry={entry} onPets={edit.onPets} />
       <LinkSlots data={data} limits={limits} entry={entry} onLinks={edit.onLinks} />
+      <SkinSlots data={data} limits={limits} entry={entry} onSkins={edit.onSkins} />
+      <BlessingSlots data={data} limits={limits} entry={entry} onBlessings={edit.onBlessings} />
     </div>
   );
 }
@@ -199,6 +208,116 @@ function LinkSlots({ data, limits, entry, onLinks }: { data: GameData; limits: L
         <div className="popout-details small">
           <b>{data.skills.get(now)?.name ?? now}</b> <span className="muted">from {linkInfo(data, now).hero?.name}</span>
           {text && <div className="muted">{text}</div>}
+        </div>
+      )}
+    </SlotHost>
+  );
+}
+
+/** All blessings behind one gem: their rarity and values are the league's, so there's only which. */
+function BlessingSlots({ data, limits, entry, onBlessings }: { data: GameData; limits: Limits; entry: ArenaEntry; onBlessings: (ids: string[]) => void }) {
+  const [open, setOpen] = useOpenSlot();
+  const hero = data.heroes.get(entry.hero)!;
+  const own = entry.blessings ?? [];
+  // The slot being filled: the first empty one, or the one clicked.
+  const [at, setAt] = useState<number | null>(null);
+  const now = at !== null && at < own.length ? own[at]! : null;
+  const all = blessingChoices(data, hero.id);
+  const groups = [
+    { name: `${hero.name} only`, list: all.filter((b) => b.kind === 'unique') },
+    { name: `${cap(hero.class)} only`, list: all.filter((b) => b.kind === 'class') },
+    { name: 'Any hero', list: all.filter((b) => b.kind === 'common') },
+  ];
+  const full = own.length >= limits.blessings && !now;
+  const def = now ? data.blessings.get(now) : undefined;
+  return (
+    <SlotHost
+      className="blessing-host arena-blessings"
+      tiles={<SlotTiles label="Blessings" tiles={[{ key: 'blessings', label: `Blessings: ${own.map((id) => blessingText(data, limits, id)).join(', ') || 'none'}`, src: dragonGem(hero.class), dim: !own.length, badge: `${own.length}/${limits.blessings}` }]} open={open} onOpen={(k) => (setAt(own.length >= limits.blessings ? 0 : null), setOpen(k))} />}
+      open={!!open}
+      title={`Blessings ${own.length} / ${limits.blessings}`}
+      onClose={() => setOpen(null)}
+    >
+      <div className="blessing-pop">
+        <div className="blessing-slots" role="tablist" aria-label="Blessing slots">
+          {Array.from({ length: limits.blessings }, (_, i) => {
+            const id = own[i];
+            const on = now ? i === at : i === own.length;
+            return (
+              <div key={i} role="none" className="blessing-slot-row">
+                <button role="tab" aria-selected={on} disabled={!id && i > own.length} className={`blessing-slot${on ? ' on' : ''}${id ? '' : ' empty'}`} style={id ? ({ ['--rc' as string]: rarityColor(blessingOf(data, limits, id)?.rarity ?? 'common') } as CSSProperties) : undefined} onClick={() => setAt(id ? i : null)}>
+                  {id ? <span className="blessing-slot-name">{data.blessings.get(id)?.kind === 'unique' ? '★ ' : ''}{blessingText(data, limits, id)}</span> : <span className="muted">+ Empty slot</span>}
+                </button>
+                {id && (
+                  <button className="icon-button delete" aria-label={`Remove ${data.blessings.get(id)?.name ?? id}`} title={`Remove ${data.blessings.get(id)?.name ?? id}`} onClick={() => (setAt(null), onBlessings(own.filter((_, k) => k !== i)))}>
+                    <TrashIcon />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <div className="blessing-edit">
+          {groups.map(({ name, list }) =>
+            list.length ? (
+              <div key={name} className="blessing-group">
+                <div className="pic-group-name">{name}</div>
+                <Chips
+                  label={name}
+                  value={now ?? ''}
+                  options={list.map((b) => {
+                    const rare = !blessingOf(data, limits, b.id);
+                    const taken = b.kind === 'unique' && b.id !== now && own.includes(b.id);
+                    return { value: b.id, label: b.kind === 'unique' ? `★ ${b.name}` : b.name, disabled: rare || taken || full, title: rare ? `Too rare for ${limits.name}` : full ? 'All slots are full: pick one on the left to change it' : blessingText(data, limits, b.id) };
+                  })}
+                  onPick={(id) => onBlessings(now ? own.map((x, i) => (i === at ? id : x)) : [...own, id])}
+                />
+              </div>
+            ) : null,
+          )}
+          {def && (
+            <div className="popout-details small">
+              <b>{blessingText(data, limits, def.id)}</b> <span className="muted">{blessingSimulated(def) ? blessingHow(def, data) : 'Not simulated'}</span>
+            </div>
+          )}
+        </div>
+      </div>
+    </SlotHost>
+  );
+}
+
+function SkinSlots({ data, limits, entry, onSkins }: { data: GameData; limits: Limits; entry: ArenaEntry; onSkins: (ids: string[]) => void }) {
+  const [open, setOpen] = useOpenSlot();
+  const own = entry.skins ?? [];
+  // A quest about the bag that this bag doesn't meet: the skin does nothing.
+  const working = useMemo(() => new Set(activeSkins(loadoutOf(data, sideOf(data, limits, entry))).map((s) => s.skin.id)), [data, limits, entry]);
+  const color = (id: string) => rarityColor(data.skins.get(id)?.rarity ?? 'legendary');
+  const tiles = Array.from({ length: SKIN_SLOTS }, (_, i): SlotTile => {
+    const s = own[i] ? data.skins.get(own[i]!) : undefined;
+    return s ? { key: `skin${i}`, label: `Skin ${i + 1}: ${s.name} ${limits.skin(s.id)}★${working.has(s.id) ? '' : ", this bag doesn't meet its quest"}`, src: assetUrl(s.icon), color: color(s.id), dim: !working.has(s.id), badge: `${limits.skin(s.id)}★` } : { key: `skin${i}`, label: `Skin ${i + 1}: empty`, empty: true, glyph: 'skin', disabled: i > own.length };
+  });
+  const now = open ? (own[Number(open.slice(4))] ?? null) : null;
+  const s = now ? data.skins.get(now) : undefined;
+  return (
+    <SlotHost className="skin-host" tiles={<SlotTiles label="Skin slots" tiles={tiles} open={open} onOpen={setOpen} />} open={!!open} title="Skin" onClose={() => setOpen(null)}>
+      <PicGrid
+        className="skin-pics"
+        label="Skins"
+        value={now}
+        options={skinChoices(data, entry.hero).map((k) => ({ value: k.id, label: k.name, src: assetUrl(k.icon), color: color(k.id), badge: `${limits.skin(k.id)}★`, disabled: k.id !== now && own.includes(k.id), title: `${k.skill!.name} (${k.name})${k.shop_coins ? ', only helps the realism' : k.status === 'shop' ? ', does nothing here' : k.status === 'needs_values' ? ', not simulated' : ''}` }))}
+        onPick={(id) => onSkins(now ? own.map((x) => (x === now ? id : x)) : [...own, id])}
+        onNone={now ? () => onSkins(own.filter((x) => x !== now)) : undefined}
+        noneLabel="No skin"
+      />
+      {s?.skill && (
+        <div className="popout-details small">
+          <b>{s.skill.name}</b> <span className="muted">{s.name}</span>
+          <div className="muted">
+            <IconText text={skinSkillText(s, limits.skin(s.id))} />
+          </div>
+          <div className={working.has(s.id) ? 'muted' : 'warn'}>
+            Quest{working.has(s.id) ? '' : ' (not met by this bag)'}: {s.skill.quest}
+          </div>
         </div>
       )}
     </SlotHost>

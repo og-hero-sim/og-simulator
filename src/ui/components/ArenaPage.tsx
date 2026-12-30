@@ -10,7 +10,7 @@ import type { MonteCarloResult } from '../../engine/combat/montecarlo';
 import { isSpawnItem, solidLayout } from '../../engine/combat/setup';
 import { shownRating } from '../../engine/arena/groups';
 import { decodeArena, decodeLeagueBuild, encodeArena } from '../../engine/arena/code';
-import { type ArenaEntry, arenaRules, entryIssues, gearIds, isSameBuild, leagueList, linkChoices, loadoutOf, mythicPieces, profileOf, type Side, sideOf } from '../../engine/arena/league';
+import { type ArenaEntry, arenaRules, entryIssues, gearIds, isSameBuild, leagueList, keepSetup, linkChoices, loadoutOf, mythicPieces, profileOf, type Side, sideOf } from '../../engine/arena/league';
 import { type ArenaFight, type ArenaPuzzle, type ArenaRival, arenaCheck, arenaDailySeed, arenaFight, arenaPuzzle, arenaSeedParts, scoreOf } from '../../engine/arena/puzzle';
 import { type Realism, realismOf, realismText } from '../../engine/arena/realism';
 import { enhancerOf, toggleEnhancedCell } from '../../engine/enhanced';
@@ -219,7 +219,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
   /** What the hero can't buy (any more) goes out, and links that aren't for them. */
   const changeHero = (hero: string) => {
     if (hero === entry.hero) return;
-    const e = { ...entry, hero, links: [] };
+    const e = { ...entry, hero, links: [], ...keepSetup(data, limits, { ...entry, hero }) };
     const shop = new Set(shopItemsFor(data, loadoutOf(data, sideOf(data, limits, e))).map((i) => i.id));
     const links = linkChoices(data, limits, e.hero);
     const stays = (p: { item: string }) => data.gear.has(p.item) || shop.has(p.item) || isSpawnItem(data, p.item);
@@ -464,6 +464,8 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
             onMythic: (id, on) => change({ ...entry, mythic: on ? [...entry.mythic, id] : entry.mythic.filter((g) => g !== id) }),
             onPets: (pets) => change({ ...entry, pets }),
             onLinks: (links) => change({ ...entry, links }),
+            onBlessings: (blessings) => change({ ...entry, blessings }),
+            onSkins: (skins) => change({ ...entry, skins }),
           }}
         />
         <div className="arena-line">

@@ -13,16 +13,16 @@ import { type ArenaEntry, type Placement, RANDOM, entryIssues, limitsOf } from '
 const HEAD = 'OGA1';
 export const ARENA_CODE = /OGA1\.[a-z0-9-]{1,40}\.[a-z0-9]{1,8}\.[a-z0-9-]+/;
 
-/** hero - weapon shield - rings - gloves - mythic flags - pets - links - items; "zzz" stands for an empty weapon or shield, and among the items for an enhanced slot. */
+/** hero - weapon shield - rings - gloves - mythic flags - pets - links - items (- blessings - skins, when there are any); "zzz" stands for an empty weapon or shield, and among the items for an enhanced slot. */
 export function encodeEntry(e: ArenaEntry): string {
   const ids = (xs: readonly string[]) => xs.map(idCode).join('');
   const one = (x: string | null) => (x ? idCode(x) : 'zzz');
-  return [idCode(e.hero), one(e.gear.weapon) + one(e.gear.shield), ids(e.gear.rings), ids(e.gear.gloves), ids(e.mythic), ids(e.pets), ids(e.links), [...e.placements.map((p) => idCode(p.item) + p.x.toString(36) + p.y.toString(36) + p.rotation / 90), ...(e.slots ?? []).map(slotCode)].join('')].join('-');
+  return [idCode(e.hero), one(e.gear.weapon) + one(e.gear.shield), ids(e.gear.rings), ids(e.gear.gloves), ids(e.mythic), ids(e.pets), ids(e.links), [...e.placements.map((p) => idCode(p.item) + p.x.toString(36) + p.y.toString(36) + p.rotation / 90), ...(e.slots ?? []).map(slotCode)].join(''), ...(e.blessings?.length || e.skins?.length ? [ids(e.blessings ?? []), ids(e.skins ?? [])] : [])].join('-');
 }
 
 export function decodeEntry(text: string): ArenaEntry | null {
   const parts = text.split('-');
-  if (parts.length !== 8) return null;
+  if (parts.length !== 8 && parts.length !== 10) return null;
   let bad = false;
   const id = (s: string) => {
     const v = idOf(s);
@@ -42,7 +42,8 @@ export function decodeEntry(text: string): ArenaEntry | null {
     if (turns > 3) bad = true;
     return { id: `p${i + 1}`, item: id(s.slice(0, WIDTH)), x, y, rotation: (turns * 90) as Placement['rotation'], supply: false };
   });
-  const e: ArenaEntry = { hero: id(parts[0]!), gear: { weapon: weapon ?? null, shield: shield ?? null, rings: ids(parts[2]!), gloves: ids(parts[3]!) }, mythic: ids(parts[4]!), pets: ids(parts[5]!), links: ids(parts[6]!), placements, ...(slots.length ? { slots } : {}) };
+  const [blessings, skins] = [ids(parts[8] ?? ''), ids(parts[9] ?? '')];
+  const e: ArenaEntry = { hero: id(parts[0]!), gear: { weapon: weapon ?? null, shield: shield ?? null, rings: ids(parts[2]!), gloves: ids(parts[3]!) }, mythic: ids(parts[4]!), pets: ids(parts[5]!), links: ids(parts[6]!), placements, ...(blessings.length ? { blessings } : {}), ...(skins.length ? { skins } : {}), ...(slots.length ? { slots } : {}) };
   return bad || !placements.length || placements.length > 60 ? null : e;
 }
 

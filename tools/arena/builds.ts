@@ -7,7 +7,7 @@
  * 2. The best of each league fight each other again, on seeds the search never saw, and are put in order by rating (src/engine/arena/groups.ts).
  * 3. The best build is tried again with any items, realistic or not (`any_coins`, never an opponent).
  * 4. Each gets its name from what it deals the most damage with, its realism and its best starting equipment (src/engine/arena/realism.ts).
- * The builds there already compete too, so a good one isn't lost to a new fashion.
+ * The builds there already compete too, so a good one isn't lost to a new fashion; of two nearly the same, the search's newer one stays.
  * Players' builds (`by`): the Discord bot adds each day's best by itself (src/engine/arena/standings.ts has the rules for who
  * stays). By hand: "<code> <player's name>" lines in tools/arena/entries.txt.
  */
@@ -53,7 +53,7 @@ function finish(league: string, extra: number): ArenaBuild[] {
   const state = existsSync(out(league)) ? (JSON.parse(readFileSync(out(league), 'utf8')) as { members: { entry: ArenaEntry }[] }) : { members: [] };
   const here = leagueBuilds(data, league).map((b): Found => ({ entry: fromArenaBuild(b), ...(b.by ? { by: b.by } : {}) }));
   const players = [...here.filter((f) => f.by), ...approved(league)];
-  const found = [...players, ...here.filter((f) => !f.by), ...state.members.map((m): Found => ({ entry: m.entry }))].filter((f) => f.by || arenaRules(data).simulator_pets.every((p) => f.entry.pets.includes(p)));
+  const found = [...players, ...state.members.map((m): Found => ({ entry: m.entry })), ...here.filter((f) => !f.by)].filter((f) => f.by || arenaRules(data).simulator_pets.every((p) => f.entry.pets.includes(p)));
   const all = standings(data, league, found);
   const entries = all.map(fromArenaBuild);
 

@@ -1,9 +1,9 @@
 /** An arena build to look at (nothing to click): its bag as big as fits, and its gear, pets and links as pictures. */
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
-import { type ArenaEntry, type Limits, gearIds, linkInfo } from '../../engine/arena/league';
+import { type ArenaEntry, type Limits, blessingText, gearIds, linkInfo } from '../../engine/arena/league';
 import type { GameData } from '../../engine/loader';
 import type { Loadout } from '../../engine/loadout';
-import { assetUrl } from '../assets';
+import { assetUrl, dragonGem } from '../assets';
 import { gearPic, heroPic } from './ArenaSlots';
 import { rarityColor } from './BagGrid';
 import { BagPreview } from './BagPreview';
@@ -66,11 +66,24 @@ export function BuildPics({ data, limits, entry }: { data: GameData; limits: Lim
     const { name, hero, stars } = linkInfo(data, l);
     return { key: l, label: `${name}, linked from ${hero?.name} (${stars}★)`, src: hero && heroPic(hero), badge: `${stars}★`, text: name };
   });
+  const skins = (entry.skins ?? []).map((id): Shown => {
+    const s = data.skins.get(id)!;
+    return { key: id, label: `${s.skill?.name} (${s.name}) ${limits.skin(id)}★`, src: assetUrl(s.icon), color: rarityColor(s.rarity ?? 'legendary'), badge: `${limits.skin(id)}★` };
+  });
   return (
     <>
       <PicRow label="Gear" pics={gear} />
-      <PicRow label="Pets" pics={pets} />
+      <PicRow label={skins.length ? 'Pets, skins' : 'Pets'} pics={[...pets, ...skins]} />
       <PicRow label="Links" pics={links} />
+      {!!entry.blessings?.length && (
+        <div className="best-row">
+          <span className="small muted">Blessings</span>
+          <span className="best-blessings small" title={entry.blessings.map((b) => blessingText(data, limits, b)).join(', ')}>
+            <img src={dragonGem(data.heroes.get(entry.hero)!.class)} alt="" />
+            {[...new Set(entry.blessings)].map((b) => `${data.blessings.get(b)?.kind === 'unique' ? '★ ' : ''}${data.blessings.get(b)?.name ?? b}${entry.blessings!.filter((x) => x === b).length > 1 ? ` ×${entry.blessings!.filter((x) => x === b).length}` : ''}`).join(', ')}
+          </span>
+        </div>
+      )}
     </>
   );
 }

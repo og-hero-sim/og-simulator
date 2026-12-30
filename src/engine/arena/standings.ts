@@ -109,7 +109,7 @@ export function describe(data: GameData, league: string, limits: Limits, f: Foun
   }
   names?.add(`${entry.hero}|${name}`);
   const real = realismOf(data, limits, entry);
-  return { league, name, hero: entry.hero, gear: entry.gear, mythic: entry.mythic.filter((g) => gearIds(entry.gear).includes(g)), pets: entry.pets, links: entry.links, bag: bagLines(entry.placements), ...(entry.slots?.length ? { slots: entry.slots.map((c) => `${c.x} ${c.y}`) } : {}), ...(f.by ? { by: f.by } : {}), realism: Math.round(1000 * real.realism) / 10, start: real.start, wins };
+  return { league, name, hero: entry.hero, gear: entry.gear, mythic: entry.mythic.filter((g) => gearIds(entry.gear).includes(g)), pets: entry.pets, links: entry.links, ...(entry.blessings?.length ? { blessings: entry.blessings } : {}), ...(entry.skins?.length ? { skins: entry.skins } : {}), bag: bagLines(entry.placements), ...(entry.slots?.length ? { slots: entry.slots.map((c) => `${c.x} ${c.y}`) } : {}), ...(f.by ? { by: f.by } : {}), realism: Math.round(1000 * real.realism) / 10, start: real.start, wins };
 }
 
 /** How a build does against each of the league's, in the file's form. */
@@ -144,6 +144,8 @@ function lines(b: ArenaBuild): string {
     `    mythic: ${list(b.mythic)}`,
     `    pets: ${list(b.pets)}`,
     `    links: ${list(b.links)}`,
+    ...(b.blessings?.length ? [`    blessings: ${list(b.blessings)}`] : []),
+    ...(b.skins?.length ? [`    skins: ${list(b.skins)}`] : []),
     ...(b.by ? [`    by: ${JSON.stringify(b.by)}`] : []),
     ...(b.any_coins ? ['    any_coins: true'] : []),
     ...(b.was !== undefined ? [`    was: ${b.was}`] : []),
@@ -158,7 +160,7 @@ function lines(b: ArenaBuild): string {
   ].join('\n');
 }
 
-const key = (b: ArenaBuild) => JSON.stringify([b.league, b.hero, b.gear, b.mythic, b.pets, b.links, b.bag, ...(b.slots ? [b.slots] : [])]);
+const key = (b: ArenaBuild) => JSON.stringify([b.league, b.hero, b.gear, b.mythic, b.pets, b.links, b.bag, ...(b.slots ? [b.slots] : []), ...(b.blessings || b.skins ? [[b.blessings, b.skins]] : [])]);
 
 /**
  * The file's new text. With `from`, the new builds count from that day on: the day's puzzles are the same for everyone, so

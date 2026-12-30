@@ -23,6 +23,8 @@ export interface ShopTrip {
   pets: readonly { id: string; stars: number }[];
   /** Starting equipment. */
   start?: readonly string[];
+  /** More coins than everyone starts with (skins). */
+  coins?: number;
   runs?: number;
 }
 
@@ -145,7 +147,7 @@ export function shopTrip(data: GameData, trip: ShopTrip): ShopTripResult {
     const wanted = trip.items.map(need);
     const stock = new Map<string, number>();
     const tools = new Set<string>();
-    let coins = cfg.start_coins;
+    let coins = cfg.start_coins + (trip.coins ?? 0);
     let earned = 0;
     /** Merges done but not paid for yet: the pet hasn't been used on them. */
     let waiting = 0;

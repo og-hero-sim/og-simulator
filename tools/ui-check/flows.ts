@@ -715,7 +715,7 @@ export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
   await page.waitForTimeout(100);
   await search.fill('');
   await take('arena-searched', { locked });
-  for (const [name, label] of [['hero', 'Hero slot'], ['gear', 'Gear slots'], ['pets', 'Pet slots'], ['links', 'Link slots']] as const) {
+  for (const [name, label] of [['hero', 'Hero slot'], ['gear', 'Gear slots'], ['pets', 'Pet slots'], ['links', 'Link slots'], ['skins', 'Skin slots'], ['blessings', 'Blessings']] as const) {
     await page.getByRole('list', { name: label }).getByRole('listitem').first().click();
     await page.locator('.slot-popout').first().waitFor();
     await take(`arena-${name}`, { extra: await same(`opening ${name}`) });

@@ -10,6 +10,7 @@ rules:
   # The realism score instead of a coin limit (owner, 2026-12-30): how much of the build's value a good player gets out of the shop
   # (config.yaml, `shop`). [UNVERIFIED] full: builds of 90 to 140 coins, the owner's limit from before, came out near 65%.
   realism: { full_pct: 65, none_pct: 40 }
+  blessing_roll_pct: 50        # [UNVERIFIED] everyone's blessings sit in the middle of what their rarity can roll
   same_build_pct: 80           # [UNVERIFIED] this much of two bags the same = the same build: credit stays with whoever had it first
   best_target_pct: 50          # [UNVERIFIED] how often the league's best build is the day's target; other days it's one of the others
   builds_max: 16               # [UNVERIFIED] builds in a league; the weakest leave when a player's joins
@@ -25,6 +26,8 @@ leagues:
     artifact_stars: 4
     auras: { blessing_of_order: 2, judicators_blade: 2 }
     mythic_gear: 6             # [UNVERIFIED] all of it ("master league build is full mythic" in the players' chat)
+    blessings: { count: 5, rarity: mythic }   # [UNVERIFIED] the best rarity they come in
+    skin_stars: 5              # [UNVERIFIED]
   - id: diamond
     name: Diamond
     color: legendary
@@ -33,6 +36,8 @@ leagues:
     artifact_stars: 4
     auras: { blessing_of_order: 1, judicators_blade: 1 }
     mythic_gear: 2             # [UNVERIFIED] "Diamond is 2 mythic" in the players' chat
+    blessings: { count: 5, rarity: legendary }   # [UNVERIFIED] the best rarity they come in
+    skin_stars: 2              # [UNVERIFIED]
   - id: platinum
     name: Platinum
     color: epic
@@ -41,6 +46,8 @@ leagues:
     artifact_stars: 0
     auras: { blessing_of_order: 0, judicators_blade: 0 }
     mythic_gear: 0             # [UNVERIFIED]
+    blessings: { count: 5, rarity: epic }   # [UNVERIFIED] the best rarity they come in
+    skin_stars: 0              # [UNVERIFIED]
 # The Random league: every hero, pet and gear piece gets its own stars and rarity from the day, the same for everyone. All [UNVERIFIED].
 random:
   name: Random
@@ -49,4 +56,7 @@ random:
   pet_stars: { rare: [3, 6], epic: [2, 5], legendary: [1, 4], mythic: [0, 5] }
   artifact_stars: [0, 4]
   aura_stars: { blessing_of_order: [0, 2], judicators_blade: [0, 2] }
+  skin_stars: [0, 5]
+  blessings: 5
+  blessing_rarity: [epic, legendary, mythic]
   gear_rarity: { epic: 35, legendary: 45, mythic: 20 }
