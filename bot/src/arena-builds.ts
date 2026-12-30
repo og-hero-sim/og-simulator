@@ -92,7 +92,7 @@ function specs(data: GameData, limits: Limits, r: Row, all: readonly Row[]): { n
   return [
     { name: 'Hero', value: `${data.heroes.get(b.hero)!.name} ${limits.hero(b.hero)}★`, inline: true },
     { name: 'Rating', value: `${r.rating} of 1000`, inline: true },
-    { name: 'Achievable', value: `${Math.round(100 * real.realism)}% (costs ${real.cost} coins, up to ${real.max} is fully achievable)`, inline: true },
+    { name: 'Achievable', value: `${Math.round(100 * real.realism)}% (costs ${real.cost} coins, a good player gets about ${real.max} of it)`, inline: true },
     { name: 'Gear', value: [b.gear.weapon, b.gear.shield, ...b.gear.rings, ...b.gear.gloves].map(gear).filter(Boolean).join('\n') },
     { name: 'Pets', value: b.pets.map((p) => `${data.pets.get(p)?.name ?? p} ${limits.pet(p)}★`).join('\n') },
     { name: 'Skill links', value: b.links.map((l) => linkInfo(data, l)).map(({ name, hero, stars }) => `${name}${hero ? ` (${hero.name} ${stars}★)` : ''}`).join('\n') },

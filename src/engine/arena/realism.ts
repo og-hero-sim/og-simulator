@@ -1,7 +1,8 @@
 /**
  * The realism score (owner, 2026-12-30: "no fixed coin limits. We need a realisticness score"; "make sure the realism score
  * accounts from starting equipment"): how much of a build a good player really gets out of the shop (shop-run.ts), with the best
- * starting equipment for it. 100% from arena_leagues.yaml's `realism.full_pct` of the build's value on, 0% at `none_pct`.
+ * starting equipment for it: exactly that share of its value, nothing rounded up (until 2026-12-30 65% of the value counted as 100%, which
+ * the owner caught: "there's no way a 180 coin build is realistic").
  * Only information: the score, the ratings and who's in a league don't look at it (owner, 2026-12-30: "dont give score multiplied by
  * achievability. you set a build once and then it can stay forever until you choose to change it. a low score doesnt make a build worse,
  * it just means you should try longer until you get it").
@@ -9,16 +10,16 @@
  * Players see it as "achievable", beside what the items cost (always their own values) and the most a build like this can cost
  * (owner, 2026-12-30: "The coin value is a constant thing. Just add a percentage achievability score beside the cost. And make the
  * maximum cost dynamically change based on the items im getting and the number of rerolls it should take to get there and the average
- * mimic earnings per reroll"). Both come from the same shopping trips, so a build within its maximum is 100% achievable.
+ * mimic earnings per reroll"). Both come from the same shopping trips: the maximum is what they really brought in, on average.
  */
 import { shopOf } from '../economy';
 import type { GameData } from '../loader';
 import { availableSupplies, supplySummary } from '../validate';
-import { type ArenaEntry, type Limits, arenaRules, loadoutOf, sideOf } from './league';
-import { type ShopTripResult, shopTrip } from './shop-run';
+import { type ArenaEntry, type Limits, loadoutOf, sideOf } from './league';
+import { RUNS, type ShopTripResult, shopTrip } from './shop-run';
 
 export interface Realism extends ShopTripResult {
-  /** 0 to 1: how achievable it is. */
+  /** 0 to 1: how achievable it is, the share of its value a good player gets. */
   realism: number;
   /** The starting equipment it's worked out with: the best for this build. */
   start: string[];
@@ -26,7 +27,7 @@ export interface Realism extends ShopTripResult {
   coins: number;
   /** The items' values together, as their details show them. */
   cost: number;
-  /** The most these items could cost and still be fully achievable: more when they turn up sooner or merging pays more. */
+  /** Coins' worth of these items a good player really gets, on average: more when they turn up sooner or merging pays more. */
   max: number;
 }
 
@@ -105,10 +106,9 @@ export function realismOf(data: GameData, limits: Limits, e: ArenaEntry, start?:
     }
   }
   const trip = items.length ? go(best) : { share: 1, done: 1, rerolls: 0, earned: 0 };
-  const { full_pct, none_pct } = arenaRules(data).realism;
   const cost = sum(items.map((id) => data.items.get(id)!.value));
-  const max = items.length ? Math.round((cost * trip.share * 100) / full_pct) : shop.start_coins + coins;
-  const out: Realism = { ...trip, cost, max, realism: Math.max(0, Math.min(1, (100 * trip.share - none_pct) / (full_pct - none_pct))), start: [...best], coins: shop.start_coins + coins };
+  const max = items.length ? Math.round(cost * trip.share) : shop.start_coins + coins;
+  const out: Realism = { ...trip, cost, max, realism: trip.share, start: [...best], coins: shop.start_coins + coins };
   if (mine.size > 5000) mine.clear();
   mine.set(key, out);
   return out;
@@ -118,5 +118,5 @@ export function realismOf(data: GameData, limits: Limits, e: ArenaEntry, start?:
 export function realismText(data: GameData, r: Realism): string {
   const start = r.start.map((id) => data.items.get(id)?.name ?? id).join(', ');
   const perReroll = r.earned / Math.max(1, r.rerolls);
-  return `${Math.round(100 * r.realism)}% achievable: these items cost ${r.cost} coins, and a bag like this can cost up to ${r.max}. That comes from ${r.coins} coins at the start, ${start ? `${start} as starting equipment, ` : ''}about ${Math.round(r.rerolls)} rerolls${r.earned >= 1 ? ` and ${perReroll.toFixed(1)} coins per reroll from merging` : ''}.${r.realism < 1 ? ' A lower percentage only means it takes more tries to get: the score stays the same.' : ''}`;
+  return `${Math.round(100 * r.realism)}% achievable: these items cost ${r.cost} coins, and a good player gets about ${r.max} coins' worth of them. That's the average of ${RUNS} simulated shopping trips from ${r.coins} coins, ${start ? `with ${start} as starting equipment, ` : ''}about ${Math.round(r.rerolls)} rerolls${r.earned >= 1 ? ` and ${perReroll.toFixed(1)} coins per reroll from merging` : ''}. The whole build came together in ${Math.round(RUNS * r.done)} of them.${r.realism < 1 ? ' A lower percentage only means it takes more tries to get: the score stays the same.' : ''}`;
 }

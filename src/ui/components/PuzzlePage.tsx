@@ -43,6 +43,7 @@ import { BattlePicker } from './BattlePicker';
 import { Dialog } from './Dialog';
 import { ItemDrawer } from './ItemDrawer';
 import { Panel } from './Panel';
+import { CheckButton } from './CheckButton';
 import { PuzzleBreakdown } from './PuzzleBreakdown';
 import { versionText } from './Sidebar';
 import { SlotsButton } from './SlotsButton';
@@ -239,18 +240,20 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
     };
   }, [redo, fight]);
 
-  // Every arrangement is fought a moment after the last change.
+  // An arrangement is fought when Check is pressed for it.
   const key = shape(now);
   const mine = fought.get(key);
+  const [asked, setAsked] = useState<string | null>(null);
+  const checking = legal && asked === key;
   useEffect(() => {
-    if (!legal || seen?.key === key) return;
+    if (!checking || seen?.key === key) return;
     let gone = false;
-    const t = setTimeout(() => void fight(now).then((d) => !gone && note(now, d), () => {}), 250);
+    void fight(now).then((d) => !gone && note(now, d), (e: Error) => !gone && say(`Couldn't score this puzzle: ${e.message}`, true));
     return () => {
       gone = true;
-      clearTimeout(t);
     };
-  }, [now, key, legal, seen, fight, note]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [now, key, checking, seen, fight, note]);
   // Only what I made counts as my best: not somebody's shared one or Optimize's.
   const notMine = useMemo(() => new Set([...[shown, par].flatMap((a) => (a ? [shape({ placements: layoutOf(a).placements, slots: a.slots })] : []))]), [shown, par]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -439,7 +442,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
             )}
             <div className="puzzle-result">
               <div className={`puzzle-score${missing ? ' part' : points !== null && points >= 100 ? ' beat' : ''}`} aria-label="My score" title={mine && legal ? inWords(mine) : undefined}>
-                {!placements.length ? '-' : !legal ? <span className="small">Doesn't fit</span> : points === null ? '…' : points.toFixed(1)}
+                {!placements.length ? '-' : !legal ? <span className="small">Doesn't fit</span> : points === null ? (checking ? '…' : <span className="small">-</span>) : points.toFixed(1)}
               </div>
               {missing > 0 && (
                 <div className="small muted puzzle-left" title="Only a full bag counts as my best">
@@ -451,6 +454,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
           <div className={`puzzle-bar now${missing ? ' part' : ''}`} aria-hidden="true">
             <div style={bar(points)} />
           </div>
+          <CheckButton can={legal} asked={legal && (checking || seen?.key === key)} part={seen?.key === key ? 1 : 0} title={`Fights with the bag as it is now, ${PUZZLE_FIGHTS} times`} onCheck={() => setAsked(key)} />
           <div className="puzzle-goal">
             {opponent && puzzle.opponent ? (
               <button className="puzzle-foe" title="See the opponent's build" onClick={() => setShowOpponent(true)}>
@@ -458,7 +462,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
                 <span>
                   <span className="small muted">Beat</span>
                   <b>{puzzle.opponent.name}</b>
-                  <span className="small muted">{mine && legal ? `Wins ${Math.round(mine.wins * 100)}%${seen?.key === key ? ` · ${formatShown(seen.r.damage.mean)} damage` : ''}` : '…'}</span>
+                  <span className="small muted">{mine && legal ? `Wins ${Math.round(mine.wins * 100)}%${seen?.key === key ? ` · ${formatShown(seen.r.damage.mean)} damage` : ''}` : checking ? '…' : '-'}</span>
                 </span>
               </button>
             ) : (
@@ -467,7 +471,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
                 <span>
                   <span className="small muted">Most damage to the</span>
                   <b>Target dummy</b>
-                  <span className="small muted">{mine && legal ? `${formatShown(mine.result)} in 30 s` : '…'}</span>
+                  <span className="small muted">{mine && legal ? `${formatShown(mine.result)} in 30 s` : checking ? '…' : '-'}</span>
                 </span>
               </div>
             )}

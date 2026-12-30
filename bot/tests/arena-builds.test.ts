@@ -48,7 +48,7 @@ describe('/builds', () => {
     const f = Object.fromEntries(buildView(data, SITE, menusOf(buildList(data))[0]!.options[0]!.value)!.embeds[0]!.fields.map((x) => [x.name, x.value]));
     expect(f.Hero).toBe(`${data.heroes.get(b.hero)!.name} 8★`);
     expect(f.Rating).toBe(`${Math.round(1000 * leagueRatings(master)[0]!)} of 1000`);
-    expect(f.Achievable).toMatch(new RegExp(`^${Math.round(b.realism!)}% \\(costs \\d+ coins, up to \\d+ is fully achievable\\)$`));
+    expect(f.Achievable).toMatch(new RegExp(`^${Math.round(b.realism!)}% \\(costs \\d+ coins, a good player gets about \\d+ of it\\)$`));
     expect(f.Gear).toContain(`${data.gear.get(b.gear.weapon!)!.name} (Mythic`);
     expect(f.Pets).toContain(`${data.pets.get(b.pets[0]!)!.name} 5★`);
     expect(f['PvP auras']!.split('\n')).toHaveLength(2);

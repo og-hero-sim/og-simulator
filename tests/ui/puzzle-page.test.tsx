@@ -43,6 +43,9 @@ const score = () => screen.getByLabelText('My score').textContent!;
 const left = () => document.querySelector('.puzzle-left')?.textContent;
 const tile = (name: string) => within(screen.getByRole('list', { name: 'Scores' })).getByRole('button', { name: new RegExp(`^${name}`) }) as HTMLButtonElement;
 
+/** The page only fights when asked (owner, 2026-12-30). */
+const check = () => fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+
 describe('Puzzle page', () => {
   it('starts with every item in the storage: no score, and nothing to send', async () => {
     savePuzzle(DAMAGE.seed, { check: 'old', now: [] });
@@ -58,11 +61,15 @@ describe('Puzzle page', () => {
   it('scores the bag, also with items missing (owner, 2026-12-30), but only a full one is my best; Delete puts an item in a free spot of the storage', async () => {
     open(DAMAGE);
     expect(screen.getByText('Target dummy')).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 1000));
+    expect(score()).toBe('-');
+    check();
     await waitFor(() => expect(score()).toMatch(/^\d+\.\d$/), { timeout: 20000 });
     expect(tile('Optimize').textContent).toContain('100.0');
     fireEvent.click(document.querySelector('.puzzle-bag .item-cell')!);
     fireEvent.keyDown(document.querySelector('.puzzle-bag .bag')!, { key: 'Delete' });
     expect(left()).toBe('1 left');
+    check();
     await waitFor(() => expect(score()).toMatch(/^\d+\.\d$/), { timeout: 20000 });
     expect(screen.getByText(/ in 30 s$/)).toBeTruthy();
     const saved = readPuzzle(DAMAGE.seed, puzzleCheck(data, DAMAGE))!;
@@ -74,6 +81,7 @@ describe('Puzzle page', () => {
 
   it('breaks down what each item did (owner, 2026-12-29), also while items are still missing', async () => {
     open(DAMAGE);
+    check();
     const list = await screen.findByRole('list', { name: 'What each item did' }, { timeout: 20000 });
     const lines = within(list).getAllByRole('listitem');
     expect(lines.length).toBeGreaterThanOrEqual(DAMAGE.layout.placements.length);
@@ -84,6 +92,7 @@ describe('Puzzle page', () => {
     fireEvent.click(document.querySelector('.puzzle-bag .item-cell')!);
     fireEvent.keyDown(document.querySelector('.puzzle-bag .bag')!, { key: 'Delete' });
     expect(left()).toBe('1 left');
+    check();
     await waitFor(() => expect(document.querySelector('.puzzle-breakdown:not(.old)')).toBeTruthy(), { timeout: 20000 });
     fireEvent.click(screen.getByRole('button', { name: 'Empty the bag' }));
     expect(screen.queryByRole('list', { name: 'What each item did' })).toBeNull();
@@ -91,6 +100,7 @@ describe('Puzzle page', () => {
 
   it("somebody's shared arrangement opens but isn't mine to send; the bag empties and fills again with a click", async () => {
     open(DAMAGE, encodePuzzle(data, DAMAGE, another(DAMAGE)));
+    check();
     await waitFor(() => expect(score()).toMatch(/\d/), { timeout: 20000 });
     expect((screen.getByRole('button', { name: /Copy my best/ }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Empty the bag' }));
@@ -127,6 +137,7 @@ describe('Puzzle page', () => {
     render(<PuzzlePage data={data} say={(t) => said.push(t)} link={seed} />);
     expect(document.querySelector('.puzzle-bag-room .spawn-shadow')).toBeTruthy();
     expect(left()).toBeUndefined();
+    check();
     await waitFor(() => expect(score()).toMatch(/\d/), { timeout: 25000 });
     expect(tile('My best').disabled).toBe(true);
   }, 40000);
@@ -135,6 +146,7 @@ describe('Puzzle page', () => {
     open(WIN, WIN.seed, 0);
     const foe = screen.getByRole('button', { name: new RegExp(WIN.opponent!.name) });
     // Not only wins: with a few items in the bag that's always 0%.
+    check();
     await waitFor(() => expect(foe.textContent).toMatch(/Wins \d+% · [\d.]+[KMB]? damage/), { timeout: 20000 });
     fireEvent.click(foe);
     expect(await screen.findByRole('dialog', { name: WIN.opponent!.name })).toBeTruthy();

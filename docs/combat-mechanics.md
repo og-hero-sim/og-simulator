@@ -293,6 +293,7 @@ The same path for every kind of damage (weapon, skill, status, effect):
 ### 8.4 Removing stacks
 
 - **Cleanse**, **remove** and **steal** "N debuffs/buffs" take **N random stacks** across all the holder's removable statuses of that kind. [you] [config: `removal_unit: stacks`] A named status takes only that one.
+  - **Divine Protection** isn't removable: buff removal (Crow Necklace) and steals leave it alone. Only damage uses it up. [the owner thinks so, 2026-12-30; not tested in game yet] [data: `removable: false` in `data/statuses.yaml`]
 - **"Whichever of Focus or Dodge has more"** (Hunting Hawk, Eagle) picks the higher one when the effect fires.
 - **Steal** moves the stacks to the stealer. Trixie's skill can turn a removal into a steal.
 - **Consuming** stacks (paying a cost, e.g. "consumes Freeze") can be kept by Snowball Fight's chance.

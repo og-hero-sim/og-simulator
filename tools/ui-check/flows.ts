@@ -632,7 +632,10 @@ export async function puzzle(page: Page, screen: Screen, take: Take) {
   await page.reload();
   await page.locator('.puzzle-bag .stored-item').first().waitFor();
   const score = page.getByLabel('My score');
-  const scored = () => page.waitForFunction(() => /^[\d.]+$/.test(document.querySelector('.puzzle-score')?.textContent?.trim() ?? ''), undefined, { timeout: 90000 });
+  const scored = async () => {
+    await page.getByRole('button', { name: 'Check', exact: true }).click();
+    await page.waitForFunction(() => /^[\d.]+$/.test(document.querySelector('.puzzle-score')?.textContent?.trim() ?? ''), undefined, { timeout: 90000 });
+  };
   // The storage lines up with the bag: their tops beside each other, or their left edges below each other.
   const first = await page.evaluate(() => {
     const at = (q: string) => document.querySelector(q)!.getBoundingClientRect();
@@ -657,6 +660,7 @@ export async function puzzle(page: Page, screen: Screen, take: Take) {
   const placed = await page.locator('.puzzle-bag .item-cell').count();
   // One item is enough for a breakdown, and putting it down doesn't open its details over that.
   await page.mouse.move(cells.x + cells.width / 2 + 3, cells.y + cells.height / 2 + 3);
+  await page.getByRole('button', { name: 'Check', exact: true }).click();
   await page.locator('.puzzle-work li').first().waitFor({ timeout: 30000 }).catch(() => {});
   const told = await page.locator('.puzzle-work li').count();
   await take('puzzle-one-placed', { locked: screen.width >= 1100, extra: [...(placed ? [] : [{ rule: 'puzzle' as const, what: 'dragging from the storage', detail: 'nothing landed in the bag' }]), ...(told ? [] : [{ rule: 'puzzle' as const, what: 'the breakdown', detail: "isn't there after an item was put down" }])] });
@@ -664,7 +668,7 @@ export async function puzzle(page: Page, screen: Screen, take: Take) {
   await page.waitForFunction(() => /^100/.test(document.querySelector('.puzzle-rows b')?.textContent ?? ''), undefined, { timeout: 170000 });
   console.log(`${screen.name}: Optimize took ${Math.round((Date.now() - searching) / 1000)} s more`);
   // The results show with ten items still missing (owner, 2026-12-30).
-  await scored();
+  await page.waitForFunction(() => /^[\d.]+$/.test(document.querySelector('.puzzle-score')?.textContent?.trim() ?? ''));
   await take('puzzle-part', { locked: screen.width >= 1100, extra: (await page.locator('.puzzle-left').count()) ? [] : [{ rule: 'puzzle', what: 'how many items are left', detail: "isn't shown" }] });
   await page.getByRole('button', { name: /^Optimize/ }).last().click();
   await scored();
@@ -698,7 +702,11 @@ export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
   const locked = screen.width >= 1100;
   await page.evaluate(() => (location.hash = '#puzzle=arena-diamond-2026-12-31'));
   await page.reload();
-  const scored = () => page.waitForFunction(() => /^[\d.]+$/.test(document.querySelector('.puzzle-score')?.textContent?.trim() ?? ''), undefined, { timeout: 90000 });
+  const scored = async () => {
+    await page.getByRole('button', { name: 'Check', exact: true }).click();
+    await page.waitForFunction(() => /^[\d.]+$/.test(document.querySelector('.puzzle-score')?.textContent?.trim() ?? ''), undefined, { timeout: 90000 });
+  };
+  await take('arena-unchecked', { locked });
   await scored();
   // Where it is on the page: tapping an item further down scrolls a phone.
   const place = async () => ({ ...(await box(page, '.arena-room .bag')), scrolled: await page.evaluate(() => window.scrollY) });
@@ -757,6 +765,7 @@ export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
   await page.waitForTimeout(100);
   if ((await items()) >= had) await take('arena-dragged-off', { extra: [{ rule: 'puzzle', what: 'dragging an item off the bag', detail: 'it is still in the bag' }] });
   await page.evaluate(() => window.scrollTo(0, 0));
+  await scored();
   await page.locator('button.puzzle-foe').click();
   await page.locator('.battle-chip').first().waitFor();
   await take('arena-target');

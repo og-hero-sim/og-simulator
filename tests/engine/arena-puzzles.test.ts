@@ -378,14 +378,16 @@ describe('realism (owner, 2026-12-30: "no fixed coin limits. We need a realistic
   it('is full for a few cheap items and nothing for a bag no shop gives', () => {
     expect(realismOf(data, limits('platinum'), bag(['rock', 'torch', 'leather_helmet', 'whetstone'])).realism).toBe(1);
     expect(realismOf(data, limits('platinum'), bag([])).realism).toBe(1);
-    // The cost is the items' values; the maximum moves with the build, and a build within it is fully achievable.
+    // The cost is the items' values; the maximum is what the shopping trips brought in of them, nothing rounded up to "fully achievable".
+    // Owner, 2026-12-30: "there's no way a 180 coin build is realistic": none of these ever came together whole.
     for (const b of data.arena_builds) {
       const r = realismOf(data, limits(b.league), fromArenaBuild(b), b.start);
       expect(r.cost).toBe(b.bag.reduce((a, p) => a + (data.items.get(p.split(' ')[0]!)?.value ?? 0), 0));
-      if (r.realism === 1) expect(r.max, b.name).toBeGreaterThanOrEqual(r.cost);
-      else expect(r.max, b.name).toBeLessThanOrEqual(r.cost);
+      expect(r.realism, b.name).toBe(r.share);
+      expect(r.max, b.name).toBe(Math.round(r.cost * r.share));
+      if (!r.done) expect(r.realism, b.name).toBeLessThan(1);
     }
-    expect(realismOf(data, limits('platinum'), bag(Array<string>(12).fill('dragon_knight'))).realism).toBe(0);
+    expect(realismOf(data, limits('platinum'), bag(Array<string>(12).fill('dragon_knight'))).realism).toBeLessThan(0.3);
     // The same item many times is harder than as much of everything.
     expect(share(bag(Array<string>(10).fill('torch')))).toBeLessThan(share(bag(['torch', 'spear', 'dragon', 'club', 'dagger', 'whetstone', 'leather_gloves', 'steel_spike', 'blood_stone', 'warrior_flesh'])));
   });
@@ -411,7 +413,7 @@ describe('realism (owner, 2026-12-30: "no fixed coin limits. We need a realistic
   it('only tells: names, wins and order of a league stay the same however achievable its builds are (owner, 2026-12-30: "dont give score multiplied by achievability")', { timeout: 60_000 }, () => {
     const found = data.arena_builds.filter((b) => b.league === 'platinum').slice(0, 5).map((b) => ({ entry: fromArenaBuild(b) }));
     // Nearly everything out of reach, and nearly everything fully achievable.
-    const [hard, easy] = [{ full_pct: 100, none_pct: 99 }, { full_pct: 1, none_pct: 0 }].map((realism) => standings({ ...data, arena: { ...data.arena!, rules: { ...data.arena!.rules, realism } } }, 'platinum', found, { fights: 4 }));
+    const [hard, easy] = [1, 500].map((start_coins) => standings({ ...data, config: { ...data.config!, shop: { ...data.config!.shop!, start_coins } } }, 'platinum', found, { fights: 4 }));
     expect(hard!.length).toBeGreaterThan(1);
     expect(hard!.map((b) => b.realism)).not.toEqual(easy!.map((b) => b.realism));
     expect(hard!.map((b) => [b.name, b.bag, b.wins])).toEqual(easy!.map((b) => [b.name, b.bag, b.wins]));
@@ -423,7 +425,9 @@ describe('realism (owner, 2026-12-30: "no fixed coin limits. We need a realistic
       return { r, text: realismText(data, r) };
     };
     const [easy, hard] = [say(['rock', 'torch', 'leather_helmet', 'whetstone']), say(Array<string>(12).fill('dragon_knight'))];
-    expect([easy.r.realism, hard.r.realism]).toEqual([1, 0]);
+    expect(easy.r.realism).toBe(1);
+    expect(easy.text).toMatch(/came together in 100 of them\.$/);
+    expect(hard.text).toMatch(/came together in 0 of them\./);
     expect(hard.text).toMatch(/only means it takes more tries to get: the score stays the same\.$/);
     expect(easy.text).not.toMatch(/tries/);
     for (const { text } of [easy, hard]) expect(text).not.toMatch(/multiplied/);
