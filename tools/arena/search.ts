@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { join } from 'node:path';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { type ArenaEntry, type Limits, type Placement, coinsOf, entryIssues, fromArenaBuild, gearIds, limitsOf, linkChoices, loadoutOf, profileOf, sameShare, shopping, sideOf } from '../../src/engine/arena/league';
+import { ratingsOf } from '../../src/engine/arena/groups';
 import { winShare } from '../../src/engine/arena/puzzle';
 import type { Gear } from '../../src/engine/loader';
 import { optimize, shopItemsFor } from '../../src/engine/optimize';
@@ -27,8 +28,10 @@ const fileOf = (l: string) => join(out, `${l}.json`);
 /** Builds in the group, and how many of them may play the same hero. */
 const GROUP = 16;
 const PER_HERO = 3;
-/** Fights per pair while searching. */
-const FIGHTS = 10;
+/** Fights per pair in the group: hundreds for every build, against all of it. */
+const FIGHTS = 20;
+/** Fights every change to a build is judged by, over all its opponents (the owner, 2026-12-30: "make it 100", so Optimize doesn't fit a build to a few lucky fights). */
+const CHANGE_FIGHTS = 100;
 
 interface Member {
   id: number;
@@ -152,20 +155,11 @@ function changed(from: ArenaEntry): ArenaEntry | null {
   return refit(e);
 }
 
-/** How strong each member is: its win share against the others, the strong ones counting more. */
+/** Each member's rating, the same as in the league (src/engine/arena/groups.ts). */
 function strengths(s: State): Map<number, number> {
   const ids = s.members.map((m) => m.id);
-  let worth = new Map(ids.map((id) => [id, 1]));
-  let at = new Map<number, number>();
-  for (let k = 0; k < 12; k++) {
-    at = new Map(ids.map((a) => {
-      const others = ids.filter((b) => b !== a);
-      const total = sum(others.map((b) => worth.get(b)!));
-      return [a, sum(others.map((b) => worth.get(b)! * s.wins[`${a}|${b}`]!)) / Math.max(1e-9, total)];
-    }));
-    worth = new Map(ids.map((id) => [id, Math.exp(6 * at.get(id)!)]));
-  }
-  return at;
+  const at = ratingsOf(ids.map((a) => ids.map((b) => (a === b ? 0.5 : s.wins[`${a}|${b}`]!))));
+  return new Map(ids.map((id, i) => [id, at[i]!]));
 }
 
 function add(s: State, entry: ArenaEntry): void {
@@ -205,7 +199,7 @@ function improve(e: ArenaEntry, s: State, iterations: number): { entry: ArenaEnt
   const foes = [first!, ...rng.sample(rest, Math.min(4, rest.length))];
   const me = side(e);
   const g = optimize(data, me.profile, me.layout, foes.map((m, i) => ({ name: `${m.id}`, weight: i ? 1 : 2, enemy: [opponentOf(profileOf(data, limits, m.entry), m.entry.placements)] })), {
-    mode: 'arena', goal: 'win', seeds: 2, iterations, shieldWeight: 0, allowItemChanges: true, startingEquipment: false, valueBudget: Infinity, itemsAllowed: (items) => shopping(data, e.hero, items).total <= limits.coins, temperature: 6, seedBase: 1 + rng.int(1e6), searchSeed: rng.int(1e9),
+    mode: 'arena', goal: 'win', seeds: Math.ceil(CHANGE_FIGHTS / foes.length), iterations, shieldWeight: 0, allowItemChanges: true, startingEquipment: false, valueBudget: Infinity, itemsAllowed: (items) => shopping(data, e.hero, items).total <= limits.coins, temperature: 6, seedBase: 1 + rng.int(1e6), searchSeed: rng.int(1e9),
   });
   let r = g.next();
   while (!r.done) r = g.next();

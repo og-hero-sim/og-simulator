@@ -20,7 +20,8 @@ import {
   type ThreadChannel,
 } from 'discord.js';
 import { keyOf, parseChapterWave, wavesIn } from './chapters';
-import { COMMANDS, type CommandCall, SUBMIT, suggest } from './commands';
+import { BUILD_MENU, buildList, buildView, suggestBuilds } from './arena-builds';
+import { BUILDS, COMMANDS, type CommandCall, SUBMIT, suggest } from './commands';
 import { exportApproved, exportDue } from './exporter';
 import type { GitHub } from './github';
 import { creditCommand, leaderboardDetails, leaderboardReport, leaderboardView, standings, syncLeaderboard } from './leaderboard';
@@ -281,7 +282,7 @@ export class Bot {
     if (!modChannelId) return;
     try {
       const ch = (await client.channels.fetch(modChannelId)) as TextChannel;
-      await client.application!.commands.set([...COMMANDS, SUBMIT], ch.guildId);
+      await client.application!.commands.set([...COMMANDS, SUBMIT, BUILDS], ch.guildId);
     } catch (e) {
       const denied = (e as { code?: number }).code === 50001;
       await this.error('setting up the slash commands', denied ? 'Discord refused. Add me to the server again with the invite link in bot/README.md (nothing is lost)' : e);
@@ -295,14 +296,20 @@ export class Bot {
 
   /** The list Discord shows while a moderator types. */
   async onAutocomplete(i: AutocompleteInteraction): Promise<void> {
-    if (!this.inModChannel(i)) return void (await i.respond([]));
     const box = i.options.getFocused(true);
+    if (i.commandName === BUILDS.name) return void (await i.respond(suggestBuilds(this.ctx.data, String(box.value))));
+    if (!this.inModChannel(i)) return void (await i.respond([]));
     await i.respond(suggest(this.ctx.store, { name: i.commandName, sub: i.options.getSubcommand(false) }, box.name, String(box.value)));
   }
 
   /** A slash command. Everybody in #mod-channel sees the answer. */
   async onCommand(i: ChatInputCommandInteraction): Promise<void> {
     if (i.commandName === SUBMIT.name) return this.ctx.puzzles?.onSubmit(i);
+    if (i.commandName === BUILDS.name) {
+      const pick = i.options.getString('build');
+      const { data, cfg } = this.ctx;
+      return void (await i.reply({ ...((pick && buildView(data, cfg.site, pick)) || buildList(data, pick ?? '')), flags: MessageFlags.Ephemeral } as never));
+    }
     if (!this.inModChannel(i)) {
       const where = this.ctx.modChannelId ? `Use this in <#${this.ctx.modChannelId}>.` : 'No MOD_CHANNEL_ID is set on the server.';
       return void (await i.reply({ content: where, flags: MessageFlags.Ephemeral }));
@@ -717,6 +724,13 @@ export class Bot {
     await this.updateLeaderboard();
     const content = await clearTicked(list, (id) => forum.remove(id));
     await i.message.edit({ content, allowedMentions: { parse: [] } });
+  }
+
+  /** A list under a message: a build of `/builds`, or the finished suggestions. */
+  async onSelect(i: StringSelectMenuInteraction): Promise<void> {
+    if (!i.customId.startsWith(BUILD_MENU)) return this.onClear(i);
+    const { data, cfg } = this.ctx;
+    await i.update((buildView(data, cfg.site, i.values[0]!) ?? buildList(data, i.values[0]!)) as never);
   }
 
   // ------------------------------------------------------------------ suggestion leaderboard

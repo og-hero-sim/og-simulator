@@ -124,7 +124,7 @@ async function main() {
     setInterval(() => void bot.exportIfDue().catch((e) => bot.error('making the data PR', e)), 60 * 60_000);
   });
   client.on(Events.InteractionCreate, (i) => {
-    const work = i.isButton() ? bot.onButton(i) : i.isStringSelectMenu() ? bot.onClear(i) : i.isModalSubmit() ? bot.onModal(i) : i.isChatInputCommand() ? bot.onCommand(i) : i.isAutocomplete() ? bot.onAutocomplete(i) : null;
+    const work = i.isButton() ? bot.onButton(i) : i.isStringSelectMenu() ? bot.onSelect(i) : i.isModalSubmit() ? bot.onModal(i) : i.isChatInputCommand() ? bot.onCommand(i) : i.isAutocomplete() ? bot.onAutocomplete(i) : null;
     work?.catch((e) => bot.error('handling a button, popup or command', e));
   });
   client.on(Events.ThreadDelete, (t) => bot.onThreadDelete(t));

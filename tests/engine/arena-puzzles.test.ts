@@ -2,8 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { decodeArena, decodeEntry, encodeArena, encodeEntry } from '../../src/engine/arena/code';
-import { type ArenaEntry, arenaRules, entryIssues, entryOf, fromArenaBuild, gearIds, isSameBuild, leagueList, limitsOf, linkChoices, loadoutOf, profileOf, shopping, sideOf } from '../../src/engine/arena/league';
+import { decodeArena, decodeEntry, decodeLeagueBuild, encodeArena, encodeEntry, encodeLeagueBuild } from '../../src/engine/arena/code';
+import { type Losses, fieldAverage, groupWeights, ratingsOf } from '../../src/engine/arena/groups';
+import { type ArenaEntry, arenaRules, entryIssues, entryOf, fromArenaBuild, gearIds, isSameBuild, leagueList, leagueRatings, limitsOf, linkChoices, loadoutOf, profileOf, shopping, sideOf } from '../../src/engine/arena/league';
 import { arenaBuildsOn, arenaCheck, arenaDailySeed, arenaPuzzle, arenaScore, arenaSeedParts, rivalsOf, scoreOf, winShare } from '../../src/engine/arena/puzzle';
 import { arenaFile, standings, withPlayers } from '../../src/engine/arena/standings';
 import { startPlanner } from '../../src/engine/arena/start';
@@ -122,8 +123,9 @@ describe('the puzzle', () => {
 describe('the score', () => {
   it('is half the target and half the average of the others', () => {
     expect(arenaRules(data).target_weight).toBe(50);
-    expect(scoreOf(data, 1, [0.5, 0.7]).score).toBe(80);
-    expect(scoreOf(data, 0, [1, 1]).score).toBe(50);
+    const two = { others: arenaPuzzle(data, 'arena-master-2026-12-30')!.others.slice(0, 2).map((o) => ({ ...o, losses: {}, rating: 1 })) };
+    expect(scoreOf(data, two, 1, [0.5, 0.7]).score).toBe(80);
+    expect(scoreOf(data, two, 0, [1, 1]).score).toBe(50);
   });
 
   it('a copy wins half of the time: both sides are fought from', () => {
@@ -174,6 +176,98 @@ describe('codes', () => {
     expect(decodeArena(data, encodeArena(p, { ...e, mythic: [e.gear.weapon!] }))).toMatchObject({ ok: false, why: 'does_not_fit' });
     expect(decodeArena(data, 'OGA1.arena-platinum-2026-12-30.zzz.aaa')).toEqual({ ok: false, why: 'unreadable' });
     expect(decodeArena(data, encodeArena(p, e).replace(/\.[a-z0-9]+\.(?=[^.]+$)/, '.zzz.'))).toEqual({ ok: false, why: 'changed' });
+  });
+});
+
+describe('builds with the same weakness share their weight (owner)', () => {
+  it('so a hard counter to a common build is no super build', () => {
+    // Eight builds that all lose to the counter, and three that beat it.
+    const won = [...Array(8).fill(1), 0.2, 0.3, 0.4];
+    const alone = won.map(() => ({}));
+    expect(won.reduce((a, b) => a + b) / won.length).toBeGreaterThan(0.8);
+    expect(fieldAverage(won, alone)).toBeLessThan(0.5);
+    expect(groupWeights(won, alone).slice(0, 8).reduce((a, b) => a + b)).toBeCloseTo(1);
+  });
+
+  it('builds with other weaknesses still count on their own, and a build that beats everyone still gets 100', () => {
+    const apart: Losses[] = [{ a: 1 }, { b: 1 }, { c: 1 }];
+    expect(groupWeights([0.5, 0.5, 0.5], apart)).toEqual([1, 1, 1]);
+    expect(groupWeights([0.5, 0.5, 0.5], [{ a: 1 }, { a: 1 }, { c: 1 }])).toEqual([0.5, 0.5, 1]);
+    expect(fieldAverage([1, 1, 1], [{ a: 1 }, { a: 1 }, { c: 1 }])).toBeCloseTo(1);
+    expect(fieldAverage([], [])).toBe(0);
+  });
+
+  it('ranks a league: the counter of a crowd goes below a build that does well against every kind', () => {
+    // 0 beats the crowd 2-6 always and loses to 1 and 7; 1 wins most fights against everything.
+    const t = Array.from({ length: 8 }, (_, i) => Array.from({ length: 8 }, (_, j) => 0.5));
+    const set = (i: number, j: number, w: number) => ((t[i]![j] = w), (t[j]![i] = 1 - w));
+    for (const c of [2, 3, 4, 5, 6]) set(0, c, 1), set(1, c, 0.7);
+    set(0, 1, 0.1), set(0, 7, 0.1), set(1, 7, 0.7);
+    const plain = (i: number) => t[i]!.reduce((a, x, j) => a + (i === j ? 0 : x), 0) / 7;
+    const at = ratingsOf(t);
+    expect(plain(0)).toBeCloseTo(plain(1), 0);
+    expect(at[1]! - at[0]!).toBeGreaterThan(0.2);
+  });
+
+  it("the league's order, the puzzle's score and the page's average all use it", () => {
+    for (const l of LEAGUES) {
+      const builds = data.arena_builds.filter((b) => b.league === l && !b.any_coins);
+      const at = leagueRatings(builds);
+      expect(at, l).toEqual([...at].sort((a, b) => b - a));
+    }
+    const p = arenaPuzzle(data, 'arena-master-2026-12-30')!;
+    const won = p.others.map((_, i) => (i % 2 ? 1 : 0.2));
+    expect(p.others.some((o) => Object.keys(o.losses).length > 0)).toBe(true);
+    expect(scoreOf(data, p, 0, won).field).toBeCloseTo(fieldAverage(won, p.others.map((o) => o.losses), p.others.map((o) => o.rating)));
+  });
+});
+
+describe('ratings (owner: "a dynamic elo system like what I think osu has")', () => {
+  /** Win shares by name; pairs left out are even. */
+  const rate = (names: string[], won: Record<string, number>) => {
+    const at = ratingsOf(names.map((a) => names.map((b) => (a === b ? 0.5 : (won[`${a} ${b}`] ?? (won[`${b} ${a}`] === undefined ? 0.5 : 1 - won[`${b} ${a}`]!))))));
+    return Object.fromEntries(names.map((n, i) => [n, at[i]!]));
+  };
+  const before = { 'old m1': 0.9, 'old m2': 0.9, 'beater old': 0.9, 'beater m1': 0.4, 'beater m2': 0.4 };
+
+  it('beating a strong build is worth more than beating a weak one', () => {
+    const r = rate(['king', 'weak', 'slayer', 'bully', 'x'], { 'king weak': 1, 'king x': 0.9, 'x weak': 0.9, 'slayer king': 0.8, 'slayer weak': 0.3, 'bully weak': 0.8, 'bully king': 0.3 });
+    expect(r.slayer).toBeGreaterThan(r.bully! + 0.1);
+  });
+
+  it("when an old build gets worse because its counters join, the build that beat it gets worse too", () => {
+    const old = rate(['old', 'beater', 'm1', 'm2'], before);
+    // Two counters of the old build join; the beater is even with them, and none of its own fights change.
+    const now = rate(['old', 'beater', 'm1', 'm2', 'c1', 'c2'], { ...before, 'c1 old': 1, 'c2 old': 0.9 });
+    expect(now.old).toBeLessThan(old.old! - 0.1);
+    expect(now.beater).toBeLessThan(old.beater! - 0.03);
+    // And it's the old build's fall that does it: with counters that don't bother it, the beater stays higher.
+    const calm = rate(['old', 'beater', 'm1', 'm2', 'c1', 'c2'], before);
+    expect(now.beater).toBeLessThan(calm.beater!);
+  });
+
+  it('settles, also when three builds beat each other in a circle', () => {
+    const r = rate(['a', 'b', 'c'], { 'a b': 1, 'b c': 1, 'c a': 1 });
+    expect(r.a).toBeCloseTo(0.5, 3);
+    expect(r.b).toBeCloseTo(r.c!, 3);
+    expect(ratingsOf([[0.5]])[0]).toBeCloseTo(0);
+  });
+});
+
+describe('a link to a build in its league', () => {
+  it('opens every build there is, also those over the coin limit, and nothing else', () => {
+    for (const b of data.arena_builds) {
+      const e = fromArenaBuild(b);
+      const code = encodeLeagueBuild(b.league, e);
+      expect(puzzleSeedFromHash(`#puzzle=${code}`)).toBe(code);
+      expect(decodeLeagueBuild(data, code)).toEqual({ league: b.league, entry: { ...e, mythic: e.mythic } });
+    }
+    const code = encodeLeagueBuild('platinum', first('platinum'));
+    expect(decodeLeagueBuild(data, code.replace('platinum', 'nowhere'))).toBeNull();
+    expect(decodeLeagueBuild(data, code.replace('platinum', 'random'))).toBeNull();
+    expect(decodeLeagueBuild(data, code.slice(0, -1))).toBeNull();
+    // Mythic gear Platinum doesn't have.
+    expect(decodeLeagueBuild(data, encodeLeagueBuild('platinum', { ...first('platinum'), mythic: [first('platinum').gear.weapon!] }))).toBeNull();
   });
 });
 

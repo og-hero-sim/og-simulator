@@ -10,6 +10,7 @@ import type { ArenaBuild, LayoutData, Profile, Rarity } from '../model';
 import { shopItemsFor } from '../optimize';
 import { Rng } from '../rng';
 import { validateLoadout } from '../validate';
+import { type Losses, fieldAverage, lossesOf, ratingsOf } from './groups';
 
 export type Placement = LayoutData['placements'][number];
 
@@ -140,6 +141,17 @@ export function fromArenaBuild(b: ArenaBuild): ArenaEntry {
   });
   return { hero: b.hero, gear: b.gear, mythic: [...b.mythic], pets: [...b.pets], links: [...b.links], placements };
 }
+
+/** The ratings (0 to 1, groups.ts) of a league's builds, in the file's order. */
+export const leagueRatings = (builds: readonly ArenaBuild[]): number[] => ratingsOf(builds.map((b, i) => builds.map((_, j) => (i === j ? 0.5 : (b.wins?.[j] ?? 50) / 100))));
+
+/** The rating of a build that isn't one of the league's: the one without a coin limit. */
+export const guestRating = (builds: readonly ArenaBuild[], wins: readonly number[]): number =>
+  fieldAverage(builds.map((_, i) => (wins[i] ?? 50) / 100), builds.map((b, i) => lossesIn(b, i)), leagueRatings(builds));
+
+/** What a build of the data file loses to, by place in its league. */
+export const lossesIn = (b: Pick<ArenaBuild, 'wins'>, own: number): Losses =>
+  lossesOf(Object.fromEntries((b.wins ?? []).flatMap((x, i) => (i === own ? [] : [[i, x / 100]]))));
 
 export interface Side {
   profile: Profile;

@@ -109,7 +109,7 @@ bot finds it by name, there is nothing to set up on the server). For every new p
 ## Placement puzzles
 
 Players arrange the same items in a bag on the site's Puzzle page, press **Copy my best for Discord** and send the code with
-`/submit` (the only command everyone can use, in any channel). The bot uses no Claude tokens for this.
+`/submit` (everyone can use it, in any channel; so is `/builds`, below). The bot uses no Claude tokens for this.
 
 - `/puzzles setup` makes the category, four channels and two roles in `config.yaml` (`puzzles`), and gives the bot its name.
   It shows the full list first and makes nothing before **Create**. It only adds. It needs **Manage Channels** and
@@ -133,6 +133,9 @@ Players arrange the same items in a bag on the site's Puzzle page, press **Copy 
     builds in it. They count from the day after, so a running puzzle never changes. Needs `GITHUB_TOKEN`.
   - Trainers' builds also go to #puzzle-review from `arena.review_from`. `/puzzles entries` gives the approved ones as
     `arena-entries.txt`, to add by hand: put its lines in `tools/arena/entries.txt` and run `npm run arena-builds 0`.
+  - `/builds` lists every league's builds, for everyone and in any channel. Picking one (or typing a hero, league or player)
+    shows its rating, coins, gear, pets, links, auras, starting equipment, items and what it wins against, with a link that
+    opens it on the site. Only whoever typed it sees the answer. It shows the builds in the data, not entries still waiting.
 - Deleting one of the channels switches the puzzles off until `/puzzles setup` runs again.
 
 ## Asking the bot from the server

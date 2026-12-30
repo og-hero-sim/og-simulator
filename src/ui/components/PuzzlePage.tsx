@@ -77,7 +77,7 @@ const KINDS: { id: Kind; name: string; title: string }[] = [
   { id: 'best', name: 'Best builds', title: 'The best build of every arena league' },
 ];
 function firstKind(link: string | null): Kind {
-  if (link) return link === 'best' ? 'best' : /^(arena|oga1\.)/i.test(link) ? 'arena' : 'placement';
+  if (link) return link === 'best' ? 'best' : /^(arena|og[al]1\.)/i.test(link) ? 'arena' : 'placement';
   try {
     const k = localStorage.getItem(KIND_KEY);
     return KINDS.find((x) => x.id === k)?.id ?? 'arena';

@@ -757,7 +757,7 @@ function loadArenaBuilds(file: SourceFile, data: GameData, issues: Issue[]): voi
   else {
     const { from, builds } = res.data;
     data.arena_builds = builds.filter((b) => !b.gone);
-    if (from) data.arena_before = { from, builds: builds.filter((b) => b.was !== undefined).sort((a, b) => a.was! - b.was!) };
+    if (from) data.arena_before = { from, builds: builds.filter((b) => b.was !== undefined).sort((a, b) => a.was! - b.was!).map((b) => ({ ...b, wins: b.was_wins })) };
   }
 }
 

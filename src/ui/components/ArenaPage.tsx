@@ -8,7 +8,8 @@ import { type Cell, findFirstFit, footprintOf } from '../../engine/bag';
 import { battleStartStats } from '../../engine/combat/battle';
 import type { MonteCarloResult } from '../../engine/combat/montecarlo';
 import { solidLayout } from '../../engine/combat/setup';
-import { decodeArena, encodeArena } from '../../engine/arena/code';
+import { shownRating } from '../../engine/arena/groups';
+import { decodeArena, decodeLeagueBuild, encodeArena } from '../../engine/arena/code';
 import { type ArenaEntry, arenaRules, coinsOf, entryIssues, entryOf, gearIds, isSameBuild, leagueList, linkChoices, loadoutOf, profileOf, shoppingOf, sideOf } from '../../engine/arena/league';
 import { type ArenaPuzzle, type ArenaRival, arenaCheck, arenaDailySeed, arenaPuzzle, arenaSeedParts, scoreOf } from '../../engine/arena/puzzle';
 import { buildSynergyReport } from '../../engine/effects/synergy';
@@ -51,6 +52,10 @@ export function arenaOpened(data: GameData, link: string | null): { seed: string
   const first = leagueList(data)[0]?.id ?? 'master';
   const now = arenaDailySeed(first, today());
   if (!link) return { seed: now };
+  if (/^ogl1\./i.test(link)) {
+    const b = decodeLeagueBuild(data, link);
+    return b ? { seed: arenaDailySeed(b.league, today()), shown: b.entry } : { seed: now, note: "That build doesn't fit the game data any more, so here is today's puzzle." };
+  }
   if (!/^oga1\./i.test(link)) return arenaSeedParts(link) ? { seed: link } : { seed: now };
   const read = decodeArena(data, link);
   return read.ok ? { seed: read.puzzle.seed, shown: read.entry } : { seed: now, note: "That build is from another version of the game data, so here is today's puzzle." };
@@ -183,7 +188,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
 
   const mine = legal && fought?.key === key ? fought.wins : [];
   const done = mine.length === rivals.length;
-  const score = done ? scoreOf(data, mine[0]!, mine.slice(1)) : null;
+  const score = done ? scoreOf(data, puzzle, mine[0]!, mine.slice(1)) : null;
   /** A build that's in the league already: it's scored, but it's nobody's discovery. */
   const known = useMemo(() => rivals.find((r) => isSameBuild(data, r.entry, entry)), [data, rivals, entry]);
   useEffect(() => {
@@ -336,7 +341,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
                 <img src={navIcon('puzzle')} alt="" /> Practice
               </button>
             </div>
-            <div className={`puzzle-score${score && score.score >= 90 ? ' beat' : ''}`} aria-label="My score" title={score ? `${rules.target_weight}% the target, ${100 - rules.target_weight}% the average of the others` : undefined}>
+            <div className={`puzzle-score${score && score.score >= 90 ? ' beat' : ''}`} aria-label="My score" title={score ? `${rules.target_weight}% the target, ${100 - rules.target_weight}% the average of the others. Strong builds count more` : undefined}>
               {!legal ? <span className="small">-</span> : score ? score.score.toFixed(1) : '…'}
             </div>
           </div>
@@ -353,16 +358,16 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
               </span>
             </button>
           </div>
-          <div className="arena-others-head small muted">
+          <div className="arena-others-head small muted" title="The average. Beating a strong build counts more than beating a weak one, and builds that lose to the same thing share their weight.">
             <span>Without losing to these</span>
-            <b>{score && others.length ? pct(score.others.reduce((a, b) => a + b, 0) / others.length) : ''}</b>
+            <b>{score && others.length ? pct(score.field) : ''}</b>
           </div>
           <div className="arena-others" role="list" aria-label="The league's other builds">
             {others.map((r, i) => {
               const w = mine[i + 1];
               const hero = data.heroes.get(r.entry.hero)!;
               return (
-                <button key={i} role="listitem" className={`arena-other ${w === undefined ? '' : winTone(w)}`} title={`${names.get(r)}${w === undefined ? '' : `: wins ${pct(w)}`}`} onClick={() => setSeeing(r)}>
+                <button key={i} role="listitem" className={`arena-other ${w === undefined ? '' : winTone(w)}`} title={`${names.get(r)}, rating ${shownRating(r.rating)}${w === undefined ? '' : `: wins ${pct(w)}`}`} onClick={() => setSeeing(r)}>
                   <img src={heroPic(hero)} alt={r.name} />
                   <span>{w === undefined ? '-' : pct(w)}</span>
                 </button>

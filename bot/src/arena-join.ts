@@ -63,7 +63,7 @@ export async function joinTopBuilds(d: { store: Store; gh: GitHub; run: RunPuzzl
     '## What',
     `The best builds players sent in for the daily arena puzzles, as new opponents from ${from} on. The bot updates this every day until it's merged; closing it drops these builds.`,
     '',
-    ...joined.builds.map((b) => `- **${b.league}**: ${b.name}, by ${b.by.replace(/[\\`*_[\]<>@#|~]/g, '')} (wins ${b.wins}%)`),
+    ...joined.builds.map((b) => `- **${b.league}**: ${b.name}, by ${b.by.replace(/[\\`*_[\]<>@#|~]/g, '')} (rating ${b.rating})`),
     '',
     '## Patch notes',
     '```text',

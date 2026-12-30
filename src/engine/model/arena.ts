@@ -73,6 +73,8 @@ export const ArenaBuildSchema = z
     by: z.string().min(1).optional(),
     /** Its place before the file's `from` day (left out: it wasn't there). */
     was: z.number().int().min(0).optional(),
+    /** `wins` before that day. */
+    was_wins: z.array(z.number().min(0).max(100)).optional(),
     /** It left: only here for the days before `from`. */
     gone: z.literal(true).optional(),
     /** Over the league's coin limit, to show what coins buy: never an opponent. */

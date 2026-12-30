@@ -102,7 +102,7 @@ function world(o: { can?: bigint[] } = {}) {
     if (job.arenaJoin) {
       w.joins.push(job.arenaJoin);
       const { players, from } = job.arenaJoin;
-      return { ok: true, puzzle: { seed: from, goal: 'arena', hero: '', opponent: null }, score: null, code: null, optimized: null, joined: { before: w.data, after: `${from} ${players.map((p) => p.by).join()}`, builds: players.map((p) => ({ by: p.by, league: 'Master', name: 'Rose: Burn', wins: 80 })) } };
+      return { ok: true, puzzle: { seed: from, goal: 'arena', hero: '', opponent: null }, score: null, code: null, optimized: null, joined: { before: w.data, after: `${from} ${players.map((p) => p.by).join()}`, builds: players.map((p) => ({ by: p.by, league: 'Master', name: 'Rose: Burn', rating: 800 })) } };
     }
     if (job.arenaDay) return { ok: true, puzzle: { seed: job.arenaDay, goal: 'arena', hero: '', opponent: null }, score: null, code: null, optimized: null, leagues: w.leagues.map((l) => ({ ...l, seed: `arena-${l.league}-${job.arenaDay}` })) };
     w.jobs.push(job);
@@ -368,16 +368,16 @@ describe('arena puzzles', () => {
 
   it('makes the day\'s top builds opponents: one pull request, kept up to date until it\'s merged', async () => {
     const s = await arenaReady();
-    s.w.scores = { a: 70, b: 85, b2: 60, c: 40, d: 65, e: 66 };
+    s.w.scores = { a: 80, b: 95, b2: 76, c: 74, d: 75, e: 77 };
     for (const [who, end] of [['ana', 'a'], ['ben', 'b'], ['ben', 'b2'], ['cat', 'c'], ['dan', 'd'], ['eve', 'e']] as const) await s.send(who, end);
     s.w.now += 86_400_000;
     await s.puzzles.tick();
     await s.puzzles.tick();
-    // The three best players with 50 or more, each with their best build, from tomorrow on.
+    // The three best players with 75 or more, each with their best build, from tomorrow on.
     expect(s.w.joins).toEqual([{ today: '2026-12-30', from: '2026-12-31', players: [['b', 'ben'], ['a', 'ana'], ['e', 'eve']].map(([end, who]) => ({ code: `OGA1.arena-master-2026-12-29.abc.${end}`, by: `Name ${who}` })) }]);
     expect(s.w.pulls).toHaveLength(1);
     expect(s.w.pulls[0]).toMatchObject({ number: 1, state: 'open', file: '2026-12-31 Name ben,Name ana,Name eve' });
-    expect(s.w.pulls[0]!.body).toMatch(/\*\*Master\*\*: Rose: Burn, by Name ben \(wins 80%\)/);
+    expect(s.w.pulls[0]!.body).toMatch(/\*\*Master\*\*: Rose: Burn, by Name ben \(rating 800\)/);
     expect(s.w.told[0]).toMatch(/3 top arena builds.*pull\/1/);
     // Not merged: the next day's come on top, in the same one.
     await s.send('dan', 'd', { day: '2026-12-30' });
@@ -396,6 +396,7 @@ describe('arena puzzles', () => {
 
   it('waits until the server has main\'s newest data', async () => {
     const s = await arenaReady();
+    s.w.scores = { a: 80, d: 80 };
     await s.send('ana', 'a');
     s.w.main = 'newer';
     s.w.now += 86_400_000;
@@ -410,6 +411,7 @@ describe('arena puzzles', () => {
 
   it('replaces the pull request when the league changed on main meanwhile', async () => {
     const s = await arenaReady();
+    s.w.scores = { a: 80, d: 80 };
     await s.send('ana', 'a');
     s.w.now += 86_400_000;
     await s.puzzles.tick();

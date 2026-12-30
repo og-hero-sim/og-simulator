@@ -8,14 +8,17 @@ import type { ArenaDay, GameData } from '../loader';
 import type { ArenaBuild } from '../model';
 import { type Breakdown, addToBreakdown } from '../optimize';
 import { opponentOf } from '../placement/score';
+import { ratingsOf } from './groups';
 import { type ArenaEntry, type Limits, arenaRules, bagLines, entryIssues, fromArenaBuild, gearIds, limitsOf, loadoutOf, sameShare, sideOf } from './league';
 import { winShare } from './puzzle';
 import { startPlanner } from './start';
 
 /** Two builds of the simulator's with this much in common count as one. */
 const ALIKE = 0.7;
-/** Fights per pair. */
-export const PAIR_FIGHTS = 40;
+/** Fights per pair for a league's order (the owner, 2026-12-30: "make it 100", so nothing is picked for lucky fights). */
+export const PAIR_FIGHTS = 100;
+/** The same when the bot adds players' builds on its slow server: every build still has over 100 fights in all. */
+const QUICK_FIGHTS = 20;
 
 export interface Found {
   entry: ArenaEntry;
@@ -25,8 +28,6 @@ export interface Found {
   old?: ArenaBuild;
 }
 
-const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
-const averages = (w: number[][]) => w.map((row, i) => mean(row.filter((_, j) => j !== i)));
 
 /** Every pair's share, on seeds the search never saw. `known`: what's in the data file is taken from there. */
 function table(data: GameData, limits: Limits, found: readonly Found[], fights: number, known: readonly ArenaBuild[]): number[][] {
@@ -76,12 +77,12 @@ export function standings(data: GameData, league: string, all: readonly Found[],
   let found = all.filter((f, i) => !entryIssues(data, limits, f.entry).length && !all.slice(0, i).some((o) => sameShare(o.entry, f.entry) >= (f.by ? same : ALIKE)));
   let w = table(data, limits, found, opts.fights ?? PAIR_FIGHTS, opts.keepWins ? leagueBuilds(data, league) : []);
   for (;;) {
-    const go = leaves(data, found, averages(w));
+    const go = leaves(data, found, ratingsOf(w));
     if (go === undefined) break;
     found = found.filter((_, i) => i !== go);
     w = w.filter((_, i) => i !== go).map((row) => row.filter((_, j) => j !== go));
   }
-  const at = averages(w);
+  const at = ratingsOf(w);
   const order = found.map((_, i) => i).sort((a, b) => at[b]! - at[a]!);
   const entries = order.map((i) => found[i]!.entry);
   const names = new Set<string>();
@@ -108,7 +109,7 @@ export function describe(data: GameData, league: string, limits: Limits, f: Foun
 }
 
 /** How a build does against each of the league's, in the file's form. Its own coins are free (`any_coins`). */
-export function anyCoinsWins(data: GameData, league: string, e: ArenaEntry, foes: readonly ArenaEntry[], fights = PAIR_FIGHTS / 2): number[] {
+export function anyCoinsWins(data: GameData, league: string, e: ArenaEntry, foes: readonly ArenaEntry[], fights = QUICK_FIGHTS): number[] {
   const limits = limitsOf(data, league)!;
   const free: Limits = { ...limits, coins: Infinity };
   const mine = sideOf(data, free, e);
@@ -120,7 +121,7 @@ export const leagueBuilds = (data: GameData, league: string) => data.arena_build
 export const asFound = (b: ArenaBuild): Found => ({ entry: fromArenaBuild(b), ...(b.by ? { by: b.by } : {}), old: b });
 
 /** A league with players' builds added. The fights there are already aren't fought again: only the new builds'. */
-export function withPlayers(data: GameData, league: string, players: readonly { entry: ArenaEntry; by: string }[], fights = PAIR_FIGHTS / 2): ArenaBuild[] {
+export function withPlayers(data: GameData, league: string, players: readonly { entry: ArenaEntry; by: string }[], fights = QUICK_FIGHTS): ArenaBuild[] {
   const builds = standings(data, league, [...leagueBuilds(data, league).map(asFound), ...players], { fights, keepWins: true });
   const rich = data.arena_builds.find((b) => b.league === league && b.any_coins);
   return rich ? [...builds, { ...rich, wins: anyCoinsWins(data, league, fromArenaBuild(rich), builds.map(fromArenaBuild), fights) }] : builds;
@@ -143,6 +144,7 @@ function lines(b: ArenaBuild): string {
     ...(b.by ? [`    by: ${JSON.stringify(b.by)}`] : []),
     ...(b.any_coins ? ['    any_coins: true'] : []),
     ...(b.was !== undefined ? [`    was: ${b.was}`] : []),
+    ...(b.was_wins ? [`    was_wins: ${list(b.was_wins.map(String))}`] : []),
     ...(b.gone ? ['    gone: true'] : []),
     ...(b.start && !b.gone ? [`    start: ${list(b.start)}`] : []),
     ...(b.wins && !b.gone ? [`    wins: ${list(b.wins.map(String))}`] : []),
@@ -155,15 +157,18 @@ const key = (b: ArenaBuild) => JSON.stringify([b.league, b.hero, b.gear, b.mythi
 
 /**
  * The file's new text. With `from`, the new builds count from that day on: the day's puzzles are the same for everyone, so
- * the builds from before stay in the file for the days before it (`was` = their place then, `gone` = only there for that).
+ * the builds from before stay in the file for the days before it (`was` and `was_wins` = their place and wins then, `gone` = only there for that).
  */
 export function arenaFile(text: string, builds: readonly ArenaBuild[], change?: { from: string; before: ArenaDay }): string {
   const head = text.split(/\n(?:from|builds):/)[0]!;
-  const plain = builds.map(({ was: _w, gone: _g, ...b }): ArenaBuild => b);
+  const plain = builds.map(({ was: _w, was_wins: _v, gone: _g, ...b }): ArenaBuild => b);
   if (!change) return `${head}\nbuilds:\n${plain.map(lines).join('\n')}\n`;
   const old = new Map(change.before.map((b, i) => [key(b), i]));
-  const stays = plain.map((b) => (!b.any_coins && old.has(key(b)) ? { ...b, was: old.get(key(b))! } : b));
+  const stays = plain.map((b) => {
+    const i = b.any_coins ? undefined : old.get(key(b));
+    return i === undefined ? b : { ...b, was: i, was_wins: change.before[i]!.wins };
+  });
   const there = new Set(stays.map((b) => b.was));
-  const left = change.before.flatMap((b, i): ArenaBuild[] => (there.has(i) ? [] : [{ ...b, was: i, gone: true }]));
+  const left = change.before.flatMap((b, i): ArenaBuild[] => (there.has(i) ? [] : [{ ...b, was: i, was_wins: b.wins, gone: true }]));
   return `${head}\nfrom: "${change.from}"\nbuilds:\n${[...stays, ...left].map(lines).join('\n')}\n`;
 }

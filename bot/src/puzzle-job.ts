@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 import type { GameData } from '../../src/engine/loader';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { ARENA_CODE, decodeArena, decodeEntry, encodeArena } from '../../src/engine/arena/code';
-import { RANDOM, leagueList, isSameBuild } from '../../src/engine/arena/league';
+import { shownRating } from '../../src/engine/arena/groups';
+import { RANDOM, isSameBuild, leagueList, leagueRatings } from '../../src/engine/arena/league';
 import { type ArenaPuzzle, arenaBuildsOn, arenaDailySeed, arenaPuzzle, arenaScore, arenaSeedParts, buildName } from '../../src/engine/arena/puzzle';
 import { arenaFile, withPlayers } from '../../src/engine/arena/standings';
 import { decodePuzzle, encodePuzzle } from '../../src/engine/placement/code';
@@ -64,7 +65,7 @@ export interface ArenaJoined {
   before: string;
   after: string;
   /** The players' builds that made it into their league. */
-  builds: { by: string; league: string; name: string; wins: number }[];
+  builds: { by: string; league: string; name: string; rating: number }[];
 }
 
 export type JobResult =
@@ -83,7 +84,7 @@ function runArena(data: GameData, job: Job, code: string): JobResult {
     const other = decodeEntry(ARENA_CODE.exec(c)?.[0].split('.')[3] ?? '');
     return !!other && isSameBuild(data, other, entry);
   });
-  const arena: ArenaResult = { ...arenaFacts(p), won: s.target, others: s.others.reduce((a, b) => a + b, 0) / Math.max(1, s.others.length), same: known ? { league: known.name } : seen >= 0 ? { seen } : null };
+  const arena: ArenaResult = { ...arenaFacts(p), won: s.target, others: s.field, same: known ? { league: known.name } : seen >= 0 ? { seen } : null };
   return { ok: true, puzzle: { seed: p.seed, goal: 'arena', hero: data.heroes.get(entry.hero)?.name ?? entry.hero, opponent: p.target.name }, score: s.score, code: encodeArena(p, entry), optimized: null, arena };
 }
 
@@ -104,9 +105,11 @@ function joinArena(data: GameData, job: Job, add: NonNullable<Job['arenaJoin']>)
   const joined: ArenaJoined = {
     before,
     after: arenaFile(before, builds, { from: add.from, before: arenaBuildsOn(data, add.today) }),
-    builds: builds
-      .filter((b) => b.by && !had.has(b.bag.join()))
-      .map((b) => ({ by: b.by!, league: leagues.find((l) => l.id === b.league)!.name, name: buildName(data, b), wins: Math.round(b.wins!.reduce((a, x) => a + x, -50) / Math.max(1, b.wins!.length - 1)) })),
+    builds: leagues.flatMap(({ id, name }) => {
+      const mine = builds.filter((b) => b.league === id && !b.any_coins);
+      const ratings = leagueRatings(mine);
+      return mine.flatMap((b, i) => (b.by && !had.has(b.bag.join()) ? [{ by: b.by, league: name, name: buildName(data, b), rating: shownRating(ratings[i]!) }] : []));
+    }),
   };
   return { ok: true, puzzle: { seed: add.from, goal: 'arena', hero: '', opponent: null }, score: null, code: null, optimized: null, joined };
 }

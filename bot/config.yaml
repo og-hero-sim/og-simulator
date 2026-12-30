@@ -174,4 +174,4 @@ puzzles:
     # After each day the best players' builds of every league join it as opponents (owner, 2026-12-29), with one pull request
     # that stays open until it's merged. How many per league and day (0 = none), and the score they need.
     join_per_day: 3
-    join_from: 50
+    join_from: 75               # the owner: "Winning half the time sucks, make it 75%"

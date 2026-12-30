@@ -3,7 +3,8 @@
  * its bag, gear, pets and links, how it does against the league's other builds, and the starting equipment to make it with.
  */
 import { type CSSProperties, useMemo, useState } from 'react';
-import { type ArenaEntry, type Limits, RANDOM, fromArenaBuild, leagueList, limitsOf, loadoutOf, shoppingOf, sideOf } from '../../engine/arena/league';
+import { type ArenaEntry, type Limits, RANDOM, fromArenaBuild, guestRating, leagueList, leagueRatings, limitsOf, loadoutOf, shoppingOf, sideOf } from '../../engine/arena/league';
+import { shownRating } from '../../engine/arena/groups';
 import { startPlanner } from '../../engine/arena/start';
 import type { GameData } from '../../engine/loader';
 import type { ArenaBuild } from '../../engine/model';
@@ -12,11 +13,6 @@ import { heroPic } from './ArenaSlots';
 import { rarityColor } from './BagGrid';
 import { Bag, BuildPics, PicRow, type Shown, winTone } from './ArenaPics';
 import { imageUrl } from '../staticData';
-
-const average = (b: ArenaBuild, at: number) => {
-  const others = (b.wins ?? []).filter((_, i) => i !== at);
-  return others.length ? others.reduce((a, x) => a + x, 0) / others.length : 0;
-};
 
 export function BestBuilds({ data, onTry }: { data: GameData; onTry: (league: string, entry: ArenaEntry) => void }) {
   const leagues = leagueList(data).filter((l) => l.id !== RANDOM);
@@ -62,6 +58,7 @@ function Card({ data, limits, color, b, at, builds, free, noFree, onShow, onTry 
   const loadout = useMemo(() => loadoutOf(data, sideOf(data, limits, entry)), [data, limits, entry]);
   const plan = useMemo(() => startPlanner(data, limits, entry).plan(b.start ?? []), [data, limits, entry, b]);
   const hero = data.heroes.get(b.hero)!;
+  const rating = useMemo(() => (b.any_coins ? guestRating(builds, b.wins ?? []) : leagueRatings(builds)[at]!), [builds, b, at]);
   const cost = useMemo(() => shoppingOf(loadout), [loadout]);
   const start = (b.start ?? []).map((id): Shown => {
     const i = data.items.get(id)!;
@@ -84,8 +81,8 @@ function Card({ data, limits, color, b, at, builds, free, noFree, onShow, onTry 
           <b>{hero.name}</b> <span className="muted">{limits.hero(hero.id)}★</span>
           <span className="small muted">{b.by ? `${b.name}, by ${b.by}` : b.name}</span>
         </span>
-        <span className="best-average" title="Average fights won against the league's other builds">
-          {Math.round(average(b, at))}%
+        <span className="best-average" title="Rating, up to 1000: how much it wins against its league. Beating a strong build counts more than beating a weak one, and builds that lose to the same thing share their weight">
+          {shownRating(rating)}
         </span>
       </div>
       <Bag loadout={loadout} />

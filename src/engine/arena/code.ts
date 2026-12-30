@@ -8,7 +8,7 @@
 import type { GameData } from '../loader';
 import { CODE_TABLE } from '../saves/codeTable';
 import { type ArenaPuzzle, arenaCheck, arenaPuzzle } from './puzzle';
-import { type ArenaEntry, type Placement, entryIssues } from './league';
+import { type ArenaEntry, type Placement, RANDOM, entryIssues, limitsOf } from './league';
 
 const HEAD = 'OGA1';
 export const ARENA_CODE = /OGA1\.[a-z0-9-]{1,40}\.[a-z0-9]{1,8}\.[a-z0-9-]+/;
@@ -53,6 +53,20 @@ export function decodeEntry(text: string): ArenaEntry | null {
 }
 
 export const encodeArena = (p: ArenaPuzzle, e: ArenaEntry): string => [HEAD, p.seed, arenaCheck(p), encodeEntry(e)].join('.');
+
+const BUILD_HEAD = 'OGL1';
+export const LEAGUE_BUILD_CODE = /^OGL1\.[a-z0-9]{1,20}\.[a-z0-9-]+$/;
+/** A build to look at in its league, without a puzzle: OGL1.<league>.<build>. It keeps working when the league's builds change. */
+export const encodeLeagueBuild = (league: string, e: ArenaEntry): string => [BUILD_HEAD, league, encodeEntry(e)].join('.');
+
+/** Coins don't count here: the best builds without a coin limit have links too. */
+export function decodeLeagueBuild(data: GameData, code: string): { league: string; entry: ArenaEntry } | null {
+  if (!LEAGUE_BUILD_CODE.test(code)) return null;
+  const [, league, build] = code.split('.') as [string, string, string];
+  const limits = league === RANDOM ? null : limitsOf(data, league);
+  const entry = decodeEntry(build);
+  return limits && entry && !entryIssues(data, { ...limits, coins: Infinity }, entry).length ? { league, entry } : null;
+}
 
 export type ReadArena = { ok: true; puzzle: ArenaPuzzle; entry: ArenaEntry } | { ok: false; why: 'unreadable' | 'changed' | 'does_not_fit'; issues?: string[] };
 
