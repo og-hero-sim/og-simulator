@@ -30,6 +30,8 @@ gear:
   slots: { weapon: 1, shield: 1, ring: 2, glove: 2 }
   # Highest tier per rarity: Epic +0..+2, Legendary +0..+3, Mythic +0..+4.
   max_tier: { epic: 2, legendary: 3, mythic: 4 }
+  # [UNVERIFIED] Extra Mythic copies per + of a Mythic weapon, for the build ladder's search (owner, 2026-12-30: "additional mythic copies to make +x weapons").
+  mythic_copies_per_plus: 1
   # Weapon bonus stat (Primal Flame "Crit Rate +12.5%" on the wiki) by rarity + tier, the same for EVERY weapon
   # (user, 2026-12-13; it was S-rank only before). In-game values from the user (2026-10-16: epic+0 12.5,
   # mythic+0 50; 2026-10-18: the rest; 2026-12-13: mythic +2 60, +3 65, +4 70).

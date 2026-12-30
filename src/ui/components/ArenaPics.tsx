@@ -1,6 +1,7 @@
 /** An arena build to look at (nothing to click): its bag as big as fits, and its gear, pets and links as pictures. */
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { type ArenaEntry, type Limits, blessingText, gearIds, linkInfo } from '../../engine/arena/league';
+import { pieceOf } from '../../engine/arena/account';
 import type { GameData } from '../../engine/loader';
 import type { Loadout } from '../../engine/loadout';
 import { assetUrl, dragonGem } from '../assets';
@@ -55,8 +56,8 @@ export function PicRow({ label, pics, children }: { label: string; pics: Shown[]
 export function BuildPics({ data, limits, entry }: { data: GameData; limits: Limits; entry: ArenaEntry }) {
   const gear = gearIds(entry.gear).map((id, i): Shown => {
     const g = data.gear.get(id)!;
-    const mythic = entry.mythic.includes(id);
-    return { key: `${id}${i}`, label: `${g.name}, ${cap(mythic ? 'mythic' : limits.rarity(id))}`, src: gearPic(g), color: rarityColor(mythic ? 'mythic' : limits.rarity(id)) };
+    const { rarity, tier } = pieceOf(limits, entry, id, i);
+    return { key: `${id}${i}`, label: `${g.name}, ${cap(rarity)}${tier ? ` +${tier}` : ''}`, src: gearPic(g), color: rarityColor(rarity), badge: tier ? `+${tier}` : undefined };
   });
   const pets = entry.pets.map((id): Shown => {
     const p = data.pets.get(id)!;

@@ -29,6 +29,8 @@ const command = (name: string, description: string, options: object[] = []) =>
 /** The leagues of data/arena_leagues.yaml (a test compares them): Discord wants a fixed list. */
 const league = (description: string) => ({ type: Type.String, name: 'league', description, choices: ['Master', 'Diamond', 'Platinum'].map((name) => ({ name, value: name.toLowerCase() })) });
 
+const plus = (description: string) => ({ type: Type.Integer, name: 'plus', description, min_value: 0, max_value: 4 });
+
 export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
   command('help', 'Every command and what it does'),
   command('pending', 'Monsters waiting for Approve, and approved ones not in a PR yet'),
@@ -75,9 +77,9 @@ export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
         { type: Type.String, name: 'codes', description: 'Codes or links from the Puzzle page, or build codes with the profile. Several: a space between', required: true, max_length: 6000 },
         { type: Type.String, name: 'name', description: "One build's name. Left out: what deals its most damage", max_length: 40 },
         { type: Type.String, name: 'player', description: 'Whose build it is. The site shows this', max_length: 40 },
-        league('Only for normal build codes, the others know theirs. Master if you leave this out'),
+        plus('The weapon of all of these at this +. Left out: as in the code'),
       ]),
-      sub('puzzle-builds', "Add every build of a league's arena puzzles", [league('Master if you leave this out')]),
+      sub('puzzle-builds', "Add the arena puzzles' builds", [league('Every league if you leave this out'), plus('Their weapons at this +. Left out: +0')]),
       sub('remove', 'Take a build out', [text('build', 'Pick a build')]),
       sub('status', 'The ranking so far'),
     ]),

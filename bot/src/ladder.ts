@@ -1,5 +1,5 @@
 /**
- * The build ladder (owner, 2026-12-30): every build of a league fights every other one on the server, round the clock, and the
+ * The build ladder (owner, 2026-12-30): every build fights every other one, whatever its stars and gear, on the server, round the clock, and the
  * results go to the site. This keeps the list, picks what to fight next, works out the ratings and publishes them.
  *
  * - A new build first fights everyone; until then it's "waiting" and changes nobody's rating.
@@ -7,9 +7,8 @@
  * - Every result is saved at once: a restart goes on where it stopped.
  */
 import type { GameData } from '../../src/engine/loader';
-import { decodeLeagueBuild } from '../../src/engine/arena/code';
-import { type LadderFile, type LadderLeague, rankTable } from '../../src/engine/arena/ladder';
-import { leagueList } from '../../src/engine/arena/league';
+import { type OwnBuild, decodeOwnBuild, mythicNeeds } from '../../src/engine/arena/account';
+import { type LadderFile, rankTable } from '../../src/engine/arena/ladder';
 import { Rng } from '../../src/engine/rng';
 import type { BotConfig } from './config';
 import type { GitHub } from './github';
@@ -21,6 +20,7 @@ import type { LadderPair, LadderRow, Store } from './store';
 const PUBLISHED = 'ladder:published';
 const SPEED = 'ladder:ms-per-pair';
 const ODD = 'ladder:unfit';
+const OWN_LIST = 'ladder:own-list';
 
 export interface LadderDeps {
   cfg: BotConfig['ladder'];
@@ -36,10 +36,8 @@ export interface LadderDeps {
   now?: () => number;
 }
 
-/** A league as it stands: the builds that have fought everyone, best first. */
+/** The ladder as it stands: the builds that have fought everyone, best first. */
 export interface Standing {
-  league: string;
-  name: string;
   ranked: { row: LadderRow; rating: number | null; wins: number[] }[];
   waiting: LadderRow[];
   left: number;
@@ -56,11 +54,11 @@ export class Ladder {
   private failed = new Map<string, number>();
   constructor(private d: LadderDeps) {}
 
-  private read = new Map<string, ReturnType<typeof decodeLeagueBuild>>();
+  private read = new Map<string, OwnBuild | null>();
   /** Reading a code checks the whole build, so each is read once. */
-  private entry(code: string) {
-    if (!this.read.has(code)) this.read.set(code, decodeLeagueBuild(this.d.data, code));
-    return this.read.get(code)?.entry;
+  private own(code: string) {
+    if (!this.read.has(code)) this.read.set(code, decodeOwnBuild(this.d.data, code));
+    return this.read.get(code);
   }
 
   list = () => this.d.store.ladderBuilds();
@@ -70,7 +68,7 @@ export class Ladder {
   /** Builds this version of the simulator can fight with. The others keep their results and wait. */
   private rows(): { fit: LadderRow[]; odd: LadderRow[] } {
     const all = this.d.store.ladderBuilds();
-    const fits = (r: LadderRow) => !!this.entry(r.code);
+    const fits = (r: LadderRow) => !!this.own(r.code);
     const checked = all.map((r) => [r, fits(r)] as const);
     return { fit: checked.filter(([, ok]) => ok).map(([r]) => r), odd: checked.filter(([, ok]) => !ok).map(([r]) => r) };
   }
@@ -98,7 +96,7 @@ export class Ladder {
       for (const a of fit) {
         if (a.id >= b.id) break;
         const key = pairKey(a.id, b.id);
-        if (a.league !== b.league || !ok(key)) continue;
+        if (!ok(key)) continue;
         const p = pairs.get(key);
         if (!p) {
           pick = [a, b];
@@ -118,10 +116,10 @@ export class Ladder {
     return old ? factsOf(old) : null;
   }
 
-  /** Named like the leagues' builds: after what deals the most damage, with a second thing when the hero has one by that name. */
+  /** Named like the leagues' builds: after what deals the most damage, with a second thing when a hero with the same stars and Mythics has one by that name. */
   private freeName(r: LadderRow, damage: readonly string[]): string {
-    const hero = (x: LadderRow) => this.entry(x.code)?.hero;
-    const taken = new Set(this.d.store.ladderBuilds().filter((x) => x.id !== r.id && x.league === r.league && x.name && hero(x) === hero(r)).map((x) => x.name));
+    const same = (x: LadderRow) => this.who(x) === this.who(r);
+    const taken = new Set(this.d.store.ladderBuilds().filter((x) => x.id !== r.id && x.name && same(x)).map((x) => x.name));
     const names = damage.map((_, i) => damage.slice(0, i + 1).join(' + '));
     const base = names[0] ?? 'No damage';
     let n = 2;
@@ -157,43 +155,40 @@ export class Ladder {
     }
   }
 
-  /** Every league with builds, in the leagues' order. */
-  standings(): Standing[] {
+  standing(): Standing {
     const { fit } = this.rows();
     const pairs = this.pairs();
-    return leagueList(this.d.data).flatMap(({ id, name }): Standing[] => {
-      const mine = fit.filter((r) => r.league === id);
-      if (!mine.length) return [];
-      const ranked: LadderRow[] = [];
-      const waiting: LadderRow[] = [];
-      // In the order they were added: whoever has fought everyone in before them is in.
-      for (const r of mine) (ranked.every((o) => pairs.has(pairKey(o.id, r.id))) ? ranked : waiting).push(r);
-      const share = (a: LadderRow, b: LadderRow) => {
-        if (a === b) return 0.5;
-        const p = pairs.get(pairKey(a.id, b.id))!;
-        return (p.a === a.id ? p.won : p.fights - p.won) / p.fights;
-      };
-      const table = ranked.map((a) => ranked.map((b) => share(a, b)));
-      const { order, ratings } = rankTable(table);
-      const left = mine.reduce((n, b, i) => n + mine.slice(0, i).filter((a) => pairs.get(pairKey(a.id, b.id))?.rules !== this.d.rules.fights).length, 0);
-      return [{ league: id, name, ranked: order.map((i) => ({ row: ranked[i]!, rating: ratings[i]!, wins: order.map((j) => Math.round(1000 * table[i]![j]!) / 10) })), waiting, left }];
-    });
+    const ranked: LadderRow[] = [];
+    const waiting: LadderRow[] = [];
+    // In the order they were added: whoever has fought everyone in before them is in.
+    for (const r of fit) (ranked.every((o) => pairs.has(pairKey(o.id, r.id))) ? ranked : waiting).push(r);
+    const share = (a: LadderRow, b: LadderRow) => {
+      if (a === b) return 0.5;
+      const p = pairs.get(pairKey(a.id, b.id))!;
+      return (p.a === a.id ? p.won : p.fights - p.won) / p.fights;
+    };
+    const table = ranked.map((a) => ranked.map((b) => share(a, b)));
+    const { order, ratings } = rankTable(table);
+    return { ranked: order.map((i) => ({ row: ranked[i]!, rating: ratings[i]!, wins: order.map((j) => Math.round(1000 * table[i]![j]!) / 10) })), waiting, left: this.left(fit, pairs) };
+  }
+
+  /** Matchups without a result by today's rules. */
+  private left(fit = this.rows().fit, pairs = this.pairs()): number {
+    return fit.reduce((n, b, i) => n + fit.slice(0, i).filter((a) => pairs.get(pairKey(a.id, b.id))?.rules !== this.d.rules.fights).length, 0);
   }
 
   /** What the site gets, without the time. Nothing about who added a build. */
   private results(): Omit<LadderFile, 'updated'> {
+    const { ranked, waiting, left } = this.standing();
     return {
-      v: 1,
+      v: 2,
       fights: this.d.cfg.fights,
-      leagues: this.standings().map(({ league, ranked, waiting, left }): LadderLeague => ({
-        league,
-        waiting: waiting.length,
-        left,
-        builds: ranked.map(({ row, rating, wins }) => {
-          const f = row.facts ? (JSON.parse(row.facts) as LadderFacts) : null;
-          return { code: row.code, name: row.name || 'New build', ...(row.player ? { by: row.player } : {}), rating, wins, ...(f ? { cost: f.cost, max: f.max, achievable: f.achievable } : {}) };
-        }),
-      })),
+      waiting: waiting.length,
+      left,
+      builds: ranked.map(({ row, rating, wins }) => {
+        const f = row.facts ? (JSON.parse(row.facts) as LadderFacts) : null;
+        return { code: row.code, name: row.name || 'New build', ...(row.player ? { by: row.player } : {}), rating, wins, ...(f ? { cost: f.cost, max: f.max, achievable: f.achievable } : {}) };
+      }),
     };
   }
 
@@ -218,25 +213,20 @@ export class Ladder {
   /** Once the new builds have all fought, one message about them. */
   private async tellResults(): Promise<void> {
     // Checked after every matchup, so without working out the ratings first.
-    const rows = this.d.store.ladderBuilds();
-    const untold = rows.filter((r) => !r.told && this.entry(r.code));
-    if (!untold.length) return;
+    const rows = this.d.store.ladderBuilds().filter((r) => this.own(r.code));
+    if (rows.length < 2 || rows.every((r) => r.told)) return;
     const pairs = this.pairs();
-    const done = (league: string) => {
-      const mine = rows.filter((r) => r.league === league && this.entry(r.code));
-      return mine.every((b, i) => mine.slice(0, i).every((a) => pairs.has(pairKey(a.id, b.id))));
-    };
-    if (![...new Set(untold.map((r) => r.league))].some(done)) return;
-    const all = this.standings();
-    const fresh = all.flatMap((s) => (s.ranked.length < 2 || s.waiting.some((r) => !r.told) ? [] : s.ranked.flatMap((x, i) => (x.row.told ? [] : [{ s, x, place: i + 1 }]))));
+    if (!rows.every((b, i) => b.told || rows.every((a, j) => i === j || pairs.has(pairKey(a.id, b.id))))) return;
+    const { ranked } = this.standing();
+    const fresh = ranked.flatMap((x, i) => (x.row.told ? [] : [{ x, place: i + 1 }]));
     if (!fresh.length) return;
     this.d.store.ladderTold(fresh.map(({ x }) => x.row.id));
-    const lines = fresh.map(({ s, x, place }) => {
+    const lines = fresh.map(({ x, place }) => {
       // Many at once: only how they did.
-      if (fresh.length > 5) return `- ${s.name}, number ${place} of ${s.ranked.length}: ${this.title(x.row)}, rating ${x.rating}`;
-      const foes = s.ranked.map((o, i) => ({ o, w: x.wins[i]! })).filter(({ o }) => o !== x);
+      if (fresh.length > 5) return `- Number ${place} of ${ranked.length}: ${this.title(x.row)}, Elo ${x.rating}`;
+      const foes = ranked.map((o, i) => ({ o, w: x.wins[i]! })).filter(({ o }) => o !== x);
       const worst = foes.reduce((a, b) => (b.w < a.w ? b : a));
-      return `- **${this.title(x.row)}**: number ${place} of ${s.ranked.length} in ${s.name}, rating ${x.rating}. Wins more than half against ${foes.filter(({ w }) => w > 50).length} of ${foes.length}; worst against ${this.title(worst.o.row)} (${Math.round(worst.w)}%).`;
+      return `- **${this.title(x.row)}**: number ${place} of ${ranked.length}, Elo ${x.rating}. Wins more than half against ${foes.filter(({ w }) => w > 50).length} of ${foes.length}; worst against ${this.title(worst.o.row)} (${Math.round(worst.w)}%).`;
     });
     for (const text of pack(['**Build ladder**: the new builds have fought everyone.', ...lines])) await this.d.tell(text);
   }
@@ -250,9 +240,18 @@ export class Ladder {
     if (odd.length) await this.d.tell(`**Build ladder**: ${odd.length === 1 ? 'this build does' : 'these builds do'} not fit the current rules any more, so ${odd.length === 1 ? "it's" : "they're"} off the site: ${odd.map((r) => this.title(r)).join(', ')}. Take ${odd.length === 1 ? 'it' : 'them'} out with \`/ladder remove\`, or leave ${odd.length === 1 ? 'it' : 'them'} for when it changes back.`.slice(0, 1990));
   }
 
+  /** "Rose 8★, 6 Mythic +4": the hero and how strong its account is. */
+  private who(r: LadderRow): string {
+    const b = this.own(r.code);
+    if (!b) return '';
+    const mythics = Object.values(mythicNeeds(b)).reduce((x, y) => x + y, 0);
+    const w = b.entry.gear.weapon ? b.account.gear[0]! : null;
+    return `${this.d.data.heroes.get(b.entry.hero)!.name} ${b.account.hero}★, ${mythics ? `${mythics} Mythic` : 'no Mythic'}${w?.tier ? `, weapon +${w.tier}` : ''}`;
+  }
+
   title(r: LadderRow): string {
-    const hero = this.entry(r.code)?.hero;
-    return plain(`${hero ? `${this.d.data.heroes.get(hero)!.name}: ` : ''}${r.name || 'new build'}${r.player ? `, by ${r.player}` : ''}`);
+    const [hero, ...rest] = this.who(r).split(', ');
+    return plain(`${hero ? `${hero}: ` : ''}${r.name || 'new build'}${rest.length ? ` (${rest.join(', ')})` : ''}${r.player ? `, by ${r.player}` : ''}`);
   }
 
   /** Adds builds that were read already; returns which were new. */
@@ -260,19 +259,26 @@ export class Ladder {
     const added: number[] = [];
     const there: string[] = [];
     let full = 0;
-    const count = new Map<string, number>();
-    for (const r of this.d.store.ladderBuilds()) count.set(r.league, (count.get(r.league) ?? 0) + 1);
     for (const b of builds) {
       if (this.d.store.ladderBuilds().some((r) => r.code === b.code)) there.push(b.code);
-      else if ((count.get(b.league) ?? 0) >= this.d.cfg.max_builds) full++;
+      else if (this.d.store.ladderBuilds().length >= this.d.cfg.max_builds) full++;
       else {
         const id = this.d.store.addLadderBuild({ league: b.league, code: b.code, name: b.name ?? '', player: b.player ?? null, added_by: who }, this.now());
         if (id) added.push(id);
-        count.set(b.league, (count.get(b.league) ?? 0) + 1);
       }
     }
     const rows = this.d.store.ladderBuilds();
     return { added: rows.filter((r) => added.includes(r.id)), there: rows.filter((r) => there.includes(r.code)), full };
+  }
+
+  /** Builds that come with the bot (ladder-builds.yaml), each only once ever: one that was taken out stays out. */
+  async addOwn(builds: readonly { league: string; code: string; name: string }[]): Promise<void> {
+    const had = (this.d.store.get(OWN_LIST) ?? '').split(' ').filter(Boolean);
+    const { added, there } = this.add(builds.filter((b) => !had.includes(b.code)), 'ladder-builds.yaml');
+    const seen = [...added, ...there].map((r) => r.code);
+    if (!seen.length) return;
+    this.d.store.set(OWN_LIST, [...had, ...seen].join(' '));
+    for (const text of added.length ? pack(['**Build ladder**: this update brings new builds.', ...added.map((r) => `- ${this.title(r)}`)]) : []) await this.d.tell(text);
   }
 
   remove(id: number): LadderRow | null {
@@ -284,10 +290,8 @@ export class Ladder {
   /** Minutes until everything is fought, or null before the first fight. */
   minutesLeft(): number | null {
     const ms = Number(this.d.store.get(SPEED));
-    const left = this.standings().reduce((n, s) => n + s.left, 0);
-    return ms ? Math.ceil((ms * left) / 60_000) : null;
+    return ms ? Math.ceil((ms * this.left()) / 60_000) : null;
   }
-
 }
 
 /** A player's or build's name can't format a Discord message or ping anyone. */

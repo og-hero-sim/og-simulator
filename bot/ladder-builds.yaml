@@ -1,0 +1,20 @@
+# Builds the bot puts in the build ladder by itself, once each: take one out with `/ladder remove` and it stays out.
+# The owner, 2026-12-30: "cook up a top ai brain counter for each daily puzzle and add it to the grand catalog". Thought up by hand,
+# not with the search: the comments say what the idea is. To add one: its code (as `/ladder` writes it) and a name of at most 40 letters.
+
+# The arena puzzles of 2026-12-30. All four opponents have an Infernal Shield (it takes half their HP before the first hit, and no
+# Celestial Shield saves them) and Divine Protection, which any hit uses up however small. So: many small hits at once. The Red Sun
+# skin lets three Red Rose Rapiers attack at the start of the battle, each hit sets off Spike, Rose's Spike goes through Block, and
+# Parting Rose finishes them.
+- name: "Counter to Fighter: Piggycalibur"
+  puzzle: Master, 2026-12-30
+  code: OGL1.master.0e9-0g703j-0e20e2-0ac02p-0g703j0e20ac02p-0bd09s096-01f07r-0dy0000dy2000dy4000ac10002p3000e21100e231001n12001n13001n32001n33003e5000bl5100bl7100ip53001n7300g704103j6400bl7400ip4400ip0500ip2500ip450-0ec0eb0fw08t023-0du0b4
+- name: "Counter to Kai: Serrated + Divine Smite"
+  puzzle: Diamond, 2026-12-30
+  code: OGL1.diamond.0e9-0g703j-0e20e2-0ac02p-0g703j-0bd09s096-07r-0dy0000dy2000dy4000ac10002p3000e21100e231001n12001n13001n32001n33003e5000bl5100bl7100ip53001n7300g704103j6400bl7400ip4400ip0500ip2500ip450-0ec0eb0fw00l08t-0du0b4
+- name: "Counter to Fighter: Serrated Sword"
+  puzzle: Platinum, 2026-12-30
+  code: OGL1.platinum.0e9-0g703j-0e20e2-0ac02p--0bd09s096--0dy0000dy2000dy4000ac10002p3000e21100e231001n12001n13001n32001n33003e5000bl5100bl7100ip53001n7300g704103j6400bl7400ip4400ip0500ip2500ip450-0ec0fw00l02308t-0du0b4
+- name: "Counter to Kai: Piggycalibur"
+  puzzle: Random (with that day's stars and rarities), 2026-12-30
+  code: OGC1.platinum.30-504050503040-01-044-31-54543.0e9-0g703j-0e20e2-0ac02p--0bd09s096--0dy0000dy2000dy4000ac10002p3000e21100e231001n12001n13001n32001n3300bl5100bl7100ip53001n7300g704103j6400bl7400ip4400ip0500ip2500ip4500ip50001n7000ip611-0ec0fw00l02308t-0du0b4

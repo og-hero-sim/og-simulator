@@ -805,7 +805,7 @@ export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
   await take('arena-tried', { locked });
 }
 
-/** The build ladder on the Puzzle page, with made-up results: its cards, one picked, another league, a build opened from it, and no results. */
+/** The build ladder on the Puzzle page, with made-up results: its cards, one picked, its search, a build exported and one opened from it, and no results. */
 export async function buildLadder(page: Page, screen: Screen, take: Take) {
   const locked = screen.width >= 1100;
   let answer: { status: number; body: string } = { status: 200, body: JSON.stringify(sampleLadder(loadGameDataFromDir(join(fileURLToPath(new URL('.', import.meta.url)), '../../data')).data)) };
@@ -820,9 +820,32 @@ export async function buildLadder(page: Page, screen: Screen, take: Take) {
   await take('ladder-picked', { locked, extra: (await page.locator('.ladder-won').count()) === (await cards.count()) - 1 ? [] : [{ rule: 'puzzle', what: "the picked build's wins", detail: "aren't on every other card" }] });
   await cards.last().scrollIntoViewIfNeeded();
   await take('ladder-end', { locked });
-  await page.getByRole('tab', { name: 'Platinum' }).click();
-  await take('ladder-platinum', { locked });
-  await cards.first().getByRole('button', { name: 'Try it' }).click();
+  // Its search: my Mythics, a filter, another order, and nothing left.
+  const tools = page.locator('.ladder-tools');
+  await tools.getByRole('button', { name: 'My Mythics' }).click();
+  for (const g of await tools.locator('.ladder-gear').all()) await g.locator('.gear-pic').first().click();
+  await tools.getByRole('radio', { name: '2', exact: true }).click();
+  await take('ladder-mine', { locked });
+  await page.keyboard.press('Escape');
+  await tools.getByRole('button', { name: 'Show all' }).click();
+  await tools.getByRole('button', { name: 'Filters' }).click();
+  await page.getByLabel('Coins: at most').fill('150');
+  await page.getByLabel('Mythic pieces: at most').fill('2');
+  await take('ladder-filters', { locked });
+  await page.keyboard.press('Escape');
+  await tools.locator('.ps-button').click();
+  await take('ladder-sort', { locked });
+  await page.getByRole('option', { name: 'Worst matchup' }).click();
+  await page.mouse.move(2, 2);
+  const top = await page.locator('.ladder-cards').evaluate((el) => el.scrollTop);
+  await take('ladder-sorted', { locked, extra: top ? [{ rule: 'puzzle', what: 'the build ladder', detail: `starts ${top}px down after another search` }] : [] });
+  await page.getByLabel("Search builds by what's in them").fill('nothing like this');
+  await take('ladder-none', { locked });
+  await tools.getByRole('button', { name: 'Show all' }).click();
+  await page.getByRole('button', { name: 'Export', exact: true }).first().click();
+  await take('ladder-export', { locked });
+  await page.keyboard.press('Escape');
+  await cards.getByRole('button', { name: 'Try it' }).first().click();
   await page.locator('.arena-room .bag').waitFor();
   await take('ladder-tried', { locked });
   answer = { status: 404, body: '' };

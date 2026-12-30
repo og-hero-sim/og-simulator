@@ -44,6 +44,10 @@ export interface Limits {
   /** How many pieces may be Mythic, or null: the day decides every piece's rarity (`rarity`). */
   mythic: number | null;
   rarity: (gear: string) => Rarity;
+  /** Each piece's own rarity and +x, by its place among gearIds (a build with an account of its own, account.ts). */
+  piece?: (i: number) => { rarity: Rarity; tier: number };
+  /** The weapon's artifact isn't owned. */
+  noArtifact?: boolean;
   blessings: number;
   /** The best rarity a blessing may have. */
   blessingRarity: (id: string) => Rarity;
@@ -154,7 +158,9 @@ export function keepSetup(data: GameData, limits: Limits, e: Pick<ArenaEntry, 'h
 /** The account a league gives this build. Every hero and pet is owned at the league's stars, so links and starting equipment open the way they would. */
 export function profileOf(data: GameData, limits: Limits, e: Pick<ArenaEntry, 'hero' | 'gear' | 'mythic' | 'pets' | 'links' | 'blessings' | 'skins'>): Profile {
   const { stats } = arenaRules(data);
-  const ref = (id: string) => ({ id, rarity: limits.mythic !== null && e.mythic.includes(id) ? ('mythic' as const) : limits.rarity(id), tier: 0, level: 1 });
+  const ref = (id: string, i: number) => ({ id, ...(limits.piece?.(i) ?? { rarity: limits.mythic !== null && e.mythic.includes(id) ? ('mythic' as const) : limits.rarity(id), tier: 0 }), level: 1 });
+  // Their places among gearIds.
+  const [shieldAt, ringsAt] = [e.gear.weapon ? 1 : 0, (e.gear.weapon ? 1 : 0) + (e.gear.shield ? 1 : 0)];
   const equipped = (e.blessings ?? []).flatMap((id) => blessingOf(data, limits, id) ?? []);
   const hp = equipped.filter((b) => data.blessings.get(b.id)!.stat === 'hp').reduce((a, b) => a + b.value, 0);
   return {
@@ -163,10 +169,10 @@ export function profileOf(data: GameData, limits: Limits, e: Pick<ArenaEntry, 'h
     detailed_stats: {},
     heroes: [...data.heroes.keys()].map((id) => ({ id, stars: limits.hero(id), links: id === e.hero ? [...e.links] : [], skin: null, ...(id === e.hero && equipped.length ? { blessings: { level: data.config!.blessings.default_level, equipped } } : {}) })),
     active_hero: e.hero,
-    gear: { weapon: e.gear.weapon ? ref(e.gear.weapon) : null, shield: e.gear.shield ? ref(e.gear.shield) : null, rings: e.gear.rings.map(ref), gloves: e.gear.gloves.map(ref) },
+    gear: { weapon: e.gear.weapon ? ref(e.gear.weapon, 0) : null, shield: e.gear.shield ? ref(e.gear.shield, shieldAt) : null, rings: e.gear.rings.map((id, i) => ref(id, ringsAt + i)), gloves: e.gear.gloves.map((id, i) => ref(id, ringsAt + e.gear.rings.length + i)) },
     pets: e.pets.map((id) => ({ id, stars: limits.pet(id), active: true })),
     owned_pets: [...data.pets.keys()].map((id) => ({ id, stars: limits.pet(id) })),
-    artifacts: [...data.gear.values()].filter((g) => g.artifact).map((g) => ({ id: g.id, stars: limits.artifact(g.id) })),
+    artifacts: [...data.gear.values()].filter((g) => g.artifact && !limits.noArtifact).map((g) => ({ id: g.id, stars: limits.artifact(g.id) })),
     relics: [],
     aura: null,
     auras: limits.auras.map((a) => ({ ...a })),
