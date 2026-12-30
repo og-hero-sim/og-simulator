@@ -35,7 +35,7 @@ export function groupWeights(won: readonly number[], losses: readonly Losses[]):
 }
 
 /** groupWeights of every build against all the `others`, in one go: how alike two opponents are is nearly the same whoever fights them, only what they lose to that one build differs. */
-function kinWeights(table: readonly (readonly number[])[], others: readonly (readonly number[])[]): number[][] {
+export function kinWeights(table: readonly (readonly number[])[], others: readonly (readonly number[])[]): number[][] {
   const lost = table.map((row, j) => Float64Array.from(row, (w, k) => (k === j ? 0 : loss(w))));
   const both = table.map(() => new Float64Array(table.length));
   const all = table.map(() => new Float64Array(table.length));

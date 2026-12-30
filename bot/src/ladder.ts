@@ -20,6 +20,7 @@ import type { LadderPair, LadderRow, Store } from './store';
 const PUBLISHED = 'ladder:published';
 const SPEED = 'ladder:ms-per-pair';
 const ODD = 'ladder:unfit';
+const OWN_LIST = 'ladder:own-list';
 
 export interface LadderDeps {
   cfg: BotConfig['ladder'];
@@ -222,10 +223,10 @@ export class Ladder {
     this.d.store.ladderTold(fresh.map(({ x }) => x.row.id));
     const lines = fresh.map(({ x, place }) => {
       // Many at once: only how they did.
-      if (fresh.length > 5) return `- Number ${place} of ${ranked.length}: ${this.title(x.row)}, rating ${x.rating}`;
+      if (fresh.length > 5) return `- Number ${place} of ${ranked.length}: ${this.title(x.row)}, Elo ${x.rating}`;
       const foes = ranked.map((o, i) => ({ o, w: x.wins[i]! })).filter(({ o }) => o !== x);
       const worst = foes.reduce((a, b) => (b.w < a.w ? b : a));
-      return `- **${this.title(x.row)}**: number ${place} of ${ranked.length}, rating ${x.rating}. Wins more than half against ${foes.filter(({ w }) => w > 50).length} of ${foes.length}; worst against ${this.title(worst.o.row)} (${Math.round(worst.w)}%).`;
+      return `- **${this.title(x.row)}**: number ${place} of ${ranked.length}, Elo ${x.rating}. Wins more than half against ${foes.filter(({ w }) => w > 50).length} of ${foes.length}; worst against ${this.title(worst.o.row)} (${Math.round(worst.w)}%).`;
     });
     for (const text of pack(['**Build ladder**: the new builds have fought everyone.', ...lines])) await this.d.tell(text);
   }
@@ -268,6 +269,16 @@ export class Ladder {
     }
     const rows = this.d.store.ladderBuilds();
     return { added: rows.filter((r) => added.includes(r.id)), there: rows.filter((r) => there.includes(r.code)), full };
+  }
+
+  /** Builds that come with the bot (ladder-builds.yaml), each only once ever: one that was taken out stays out. */
+  async addOwn(builds: readonly { league: string; code: string; name: string }[]): Promise<void> {
+    const had = (this.d.store.get(OWN_LIST) ?? '').split(' ').filter(Boolean);
+    const { added, there } = this.add(builds.filter((b) => !had.includes(b.code)), 'ladder-builds.yaml');
+    const seen = [...added, ...there].map((r) => r.code);
+    if (!seen.length) return;
+    this.d.store.set(OWN_LIST, [...had, ...seen].join(' '));
+    for (const text of added.length ? pack(['**Build ladder**: this update brings new builds.', ...added.map((r) => `- ${this.title(r)}`)]) : []) await this.d.tell(text);
   }
 
   remove(id: number): LadderRow | null {

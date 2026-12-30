@@ -24,7 +24,7 @@ const most = (xs: number[]) => (xs.length ? Math.max(...xs) : null);
 
 /** Everything a build can be sorted and searched by, in the order it's listed. */
 export const METRICS: readonly Metric[] = [
-  { id: 'rating', name: 'Rating', title: 'Up to 1000: beating a strong build counts more than beating a weak one', of: (b) => b.rating },
+  { id: 'rating', name: 'Elo', title: 'Like in chess: 400 more means 10 wins for each loss. The top builds are around 2500', of: (b) => b.rating },
   { id: 'beats', name: 'Builds beaten', unit: '%', title: 'How many of the other builds it wins more than half its fights against', of: (b) => share(foes(b).filter((w) => w > 50).length, foes(b).length) },
   { id: 'average', name: 'Average wins', unit: '%', title: 'Fights won against all other builds, each counting the same', of: (b) => share(foes(b).reduce((x, y) => x + y, 0), 100 * foes(b).length) },
   { id: 'worst', name: 'Worst matchup', unit: '%', title: 'Fights won against the build it does worst against', of: (b) => (foes(b).length ? Math.min(...foes(b)) : null) },

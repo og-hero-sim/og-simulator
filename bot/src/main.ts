@@ -12,6 +12,7 @@ import { Bot } from './discord';
 import { readEnv } from './env';
 import { GitHub } from './github';
 import { Ladder } from './ladder';
+import { ownList } from './ladder-discord';
 import { ladderRules } from './ladder-rules';
 import { ladderRunner } from './ladder-runner';
 import { puzzleRunner } from './puzzle-runner';
@@ -134,7 +135,7 @@ async function main() {
     const puzzleDay = () => void puzzles.tick().catch((e) => bot.error('posting the daily puzzle', e));
     puzzleDay();
     setInterval(puzzleDay, 60_000);
-    void ladder.check().catch((e) => bot.error('checking the build ladder', e));
+    void ladder.addOwn(ownList(loaded.data)).then(() => ladder.check()).catch((e) => bot.error('checking the build ladder', e));
     setInterval(() => void ladder.work().catch((e) => bot.error('fighting for the build ladder', e)), 5_000);
     setInterval(() => void ladder.publish(), cfg.ladder.publish_min * 60_000);
     setInterval(() => void requests.tick().catch((e) => bot.error('answering a question from the server', e)), 5_000);

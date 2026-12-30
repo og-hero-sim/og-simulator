@@ -23,8 +23,8 @@ describe('the ladder', () => {
     const before = rankTable([[0.5, 0.9, 0.9], [0.1, 0.5, 0.6], [0.1, 0.4, 0.5]]);
     expect(before.order).toEqual([0, 1, 2]);
     const after = rankTable([[0.5, 0.9, 0.9, 0], [0.1, 0.5, 0.6, 0.9], [0.1, 0.4, 0.5, 0.9], [1, 0.1, 0.1, 0.5]]);
-    expect(after.ratings[0]).toBeLessThan(before.ratings[0]!);
-    expect(after.ratings[1]).toBeGreaterThan(before.ratings[1]!);
+    // The best ones are 2500 either way, so what's between them moves.
+    expect(after.ratings[0]! - after.ratings[1]!).toBeLessThan(before.ratings[0]! - before.ratings[1]!);
     expect(rankTable([[0.5]]).ratings).toEqual([null]);
   });
 

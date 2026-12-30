@@ -1,4 +1,7 @@
 /** `/ladder` in #mod-channel: only server admins (and the owner) may change what's in the build ladder. */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { parse } from 'yaml';
 import { type OwnBuild, decodeOwnBuild, encodeOwnBuild, withPlus } from '../../src/engine/arena/account';
 import { ARENA_CODE, decodeEntry, encodeLeagueBuild } from '../../src/engine/arena/code';
 import { type ArenaEntry, RANDOM, entryIssues, fromArenaBuild, leagueList, limitsOf } from '../../src/engine/arena/league';
@@ -58,6 +61,13 @@ const puzzleBuilds = (data: GameData, league: string, plus: number | null) =>
       const r = readBuildCode(data, encodeLeagueBuild(league, fromArenaBuild(b)), plus);
       return r.ok ? [{ league, code: r.code, name: b.name, player: b.by ?? null }] : [];
     });
+
+/** The builds that come with the bot. One that can't be read is left out (a test looks at them). */
+export const ownList = (data: GameData, path = fileURLToPath(new URL('../ladder-builds.yaml', import.meta.url))) =>
+  (parse(readFileSync(path, 'utf8')) as { name: string; code: string }[]).flatMap(({ name, code }) => {
+    const r = readBuildCode(data, code);
+    return r.ok ? [{ league: r.league, code: r.code, name }] : [];
+  });
 
 const time = (min: number) => (min < 90 ? `about ${min} minute${min === 1 ? '' : 's'}` : `about ${Math.round(min / 60)} hours`);
 

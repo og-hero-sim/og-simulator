@@ -5,14 +5,14 @@
  */
 import type { GameData } from '../loader';
 import { type OwnBuild, decodeOwnBuild } from './account';
-import { ratingsOf, shownRating } from './groups';
+import { eloOf } from './elo';
 
 export interface LadderBuild {
   /** The whole build with its stars, rarities and weapon level (account.ts). */
   code: string;
   name: string;
   by?: string;
-  /** 0 to 1000; null while there's nobody to fight. */
+  /** Chess Elo (elo.ts), the best around 2500; null while there's nobody to fight. */
   rating: number | null;
   /** % won against each build of the list, in its order (50 against itself). */
   wins: number[];
@@ -40,11 +40,11 @@ export interface LadderFile {
   left: number;
 }
 
-/** Ratings and order (best first) from a table of win shares (0 to 1), row against column. The ratings go round until nothing moves (groups.ts), so one new build moves everyone it should. */
+/** Ratings and order (best first) from a table of win shares (0 to 1), row against column. The ratings are worked out from all results together (elo.ts), so one new build moves everyone it should. */
 export function rankTable(table: readonly (readonly number[])[]): { order: number[]; ratings: (number | null)[] } {
-  const at = table.length > 1 ? ratingsOf(table) : table.map(() => null);
+  const at = table.length > 1 ? eloOf(table) : table.map(() => null);
   const order = at.map((_, i) => i).sort((a, b) => (at[b] ?? 0) - (at[a] ?? 0) || a - b);
-  return { order, ratings: at.map((x) => (x === null ? null : shownRating(x))) };
+  return { order, ratings: at.map((x) => (x === null ? null : Math.round(x))) };
 }
 
 const isNumber = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);

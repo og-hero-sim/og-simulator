@@ -155,9 +155,11 @@ Arena builds that all fight each other on this server, round the clock; the site
   what it had to leave out. `plus` puts the weapons at that +x instead. `name` and `player` are optional, and public.
 - `/ladder puzzle-builds` adds the arena puzzles' builds, of one league or all, also with `plus`. `/ladder remove` takes one out and gives the command
   that puts it back. `/ladder status` shows the ranking, what's left and about how long it takes.
+- `bot/ladder-builds.yaml` holds builds that come with an update, such as counters to a day's arena puzzles. The bot adds each
+  one once when it starts and says so in #mod-channel; one that's taken out stays out.
 - **Fights**: every pair, whatever its stars and gear, gets 100 regular arena fights, half from each side; one that's won every time is decided
   after 50. A new build goes first, and only counts once it has fought everyone. When the new ones are done, #mod-channel gets
-  their place and rating. The ratings are the league ratings (SPEC.md), worked out from scratch from all the results.
+  their place and Elo (SPEC.md: 400 points = 10 wins for each loss, the best around 2500), worked out from scratch from all the results.
 - **The server**: `bot/src/ladder-job.ts` is a program of its own at the lowest priority. It rests between fights to stay at
   `cpu_pct` of the one core, and is gone while there's nothing to fight. Every result is saved in the bot's database at once.
 - **After an update** that changes the engine or the data behind fights, everything is fought again, new builds first; the site

@@ -1,7 +1,7 @@
 /** The build ladder (owner, 2026-12-30: "each build fights each other some 50 to 100 times on the server", "only let me or other admins input builds"). */
 import { join } from 'node:path';
-import { stringify } from 'yaml';
-import { cpSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { parse, stringify } from 'yaml';
+import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { describe, expect, it, vi } from 'vitest';
 import { encodeEntry, encodeLeagueBuild } from '../../src/engine/arena/code';
@@ -17,7 +17,7 @@ import { loadConfig } from '../src/config';
 import { Bot } from '../src/discord';
 import { GitHub } from '../src/github';
 import { Ladder, pairSeed } from '../src/ladder';
-import { ladderCommand, readBuildCode, suggestLadder } from '../src/ladder-discord';
+import { ladderCommand, ownList, readBuildCode, suggestLadder } from '../src/ladder-discord';
 import { type LadderAnswer, type LadderJob, runLadderJob } from '../src/ladder-job';
 import { ladderRules } from '../src/ladder-rules';
 import { ladderRunner } from '../src/ladder-runner';
@@ -224,6 +224,27 @@ describe('/ladder', () => {
     expect(run(s, 'remove', { build: pick!.value })).toContain(`codes:${codes[0]}`);
     expect(suggestLadder(s.ladder, 'yara')).toEqual([]);
     expect(suggestLadder(s.ladder, '').length).toBeLessThanOrEqual(25);
+  });
+
+  it('gets the builds that come with the bot once each: one that was taken out stays out', async () => {
+    const own = ownList(data);
+    // Every one can still be built, under its own name, and none is written in two ways.
+    const file = parse(readFileSync(join(__dirname, '../ladder-builds.yaml'), 'utf8')) as { name: string; code: string }[];
+    expect(own.map((b) => [b.name, b.code])).toEqual(file.map((b) => [b.name, b.code]));
+    expect(new Set(own.map((b) => b.code)).size).toBe(own.length);
+    for (const b of own) {
+      expect(b.name.length).toBeLessThanOrEqual(40);
+      // The owner, 2026-12-30: "you need mimic ALWAYS".
+      expect(decodeOwnBuild(data, b.code)!.entry.pets).toContain('mimic');
+    }
+    const s = setup();
+    await s.ladder.addOwn(own);
+    expect(s.ladder.list().map((r) => r.name)).toEqual(own.map((b) => b.name));
+    expect(s.told).toHaveLength(1);
+    s.ladder.remove(s.ladder.list()[0]!.id);
+    await s.ladder.addOwn(own);
+    expect(s.ladder.list()).toHaveLength(own.length - 1);
+    expect(s.told).toHaveLength(1);
   });
 
   it('is for admins in #mod-channel only', async () => {

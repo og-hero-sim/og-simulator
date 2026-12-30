@@ -126,9 +126,9 @@ const Card = memo(function Card({ data, b, builds, won, against, picked, sort, o
             <small>{by.name.toLowerCase()}</small>
           </span>
         )}
-        <span className="best-average" title="Rating, up to 1000: how much it wins against all builds. Beating a strong build counts more than beating a weak one, and builds that lose to the same thing share their weight">
+        <span className="best-average" title="Elo, like in chess: a build 400 above another wins 10 fights for each one it loses. The top builds are around 2500">
           {b.rating ?? '-'}
-          <small>rating</small>
+          <small>Elo</small>
         </span>
       </button>
       <div className="ladder-body">
