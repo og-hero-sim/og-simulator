@@ -247,6 +247,8 @@ class Battle implements EffectApi {
   /** One chance roll per (item, roll_group) while an event is handled. */
   private rollCache: Map<string, boolean> | null = null;
   private listenerCache: Partial<Record<Side, { stamp: unknown[]; byTrigger: Map<string, Listener[]> }>> = {};
+  /** The "On Weapon Hit: x% chance to Attack" effects that rolled already for the attack whose hit is being handled. */
+  private rolledThisAttack = new Set<string>();
   /** The item whose event set off the effect being run (credited with statuses it helped apply). */
   private assistItem: CombatItem | null = null;
   /** Stacks the effect being run adds after the inflict bonuses (stacks_flat). */
@@ -1041,10 +1043,11 @@ class Battle implements EffectApi {
     if (!logged) this.logAttack(it, hits);
     this.emit('on_attack', it.side, it, depth);
     this.bookHits(it, hits);
+    const rolled = new Set<string>();
     this.sequence(
       hits,
       () => {
-        this.resolveHit(it, 'weapon', depth, false, sureCrit);
+        this.resolveHit(it, 'weapon', depth, false, sureCrit, rolled);
         return 1;
       },
       this.spacingOf(it),
@@ -1076,10 +1079,11 @@ class Battle implements EffectApi {
     }
     const hits = s.hits + s.bonusHits + (s.extraHitsStatus ? stacksOf(this.sides[it.side], s.extraHitsStatus) : 0);
     if (!s.damage) return;
+    const rolled = new Set<string>();
     this.sequence(
       hits,
       () => {
-        this.resolveHit(it, 'skill', depth);
+        this.resolveHit(it, 'skill', depth, false, false, rolled);
         return 1;
       },
       s.spacingTicks ?? undefined,
@@ -1135,8 +1139,9 @@ class Battle implements EffectApi {
   /**
    * One hit of a weapon attack or gear skill: Invincible → accuracy → crit → pre-hit reductions →
    * damage → Vamp / Burn / Spike → item triggers (SPEC §5.2, §7.3).
+   * `rolled` = the "x% chance to Attack" effects this attack's earlier hits rolled already (shared by its hits).
    */
-  private resolveHit(it: CombatItem, kind: 'weapon' | 'skill', depth: number, sure = false, sureCrit = false) {
+  private resolveHit(it: CombatItem, kind: 'weapon' | 'skill', depth: number, sure = false, sureCrit = false, rolled = new Set<string>()) {
     const isSkill = kind === 'skill';
     const src = isSkill ? it.skill : it;
     if (this.fightOver || !src?.damage || this.dead(it.side)) return;
@@ -1241,7 +1246,12 @@ class Battle implements EffectApi {
     const dealt = this.lastHitDamage;
     this.emit(isSkill ? 'on_skill_hit' : 'on_hit', att.side, it, depth, undefined, dealt);
     if (this.fightOver) return;
-    if (weaponLike) this.emit('on_weapon_hit', att.side, it, depth, undefined, dealt);
+    if (weaponLike) {
+      const prev = this.rolledThisAttack;
+      this.rolledThisAttack = rolled;
+      this.emit('on_weapon_hit', att.side, it, depth, undefined, dealt);
+      this.rolledThisAttack = prev;
+    }
     if (this.fightOver) return;
     if (crit) this.emit('on_crit', att.side, it, depth);
     if (this.fightOver) return;
@@ -2056,6 +2066,12 @@ class Battle implements EffectApi {
     const rate = this.cfg.timing.trigger_rate_limits[effect.trigger];
     if (rate !== undefined && (this.rateCounts.get(key) ?? 0) >= rate) return;
     if (effect.chance_pct !== undefined) {
+      if (effect.trigger === 'on_weapon_hit' && effect.action === 'attack' && this.cfg.combat.chance_to_attack_rolls === 'per_attack') {
+        // One roll for all hits of the attack, made by the first that lands.
+        const roller = `${owner.side}:${owner.id}#${index}`;
+        if (this.rolledThisAttack.has(roller)) return;
+        this.rolledThisAttack.add(roller);
+      }
       let chance = effect.chance_pct;
       if (effect.copies_add_chance) {
         // One roll for all copies, made by the first.

@@ -27,7 +27,8 @@ These were read from your recordings. They're readings, not facts: **your newest
 | Heavy Rain sets off its spell 0.2s later | `spell_chain_seconds` | Measured, one fight, a rough reading | the same | a spell with a visible number that comes at another time |
 | A staff's Thunder Dragon lands 0.2s after the staff | `activated_cast_s` | Measured, one fight, several times | the same | another gap in a new recording |
 | Friendly Dog lands 0.4s after it starts, on its own cooldown and when a hit sets it off; the cooldown keeps running | `cast_s` | Measured, one fight (all 4 hits) | chapter recording, 2026-12-28 | a dog hit at another time than 0.4s after the hit that set it off |
-| "On Weapon Hit" counts each hit of a multi-hit attack | the engine | Measured on Dagger's refund, four raids; Friendly Dog's 50% has the same words, but one fight (4 extra attacks on 12 hits) is too short to check it | raid recordings, read 2026-12-28 | many Shadow Hunter hits with clearly fewer extra dog attacks than half |
+| "On Weapon Hit" counts each hit of a multi-hit attack | the engine | Measured on Dagger's refund and Gloves of Plague, five raids | raid recordings, read 2026-12-28 | a Dagger or gloves next to Shadow Hunter with clearly fewer activations than that |
+| "On Weapon Hit: x% chance to Attack" rolls once per attack, not for each of its hits | `chance_to_attack_rolls` | Measured on Friendly Dog, one raid: 12 dog hits on 46 Shadow Hunter hits (once per attack gives about 14, every hit about 26, never 12 or fewer in 338 simulated raids); a chapter fight fits too (4 extra attacks in about 9). The other dogs, Beast Hunter and the harpoons are assumed to work the same | raid and chapter recordings, 2026-12-28 | two dog attacks set off by one Shadow Hunter attack, or about half as many dog hits as Shadow Hunter hits |
 | What a cooldown refund gives past a full cooldown counts for the next one | `refund_carries_over` | Measured on Dagger, four raids: 19, 20, 20 and 20 hits on 56, 58, 58 and 60 Shadow Hunter hits, exactly what the simulator gives (17 to 18 when it's lost) | the same | a Dagger with fewer hits than that |
 | "Increase DMG taken from Weapon by 100%" adds to your DMG % | `attack_vulnerability_mode` | Measured, one fight (three damage numbers) | the same | a normal hit that fits 2x on top |
 
@@ -545,6 +546,7 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `combat.attack_vulnerability_mode` | `additive` |
 | `combat.spell_chain_returns` | `false` |
 | `combat.refund_carries_over` | `true` |
+| `combat.chance_to_attack_rolls` | `per_attack` |
 | `combat.additional_damage_gets_final_multiplier` | `true` |
 | `combat.self_hp_loss_floor` | `1` |
 | `combat.death_timing` | `immediate` |
