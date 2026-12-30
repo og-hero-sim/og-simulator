@@ -88,6 +88,7 @@ export const ConfigSchema = z.object({
     category: z.string().min(1).max(100),
     channels: z.object({ daily: ChannelText, arena: ChannelText, results: ChannelText, leaderboard: ChannelText, review: ChannelText }),
     trainer_role: z.string().min(1).max(100),
+    trainer_top: z.number().int().min(0),
     official_role: z.string().min(1).max(100),
     fights: z.number().int().positive(),
     review_from: z.number().positive(),

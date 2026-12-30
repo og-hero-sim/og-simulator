@@ -465,6 +465,24 @@ export class Store {
     return rows.filter((r) => !seen.has(`${r.day}|${r.user_id}`) && seen.add(`${r.day}|${r.user_id}`));
   }
 
+  /** The days with entries that count, after one day and before another, first one first. */
+  puzzleDays(after: string, before: string): string[] {
+    return (this.db.prepare('SELECT DISTINCT day FROM puzzle_entries WHERE day > ? AND day < ? ORDER BY day').all(after, before) as { day: string }[]).map((r) => r.day);
+  }
+
+  /** The day's best players of the random puzzle, or of the arena puzzle with all its leagues together. */
+  puzzleTop(day: string, arena: boolean, count: number): string[] {
+    const rows = this.db.prepare(`SELECT user_id FROM puzzle_entries WHERE day = ? AND league IS ${arena ? 'NOT ' : ''}NULL ORDER BY score DESC, id`).all(day) as { user_id: string }[];
+    return [...new Set(rows.map((r) => r.user_id))].slice(0, count);
+  }
+
+  /** A player's best entry of every daily puzzle so far. */
+  puzzleBestsOf(userId: string): PuzzleEntry[] {
+    const rows = this.db.prepare('SELECT * FROM puzzle_entries WHERE user_id = ? AND day IS NOT NULL ORDER BY score DESC, id').all(userId) as PuzzleEntry[];
+    const seen = new Set<string>();
+    return rows.filter((r) => !seen.has(r.seed) && seen.add(r.seed)).sort((a, b) => a.id - b.id);
+  }
+
   get(key: string): string | null {
     return (this.db.prepare('SELECT value FROM kv WHERE key = ?').get(key) as { value: string } | undefined)?.value ?? null;
   }

@@ -13,7 +13,7 @@ import { rankedLines } from './leaderboard';
 import { showLeaderboard } from './leaderboard-discord';
 import type { ArenaFacts, JobResult } from './puzzle-job';
 import type { RunPuzzle } from './puzzle-runner';
-import { CHANNELS, ID, NEEDED, type Part, type PuzzleChannel, WHY, arenaBoardView, arenaDayBoard, arenaMonthBoard, arenaPost, arenaResultLine, arenaScoreLine, boardView, dailyPost, dayBoard, monthBoard, parseReview, partKey, puzzleUrl, resultLine, reviewRow, reviewView, setupButtons, setupList, underDay } from './puzzles';
+import { CHANNELS, ID, NEEDED, type Part, type PuzzleChannel, WHY, arenaBoardView, arenaDayBoard, arenaMonthBoard, arenaPost, arenaResultLine, arenaScoreLine, boardView, dailyPost, dayBoard, monthBoard, parseReview, partKey, puzzleUrl, resultLine, reviewCode, reviewRow, reviewView, setupButtons, setupList, underDay } from './puzzles';
 import type { Store } from './store';
 
 export interface PuzzleDeps {
@@ -211,7 +211,7 @@ export class Puzzles {
     this.d.store.reviewPuzzle(id, state, state === 'pending' ? null : i.user.id);
     const base = i.message.content.split('\n').filter((l) => !/^(✅|❌) /.test(l));
     if (state !== 'pending') base.push(state === 'approved' ? `✅ Approved by <@${i.user.id}>` : `❌ Rejected by <@${i.user.id}>`);
-    await i.update({ content: base.join('\n').slice(0, 2000), components: reviewRow(id, state, puzzleUrl(this.d.site, e.code)), allowedMentions: { parse: [] } } as never);
+    await i.update({ content: base.join('\n').slice(0, 2000), components: reviewRow(id, state, puzzleUrl(this.d.site, reviewCode(e))), allowedMentions: { parse: [] } } as never);
   }
 
   // ------------------------------------------------------------------ /puzzles setup
@@ -382,6 +382,40 @@ export class Puzzles {
     } else if (r.state === 'open') await this.d.tell?.(`🏟️ ${r.count} top arena build${r.count === 1 ? '' : 's'} by players wait${r.count === 1 ? 's' : ''} to join the leagues: <${r.url}>`);
   }
 
+  /** When to try again after giving the role failed. */
+  private trainersAt = 0;
+
+  /**
+   * Called every minute: once a day is over, its best players get the trainer role (owner, 2026-12-30), for every day that wasn't
+   * done yet. Their good entries from before they had it go to the officials, as if they'd had it then.
+   */
+  private async trainerTick(day: string): Promise<void> {
+    const { store, cfg, site } = this.d;
+    const role = this.idOf('trainer');
+    if (!role || !cfg.trainer_top || this.now() < this.trainersAt) return;
+    const days = store.puzzleDays(store.get('puzzle:trainers') ?? '', day);
+    if (!days.length) return;
+    // Everything below can be done twice without harm, so a failure is simply tried again.
+    this.trainersAt = this.now() + 6 * 3_600_000;
+    const guild = (await this.channel('leaderboard'))!.guild;
+    for (const user of new Set(days.flatMap((d) => [false, true].flatMap((arena) => store.puzzleTop(d, arena, cfg.trainer_top))))) {
+      const member = await guild.members.fetch(user).catch((e: { code?: number }) => {
+        // Left the server.
+        if (e.code === 10007) return null;
+        throw e;
+      });
+      if (!member) continue;
+      if (!member.roles.cache.has(role)) await member.roles.add(role, 'One of the best of a daily puzzle');
+      for (const e of store.puzzleBestsOf(user)) {
+        if (e.score < (e.league ? cfg.arena.review_from : cfg.review_from) || store.puzzleEntriesOf(e.code).some((x) => x.review !== 'none')) continue;
+        await (await this.channel('review'))?.send({ ...reviewView(e, null, site), allowedMentions: { parse: [] } } as never);
+        store.reviewPuzzle(e.id, 'pending', null);
+      }
+    }
+    store.set('puzzle:trainers', days.at(-1)!);
+    this.trainersAt = 0;
+  }
+
   /** Called every minute: posts the day's puzzles once. */
   async tick(): Promise<void> {
     if (this.posting || !this.ready()) return;
@@ -389,6 +423,7 @@ export class Puzzles {
     const posted = await this.placementTick();
     if (!this.ready() || this.d.store.get('puzzle:posted') !== day || this.posting) return;
     this.posting = true;
+    await this.quietly('giving the best players the trainer role', () => this.trainerTick(day));
     // The arena puzzles first: the search takes minutes, and only one job runs at a time. Entries wait their turn meanwhile.
     this.warming = (async () => {
       await this.arenaTick(day).catch((e) => this.d.problem('posting the arena puzzles', e));

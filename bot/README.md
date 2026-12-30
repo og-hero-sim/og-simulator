@@ -120,6 +120,9 @@ In Discord and on the site this one is called the **daily random puzzle** (owner
   which takes minutes on the server, so the bot does it for the daily puzzle right after posting it. The first entry of any
   other puzzle waits for it.
 - **Leaderboard**: best score on today's puzzle, and each day's best added up per month. Days are UTC.
+- **Trainers**: after each day its best 3 players in the random puzzle and best 3 in the arena puzzle (all leagues together) get the
+  Puzzle Trainer role and keep it (`trainer_top`; 0 = only by hand). Days before are caught up on, and a new trainer's earlier
+  good entries go to #puzzle-review too. If it fails, #mod-channel is told and the bot tries again after 6 hours.
 - **Review**: entries of players with the Puzzle Trainer role go to #puzzle-review when they score `review_from` or more, or
   when the player fills in `wrong` (the simulator scores it wrong). Whoever sees that channel can approve.
 - `/puzzles entries` gives the approved codes as a file. They go into `tools/placement/entries.txt`, and
