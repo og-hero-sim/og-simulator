@@ -686,7 +686,7 @@ export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
   await page.locator('button.puzzle-foe').click();
   await take('arena-target');
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
-  await page.getByRole('tab', { name: 'Random' }).click();
+  await page.getByRole('tab', { name: 'Random', exact: true }).click();
   await scored();
   await take('arena-random', { locked });
   await page.getByRole('tab', { name: 'Best builds' }).click();

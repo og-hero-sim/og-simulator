@@ -147,8 +147,10 @@ puzzles:
   bot_name: Overgeared Hero Simulator Bot
   category: Placement puzzles
   channels:
-    daily: { name: daily-puzzle, topic: "A new placement puzzle every day at 00:00 UTC." }
-    results: { name: puzzle-results, topic: "Send your arrangement with /submit. The code itself stays hidden." }
+    # `was`: setup renames the channel when it still has this name (owner, 2026-12-30: "name the old puzzle as daily random puzzle").
+    daily: { name: daily-random-puzzle, was: daily-puzzle, topic: "The daily random puzzle: a new one at 00:00 UTC. Put every item in the bag." }
+    arena: { name: daily-arena-puzzle, topic: "The daily arena puzzle of every league: new ones at 00:00 UTC. Draft a build that beats the target." }
+    results: { name: puzzle-results, topic: "Send in your best with /submit. The code itself stays hidden." }
     leaderboard: { name: puzzle-leaderboard, topic: "The best scores today and this month." }
     review: { name: puzzle-review, topic: "Arrangements that beat Optimize. Approved ones train the simulator's Optimize." }
   # Entries of players with this role go to the officials. Everyone can play.

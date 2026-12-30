@@ -143,11 +143,11 @@ describe('Best builds', () => {
 
   it('remembers which puzzles were open', () => {
     open(null);
-    expect(screen.getByRole('tab', { name: 'Arena' }).getAttribute('aria-selected')).toBe('true');
-    fireEvent.click(screen.getByRole('tab', { name: 'Placement' }));
+    expect(screen.getByRole('tab', { name: 'Arena puzzle' }).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Random puzzle' }));
     cleanup();
     open(null);
-    expect(screen.getByRole('tab', { name: 'Placement' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Random puzzle' }).getAttribute('aria-selected')).toBe('true');
   });
 });
 

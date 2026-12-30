@@ -72,8 +72,8 @@ function opened(data: GameData, link: string | null): { seed: string; shown?: Pl
 type Kind = 'placement' | 'arena' | 'best';
 const KIND_KEY = 'og-sim/puzzle-kind';
 const KINDS: { id: Kind; name: string; title: string }[] = [
-  { id: 'arena', name: 'Arena', title: 'Draft a build that beats the target and the rest of its league' },
-  { id: 'placement', name: 'Placement', title: 'Put the items you get in the bag as well as you can' },
+  { id: 'arena', name: 'Arena puzzle', title: 'Draft a build that beats the target and the rest of its league' },
+  { id: 'placement', name: 'Random puzzle', title: 'Put the items you get in the bag as well as you can' },
   { id: 'best', name: 'Best builds', title: 'The best build of every arena league' },
 ];
 function firstKind(link: string | null): Kind {
@@ -381,13 +381,13 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
         </Dialog>
       )}
       <div className="puzzle-side" ref={side}>
-        <Panel title="Placement puzzle">
+        <Panel title="Random puzzle">
           <div className="tabs" role="tablist" aria-label="Which puzzle">
             <button role="tab" aria-selected={day === today()} className={day === today() ? 'active' : ''} onClick={() => onSeed(dailySeed(today()))}>
               Today's
             </button>
-            <button role="tab" aria-selected={!day} className={day ? '' : 'active'} title="A new random puzzle" onClick={() => onSeed(randomSeed())}>
-              <img src={navIcon('puzzle')} alt="" /> Random
+            <button role="tab" aria-selected={!day} className={day ? '' : 'active'} title="Another one, to practice" onClick={() => onSeed(randomSeed())}>
+              <img src={navIcon('puzzle')} alt="" /> Practice
             </button>
           </div>
           <div className="puzzle-hero">

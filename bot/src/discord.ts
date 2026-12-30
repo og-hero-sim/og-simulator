@@ -354,7 +354,7 @@ export class Bot {
   /** `/puzzles …`. */
   private async puzzleCommand({ sub, opts }: CommandCall, userId: string, say: Say): Promise<void> {
     const puzzles = this.ctx.puzzles;
-    if (!puzzles) return void (await say({ content: 'Placement puzzles are off.' }));
+    if (!puzzles) return void (await say({ content: 'The puzzles are off.' }));
     if (sub === 'entries') return void (await say(await puzzles.entries()));
     const { guild } = (await this.ctx.client.channels.fetch(this.ctx.modChannelId!)) as TextChannel;
     await say(await puzzles.setup(guild, userId, opts.officials ?? null));

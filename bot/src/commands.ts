@@ -60,7 +60,7 @@ export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
       { type: Type.Integer, name: 'number', description: 'How many. Replaces the number you gave before', required: true, min_value: 0, max_value: 999 },
     ]),
   ]),
-  command('puzzles', 'Placement puzzles', [
+  command('puzzles', 'The daily random and arena puzzles', [
     sub('setup', 'Make the puzzle channels and roles. Shows the list first', [
       { type: Type.Role, name: 'officials', description: 'A role that may approve entries. Leave out to make a new one' },
     ]),
@@ -72,7 +72,7 @@ export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
 export const SUBMIT = {
   type: ApplicationCommandType.ChatInput,
   name: 'submit',
-  description: 'Send your best from the Puzzle page: an arena build or a placement',
+  description: 'Send your best from the Puzzle page: the random puzzle or an arena build',
   options: [
     { type: Type.String, name: 'code', description: 'Copy it with "Copy my best for Discord" on the Puzzle page', required: true, max_length: 600 },
     { type: Type.String, name: 'wrong', description: "Only if the simulator scores it wrong: what does the game do differently?", max_length: 300 },
