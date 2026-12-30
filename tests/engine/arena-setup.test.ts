@@ -68,6 +68,27 @@ describe('skins', () => {
     expect(wantedSpawns(loadoutOf(data, sideOf(data, limits('master'), rose))).size).toBe(0);
   });
 
+  it('whose quest takes items cost those too, only for a bag the skin does something for (owner, 2026-12-30: "consider the cost of the armor sacrifice")', () => {
+    const q = data.skins.get('rebecca_red_sun')!.quest_check!;
+    const slots = q.type === 'run' ? q.sacrifice!.slots : 0;
+    const at = (items: string[], skins: string[]) => realismOf(data, limits('master'), { ...bare('rose'), skins, placements: items.map((item, i) => ({ id: `p${i}`, item, x: 0, y: 0, rotation: 0 as const, supply: false })) });
+    const sword = ['red_rose_rapier', 'mithril_shield', 'greatsword', 'lance'];
+    const [without, withSkin] = [at(sword, []), at(sword, ['rebecca_red_sun'])];
+    // The cheapest armor of Rare grade or higher that fills one slot: a Plate Helmet.
+    expect(withSkin.sacrificed).toBe(slots * data.items.get('plate_helmet')!.value);
+    expect(withSkin.cost).toBe(without.cost + withSkin.sacrificed);
+    expect(withSkin.share).toBeLessThan(without.share);
+    expect(realismText(data, withSkin)).toContain(`(${withSkin.sacrificed} of them for what a skin's quest takes away)`);
+    // No Legendary Sword: the skin does nothing, so nobody pays for it.
+    expect(at(sword.slice(1), ['rebecca_red_sun'])).toEqual(at(sword.slice(1), []));
+  });
+
+  it("Dream Eater's creatures can be sold once its quest is done, so the bag doesn't need them and nothing is added (owner, 2026-12-30)", () => {
+    const e = { ...bare('trixie'), skins: ['trixie_dream_eater'] };
+    expect(activeSkins(loadoutOf(data, sideOf(data, limits('master'), e))).map((s) => s.skin.id)).toEqual(['trixie_dream_eater']);
+    expect(realismOf(data, limits('master'), e).sacrificed).toBe(0);
+  });
+
   it("are refused when the hero can't use them, twice, or more than two", () => {
     expect(issues({ ...bare('rose'), skins: ['raven_apostle_of_death'] })[0]).toMatch(/can't use the skin/);
     expect(issues({ ...bare('rose'), skins: ['darkan_holy_night_wolf', 'darkan_holy_night_wolf'] })).toEqual(['Only 2 different skins.']);

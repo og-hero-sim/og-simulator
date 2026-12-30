@@ -8,6 +8,7 @@
  * - What the build needs is bought when it shows up, whole or as parts, when there are coins for it (held stock is sold for it).
  * - While merges pay, sale items that can be merged are bought too: they sell for what they cost, so waiting for the other part is free.
  * - The merge pet is kept for a few merges at once while it might not come back; without it nothing is merged for profit.
+ * - Items a skin's quest takes are bought as soon as one shows up for at most twice what the cheapest one costs, after what the bag needs.
  * - The pet with its own shop opens it at the start, and rerolls it while it shows nothing the build needs.
  * The shops are the same for every build of a hero, so two builds are compared on the same luck.
  */
@@ -26,6 +27,8 @@ export interface ShopTrip {
   /** More coins than everyone starts with (skins). */
   coins?: number;
   runs?: number;
+  /** Slots a skin's quest takes, each filled by one of these one-slot items; `value`: what the cheapest costs. */
+  sacrifice?: { slots: number; ids: ReadonlySet<string>; value: number };
 }
 
 export interface ShopTripResult {
@@ -140,11 +143,14 @@ export function shopTrip(data: GameData, trip: ShopTrip): ShopTripResult {
     return { id, value: value(id), have: false, parts: r ? r.used.flatMap(([c, n]) => Array.from({ length: n }, () => need(c))) : [], tools: r?.tools ?? [] };
   };
   const paying = shops.recipes.filter((r) => r.gain + pays > 0).sort((a, b) => b.gain - a.gain);
-  const total = trip.items.reduce((a, id) => a + Math.max(1, value(id)), 0);
+  const given = trip.sacrifice;
+  const total = trip.items.reduce((a, id) => a + Math.max(1, value(id)), 0) + (given ? given.slots * given.value : 0);
   const sum = { share: 0, done: 0, rerolls: 0, earned: 0 };
 
   for (let run = 0; run < runs; run++) {
-    const wanted = trip.items.map(need);
+    // What a quest takes has no name: anything that fits will do.
+    const offered: Need[] = Array.from({ length: given?.slots ?? 0 }, () => ({ id: '', value: given!.value, have: false, parts: [], tools: [] }));
+    const wanted = [...trip.items.map(need), ...offered];
     const stock = new Map<string, number>();
     const tools = new Set<string>();
     let coins = cfg.start_coins + (trip.coins ?? 0);
@@ -293,6 +299,11 @@ export function shopTrip(data: GameData, trip: ShopTrip): ShopTripResult {
           raise(price);
           coins -= price;
           take(id);
+          count();
+        } else if (given?.ids.has(id) && price <= 2 * given.value && coins + (stock.size ? worth() : 0) >= price && offered.some((o) => !o.have)) {
+          raise(price);
+          coins -= price;
+          offered.find((o) => !o.have)!.have = true;
           count();
         } else if (ready && coins >= price && shops.useful.has(id) && (price <= sell(id) || (back >= 1 && finishes(id) > price - sell(id)))) {
           coins -= price;

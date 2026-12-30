@@ -11,8 +11,8 @@ builds:
     links: [battle_cry, gigantization]
     blessings: [rose_spike_dmg, rose_parting_rose, block_gain, block_gain, block_gain]
     skins: [rebecca_red_sun, meow_mage_cool_splash]
-    realism: 72.4
-    start: [anvil, gladius, spear, warriors_helmet, torch]
+    realism: 63.9
+    start: [anvil, gladius, spear, warriors_helmet, wooden_shield]
     wins: [50, 6, 64, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100]
     bag:
       - divine_smite 0 0 0
@@ -397,7 +397,7 @@ builds:
     links: [artisans_spirit, courage_to_protect_all]
     blessings: [block_gain, hp, block_gain, hp, block_gain]
     skins: [rebecca_red_sun, rose_eternal_red_moon]
-    realism: 60.2
+    realism: 54
     start: [anvil, serrated_sword, gladius, wooden_shield, mithril_ingot]
     wins: [0, 5, 4, 0, 0, 5, 83, 99, 72, 100, 50, 77, 99, 100]
     bag:
@@ -817,7 +817,7 @@ builds:
     links: [aesthetic_insight]
     blessings: [block_gain, hp, block_gain, hp, block_gain]
     skins: [meow_mage_cool_splash, rebecca_red_sun]
-    realism: 66.2
+    realism: 58.6
     start: [anvil, gladius, training_sword, wooden_shield, leather_helmet]
     wins: [0, 0, 3, 97, 69, 0, 28, 50, 73, 97, 100, 100, 100]
     bag:
