@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** The third list of player suggestions of 2026-12-28 (22 points). The pets in screenshots are in tests/engine/screenshot-pets.test.ts. */
 import { join } from 'node:path';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadGameDataFromDir, readDataDir } from '../../src/engine/loader-node';
 
@@ -25,6 +25,7 @@ import { skinSkillText } from '../../src/ui/state/skinText';
 import { assetUrl, navIcon } from '../../src/ui/assets';
 import { beginDrag, DragLayer, dragState, turnPoint, useDragLook } from '../../src/ui/drag';
 import { browserStore, lastBuild } from '../../src/ui/saves';
+import { usualPlaces } from '../../src/ui/arrange';
 import { DEFAULT_SETTINGS, setSettings } from '../../src/ui/settings';
 import { loadProfile } from '../../src/engine/loader';
 import type { Profile } from '../../src/engine/model';
@@ -210,4 +211,12 @@ it('the Double Up icon is only its two figures, with nothing around or behind th
   for (let i = 0; i < width * height; i++) if (px[i * 4 + 3]) seen.add([...px.slice(i * 4, i * 4 + 3)].join());
   // The light figure and the purple one; the frame was red, the background nearly black.
   expect([...seen].sort()).toEqual(['190,146,224', '238,222,250']);
+});
+
+it('opens with the boxes where the player put them last time, not empty (owner, 2026-12-29)', async () => {
+  window.matchMedia = ((q: string) => ({ matches: q.includes('min-width'), media: q, addEventListener: () => {}, removeEventListener: () => {} })) as never;
+  setSettings({ arrangement: usualPlaces() });
+  await start();
+  await waitFor(() => expect(document.querySelector('.main.build.arranged')).toBeTruthy());
+  await waitFor(() => expect((document.querySelector('.build-items') as HTMLElement).style.left).not.toBe(''));
 });

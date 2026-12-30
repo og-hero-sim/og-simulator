@@ -288,6 +288,13 @@ export async function arranged(page: Page, screen: Screen, take: Take) {
   await take('arranged', { locked: true });
   const now = await box(page, '.build-items');
   if (now.x > main.x + 2) throw new Error('the item list did not go to the left');
+  // Coming back later (owner, 2026-12-29: after a reload the boxes were empty).
+  await page.reload();
+  await page.waitForSelector('.bag .item-cell');
+  await page.waitForTimeout(400);
+  await take('arranged-reloaded', { locked: true });
+  const back = await box(page, '.build-items');
+  if (Math.abs(back.x - now.x) > 2 || Math.abs(back.width - now.width) > 2) throw new Error('the boxes are not where they were before the reload');
   await page.locator('.bag .item-cell').first().hover();
   await page.waitForTimeout(400);
   await take('arranged-details', { locked: true });

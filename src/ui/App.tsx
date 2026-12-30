@@ -351,19 +351,30 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   const [arranging, setArranging] = useState(false);
   const arranged = wideBuild && !mobile && tab === 'bag' ? settings.arrangement : null;
   const buildPage = useRef<HTMLDivElement>(null);
+  const watched = useRef<{ el: HTMLDivElement; stop: () => void } | null>(null);
   const [pageRoom, setPageRoom] = useState<{ w: number; h: number } | null>(null);
   const foldedIds = useFolded(FOLDABLE);
   const foldedBoxes = useMemo(() => new Set(foldedIds.split(',').map((x) => x.replace('battle.', ''))), [foldedIds]);
+  // Looked at after every render: after a reload the page only appears once the data is loaded, and must be measured then.
   useLayoutEffect(() => {
-    const el = buildPage.current;
-    if (!arranged || !el) return;
+    const el = arranged ? buildPage.current : null;
+    if ((watched.current?.el ?? null) === el) return;
+    watched.current?.stop();
+    watched.current = null;
+    if (!el) return;
     const read = () => setPageRoom((p) => (p && p.w === el.clientWidth && p.h === el.clientHeight ? p : { w: el.clientWidth, h: el.clientHeight }));
     read();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(read);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [!!arranged]);
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
+    ro?.observe(el);
+    watched.current = { el, stop: () => ro?.disconnect() };
+  });
+  useEffect(
+    () => () => {
+      watched.current?.stop();
+      watched.current = null;
+    },
+    [],
+  );
   const places = useMemo(() => (arranged && pageRoom ? placeBoxes(arranged, pageRoom.w, pageRoom.h, foldedBoxes).boxes : null), [arranged, pageRoom, foldedBoxes]);
   // Escape and going to another page end the arranging.
   useEffect(() => {
