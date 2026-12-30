@@ -67,7 +67,7 @@ interface Shops {
   useful: Set<string>;
 }
 
-const RUNS = 100;
+export const RUNS = 100;
 
 const cache = new WeakMap<GameData, Map<string, Shops>>();
 

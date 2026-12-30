@@ -247,6 +247,18 @@ describe("the owner's gear screens (2026-12-24)", () => {
     expect(r.player.hp).toBe(450_000);
     expect(r.player.statuses.regen).toBe(10);
   });
+  it('Divine Protection is a buff no removal or steal takes (owner, 2026-12-30: "I dont think buff removal can remove protection stacks")', () => {
+    // The dummy starts with 40 Divine Protection, or 40 of a buff that can go; two removals of 6 by 2.5 s.
+    const left = (status: string) => {
+      const data = combatData([{ path: 'items/strip.yaml', text: `
+- { id: strip, name: Strip, effects: [{ trigger: battle_start, target: enemy, action: apply_status, status: ${status}, stacks: 40 }, { trigger: timer, interval_s: 1, target: enemy, action: remove_status, count: 6 }], ${P} }
+` }]);
+      const statuses = new Map(data.statuses).set('divine_grace', real.statuses.get('divine_grace')!).set('focus', real.statuses.get('focus')!);
+      return runBattle(combatLoadout(['strip'], '', { ...data, statuses }), ENEMY({}), { durationS: 2.5 }).enemy.statuses[status];
+    };
+    expect(left('focus')).toBe(28);
+    expect(left('divine_grace')).toBe(40);
+  });
   it('Divine Protection keeps its old id, so saves still read', () => {
     expect(real.statuses.get('divine_grace')!.name).toBe('Divine Protection');
   });

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeArena, encodeArena } from '../../src/engine/arena/code';
-import { entryIssues, fromArenaBuild, limitsOf, loadoutOf, mythicPieces, sideOf } from '../../src/engine/arena/league';
+import { entryIssues, fromArenaBuild, isSameBuild, limitsOf, loadoutOf, mythicPieces, sideOf } from '../../src/engine/arena/league';
 import { realismOf } from '../../src/engine/arena/realism';
 import { arenaCheck, arenaPuzzle, arenaScore, scoreOf } from '../../src/engine/arena/puzzle';
 import { loadGameDataFromDir, readDataDir } from '../../src/engine/loader-node';
@@ -33,7 +33,12 @@ beforeEach(() => {
 afterEach(cleanup);
 const open = (link: string | null) => render(<PuzzlePage data={data} say={(t) => said.push(t)} link={link} />);
 const score = () => screen.getByLabelText('My score').textContent!;
-const scored = () => waitFor(() => expect(score()).toMatch(/^\d+\.\d$/), { timeout: 25000 });
+const checkButton = () => screen.getByRole('button', { name: /^Check/ }) as HTMLButtonElement;
+/** Presses Check and waits for the score. */
+const scored = () => {
+  fireEvent.click(checkButton());
+  return waitFor(() => expect(score()).toMatch(/^\d+\.\d$/), { timeout: 25000 });
+};
 const copyButton = () => screen.getByRole('button', { name: /Copy my best/ }) as HTMLButtonElement;
 
 describe('Arena puzzle', () => {
@@ -48,10 +53,34 @@ describe('Arena puzzle', () => {
     expect(copyButton().disabled).toBe(true);
   }, 40000);
 
+  it('fights only when Check is pressed, and again only after the next press (owner, 2026-12-30: "add a check button rather than always testing on every move")', async () => {
+    open(SEED);
+    await new Promise((r) => setTimeout(r, 1500));
+    expect([score(), checkButton().textContent, checkButton().disabled]).toEqual(['-', 'Check', false]);
+    // What it costs needs no fights.
+    expect(document.querySelector('.real-button')!.textContent).toMatch(/achievable/);
+    await scored();
+    await waitFor(() => expect(checkButton().textContent).toBe('Checked'), { timeout: 25000 });
+    fireEvent.click(document.querySelector('.arena-room .item-cell')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Rotate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    await new Promise((r) => setTimeout(r, 1500));
+    expect([score(), checkButton().textContent]).toEqual(['-', 'Check']);
+    await scored();
+  }, 60000);
+
   it('refines the score with more fights than it shows, and only then keeps it as the best (owner, 2026-12-30: "increase sample size")', async () => {
-    const more = { ...data, arena: fewFights(140, 120) };
+    const more = { ...data, arena: fewFights(800, 400) };
     const p = arenaPuzzle(more, SEED)!;
-    const own = { ...p.target.entry, placements: p.target.entry.placements.filter((q, i) => more.gear.has(q.item) || i % 2) };
+    // A bag of the league with another hero is another build. One that wins some and loses some, so that it isn't decided after 100.
+    const own = [p.target, ...p.others]
+      .flatMap((r) => [...more.heroes.keys()].map((hero) => ({ ...r.entry, hero, links: [], blessings: [], skins: [], slots: undefined })))
+      .filter((e) => !entryIssues(more, p.limits, e).length && ![p.target, ...p.others].some((o) => isSameBuild(more, o.entry, e)))
+      .find((e) => {
+        const { target, others } = arenaScore(more, p, e, 1000, 10);
+        return [target, ...others].some((w) => w > 0.2 && w < 0.8);
+      })!;
+    expect(own).toBeTruthy();
     saveArena(SEED, { check: arenaCheck(p), now: own });
     render(<PuzzlePage data={more} say={(t) => said.push(t)} link={SEED} />);
     await scored();
@@ -64,7 +93,7 @@ describe('Arena puzzle', () => {
     // The picker has the first 100, whatever comes after.
     fireEvent.click(screen.getByTitle(/^See the target's build/));
     expect(document.querySelectorAll('.battle-chip')).toHaveLength(100);
-    if (s.target > 0 && s.target < 1) expect(document.querySelector('.battle-chips-head')!.textContent).toBe(`${Math.round(s.target * 100)}% of 140 wonPick one of the first 100`);
+    if (s.target > 0 && s.target < 1) expect(document.querySelector('.battle-chips-head')!.textContent).toBe(`${Math.round(s.target * 100)}% of 800 wonPick one of the first 100`);
   }, 90000);
 
   it('changing it counts: the code for Discord holds the best build so far', async () => {
@@ -312,7 +341,7 @@ describe('Arena puzzle', () => {
     expect(r.cost).toBe(hard.placements.reduce((a, q) => a + (data.items.get(q.item)?.value ?? 0), 0));
     expect(r.max).toBeLessThan(r.cost);
     expect(shown.textContent).toBe(` ${r.cost} / ${r.max}${Math.round(100 * r.realism)}% achievable`);
-    expect(shown.title).toMatch(/^\d+% achievable: these items cost \d+ coins, and a bag like this can cost up to \d+\. .*about \d+ rerolls.*only means it takes more tries to get: the score stays the same\.$/);
+    expect(shown.title).toMatch(/^\d+% achievable: these items cost \d+ coins, and a good player gets about \d+ coins' worth of them\. .*about \d+ rerolls.*only means it takes more tries to get: the score stays the same\.$/);
   }, 40000);
 
   it('says what breaks the league\'s rules instead of a score', () => {

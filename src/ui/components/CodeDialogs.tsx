@@ -32,7 +32,7 @@ export async function copyText(text: string, box: HTMLTextAreaElement | null = n
   }
 }
 
-export function ExportCodeDialog({ title, makeCode, allowAccount, onClose, bagImage }: { title: string; makeCode: (parts: CodeParts, withAccount: boolean) => string; allowAccount: boolean; onClose: () => void; /** The bag as a picture (user, 2026-12-12): download it or copy it. */ bagImage?: { make: () => Promise<Blob>; filename: string } }) {
+export function ExportCodeDialog({ title, makeCode, allowAccount, puzzle = false, onClose, bagImage }: { /** A puzzle's build: the profile is the puzzle's, and goes in unless it's unticked (skill links and blessings are in it). */ puzzle?: boolean; title: string; makeCode: (parts: CodeParts, withAccount: boolean) => string; allowAccount: boolean; onClose: () => void; /** The bag as a picture (user, 2026-12-12): download it or copy it. */ bagImage?: { make: () => Promise<Blob>; filename: string } }) {
   const [picture, setPicture] = useState<string | null>(null);
   const pictureDo = async (how: 'download' | 'copy') => {
     if (!bagImage) return;
@@ -47,7 +47,7 @@ export function ExportCodeDialog({ title, makeCode, allowAccount, onClose, bagIm
     }
   };
   const [parts, setParts] = useState<CodeParts>(DEFAULT_PARTS);
-  const [withAccount, setWithAccount] = useState(false);
+  const [withAccount, setWithAccount] = useState(puzzle);
   const [copied, setCopied] = useState<boolean | null>(null);
   const [box, setBox] = useState<HTMLTextAreaElement | null>(null);
   const result = useMemo(() => {
@@ -64,18 +64,18 @@ export function ExportCodeDialog({ title, makeCode, allowAccount, onClose, bagIm
       onCancel={onClose}
       actions={[{ label: copied ? 'Copied ✓' : 'Copy code', kind: 'primary', disabled: !result.code || nothing, onClick: () => void copyText(result.code, box).then(setCopied) }]}
     >
-      <p className="small muted">Share the code anywhere (Discord, a note); Import on the Build tab opens it again.</p>
+      <p className="small muted">{puzzle ? "Opens with Import on the Build page, or as your Arena opponent on the Battle page. To fight exactly like here, also use its profile when you import it: that replaces yours, so export your account first." : 'Share the code anywhere (Discord, a note); Import on the Build tab opens it again.'}</p>
       <fieldset className="code-parts">
         <legend className="small">What goes in</legend>
-        {PART_LABELS.map(([k, label, what]) => (
+        {PART_LABELS.filter(([k]) => !puzzle || k !== 'battle').map(([k, label, what]) => (
           <label key={k} className="small">
             <input type="checkbox" checked={parts[k]} onChange={(e) => (setParts((p) => ({ ...p, [k]: e.target.checked })), setCopied(null))} /> <b>{label}</b> <span className="muted">({what})</span>
           </label>
         ))}
         {allowAccount && (
           <label className="small">
-            <input type="checkbox" checked={withAccount} onChange={(e) => (setWithAccount(e.target.checked), setCopied(null))} /> <b>Full profile</b>{' '}
-            <span className="muted">(HP / ATK / Block, heroes and stars, blessings, pets and skins owned, auras)</span>
+            <input type="checkbox" checked={withAccount} onChange={(e) => (setWithAccount(e.target.checked), setCopied(null))} /> <b>{puzzle ? "The puzzle's profile" : 'Full profile'}</b>{' '}
+            <span className="muted">({puzzle ? 'its stars, skill links, blessings, auras and HP / ATK / Block' : 'HP / ATK / Block, heroes and stars, blessings, pets and skins owned, auras'})</span>
           </label>
         )}
       </fieldset>

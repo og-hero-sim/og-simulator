@@ -29,17 +29,19 @@ import { dropInBag, firstSpot, keyOnSelected, landing, lookOf, removeItem } from
 import { readArena, saveArena } from '../state/arenas';
 import { type KeyAction, type Stored, type UiLayout, addPlacement, addStored, toStorage, updateStored, withIds } from '../state/layoutOps';
 import { type Work, hasOwnItems, tidyWork } from '../state/puzzleBag';
+import { arenaFromCode, puzzleBuildCode } from '../state/puzzleCodes';
 import { gearOutside, placeAllGear, swapGear } from '../state/opponentEdit';
 import { today } from '../state/puzzles';
 import { itemLook, itemWorth } from '../state/worth';
 import { useMedia } from '../useMedia';
 import { enginePool } from '../workers/pool';
 import { Bag, BuildPics, winTone, twoRows } from './ArenaPics';
+import { CheckButton } from './CheckButton';
 import { ArenaSlots, heroPic } from './ArenaSlots';
 import { BASE_SIZE, BIG_SIZE, BagGrid, marginFor, rarityColor, setCellSize, useCellSize } from './BagGrid';
 import { BattlePicker } from './BattlePicker';
 import { BagPreview } from './BagPreview';
-import { copyText } from './CodeDialogs';
+import { ExportCodeDialog, ImportCodeDialog, copyText } from './CodeDialogs';
 import { Dialog } from './Dialog';
 import { ItemBrowser, CostToggle } from './ItemBrowser';
 import { ItemDrawer } from './ItemDrawer';
@@ -69,8 +71,8 @@ export function arenaOpened(data: GameData, link: string | null): { seed: string
   return read.ok ? { seed: read.puzzle.seed, shown: read.entry } : { seed: now, note: "That build is from another version of the game data, so here is today's puzzle." };
 }
 
-/** How many fights the target and each other build have after every step, up to the league rules' numbers. */
-const STEPS = [[40, 10], [LOOK_FIGHTS, LOOK_FIGHTS], ...Array.from({ length: 100 }, (_, i) => [400 * (i + 1), 100 * (i + 2)])] as [number, number][];
+/** How many fights the target and each other build have after every step, up to the league rules' numbers. Nothing is shown for fewer than 100 (the owner, 2026-12-30: "make it 100 battles per target"). */
+const STEPS = [[LOOK_FIGHTS, LOOK_FIGHTS], ...Array.from({ length: 100 }, (_, i) => [400 * (i + 1), 100 * (i + 2)])] as [number, number][];
 
 /** `tryOut`: a build from the Best builds page, to change and test in its league. */
 export function ArenaPage({ data, say, link = null, tryOut = null }: { data: GameData; say: Say; link?: string | null; tryOut?: { league: string; entry: ArenaEntry } | null }) {
@@ -123,9 +125,15 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
   const [listed, setListed] = useState<string | null>(null);
   const [pointed, setPointed] = useState<string | null>(null);
   const [seeing, setSeeing] = useState<ArenaRival | null>(null);
+  /** The build being exported (mine or a rival's), and whether Import is open. */
+  const [exporting, setExporting] = useState<{ name: string; side: Side } | null>(null);
+  const [importing, setImporting] = useState(false);
   const [real, setReal] = useState<{ key: string; r: Realism } | null>(null);
   /** Win shares of the builds fought so far, the target first, and out of how many fights. `final`: all fights are done. */
   const [fought, setFought] = useState<{ key: string; wins: number[]; of: number[]; fights: ArenaFight[][]; side: Side; work?: MonteCarloResult['work']; final: boolean } | null>(null);
+
+  /** The build Check was pressed for (the owner, 2026-12-30: "add a check button rather than always testing on every move"). */
+  const [asked, setAsked] = useState<string | null>(null);
 
   const side = useMemo(() => sideOf(data, limits, entry), [data, limits, entry]);
   const loadout = useMemo(() => loadoutOf(data, side), [data, side]);
@@ -151,6 +159,18 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
     [data, limits, work],
   );
   const setLayout = (l: UiLayout) => change({ ...entry, placements: l.placements }, l.storage ?? []);
+  const importCode = (code: string) => {
+    try {
+      const { work: next, left, bare } = arenaFromCode(data, limits, code, work);
+      setPast((p) => [...p.slice(-99), work]);
+      setWork(next);
+      setImporting(false);
+      pick(null);
+      say(`Opened the build at ${limits.name}'s stars and rarities.${left.length ? ` Not possible here, so left out: ${left.join(', ')}.` : ''}${bare ? ' The code has no profile, so check the skill links and blessings.' : ''}`);
+    } catch (e) {
+      say(`Couldn't import the code: ${(e as Error).message}`, true);
+    }
+  };
   const undo = () => {
     const last = past.at(-1);
     if (!last) return;
@@ -169,9 +189,18 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Fought a moment after the last change: the target first, then the others. The same fights as arenaScore.
+  // What the shop gives needs no fights: always up to date.
   useEffect(() => {
     if (!legal) return;
+    const t = setTimeout(() => setReal({ key, r: realismOf(data, limits, entry) }), 350);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, legal, puzzle]);
+
+  // Fought when Check is pressed, until the build changes: the target first, then the others. The same fights as arenaScore.
+  const checking = legal && asked === key;
+  useEffect(() => {
+    if (!checking || (fought?.key === key && fought.final)) return;
     let gone = false;
     const tally = rivals.map((): { won: number; of: number; fights: ArenaFight[] } => ({ won: 0, of: 0, fights: [] }));
     let work: MonteCarloResult['work'] | undefined;
@@ -189,15 +218,13 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
       if (!i) work ??= a.work;
       tally[i] = { won: t.won + fights.filter((f) => f.won).length, of: t.of + fights.length, fights: t.of < LOOK_FIGHTS ? [...t.fights, ...fights] : t.fights };
     };
-    const t = setTimeout(async () => {
+    void (async () => {
       try {
-        // The shop first: it's quick.
-        setReal({ key, r: realismOf(data, limits, entry) });
         const show = (final = false) => {
           const known = tally.filter((x) => x.of);
           if (!gone) setFought({ key, wins: known.map((x) => x.won / x.of), of: known.map((x) => x.of), fights: known.map((x) => x.fights), side, work, final });
         };
-        // A quick look at everyone, then more and more fights. Few at a time: the next change shouldn't have to wait for them.
+        // Everyone's first 100, then more and more fights. Few at a time: a change shouldn't have to wait for them.
         for (const [n, upTo] of STEPS.entries()) {
           if (tally.every((x, i) => x.of >= (i ? rules.other_fights : rules.target_fights) || isDecided(x.won, x.of))) break;
           const at = n ? 2 : 4;
@@ -212,13 +239,12 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
       } catch (e) {
         if (!gone) say(`Couldn't score this build: ${(e as Error).message}`, true);
       }
-    }, 350);
+    })();
     return () => {
       gone = true;
-      clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, legal, puzzle]);
+  }, [key, checking, puzzle]);
 
   const mine = legal && fought?.key === key ? fought.wins : [];
   const done = mine.length === rivals.length;
@@ -226,6 +252,8 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
   const score = done ? scoreOf(data, puzzle, mine[0]!, mine.slice(1)) : null;
   /** Shown while more fights are coming, but it can't be my best yet. */
   const final = !!score && !!fought?.final;
+  /** How much of the check is done, 0 to 1. */
+  const share = final ? 1 : fought?.key === key ? rivals.reduce((a, _, i) => a + (fought.of[i] === undefined ? 0 : isDecided(fought.wins[i]! * fought.of[i]!, fought.of[i]!) ? 1 : fought.of[i]! / (i ? rules.other_fights : rules.target_fights)), 0) / rivals.length : 0;
   /** A build that's in the league already: it's scored, but it's nobody's discovery. */
   const known = useMemo(() => rivals.find((r) => isSameBuild(data, r.entry, entry)), [data, rivals, entry]);
   useEffect(() => {
@@ -397,6 +425,9 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
             <div>
               <Bag loadout={seeingLoadout} />
               <BuildPics data={data} limits={limits} entry={seeing.entry} />
+              <button className="small" onClick={() => (setExporting({ name: seeing.name, side: seeing }), setSeeing(null))} title="This build as a code for the Build and Battle pages">
+                Export
+              </button>
             </div>
             {battles && fought && (
               <div>
@@ -406,6 +437,16 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
           </div>
         </Dialog>
       )}
+      {exporting && (
+        <ExportCodeDialog
+          title={`Export ${exporting.name}`}
+          puzzle
+          allowAccount
+          makeCode={(parts, withAccount) => puzzleBuildCode(exporting.name, exporting.side.profile, exporting.side.layout, parts, withAccount)}
+          onClose={() => setExporting(null)}
+        />
+      )}
+      {importing && <ImportCodeDialog title="Import a build code" allowAccount={false} note={`It gets ${limits.name}'s stars and rarities. Undo brings this build back.`} onImport={importCode} onClose={() => setImporting(false)} />}
       <RemoveOverlay scope="arena" />
       <div className="puzzle-side" ref={left}>
         <section className="panel" aria-label="Arena puzzle">
@@ -420,11 +461,14 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
               </button>
             </div>
             <div className={`puzzle-score${score && !final ? ' part' : ''}${final && score.score >= 90 ? ' beat' : ''}`} aria-label="My score" title={score ? `${rules.target_weight}% the target, ${100 - rules.target_weight}% the average of the others. Strong builds count more.${final ? '' : ' Still fighting: it can move a little'}` : undefined}>
-              {!legal ? <span className="small">-</span> : score ? score.score.toFixed(1) : '…'}
+              {score ? score.score.toFixed(1) : checking ? '…' : <span className="small">-</span>}
             </div>
           </div>
-          <div className="puzzle-bar now" aria-hidden="true">
-            <div style={{ width: `${score?.score ?? 0}%` }} />
+          <div className="puzzle-test">
+            <div className="puzzle-bar now" aria-hidden="true">
+              <div style={{ width: `${score?.score ?? 0}%` }} />
+            </div>
+            <CheckButton can={legal} asked={checking} part={share} title={`Fights every build: at least ${LOOK_FIGHTS} battles each before there's a score, then up to ${rules.target_fights} against the target and ${rules.other_fights} against each other build`} onCheck={() => setAsked(key)} />
           </div>
           <div className="puzzle-goal">
             <button className="puzzle-foe" title="See the target's build and my battles against it" onClick={() => setSeeing(target)}>
@@ -432,7 +476,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
               <span>
                 <span className="small muted">Beat</span>
                 <b>{target.name}</b>
-                <span className={`small ${mine.length ? winTone(mine[0]!) : 'muted'}`}>{mine.length ? `Wins ${pct(mine[0]!)}` : !legal ? '-' : '…'}</span>
+                <span className={`small ${mine.length ? winTone(mine[0]!) : 'muted'}`}>{mine.length ? `Wins ${pct(mine[0]!)}` : checking ? '…' : '-'}</span>
               </span>
             </button>
           </div>
@@ -487,7 +531,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
           }}
         />
         <div className="arena-line">
-          <button className={`real-button${realism ? ` ${winTone(realism.realism)}` : ''}`} disabled={!realism} title={realism ? realismText(data, realism) : 'What the items cost, the most a bag like this can cost, and how achievable that makes it'} onClick={() => realism && say(realismText(data, realism))}>
+          <button className={`real-button${realism ? ` ${winTone(realism.realism)}` : ''}`} disabled={!realism} title={realism ? realismText(data, realism) : 'What the items cost, how much of that a good player gets, and how achievable that makes it'} onClick={() => realism && say(realismText(data, realism))}>
             <img src={coinIcon()} alt="Coins" /> {realism ? `${realism.cost} / ${realism.max}` : legal ? '…' : '-'}
             {realism && <span className="real-share">{pct(realism.realism)}<span className="real-word"> achievable</span></span>}
           </button>
@@ -510,6 +554,12 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
             {enhancer && <SlotsButton enhancer={enhancer} marked={entry.slots?.length ?? 0} on={marking} onToggle={() => (pick(null), setMarking(!marking))} />}
             <button disabled={!past.length} onClick={undo} title="Undo the last change (Ctrl+Z)">
               Undo
+            </button>
+            <button onClick={() => setImporting(true)} title="Open a build code from the Build page here">
+              Import
+            </button>
+            <button disabled={!filled} onClick={() => setExporting({ name: `${limits.name} ${data.heroes.get(entry.hero)!.name}`, side: { ...side, layout: { ...side.layout, ...(stored.length ? { storage: stored } : {}) } } })} title="This build as a code for the Build and Battle pages">
+              Export
             </button>
             <button onClick={() => change(structuredClone(target.entry), [])} title="Start from the target's own build">
               Copy target
