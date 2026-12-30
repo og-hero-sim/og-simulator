@@ -137,7 +137,8 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
   const legal = filled && !issues.length;
   const build = useMemo(() => ({ profile: side.profile, placements: entry.placements }) as unknown as EnemyBuild, [side, entry]);
   const outside = useMemo(() => gearOutside(data, build), [data, build]);
-  const key = useMemo(() => JSON.stringify([entry.hero, entry.gear, entry.mythic, entry.pets, entry.links, entry.placements.map((p) => [p.item, p.x, p.y, p.rotation]), entry.slots]), [entry]);
+  // Everything in the build, so that any change is fought again (blessings and skins were missing here once).
+  const key = useMemo(() => JSON.stringify({ ...entry, placements: entry.placements.map((p) => [p.item, p.x, p.y, p.rotation]) }), [entry]);
   const layout = useMemo<UiLayout>(() => withIds({ placements: entry.placements, storage: stored }), [entry, stored]);
 
   useEffect(() => saveArena(puzzle.seed, { check, now: entry, stored: stored.length ? stored : undefined, best: best ?? undefined }), [puzzle, check, entry, stored, best]);

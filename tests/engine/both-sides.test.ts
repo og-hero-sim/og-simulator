@@ -55,3 +55,27 @@ describe('a fight seen from the other side', () => {
     });
   });
 });
+
+/** The owner, 2026-12-30: "check if the smite is hitting before start of battle effects are applied. aka stuff like initial block or red dragon or raven outlaw tactics dodge". */
+describe('the first hit of gear weapons', () => {
+  const at = (item: string, x: number, y: number) => ({ id: item, item, x, y, rotation: 0 as const, supply: false });
+  const gear = { weapon: 'divine_smite', shield: null, rings: [], gloves: [] };
+  const smite = sideOf(data, limits, { hero: 'rebecca', gear, mythic: ['divine_smite'], pets: [], links: [], placements: [at('divine_smite', 0, 0)] });
+  const raven = sideOf(data, limits, { hero: 'raven', gear, mythic: ['divine_smite'], pets: ['red_dragon'], links: [], blessings: ['raven_outlaw_tactics'], placements: [at('divine_smite', 0, 0), at('leather_helmet', 5, 0)] });
+
+  it.each([['my side', data], ['the enemy\'s side', turned]] as const)('comes after every Start of Battle effect of both sides, with %s first', (_, d) => {
+    const log = runBattle(loadoutOf(d, raven), [opponentOf(smite.profile, smite.layout, 'Foe')], { mode: 'arena', seed: 1, durationS: 6, log: true }).log;
+    const start = log.filter((e) => e.t === 0);
+    const attack = start.findIndex((e) => e.type === 'attack');
+    expect(start.filter((e) => e.type === 'attack').map((e) => e.detail)).toEqual(['Divine Smite attacks', 'Divine Smite attacks']);
+    for (const what of [/Dragon Fire: Start of Battle/, /Outlaw Tactics: \+ evade on Raven for 5s/]) {
+      const i = start.findIndex((e) => what.test(e.detail ?? ''));
+      expect(i, String(what)).toBeGreaterThanOrEqual(0);
+      expect(i, String(what)).toBeLessThan(attack);
+    }
+    expect(start.map((e) => e.type).lastIndexOf('block')).toBeLessThan(attack);
+    expect(start.some((e) => /Divine Smite: Raven evades/.test(e.detail ?? ''))).toBe(true);
+    // Nothing gets through the dodge for 3 seconds and the blessing's 2.
+    expect(log.filter((e) => e.type === 'damage' && e.side === 'enemy' && e.t < 5)).toEqual([]);
+  });
+});

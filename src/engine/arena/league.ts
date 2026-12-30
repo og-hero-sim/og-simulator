@@ -11,7 +11,7 @@ import { type ArenaBuild, type LayoutData, type Profile, RARITIES, type Rarity }
 import { shopItemsFor } from '../optimize';
 import { parseAbbrev } from '../numbers';
 import { Rng } from '../rng';
-import { validateLoadout } from '../validate';
+import { petCost, validateLoadout } from '../validate';
 import { type Losses, fieldAverage, lossesOf, ratingsOf } from './groups';
 
 export type Placement = LayoutData['placements'][number];
@@ -268,6 +268,9 @@ export function entryIssues(data: GameData, limits: Limits, e: ArenaEntry): stri
     } else if (!shop.has(p.item)) out.push(`${data.heroes.get(e.hero)!.name} can't buy ${name(p.item)}.`);
   }
   if (new Set(e.pets).size < e.pets.length) out.push('The same pet twice.');
+  const points = e.pets.reduce((a, id) => a + (petCost(lo, id, limits.pet(id)) ?? 0), 0);
+  const most = data.config!.pets.activation_points;
+  if (points > most) out.push(`The pets need ${points} slots; there are ${most}.`);
   const links = linkChoices(data, limits, e.hero);
   if (e.links.length > links.open || new Set(e.links).size < e.links.length || e.links.some((l) => !links.skills.includes(l))) out.push('A skill link is still locked in this league.');
   const own = e.blessings ?? [];

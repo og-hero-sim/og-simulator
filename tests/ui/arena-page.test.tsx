@@ -214,6 +214,31 @@ describe('Arena puzzle', () => {
     expect(entryIssues(data, P.limits, now())).toEqual([]);
   }, 30000);
 
+  it('fights again when a blessing or a skin changes (owner, 2026-12-30: "how is it ever possible for me to live less than 13 seconds")', async () => {
+    // Raven's "Evade all attacks for 3s": a blessing makes it longer.
+    const own = { ...P.target.entry, hero: 'raven', links: [], blessings: [] as string[], skins: [] as string[], placements: P.target.entry.placements.filter((q) => data.gear.has(q.item)) };
+    saveArena(SEED, { check: arenaCheck(P), now: own });
+    open(SEED);
+    const battles = async () => {
+      await scored();
+      fireEvent.click(screen.getByTitle(/^See the target's build/));
+      const times = [...document.querySelectorAll('.battle-chip')].map((c) => c.textContent);
+      fireEvent.click(within(document.querySelector('.arena-look') as HTMLElement).getByRole('button', { name: 'Close' }));
+      return times;
+    };
+    const before = await battles();
+    fireEvent.click(within(screen.getByRole('list', { name: 'Blessings' })).getByRole('listitem'));
+    fireEvent.click(screen.getByRole('radio', { name: /Outlaw Tactics/ }));
+    expect(readArena(SEED, arenaCheck(P))!.now!.blessings).toEqual(['raven_outlaw_tactics']);
+    expect(score()).not.toMatch(/^\d/);
+    expect(await battles()).not.toEqual(before);
+    expect(score()).toBe(arenaScore(data, P, { ...own, blessings: ['raven_outlaw_tactics'] }).score.toFixed(1));
+    fireEvent.click(within(screen.getByRole('list', { name: 'Skin slots' })).getAllByRole('listitem')[0]!);
+    fireEvent.click(within(document.querySelector('.skin-pics') as HTMLElement).getAllByRole('option')[0]!);
+    expect(readArena(SEED, arenaCheck(P))!.now!.skins).toHaveLength(1);
+    expect(score()).not.toMatch(/^\d/);
+  }, 60000);
+
   it("marks the slots Venom's skill works on, and the code carries them (owner, 2026-12-30)", () => {
     saveArena(SEED, { check: arenaCheck(P), now: { ...P.target.entry, hero: 'venom', links: [], blessings: [], skins: [], placements: P.target.entry.placements.filter((q) => data.gear.has(q.item)) } });
     open(SEED);
