@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { fileApi } from './src/server/vite-plugin';
+import { versionNumber } from './tools/discord-patch-notes';
 
 const root = dirname(fileURLToPath(import.meta.url));
 
@@ -17,7 +18,7 @@ function lastChange(): string {
 }
 
 export default defineConfig({
-  define: { __LAST_CHANGE__: JSON.stringify(lastChange()) },
+  define: { __LAST_CHANGE__: JSON.stringify(lastChange()), __VERSION_NUMBER__: JSON.stringify(versionNumber('HEAD', root)) },
   plugins: [react(), fileApi(root)],
   root: 'src/ui',
   // Relative asset paths: the built site works from any folder, e.g. https://<user>.github.io/<repo>/.

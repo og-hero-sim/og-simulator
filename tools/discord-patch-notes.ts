@@ -9,6 +9,7 @@
  * Runs with plain Node (`node --experimental-strip-types`), no npm install needed,
  * so this file must only use type syntax Node can strip (no enums, no namespaces, no imports of .ts files).
  */
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -20,6 +21,22 @@ export interface PullRequestInfo {
   title: string;
   body: string | null;
   merged_at?: string | null;
+  merge_commit_sha?: string | null;
+}
+
+/**
+ * The version number of a commit: how many updates main had up to it (each merged pull request is one).
+ * The site and the Discord post both use this, so an update has the same number in both places, and the
+ * number only goes up. Null without git or without the whole history, where the count would be wrong.
+ */
+export function versionNumber(commit = 'HEAD', cwd = process.cwd()): number | null {
+  const git = (...args: string[]) => execFileSync('git', args, { cwd, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  try {
+    if (git('rev-parse', '--is-shallow-repository') !== 'false') return null;
+    return Number(git('rev-list', '--count', '--first-parent', commit)) || null;
+  } catch {
+    return null;
+  }
 }
 
 /** The text of the "Patch notes" section of a PR body, or null when there are no notes to post. */
@@ -99,12 +116,12 @@ export function buildMessages(notes: string, header: string, max = DISCORD_MAX_C
   return messages;
 }
 
-/** The messages to post for a merged PR, or [] when it has no patch notes. */
-export function messagesForPullRequest(pr: PullRequestInfo, max = DISCORD_MAX_CONTENT): string[] {
+/** The messages to post for a merged PR, or [] when it has no patch notes. `version` goes in the header. */
+export function messagesForPullRequest(pr: PullRequestInfo, version: number | null = null, max = DISCORD_MAX_CONTENT): string[] {
   const notes = extractPatchNotes(pr.body);
   if (notes === null) return [];
   const date = formatDate(pr.merged_at);
-  const header = `## 📢 Patch notes${date ? ` · ${date}` : ''}`;
+  const header = `## 📢 Patch notes${version ? ` · v${version}` : ''}${date ? ` · ${date}` : ''}`;
   return buildMessages(notes, header, max);
 }
 
@@ -150,7 +167,9 @@ function readPullRequest(): PullRequestInfo {
 
 async function main(): Promise<void> {
   const pr = readPullRequest();
-  const messages = messagesForPullRequest(pr);
+  const version = pr.merge_commit_sha ? versionNumber(pr.merge_commit_sha) : null;
+  if (version === null) console.log('::warning::No version number found for this PR; the notes go without one.');
+  const messages = messagesForPullRequest(pr, version);
   if (messages.length === 0) {
     console.log(`PR #${pr.number} has no "## Patch notes" section; nothing posted.`);
     return;

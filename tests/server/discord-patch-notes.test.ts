@@ -1,4 +1,8 @@
 /** Posting merged PRs' patch notes to Discord (tools/discord-patch-notes.ts, 2026-12-12). */
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
   allowedMentions,
@@ -6,6 +10,7 @@ import {
   extractPatchNotes,
   messagesForPullRequest,
   postToDiscord,
+  versionNumber,
 } from '../../tools/discord-patch-notes';
 
 const FENCE = '```';
@@ -81,6 +86,11 @@ describe('messagesForPullRequest', () => {
     expect(msgs).toEqual(['## 📢 Patch notes · 12 Dec 2026\n- New footer']);
   });
 
+  it('puts the version number in the header', () => {
+    const pr = { number: 3, title: 't', body: '## Patch notes\n- New footer', merged_at: '2026-12-30T03:00:00Z' };
+    expect(messagesForPullRequest(pr, 47)).toEqual(['## 📢 Patch notes · v47 · 30 Dec 2026\n- New footer']);
+  });
+
   it('posts nothing for a PR without notes', () => {
     expect(messagesForPullRequest({ number: 4, title: 't', body: 'no notes' })).toEqual([]);
   });
@@ -115,5 +125,36 @@ describe('allowedMentions', () => {
   it('lets the notes ping users written as <@id>, never everyone or roles', () => {
     expect(allowedMentions('thanks <@226667891414663168> and <@!226667891414663168>! @everyone <@&123456789>')).toEqual({ parse: [], users: ['226667891414663168'] });
     expect(allowedMentions('no pings @here')).toEqual({ parse: [] });
+  });
+});
+
+describe('versionNumber', () => {
+  it('goes up by one for each merged pull request, however many commits it has', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'og-version-'));
+    const git = (...args: string[]) =>
+      execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: dir, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+    try {
+      git('init', '-b', 'main');
+      git('commit', '--allow-empty', '-m', 'first');
+      const merge = (name: string, commits: number) => {
+        git('checkout', '-b', name);
+        for (let i = 0; i < commits; i++) git('commit', '--allow-empty', '-m', `${name} ${i}`);
+        git('checkout', 'main');
+        git('merge', '--no-ff', '-m', `Merge ${name}`, name);
+        return git('rev-parse', 'HEAD');
+      };
+      const a = merge('a', 3);
+      const b = merge('b', 1);
+      expect([versionNumber(a, dir), versionNumber(b, dir)]).toEqual([2, 3]);
+      expect(versionNumber('HEAD', dir)).toBe(3);
+      expect(versionNumber('no-such-commit', dir)).toBeNull();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('has the whole history to count in both workflows', () => {
+    for (const file of ['deploy.yml', 'discord-patch-notes.yml'])
+      expect(readFileSync(`.github/workflows/${file}`, 'utf8'), file).toMatch(/actions\/checkout@v4\n\s+with:\n(?:(?!\s+- ).*\n)*?\s+fetch-depth: 0/);
   });
 });

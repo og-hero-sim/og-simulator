@@ -45,6 +45,8 @@ interface Props {
   tools: SideTools;
   /** The day of the last update ("2026-12-28"). */
   version?: string | null;
+  /** The number of this version (47), the same as in its patch notes. */
+  versionNumber?: number | null;
   /** Folds the sidebar away (phones: closes the menu). */
   onHide: () => void;
 }
@@ -163,6 +165,9 @@ export function SideRail({ section, mode, page, onGo, tools, onShow, lists = tru
 declare const __LAST_CHANGE__: string | undefined;
 /** The day this version is from, filled in when the site is built ("2026-12-28"); tests have none. */
 const LAST_CHANGE = typeof __LAST_CHANGE__ === 'string' ? __LAST_CHANGE__ : null;
+declare const __VERSION_NUMBER__: number | null | undefined;
+/** This version's number, the same as in its patch notes (tools/discord-patch-notes.ts); null when the build couldn't count it. */
+const VERSION_NUMBER = typeof __VERSION_NUMBER__ === 'number' ? __VERSION_NUMBER__ : null;
 /** "28 Dec 2026", the same for everyone (no time zone moves it to another day). */
 export const versionText = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
@@ -172,7 +177,7 @@ const Chevron = ({ open }: { open: boolean }) => (
   </svg>
 );
 
-export function Sidebar({ section, mode, page, onGo, dataErrors = 0, tools, onHide, lists = true, version = LAST_CHANGE }: Props) {
+export function Sidebar({ section, mode, page, onGo, dataErrors = 0, tools, onHide, lists = true, version = LAST_CHANGE, versionNumber = VERSION_NUMBER }: Props) {
   // Developer opens into its pages; it starts open when one of them is shown.
   const [open, setOpen] = useState<Set<NavSection>>(() => new Set([section]));
   // A page opened some other way (the tour, a link to the Data page) opens its group.
@@ -225,8 +230,8 @@ export function Sidebar({ section, mode, page, onGo, dataErrors = 0, tools, onHi
         <ul>{group('dev', 'Developer', DEV_PAGES)}</ul>
         <SideToolButtons tools={tools} />
         {version && (
-          <div className="side-version small muted" title="The day of the simulator's last update. If it's older than the newest patch notes, reload the page.">
-            Updated {versionText(version)}
+          <div className="side-version small muted" title={`${versionNumber ? 'The version and the day' : 'The day'} of the simulator's last update. If it's older than the newest patch notes, reload the page.`}>
+            {versionNumber ? `v${versionNumber} · ` : ''}Updated {versionText(version)}
           </div>
         )}
       </div>
