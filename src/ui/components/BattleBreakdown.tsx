@@ -377,7 +377,7 @@ function TabCells({ tab, r, dealt, pics }: { tab: BreakdownTab; r: BreakdownRow;
       <td>
         <SourceName pics={pics} r={r} />
       </td>
-      <td>{r.fires || (r.procs ? <span title="Times this status acted on its own">{num(r.procs.hits)} procs</span> : '')}</td>
+      <td>{r.source.startsWith('status:') && r.fires ? <span title={procsText(r)}>{num(r.fires)} procs</span> : r.fires || ''}</td>
       <td>
         <RateText r={r.chance ?? r.procs} what="rolls" />
       </td>
@@ -397,6 +397,12 @@ function TabCells({ tab, r, dealt, pics }: { tab: BreakdownTab; r: BreakdownRow;
     </>
   );
 }
+
+/** How often a status acted, and how much of that was items setting it off. */
+const procsText = (r: BreakdownRow) => {
+  const own = r.procs?.hits ?? 0;
+  return `${num(r.fires)} times: ${num(own)} by itself, ${num(r.fires - own)} set off by items and skills`;
+};
 
 /** What one item did, in detail. */
 function Drill({ tab, r, goTo, pics }: { tab: BreakdownTab; r: BreakdownRow; goTo: (tab: string, source: string) => void; pics: Pics }) {
@@ -441,7 +447,8 @@ function Drill({ tab, r, goTo, pics }: { tab: BreakdownTab; r: BreakdownRow; goT
   }
   const summary = [
     r.chance ? `its chance came up ${num(r.chance.hits)} of ${r.chance.n} times (${pct(r.chance.hits, r.chance.n)}; ${pct(r.chance.expected, r.chance.n)} expected)` : '',
-    r.procs ? `it acted ${num(r.procs.hits)} of ${r.procs.n} times (${pct(r.procs.hits, r.procs.n)}; ${pct(r.procs.expected, r.procs.n)} expected)` : '',
+    r.source.startsWith('status:') && r.fires ? `it acted ${procsText(r)}` : '',
+    r.procs ? `its own chance came up ${num(r.procs.hits)} of ${r.procs.n} times (${pct(r.procs.hits, r.procs.n)}; ${pct(r.procs.expected, r.procs.n)} expected)` : '',
     r.accuracy ? `${num(r.accuracy.hits)} of ${r.accuracy.n} hits landed` : '',
     r.crit ? `${num(r.crit.hits)} crits (${num(r.crit.expected)} expected)` : '',
     tab.unit === 'seconds' && r.seconds ? `${secs(r.seconds)} in all` : '',

@@ -1735,6 +1735,7 @@ class Battle implements EffectApi {
     const def = this.defs.get(status);
     const per = def?.amount_per_stack;
     if (!def || !per) return 0;
+    this.trace.fire(dealer.side, `status:${status}`, this.statusName(status), `status:${status}`);
     const scaler = per.of === 'holder' ? (def.behaviour === 'damage_attacker' ? dealer : victim) : dealer;
     const base = mult * stacks * per.ratio * (per.scales_with === 'atk' ? this.atkOf(scaler) : scaler.maxHp);
     const typePct = this.stat(dealer, `${status}_dmg_increase`);
@@ -1776,6 +1777,7 @@ class Battle implements EffectApi {
   private statusHeal(holder: Combatant, status: string, stacks: number) {
     const per = this.defs.get(status)?.amount_per_stack;
     if (!per) return;
+    this.trace.fire(holder.side, `status:${status}`, this.statusName(status), `status:${status}`);
     const healed = this.heal(holder, stacks * per.ratio * (per.scales_with === 'hp' ? holder.maxHp : this.atkOf(holder)), undefined, status === 'vamp');
     this.trace.outcome(holder.side, `status:${status}`, this.statusName(status), `status:${status}`, this.fighterRef(holder), { amount: healed });
     this.logOn && this.emitLog({ type: 'note', side: holder.side, detail: `(${status} ×${stacks})` });

@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { artifactMainStat, gearWithArtifact } from '../../src/engine/artifacts';
 import { computeAccountStats } from '../../src/engine/accountStats';
 import { runBattle } from '../../src/engine/combat/battle';
-import type { BattleEvent } from '../../src/engine/combat/types';
+import { buildBreakdown } from '../../src/engine/combat/breakdown';
+import type { BattleEvent, BattleResult } from '../../src/engine/combat/types';
 import { formatIssue, loadGameData, loadProfile } from '../../src/engine/loader';
 import { readDataDir } from '../../src/engine/loader-node';
 import { buildLoadout } from '../../src/engine/loadout';
@@ -251,15 +252,25 @@ describe("Elderwood Bow with Belladonna's Tear and a Mythic Nature's Ring", () =
     const at = [['elderwood_bow', 0, 0], ['natures_ring', 6, 5], ['venomous_fairy', 4, 0], ['venomous_fairy', 6, 0], ['venomous_fairy', 4, 2], ['venomous_fairy', 6, 2]] as const;
     const lo = buildLoadout(real, p.profile, LayoutSchema.parse({ hero: 'lua', placements: at.map(([item, x, y], i) => ({ id: `p${i}`, item, x, y, rotation: 0, supply: false })) }));
     expect(lo.layout.issues).toEqual([]);
-    const r = runBattle(lo, ENEMY({ attacks: [], hp: '900B' }), { mode: 'stage', durationS: 10.9, log: true, seed: 1 });
-    return r.log.filter((e) => e.type === 'damage' && e.side === 'player' && /poison/i.test(e.detail ?? ''));
+    return runBattle(lo, ENEMY({ attacks: [], hp: '900B' }), { mode: 'stage', durationS: 10.9, log: true, seed: 1 });
   };
+  const hits = (r: BattleResult) => r.log.filter((e) => e.type === 'damage' && e.side === 'player' && /poison/i.test(e.detail ?? ''));
 
   it('the stacks the ring adds count as inflicted, so the artifact deals one big Poison hit then', () => {
     const near = (log: BattleEvent[]) => log.filter((e) => e.t > 9.95 && e.t < 10.4);
-    const [with25, without] = [near(fight('mythic')), near(fight('legendary'))];
+    const [with25, without] = [near(hits(fight('mythic'))), near(hits(fight('legendary')))];
     expect(with25.length).toBeGreaterThan(without.length);
     const top = (l: BattleEvent[]) => Math.max(...l.map((e) => e.amount ?? 0));
     expect(top(with25)).toBeGreaterThan(3 * top(without));
+  });
+
+  it('the breakdown counts every time Poison acted, the ones the artifact and the bow set off too (owner, 2026-12-30)', () => {
+    const r = fight('mythic');
+    const poison = buildBreakdown(r, 'player', { status: (id) => id, stat: (id) => id }).tabs.find((t) => t.key === 'status:poison')!;
+    const row = poison.rows.find((x) => x.source === 'status:poison')!;
+    expect(row.fires).toBe(hits(r).length);
+    // Every 2 s by itself: 5 times at most in 10.9 s.
+    expect(row.procs!.hits).toBeLessThanOrEqual(5);
+    expect(row.fires).toBeGreaterThan(row.procs!.hits);
   });
 });

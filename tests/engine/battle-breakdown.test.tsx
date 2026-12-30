@@ -216,6 +216,18 @@ describe('BattleBreakdown', () => {
     expect(label.getAttribute('title')).toMatch(/Sure Shot: \d+ times?/);
   });
 
+  it('counts every time a status acted, also when items set it off', () => {
+    const r = fightWith(['burner'], 0.5, 10);
+    const burn = entry(r, 'status:burn', 'status:burn')!;
+    // Like Belladonna's Tear: set off 3 more times than by itself.
+    burn.fires += 3;
+    render(<BattleBreakdown single={r} names={NAMES} data={DATA} enemyTitle="⚔ Dummy" />);
+    fireEvent.click(screen.getByRole('tab', { name: /^Burn/i }));
+    const own = burn.rolls.proc!.value;
+    expect(burn.fires).toBe(own + 3);
+    expect(screen.getByText(`${own + 3} procs`).title).toBe(`${own + 3} times: ${own} by itself, 3 set off by items and skills`);
+  });
+
   it('switches fighters and tabs, and opens an item to see what it sealed', () => {
     const r = fightWith(['mshield', 'burner'], 0.5, 10);
     render(<BattleBreakdown single={r} names={NAMES} data={DATA} enemyTitle="⚔ Dummy" />);
