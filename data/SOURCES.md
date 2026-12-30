@@ -365,4 +365,4 @@ No numbers or texts were taken. The wiki's picture is called "Giantization", our
 ## 2026-12-30: how many slots Red Sun Rebecca's quest needs
 
 - Looked at: https://overgearedhero.fandom.com/wiki/Rebecca, https://overgearedhero.com/en/notice/update-notice-version-1-37-0/, https://overgearedhero.com/en/notice/update-notice-version-1-41-0/
-- Found: the quest's text, as already in `data/skins.yaml` ("fill the designated slots with Rare-grade or higher [Armor]"). None of them says how many slots. Nothing was taken from them.
+- Found: the quest's text, as already in `data/skins.yaml` ("fill the designated slots with Rare-grade or higher [Armor]"). None of them says how many slots. Nothing was taken from them: the 8 slots in `data/skins.yaml` are from the owner's screenshot of the same day.

@@ -42,7 +42,7 @@ export const SkinSchema = z
         z.object({ type: z.literal('bag_value'), tags_any: z.array(Id).min(1), min: z.number().positive(), /** Once met it stays done for the run: the items can be sold again. */ stays_done: z.boolean().optional() }).strict(),
         z.object({ type: z.literal('bag_items'), items: z.array(z.object({ item: Id, count: z.number().int().positive() }).strict()).min(1) }).strict(),
         z.object({ type: z.literal('bag_fill'), min_pct: z.number().positive().max(100) }).strict(),
-        z.object({ type: z.literal('run'), note: z.string(), /** Bag slots filled with such items, which the quest then takes: they're part of what an arena build costs. */ sacrifice: z.object({ slots: z.number().int().positive(), tags_any: z.array(Id).min(1), rarity: z.array(Rarity).min(1) }).strict().optional() }).strict(),
+        z.object({ type: z.literal('run'), note: z.string(), /** Bag slots (# = one of them, the bag from the top) to cover with such items, which the quest then takes: they're part of what an arena build costs. */ sacrifice: z.object({ tiles: z.array(z.string().regex(/^[.#]{8}$/)).length(6), tags_any: z.array(Id).min(1), rarity: z.array(Rarity).min(1) }).strict().optional() }).strict(),
       ])
       .optional(),
     /** Who can use the skill: everyone, these classes, or these heroes. */

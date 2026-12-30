@@ -17,7 +17,8 @@ import type { GameData } from '../loader';
 import { availableSupplies, supplySummary } from '../validate';
 import { pieceOf } from './account';
 import { type ArenaEntry, type Limits, gearIds, loadoutOf, sideOf } from './league';
-import { RUNS, type ShopTrip, type ShopTripResult, shopTrip } from './shop-run';
+import { type Sacrifice, sacrificeFor } from './sacrifice';
+import { RUNS, type ShopTripResult, shopTrip } from './shop-run';
 
 export interface Realism extends ShopTripResult {
   /** 0 to 1: how achievable it is, the share of its value a good player gets. */
@@ -87,11 +88,10 @@ function startSets(data: GameData, limits: Limits, e: ArenaEntry, items: readonl
   return out;
 }
 
-/**
- * What the skins' quests take for good (the owner, 2026-12-30: "you need to consider the cost of the armor sacrifice to activate it"),
- * at the price of the cheapest one-slot item that will do. A skin that does nothing for this bag needs no quest.
- */
-export function sacrificeOf(data: GameData, limits: Limits, e: ArenaEntry): ShopTrip['sacrifice'] {
+const quests = new WeakMap<GameData, Map<string, Sacrifice | null>>();
+
+/** What the build's skins' quests take (sacrifice.ts). A skin that does nothing for this bag needs no quest. */
+export function sacrificeOf(data: GameData, limits: Limits, e: ArenaEntry): Sacrifice | undefined {
   const has = [
     ...itemsOf(data, e).map((id) => ({ tags: data.items.get(id)!.tags, rarity: data.items.get(id)!.rarity })),
     ...gearIds(e.gear).map((id, i) => ({ tags: data.gear.get(id)?.tags ?? [], rarity: pieceOf(limits, e, id, i).rarity })),
@@ -101,10 +101,15 @@ export function sacrificeOf(data: GameData, limits: Limits, e: ArenaEntry): Shop
     const skin = data.skins.get(id);
     const q = skin?.quest_check;
     if (q?.type !== 'run' || !q.sacrifice || !skin!.effects.some((x) => !x.times_per_bag || fits(x.times_per_bag))) continue;
-    const { slots, tags_any, rarity } = q.sacrifice;
-    const { base, merged } = shopPool(data, data.heroes.get(e.hero)!.class, e.hero);
-    const ok = [...base.values(), ...merged.values()].flat().filter((i) => i.shape?.length === 1 && i.value > 0 && tags_any.some((t) => i.tags.includes(t)) && (rarity as string[]).includes(i.rarity));
-    if (ok.length) return { slots, ids: new Set(ok.map((i) => i.id)), value: Math.min(...ok.map((i) => i.value)) };
+    if (!quests.has(data)) quests.set(data, new Map());
+    const mine = quests.get(data)!;
+    const key = `${id}|${e.hero}`;
+    if (!mine.has(key)) {
+      const { tiles, tags_any, rarity } = q.sacrifice;
+      const { base, merged } = shopPool(data, data.heroes.get(e.hero)!.class, e.hero);
+      mine.set(key, sacrificeFor(tiles, [...base.values(), ...merged.values()].flat().filter((i) => i.shape?.length && i.value > 0 && tags_any.some((t) => i.tags.includes(t)) && (rarity as string[]).includes(i.rarity))));
+    }
+    return mine.get(key) ?? undefined;
   }
   return undefined;
 }
@@ -118,7 +123,7 @@ export function realismOf(data: GameData, limits: Limits, e: ArenaEntry, start?:
   const mine = known.get(data)!;
   const coins = sum((e.skins ?? []).map((id) => { const c = data.skins.get(id)?.shop_coins ?? [0]; return c[Math.min(limits.skin(id), c.length - 1)]!; }));
   const sacrifice = sacrificeOf(data, limits, e);
-  const taken = sacrifice ? sacrifice.slots * sacrifice.value : 0;
+  const taken = sacrifice?.cost ?? 0;
   // The gear, links and other pets don't change what the shop does.
   const key = JSON.stringify([limits.id, limits.hero(e.hero), e.hero, items, pets, start ?? null, coins, taken]);
   const old = mine.get(key);

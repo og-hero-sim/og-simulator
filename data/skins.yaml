@@ -241,7 +241,13 @@
     at_stars:
       more: "At the start of battle, each [Sword] attacks {1} more time(s)."
       values: [[0, 1, 2, 3, 4, 5]]
-  quest_check: {type: run, note: "the designated slots are picked in game (and sacrificed afterwards), so the bag can't show it", sacrifice: {slots: 4, tags_any: [armor], rarity: [rare, epic, legendary, mythic]}}  # slots: [UNVERIFIED]
+  quest_check:
+    type: run
+    note: "the items in the designated slots are sacrificed, so the bag can't show it"
+    sacrifice:
+      tiles: ["........", "...###..", "...#.#..", "...#.#..", "....#...", "........"]   # the owner's screenshot, 2026-12-30: "These are the tiles that armor needs to fill and get sacrificed"
+      tags_any: [armor]
+      rarity: [rare, epic, legendary, mythic]
   available: {classes: [warrior]}
   status: complete
   effects:
