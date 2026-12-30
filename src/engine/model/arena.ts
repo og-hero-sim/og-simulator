@@ -19,8 +19,9 @@ export const ArenaLeagueSchema = z
     auras: z.record(Id, stars),
     /** How many gear pieces may be Mythic; the rest is Legendary. */
     mythic_gear: stars,
-    /** What the items may cost together. */
-    coins: z.number().int().positive(),
+    /** How many of the Dragon's Blessings, and the best rarity they come in. */
+    blessings: z.object({ count: stars, rarity: Rarity }).strict(),
+    skin_stars: stars,
   })
   .strict();
 export type ArenaLeague = z.infer<typeof ArenaLeagueSchema>;
@@ -32,11 +33,17 @@ export const ArenaLeaguesFileSchema = z
         target_weight: z.number().min(0).max(100),
         target_fights: z.number().int().positive().multipleOf(2),
         other_fights: z.number().int().positive().multipleOf(2),
+        /** How much of a build's value a good player gets (arena/realism.ts): from full_pct on it's fully realistic, at none_pct not at all. */
+        realism: z.object({ full_pct: z.number().min(1).max(100), none_pct: z.number().min(0).max(99) }).strict().refine((r) => r.full_pct > r.none_pct),
+        /** Where in its rarity's range everyone's blessing is: 0 the lowest, 100 the highest. */
+        blessing_roll_pct: z.number().min(0).max(100),
         same_build_pct: z.number().min(0).max(100),
         best_target_pct: z.number().min(0).max(100),
         builds_max: z.number().int().positive(),
         builds_simulator: z.number().int().min(0),
         builds_per_hero: z.number().int().positive(),
+        /** Pets every build of the simulator brings; players' builds bring what they like. */
+        simulator_pets: z.array(Id).default([]),
       })
       .strict(),
     leagues: z.array(ArenaLeagueSchema).min(1),
@@ -48,9 +55,12 @@ export const ArenaLeaguesFileSchema = z
         pet_stars: z.object({ rare: range, epic: range, legendary: range, mythic: range }).strict(),
         artifact_stars: range,
         aura_stars: z.record(Id, range),
+        skin_stars: range,
+        blessings: stars,
+        /** Each blessing gets one of these, evenly. */
+        blessing_rarity: z.array(Rarity).min(1),
         /** How often a gear piece has each rarity. */
         gear_rarity: z.object({ epic: z.number().min(0), legendary: z.number().min(0), mythic: z.number().min(0) }).strict(),
-        coins: z.number().int().positive(),
       })
       .strict(),
   })
@@ -67,8 +77,12 @@ export const ArenaBuildSchema = z
     mythic: z.array(Id).default([]),
     pets: z.array(Id).max(3).default([]),
     links: z.array(Id).max(2).default([]),
+    blessings: z.array(Id).optional(),
+    skins: z.array(Id).max(2).optional(),
     /** "item x y rotation" for everything in the bag, gear included. */
     bag: z.array(z.string().regex(/^[a-z0-9_]+ \d+ \d+ (0|90|180|270)$/)).min(1),
+    /** The enhanced slots, "x y" (Venom's Poison Coating, Cecilia's Instant Casting). */
+    slots: z.array(z.string().regex(/^\d+ \d+$/)).optional(),
     /** Whose build it is (left out: the simulator found it, `npm run arena-builds`). */
     by: z.string().min(1).optional(),
     /** Its place before the file's `from` day (left out: it wasn't there). */
@@ -77,9 +91,11 @@ export const ArenaBuildSchema = z
     was_wins: z.array(z.number().min(0).max(100)).optional(),
     /** It left: only here for the days before `from`. */
     gone: z.literal(true).optional(),
-    /** Over the league's coin limit, to show what coins buy: never an opponent. */
+    /** The best one when realism doesn't matter: never an opponent. */
     any_coins: z.literal(true).optional(),
-    /** The starting equipment that saves the most coins on the way to it (arena/start.ts). */
+    /** How realistic it is, % (arena/realism.ts): its rating is multiplied by it. Left out: 100. */
+    realism: z.number().min(0).max(100).optional(),
+    /** The best starting equipment on the way to it (arena/realism.ts). */
     start: z.array(Id).optional(),
     /** % won against the league's builds, in the file's order (its own place: 50). */
     wins: z.array(z.number().min(0).max(100)).optional(),

@@ -345,3 +345,19 @@ No numbers or texts were taken. The wiki's picture is called "Giantization", our
 | Source | Extracted | Data files |
 |---|---|---|
 | The owner's recording, read frame by frame | The item the wiki calls Pile of Gold is called **Pile of Coins** in the game | `data/items.yaml` |
+
+- 32 shops, 128 slots: 28 merged items (22%, fits the owner's 20%); 9 of the other 100 on sale, so `shop.other_sale_pct: 9` (4 to 16 is possible). All prices fit our data.
+- Mimic 5★ pays 2 coins per merge and could be used again every time; the Hammer stays after making a Pile of Coins; the pile sells for 4.
+- Geezer: 4 merged items, the first free, the others half price, 3 free rerolls. With Geezer's, 44 merged items: 8 uncommon, 22 rare, 14 epic, none Legendary, so `shop.merged_rarities` leaves Legendary out. The owner: assume the same chance for each rarity.
+- The owner the same day: an arena bag starts with 52 coins (`shop.start_coins`).
+- Changed: `data/config.yaml` (`shop`), `data/arena_leagues.yaml` (`realism` instead of `coins`), `data/arena_builds.yaml`.
+
+## 2026-12-30: the owner's second video of an arena shop (no web fetch)
+
+| Source | Extracted | Data files |
+|---|---|---|
+| The owner's recording, read frame by frame | The Anvil costs 8 coins (the wiki: 4) and the Golden Hero Statue 8 (the wiki: 5) | `data/items.yaml` |
+
+- 42 shops, 168 slots. Both videos together: 60 of 296 slots merged (20%, as the owner said), 19 of the 236 others on sale, so `shop.other_sale_pct: 8`. Merged items by rarity: 16 uncommon, 37 rare, 23 epic, none Legendary.
+- It started with 60 coins (50, 10 from a PvP aura, and 1 from an ad), took 41 rerolls at 1 coin and ended with a bag worth about 82.
+- The owner went over the simulator's rules for a Mythic Divine Smite the same day and says they sound right (`data/gear.yaml`, notes).

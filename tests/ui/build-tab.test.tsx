@@ -27,7 +27,8 @@ import { App } from '../../src/ui/App';
 import { ItemBrowser } from '../../src/ui/components/ItemBrowser';
 import { browserStore, lastBuild } from '../../src/ui/saves';
 import { sizeMask } from '../../src/engine/bag';
-import { bagSizesFor, enhancerOf, sizeOf } from '../../src/ui/state/bagSizes';
+import { enhancerOf } from '../../src/engine/enhanced';
+import { bagSizesFor, sizeOf } from '../../src/ui/state/bagSizes';
 import { sortEntries } from '../../src/ui/state/browser';
 import { REACH, addStored, fromStorage, layoutToYaml, reachShift, removeStored, toStorage, updateStored, withIds } from '../../src/ui/state/layoutOps';
 
@@ -319,11 +320,12 @@ describe('the Build tab', () => {
     }
   }, 30000);
 
-  it("says so when an item doesn't fit anywhere unrotated", async () => {
+  it("says so for five seconds when an item doesn't fit anywhere, turned or not", async () => {
     await start();
     fireEvent.change(screen.getByLabelText('Bag size'), { target: { value: 'x26' } });
     for (let i = 0; i < 30; i++) pick('Rock');
     expect(screen.getByText(/No room for Rock in the bag/)).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(/No room for Rock in the bag/)).toBeNull(), { timeout: 6500 });
   }, 30000);
 
   it('drag an item to the storage box, back into the bag, and into the bin', async () => {

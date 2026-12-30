@@ -2,16 +2,18 @@
  * Arena puzzles (the owner's and players' idea, 2026-12-29): beat a target build of a league with any build that fits the
  * league, without losing to everyone else. The score is half the win rate against the target and half the average win rate
  * against the league's other builds, where a strong build counts more and builds with the same weakness share their weight (groups.ts). Every pair fights from both sides, because the side that acts first in a tick has
- * a small edge.
+ * a small edge. All of it is multiplied by how realistic the build is (realism.ts).
  */
 import { runBattle } from '../combat/battle';
+import type { BattleResult } from '../combat/types';
 import type { ArenaDay, GameData } from '../loader';
 import type { Loadout } from '../loadout';
 import type { ArenaBuild } from '../model';
 import { opponentOf } from '../placement/score';
 import { Rng } from '../rng';
 import { type Losses, fieldAverage } from './groups';
-import { type ArenaEntry, type Limits, RANDOM, type Side, arenaRules, entryIssues, fromArenaBuild, leagueRatings, limitsOf, lossesIn, loadoutOf, sideOf } from './league';
+import { realismOf } from './realism';
+import { type ArenaEntry, type Limits, RANDOM, type Side, arenaRules, bought, entryIssues, fromArenaBuild, keepSetup, leagueRatings, limitsOf, lossesIn, loadoutOf, sideOf } from './league';
 
 export interface ArenaRival extends Side {
   /** "Rebecca: Vamp". */
@@ -32,6 +34,8 @@ export interface ArenaPuzzle {
   target: ArenaRival;
   /** The league's other builds. */
   others: ArenaRival[];
+  /** What else a score depends on: the shop's rules, and how many fights it comes from (scores of fewer fights were luckier). */
+  shop: unknown;
 }
 
 const SEED = /^arena-([a-z]+)-([a-z0-9-]{1,24})$/;
@@ -62,6 +66,9 @@ export function rivalsOf(data: GameData, limits: Limits, day: string | null = nu
       if (limits.id === RANDOM) {
         // Links the rolled stars don't open are left out; so is a build that doesn't fit any more.
         entry.links = entry.links.filter((l, i) => entryIssues(data, limits, { ...entry, links: [...entry.links.slice(0, i), l] }).length === 0);
+        // Blessings that are too rare on the day go too.
+        Object.assign(entry, keepSetup(data, limits, entry));
+        entry.placements = bought(data, entry.placements); // pets with other stars bring other items
         if (entryIssues(data, limits, entry).length) return [];
       }
       return [{ name: buildName(data, b), entry, ...sideOf(data, limits, entry), ...(b.by ? { by: b.by } : {}), losses: losses(b), rating: ratings.get(b)! }];
@@ -81,12 +88,27 @@ export function arenaPuzzle(data: GameData, seed: string): ArenaPuzzle | null {
   // Random has every league's builds: some of them are enough.
   const others = pool.filter((_, i) => i !== pick);
   const some = at.league === RANDOM && others.length > 11 ? rng.sample(others, 11) : others;
-  return { seed, league: at.league, limits, target: pool[pick]!, others: some };
+  return { seed, league: at.league, limits, target: pool[pick]!, others: some, shop: [data.config?.shop, arenaRules(data).realism, arenaRules(data).target_fights, arenaRules(data).other_fights] };
 }
 
 /** Changes when anything that decides the score does: a code made with other data is refused instead of scored wrong. */
 export const arenaCheck = (p: ArenaPuzzle): string =>
-  Math.floor(new Rng(JSON.stringify([p.seed, p.limits.coins, p.limits.mythic, [p.target, ...p.others].map((r) => [r.profile, r.layout, r.losses, r.rating.toFixed(3)])])).next() * 2 ** 32).toString(36);
+  Math.floor(new Rng(JSON.stringify([p.seed, p.limits.mythic, p.shop, [p.target, ...p.others].map((r) => [r.profile, r.layout, r.losses, r.rating.toFixed(3)])])).next() * 2 ** 32).toString(36);
+
+/** One of the battles a score comes from. `turned`: fought from the opponent's side. */
+export interface ArenaFight {
+  seed: number | string;
+  turned: boolean;
+  won: boolean;
+  duration: number;
+}
+
+/** One of those battles again, always seen from my side, with everything the breakdown needs: with the sides' order turned round a fight from the other side is the same fight. */
+export function arenaFight(data: GameData, mine: Side, foe: Side & { name?: string }, f: Pick<ArenaFight, 'seed' | 'turned'>): BattleResult {
+  const config = data.config!;
+  const seen: GameData = f.turned ? { ...data, config: { ...config, timing: { ...config.timing, side_order: 'enemy_first' } } } : data;
+  return runBattle(loadoutOf(seen, mine), [opponentOf(foe.profile, foe.layout, foe.name)], { mode: 'arena', seed: f.seed });
+}
 
 /** Share of fights won, half of them from each side. */
 export function winShare(data: GameData, me: Loadout, mine: Side, foe: Side, fights: number, seedBase: number): number {
@@ -94,10 +116,25 @@ export function winShare(data: GameData, me: Loadout, mine: Side, foe: Side, fig
   const them = loadoutOf(data, foe);
   let won = 0;
   for (let i = 0; i < each; i++) {
-    if (runBattle(me, [opponentOf(foe.profile, foe.layout.placements)], { mode: 'arena', seed: seedBase + i, trace: false }).winner === 'player') won++;
-    if (runBattle(them, [opponentOf(mine.profile, mine.layout.placements)], { mode: 'arena', seed: seedBase + i, trace: false }).winner === 'enemy') won++;
+    if (runBattle(me, [opponentOf(foe.profile, foe.layout)], { mode: 'arena', seed: seedBase + i, trace: false }).winner === 'player') won++;
+    if (runBattle(them, [opponentOf(mine.profile, mine.layout)], { mode: 'arena', seed: seedBase + i, trace: false }).winner === 'enemy') won++;
   }
   return won / (2 * each);
+}
+
+/** After this many fights an opponent who won or lost all of them is decided. The page also keeps this many to look at. */
+export const LOOK_FIGHTS = 100;
+export const isDecided = (won: number, fought: number): boolean => fought >= LOOK_FIGHTS && (won === 0 || won === fought);
+/** Where the fights against each opponent start counting (0 = the target), far enough apart that no two share a seed. */
+export const rivalSeed = (seedBase: number, i: number): number => seedBase + 10_000 * i;
+
+/** winShare over up to `fights`, over early against an opponent who's decided. */
+function scoreShare(data: GameData, me: Loadout, mine: Side, foe: Side, fights: number, seedBase: number): number {
+  const first = Math.min(fights, LOOK_FIGHTS);
+  const won = Math.round(first * winShare(data, me, mine, foe, first, seedBase));
+  if (first === fights || isDecided(won, first)) return won / first;
+  const rest = fights - first;
+  return (won + Math.round(rest * winShare(data, me, mine, foe, rest, seedBase + first / 2))) / fights;
 }
 
 export interface ArenaScore {
@@ -108,19 +145,22 @@ export interface ArenaScore {
   others: number[];
   /** Their average, by rating and kind (groups.ts). */
   field: number;
+  /** 0 to 1: what the score was multiplied by (realism.ts). */
+  realism: number;
 }
 
 /** `others` in the puzzle's order. */
-export function scoreOf(data: GameData, p: Pick<ArenaPuzzle, 'others'>, target: number, others: readonly number[]): ArenaScore {
+export function scoreOf(data: GameData, p: Pick<ArenaPuzzle, 'others'>, target: number, others: readonly number[], realism: number): ArenaScore {
   const w = arenaRules(data).target_weight / 100;
   const field = fieldAverage(others, p.others.map((o) => o.losses), p.others.map((o) => o.rating));
-  return { score: Math.round(1000 * (w * target + (1 - w) * field)) / 10, target, others: [...others], field };
+  return { score: Math.round(1000 * realism * (w * target + (1 - w) * field)) / 10, target, others: [...others], field, realism };
 }
 
-/** An entry's score, fought right here (the Discord bot and the tools; the page uses its workers). */
-export function arenaScore(data: GameData, p: ArenaPuzzle, entry: ArenaEntry, seedBase = 1000): ArenaScore {
-  const rules = arenaRules(data);
+/** An entry's score, fought right here (the Discord bot and the tools; the page uses its workers). `pct`: of the league rules' fights, on a slow computer. */
+export function arenaScore(data: GameData, p: ArenaPuzzle, entry: ArenaEntry, seedBase = 1000, pct = 100): ArenaScore {
+  const { target_fights, other_fights } = arenaRules(data);
+  const [vsTarget, vsOther] = [target_fights, other_fights].map((n) => Math.max(2, 2 * Math.round((n * pct) / 200))) as [number, number];
   const mine = sideOf(data, p.limits, entry);
   const me = loadoutOf(data, mine);
-  return scoreOf(data, p, winShare(data, me, mine, p.target, rules.target_fights, seedBase), p.others.map((o, i) => winShare(data, me, mine, o, rules.other_fights, seedBase + 1000 * (i + 1))));
+  return scoreOf(data, p, scoreShare(data, me, mine, p.target, vsTarget, rivalSeed(seedBase, 0)), p.others.map((o, i) => scoreShare(data, me, mine, o, vsOther, rivalSeed(seedBase, i + 1))), realismOf(data, p.limits, entry).realism);
 }

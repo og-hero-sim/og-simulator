@@ -13,7 +13,7 @@ import { isSpawnItem } from '../../engine/combat/setup';
 import { type KeyAction, keyAction } from '../state/layoutOps';
 import { setPointerCell } from '../state/pointerCell';
 import { imageUrl } from '../staticData';
-import { type DragItem, beginDrag, cellUnder, dragJustEnded, heldCellPoint, playDrop, turnPoint, useDraggedId, useDragState, useDropTarget } from '../drag';
+import { type DragItem, beginDrag, byFinger, cellUnder, dragJustEnded, heldCellPoint, playDrop, turnPoint, useDraggedId, useDragState, useDropTarget } from '../drag';
 import { type Settings, getSettings, useSettings } from '../settings';
 import { useMedia } from '../useMedia';
 
@@ -537,6 +537,7 @@ export function BagGrid(p: Props) {
           onPointerDown={(e) => {
             if (p.readOnly || p.maskEdit || p.enhanceEdit) return;
             if (cancelAnchor(e)) return;
+            if (byFinger()) p.onHover(null);
             // Ctrl (⌘ on a Mac)+click adds it to the selection or takes it out (user, 2026-12-13): no drag.
             if ((e.ctrlKey || e.metaKey) && p.onShiftSelect) return;
             // Selected on the press (user, 2026-10-22): space right away turns this one, not the one before.
@@ -564,7 +565,7 @@ export function BagGrid(p: Props) {
             else p.onSelect(id);
             ref.current?.focus();
           }}
-          onMouseEnter={() => p.onHover(id)}
+          onMouseEnter={() => !byFinger() && p.onHover(id)}
           onMouseLeave={() => p.onHover(null)}
         >
           {c === first && !sprite && <span className="label">{item.def.name}</span>}

@@ -31,9 +31,13 @@ export function fitCols(count: number, width: number, height: number, costs = fa
 export const mostPerClass = (entries: BrowserEntry[]): number =>
   Math.max(...CLASSES.map((c) => entries.filter((e) => e.classes.length === 0 || e.classes.includes(c)).length));
 
-/** `ref` and `style` for the list, following its size. Does nothing in the list view, or when Settings has a fixed number per row. */
-export function useFitCols(count: number, compact: boolean, costs = false): { ref: RefObject<HTMLDivElement>; style: CSSProperties | undefined } {
-  const on = useSettings().compactCols === COMPACT_FIT && compact;
+/**
+ * `ref` and `style` for the list, following its size. Does nothing in the list view, or when Settings has a fixed number per row:
+ * that's picked for the Build page's wide box, so `always` ignores it elsewhere (owner, 2026-12-30: "massive ahh bag and tiny ahh shop").
+ */
+export function useFitCols(count: number, compact: boolean, costs = false, always = false): { ref: RefObject<HTMLDivElement>; style: CSSProperties | undefined } {
+  const fixed = useSettings().compactCols !== COMPACT_FIT;
+  const on = compact && (always || !fixed);
   const ref = useRef<HTMLDivElement>(null);
   const [cols, setCols] = useState<number | null>(null);
   useLayoutEffect(() => {

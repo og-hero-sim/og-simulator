@@ -19,9 +19,9 @@ import { buildClasses, buildLoadout } from '../../engine/loadout';
 import type { EnemyBuild, LayoutData, Profile } from '../../engine/model';
 import { parseAbbrev } from '../../engine/numbers';
 import { availableSupplies, validateLoadout } from '../../engine/validate';
-import { findFirstFit, footprintOf } from '../../engine/bag';
+import { footprintOf } from '../../engine/bag';
 import { useDragLook, dragJustEnded } from '../drag';
-import { dropInBag, keyOnSelected, landing, lookOf } from '../state/bagEdit';
+import { dropInBag, firstSpot, keyOnSelected, landing, lookOf } from '../state/bagEdit';
 import { type KeyAction, type UiLayout, addPlacement, withIds } from '../state/layoutOps';
 import { ItemBrowser } from './ItemBrowser';
 import { imageUrl } from '../staticData';
@@ -190,9 +190,9 @@ export function BattleTab(p: Props) {
   const addToMine = (itemId: string) => {
     const def = data.items.get(itemId) ?? data.gear.get(itemId);
     const fp = def ? footprintOf(def) : null;
-    const at = fp ? findFirstFit(myLoadout.layout, fp, 0) : null;
+    const at = fp ? firstSpot(myLoadout.layout, fp) : null;
     if (!at) return;
-    setMyEdit({ base: layout, layout: addPlacement(mine, { item: itemId, x: at.x, y: at.y, rotation: 0, supply: false }).layout });
+    setMyEdit({ base: layout, layout: addPlacement(mine, { item: itemId, ...at, supply: false }).layout });
   };
   const fightBattle: Battle = foeChanged && inline ? { ...b, enemy: { ...inline, build: foe! } } : b;
 
@@ -367,9 +367,9 @@ export function BattleTab(p: Props) {
   const addToFoe = (itemId: string) => {
     const def = data.items.get(itemId) ?? data.gear.get(itemId);
     const fp = def ? footprintOf(def) : null;
-    const at = fp && foe && foeLoadout ? findFirstFit(foeLoadout.layout, fp, 0) : null;
+    const at = fp && foe && foeLoadout ? firstSpot(foeLoadout.layout, fp) : null;
     if (!at || !foe) return;
-    setFoeEdit({ base: foeBuild!, build: { ...foe, placements: addPlacement(withIds({ placements: foe.placements }), { item: itemId, x: at.x, y: at.y, rotation: 0, supply: false }).layout.placements } });
+    setFoeEdit({ base: foeBuild!, build: { ...foe, placements: addPlacement(withIds({ placements: foe.placements }), { item: itemId, ...at, supply: false }).layout.placements } });
   };
 
   const foeName = `${inline?.name ?? monster?.name ?? 'Opponent'}'s`;

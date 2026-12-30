@@ -5,8 +5,10 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeArena, encodeArena } from '../../src/engine/arena/code';
 import { entryIssues, fromArenaBuild, limitsOf, loadoutOf, mythicPieces, sideOf } from '../../src/engine/arena/league';
+import { realismOf } from '../../src/engine/arena/realism';
 import { arenaCheck, arenaPuzzle, arenaScore } from '../../src/engine/arena/puzzle';
 import { loadGameDataFromDir, readDataDir } from '../../src/engine/loader-node';
+import { dragonGem } from '../../src/ui/assets';
 import { twoRows } from '../../src/ui/components/ArenaPics';
 import { tileText, workRows } from '../../src/ui/components/PuzzleBreakdown';
 import { PuzzlePage } from '../../src/ui/components/PuzzlePage';
@@ -15,8 +17,9 @@ import { enginePool } from '../../src/ui/workers/pool';
 
 const { data: all } = loadGameDataFromDir(join(__dirname, '../../data'));
 enginePool().setData(readDataDir(join(__dirname, '../../data')));
-/** Three builds per league are enough here: fewer fights. */
-const data = { ...all, arena_builds: ['master', 'diamond', 'platinum'].flatMap((l) => all.arena_builds.filter((b) => b.league === l && !b.any_coins).slice(0, 3)) };
+/** Three builds per league and a few fights are enough here. Without the skins whose items come and go with the bag. */
+const fewFights = (target_fights: number, other_fights: number) => ({ ...all.arena!, rules: { ...all.arena!.rules, target_fights, other_fights } });
+const data = { ...all, arena: fewFights(40, 10), arena_builds: ['master', 'diamond', 'platinum'].flatMap((l) => all.arena_builds.filter((b) => b.league === l && !b.any_coins).slice(0, 3)).map((b) => ({ ...b, skins: b.skins?.filter((s) => !all.skins.get(s)!.spawns.length) })) };
 const SEED = 'arena-diamond-2026-12-30';
 const P = arenaPuzzle(data, SEED)!;
 
@@ -44,6 +47,25 @@ describe('Arena puzzle', () => {
     expect(screen.getByText(`Already in the league: ${P.target.name}`)).toBeTruthy();
     expect(copyButton().disabled).toBe(true);
   }, 40000);
+
+  it('refines the score with more fights than it shows, and only then keeps it as the best (owner, 2026-12-30: "increase sample size")', async () => {
+    const more = { ...data, arena: fewFights(140, 120) };
+    const p = arenaPuzzle(more, SEED)!;
+    const own = { ...p.target.entry, placements: p.target.entry.placements.filter((q, i) => more.gear.has(q.item) || i % 4) };
+    saveArena(SEED, { check: arenaCheck(p), now: own });
+    render(<PuzzlePage data={more} say={(t) => said.push(t)} link={SEED} />);
+    await scored();
+    expect(screen.getByLabelText('My score').className).toContain('part');
+    expect(copyButton().disabled).toBe(true);
+    await waitFor(() => expect(copyButton().disabled).toBe(false), { timeout: 60000 });
+    expect(screen.getByLabelText('My score').className).not.toContain('part');
+    const s = arenaScore(more, p, own);
+    expect(score()).toBe(s.score.toFixed(1));
+    // The picker has the first 100, whatever comes after.
+    fireEvent.click(screen.getByTitle(/^See the target's build/));
+    expect(document.querySelectorAll('.battle-chip')).toHaveLength(100);
+    if (s.target > 0 && s.target < 1) expect(document.querySelector('.battle-chips-head')!.textContent).toBe(`${Math.round(s.target * 100)}% of 140 wonPick one of the first 100`);
+  }, 90000);
 
   it('changing it counts: the code for Discord holds the best build so far', async () => {
     const own = { ...P.target.entry, placements: P.target.entry.placements.filter((q, i) => data.gear.has(q.item) || i % 2) };
@@ -99,7 +121,7 @@ describe('Arena puzzle', () => {
     expect(now().placements.some((p) => p.item === second)).toBe(false);
     const limits = limitsOf(data, 'diamond')!;
     expect(mythicPieces(now())).toBeLessThanOrEqual(limits.mythic!);
-    expect(entryIssues(data, { ...limits, coins: Infinity }, now())).toEqual([]);
+    expect(entryIssues(data, limits, now())).toEqual([]);
     // One of them can go again.
     pick(second);
     expect(now().gear[kind]).toEqual([first, second]);
@@ -124,6 +146,106 @@ describe('Arena puzzle', () => {
     expect(now()).toHaveLength(before);
   });
 
+  it('has a storage: items in it are not in the build and cost nothing; Undo and a reload keep it (owner, 2026-12-30)', () => {
+    const ui = open(SEED);
+    const ptr = (el: Element, type: string, x: number, y: number) => fireEvent(el, new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 }));
+    const saved = () => readArena(SEED, arenaCheck(P))!;
+    const before = saved().now.placements.length;
+    const drag = (from: Element, to: Element) => {
+      ptr(from, 'pointerdown', 5, 5);
+      ptr(to, 'pointermove', 30, 30);
+      ptr(to, 'pointerup', 30, 30);
+    };
+    const box = () => screen.getByRole('region', { name: 'Storage' });
+    drag(document.querySelector('.arena-room .item-cell')!, box());
+    expect(saved().now.placements).toHaveLength(before - 1);
+    expect(saved().stored).toHaveLength(1);
+    expect(entryIssues(data, limitsOf(data, 'diamond')!, saved().now)).toEqual([]);
+    ui.unmount();
+    open(SEED);
+    expect(box().querySelectorAll('.stored-item')).toHaveLength(1);
+    // Let go over another box of the page, it's gone.
+    drag(box().querySelector('.stored-item')!, document.querySelector('.arena-shop .panel')!);
+    expect(saved().stored).toBeUndefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(saved().stored).toHaveLength(1);
+  });
+
+  it("puts the pets' items in the bag to move around, and takes them out with the pet (owner, 2026-12-30)", () => {
+    const own = { ...P.target.entry, pets: ['venomous_spider'], placements: P.target.entry.placements.filter((q, i) => data.gear.has(q.item) || i % 2) };
+    saveArena(SEED, { check: arenaCheck(P), now: own });
+    open(SEED);
+    const sacks = () => readArena(SEED, arenaCheck(P))!.now.placements.filter((p) => data.items.get(p.item)?.kind === 'pet_spawn');
+    expect(sacks().length).toBeGreaterThan(0);
+    expect(document.querySelector('.arena-room .spawn-shadow')).toBeTruthy();
+    fireEvent.pointerDown(document.body); // the test before this one ended on a drag
+    fireEvent.click(within(screen.getByRole('list', { name: 'Pet slots' })).getAllByRole('listitem')[0]!);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove pet' }));
+    expect(sacks()).toHaveLength(0);
+  });
+
+  it("picks blessings and skins at the league's rarity and stars (owner, 2026-12-30)", () => {
+    const own = { ...P.target.entry, blessings: [], skins: [] };
+    saveArena(SEED, { check: arenaCheck(P), now: own });
+    open(SEED);
+    const now = () => readArena(SEED, arenaCheck(P))!.now;
+    fireEvent.click(within(screen.getByRole('list', { name: 'Blessings' })).getByRole('listitem'));
+    for (const c of ['warrior', 'ranger', 'wizard']) expect(dragonGem(c)).toMatch(/DragonGem/);
+    const any = screen.getByRole('radiogroup', { name: 'Any hero' });
+    for (let i = 0; i < 5; i++) fireEvent.click(within(any).getByRole('radio', { name: 'All DMG' }));
+    expect(now().blessings).toEqual(Array(5).fill('all_dmg'));
+    // Full: only a slot on the left can be changed, and opening it again starts with the first.
+    expect((within(any).getByRole('radio', { name: 'Item Haste' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getAllByText('All DMG +12.5%').length).toBeGreaterThan(4);
+    fireEvent.click(screen.getAllByRole('tab', { name: 'All DMG +12.5%' })[1]!);
+    fireEvent.click(within(any).getByRole('radio', { name: 'Item Haste' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove All DMG' })[0]!);
+    expect(now().blessings).toEqual(['item_haste', 'all_dmg', 'all_dmg', 'all_dmg']);
+    fireEvent.click(within(any).getByRole('radio', { name: 'HP' }));
+    const gem = () => within(screen.getByRole('list', { name: 'Blessings' })).getByRole('listitem');
+    fireEvent.click(gem());
+    fireEvent.click(gem());
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Any hero' })).getByRole('radio', { name: 'Crit DMG' }));
+    expect(now().blessings).toEqual(['crit_dmg', 'all_dmg', 'all_dmg', 'all_dmg', 'hp']);
+
+    fireEvent.click(within(screen.getByRole('list', { name: 'Skin slots' })).getAllByRole('listitem')[0]!);
+    fireEvent.click(within(document.querySelector('.skin-pics') as HTMLElement).getAllByRole('option')[0]!);
+    expect(now().skins).toHaveLength(1);
+    expect(entryIssues(data, P.limits, now())).toEqual([]);
+  }, 30000);
+
+  it("marks the slots Venom's skill works on, and the code carries them (owner, 2026-12-30)", () => {
+    saveArena(SEED, { check: arenaCheck(P), now: { ...P.target.entry, hero: 'venom', links: [], blessings: [], skins: [], placements: P.target.entry.placements.filter((q) => data.gear.has(q.item)) } });
+    open(SEED);
+    const button = () => screen.getByRole('button', { name: /^Poison Coating/ });
+    expect(button().textContent).toMatch(/0\/2$/);
+    fireEvent.click(button());
+    const cells = () => document.querySelectorAll('.arena-room .bag .cell.on');
+    for (const i of [0, 9, 20]) fireEvent.click(cells()[i]!);
+    // Only as many as the skill has.
+    expect(button().textContent).toMatch(/2\/2$/);
+    const { slots } = readArena(SEED, arenaCheck(P))!.now;
+    expect(slots).toHaveLength(2);
+    const back = decodeArena(data, encodeArena(P, readArena(SEED, arenaCheck(P))!.now));
+    expect(back.ok && back.entry.slots).toEqual(slots);
+  });
+
+  it('shows every battle against a build of the league, and the breakdown of the one picked (owner, 2026-12-30)', async () => {
+    open(SEED);
+    await scored();
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    const list = within(screen.getByRole('dialog')).getAllByRole('option');
+    expect(list).toHaveLength(40);
+    const won = list.filter((b) => b.title.includes('won')).length;
+    expect(screen.getByText(`${won} of 40 won`)).toBeTruthy();
+    fireEvent.click(list[39]!);
+    expect(within(screen.getByRole('dialog')).getByRole('region', { name: 'Battle breakdown' })).toBeTruthy();
+    expect(screen.getAllByRole('option', { selected: true })[0]!.title).toMatch(/^Battle 40/);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+    fireEvent.click(within(screen.getByRole('list', { name: "The league's other builds" })).getAllByRole('listitem')[0]!);
+    expect(within(screen.getByRole('dialog')).getAllByRole('option')).toHaveLength(10);
+  }, 40000);
+
   it('the pet picker has the shop pets too (owner, 2026-12-30: "include econ pets")', () => {
     open(SEED);
     // A new press: the click right after a drag doesn't count (the test before this one ended on a drag).
@@ -131,16 +253,23 @@ describe('Arena puzzle', () => {
     fireEvent.click(within(screen.getByRole('list', { name: 'Pet slots' })).getAllByRole('listitem')[0]!);
     const shop = [...data.pets.values()].filter((p) => p.role === 'economy' && !p.ignored);
     expect(shop.length).toBeGreaterThan(0);
-    for (const p of shop) expect(document.querySelector(`.slot-popout [title^="${p.name}"][title*="only helps in the shop"]`), p.name).toBeTruthy();
+    for (const p of shop) expect(document.querySelector(`.slot-popout [title^="${p.name}"][title*="only helps to afford the bag"]`), p.name).toBeTruthy();
   });
 
-  it('a build over the coin limit gets a score to look at, but it can\'t be sent', async () => {
+  it('multiplies the score by how realistic the build is, and says why (owner, 2026-12-30)', async () => {
     const free = fromArenaBuild(all.arena_builds.find((b) => b.league === P.limits.id && b.any_coins)!);
     saveArena(SEED, { check: arenaCheck(P), now: free });
     open(SEED);
     await scored();
-    expect(document.querySelector('.arena-problem.bad')!.textContent).toMatch(/coins too many/);
-    expect(copyButton().disabled).toBe(true);
+    const r = realismOf(data, P.limits, free);
+    expect(r.realism).toBeLessThan(1);
+    const shown = document.querySelector<HTMLElement>('.real-button')!;
+    // The items' own values, whatever it takes to find them.
+    expect(r.cost).toBe(free.placements.reduce((a, q) => a + (data.items.get(q.item)?.value ?? 0), 0));
+    expect(r.max).toBeLessThan(r.cost);
+    expect(shown.textContent).toBe(` ${r.cost} / ${r.max}${Math.round(100 * r.realism)}% achievable`);
+    expect(shown.title).toMatch(/^\d+% achievable: these items cost \d+ coins, and a bag like this can cost up to \d+\. .* as starting equipment, about \d+ rerolls/);
+    expect(Number(score())).toBeLessThanOrEqual(100 * r.realism + 0.05);
   }, 40000);
 
   it('says what breaks the league\'s rules instead of a score', () => {
@@ -169,7 +298,7 @@ describe('Best builds', () => {
       const box = within(screen.getByRole('region', { name: l }));
       expect(box.getByText(data.heroes.get(b.hero)!.name)).toBeTruthy();
       for (const id of b.start!) expect(box.getAllByAltText(data.items.get(id)!.name).length).toBeGreaterThan(0);
-      expect(box.getByText(/rerolls$/)).toBeTruthy();
+      expect(box.getByText('Start with')).toBeTruthy();
     }
     const platinum = within(screen.getByRole('region', { name: 'Platinum' }));
     fireEvent.click(within(platinum.getByRole('list', { name: 'Platinum builds' })).getAllByRole('listitem')[1]!);
@@ -179,14 +308,14 @@ describe('Best builds', () => {
     expect(screen.getByRole('listitem', { name: new RegExp(`^Hero: ${data.heroes.get(second.hero)!.name}`) })).toBeTruthy();
   }, 40000);
 
-  it("shows every league's own coin limit, not one for all", () => {
+  it('says how realistic each best build is', () => {
     open(null);
     fireEvent.click(screen.getByRole('tab', { name: 'Best builds' }));
     for (const id of ['master', 'diamond', 'platinum']) {
-      const l = limitsOf(all, id)!;
-      expect(screen.getByRole('region', { name: l.name }).querySelector('.best-coins-used')!.textContent).toMatch(new RegExp(`^ ?\\d+ / ${l.coins}$`));
+      const b = data.arena_builds.find((x) => x.league === id)!;
+      expect(screen.getByRole('region', { name: limitsOf(all, id)!.name }).querySelector('.real-button')!.textContent).toMatch(new RegExp(`^ \\d+ / \\d+${Math.round(b.realism!)}%$`));
     }
-    expect(screen.getByRole('tab', { name: 'Coin limit' }).textContent).not.toMatch(/\d/);
+    expect(screen.getByRole('tab', { name: 'Achievable' }).getAttribute('aria-selected')).toBe('true');
   });
 
   it('remembers which puzzles were open', () => {

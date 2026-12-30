@@ -1,23 +1,26 @@
 /**
  * Puzzle codes: an arrangement of a puzzle as one short line, to copy from the site's Puzzle page into Discord.
  *
- *   OGP1.<seed>.<check>.<3 characters per item: x, y, turns>
+ *   OGP1.<seed>.<check>.<3 characters per item: x, y, turns>[.<6 per pet item I put somewhere: which, x, y, turns; or an enhanced slot>]
  *
  * The seed makes the puzzle again and `check` says whether it came out with the same items and bag (game data
  * changes now and then), so a code from an old page is refused instead of read wrong.
  */
+import { isSpawnItem, wantedSpawns } from '../combat/setup';
+import { type Slot, slotIssue } from '../enhanced';
 import { tryLayout } from '../optimize';
 import type { GameData } from '../loader';
 import { buildLoadout } from '../loadout';
 import type { LayoutData } from '../model';
 import { Rng } from '../rng';
+import { idCode, idOf, readSlot, slotCode } from '../saves/idCode';
 import { type Puzzle, makePuzzle } from './puzzle';
 
 type Placement = LayoutData['placements'][number];
 
 const HEAD = 'OGP1';
 const SEED = /^[a-z0-9-]{1,40}$/;
-export const PUZZLE_CODE = /OGP1\.[a-z0-9-]{1,40}\.[a-z0-9]{1,8}\.[a-z0-9]+/;
+export const PUZZLE_CODE = /OGP1\.[a-z0-9-]{1,40}\.[a-z0-9]{1,8}\.[a-z0-9]+(?:\.(?:[a-z0-9]{6})+)?/;
 
 export const isPuzzleSeed = (s: string) => SEED.test(s);
 /** Everyone's puzzle of a day ("2026-12-29", UTC). */
@@ -36,32 +39,50 @@ export function puzzleCheck(data: GameData, p: Puzzle): string {
   return Math.floor(new Rng([p.goal, account, JSON.stringify(p.opponent ?? ''), p.layout.hero, bag.width, bag.mask.join(''), ...shapes].join('|')).next() * 2 ** 32).toString(36);
 }
 
-export function encodePuzzle(data: GameData, p: Puzzle, placements: readonly Placement[]): string {
+export function encodePuzzle(data: GameData, p: Puzzle, placements: readonly Placement[], slots: readonly Slot[] = []): string {
   const at = new Map(placements.map((q) => [q.id, q]));
-  const spots = p.layout.placements.map((q) => {
-    const now = at.get(q.id) ?? q;
-    return now.x.toString(36) + now.y.toString(36) + now.rotation / 90;
-  });
-  return [HEAD, p.seed, puzzleCheck(data, p), spots.join('')].join('.');
+  const spot = (q: Placement) => q.x.toString(36) + q.y.toString(36) + q.rotation / 90;
+  const spots = p.layout.placements.map((q) => spot(at.get(q.id) ?? q));
+  const more = [...placements.filter((q) => isSpawnItem(data, q.item)).map((q) => idCode(q.item) + spot(q)), ...slots.map(slotCode)];
+  return [HEAD, p.seed, puzzleCheck(data, p), spots.join(''), ...(more.length ? [more.join('')] : [])].join('.');
 }
 
-export type ReadPuzzle = { ok: true; puzzle: Puzzle; placements: Placement[] } | { ok: false; why: 'unreadable' | 'changed' | 'does_not_fit' };
+export type ReadPuzzle = { ok: true; puzzle: Puzzle; placements: Placement[]; /** Enhanced slots I marked. */ slots: Slot[] } | { ok: false; why: 'unreadable' | 'changed' | 'does_not_fit' };
 
 /** Reads a code: `changed` means the puzzle has other items now (the page or this copy of the data is older). */
 export function decodePuzzle(data: GameData, code: string): ReadPuzzle {
-  const [head, seed, check, spots] = (PUZZLE_CODE.exec(code.trim().toLowerCase().replace(/^.*?ogp1\./s, 'OGP1.'))?.[0] ?? '').split('.');
+  const [head, seed, check, spots, more = ''] = (PUZZLE_CODE.exec(code.trim().toLowerCase().replace(/^.*?ogp1\./s, 'OGP1.'))?.[0] ?? '').split('.');
   if (head !== HEAD || !seed || !check || !spots) return { ok: false, why: 'unreadable' };
   const puzzle = makePuzzle(data, seed);
   if (puzzleCheck(data, puzzle) !== check) return { ok: false, why: 'changed' };
   if (spots.length !== puzzle.layout.placements.length * 3) return { ok: false, why: 'unreadable' };
+  const spot = (s: string) => {
+    const [x, y, turns] = [...s].map((c) => parseInt(c, 36)) as [number, number, number];
+    return turns > 3 ? null : { x, y, rotation: (turns * 90) as Placement['rotation'] };
+  };
   const placements: Placement[] = [];
   for (const [i, p] of puzzle.layout.placements.entries()) {
-    const [x, y, turns] = [...spots.slice(i * 3, i * 3 + 3)].map((c) => parseInt(c, 36)) as [number, number, number];
-    if (turns > 3) return { ok: false, why: 'unreadable' };
-    placements.push({ ...p, x, y, rotation: (turns * 90) as Placement['rotation'] });
+    const at = spot(spots.slice(i * 3, i * 3 + 3));
+    if (!at) return { ok: false, why: 'unreadable' };
+    placements.push({ ...p, ...at });
+  }
+  // The pets' items: only ones the puzzle's pets bring, and no more of them.
+  const left = wantedSpawns(buildLoadout(data, puzzle.profile, puzzle.layout));
+  const slots: Slot[] = [];
+  for (const s of more.match(/.{6}/g) ?? []) {
+    const slot = readSlot(s);
+    if (slot) {
+      slots.push(slot);
+      continue;
+    }
+    const [item, at] = [idOf(s.slice(0, 3)), spot(s.slice(3))];
+    if (!item || !at || !left.get(item)) return { ok: false, why: 'unreadable' };
+    placements.push({ id: `${item}#${left.get(item)}`, item, ...at, supply: false });
+    left.set(item, left.get(item)! - 1);
   }
   if (!tryLayout(data, puzzle.profile, puzzle.layout, placements)) return { ok: false, why: 'does_not_fit' };
-  return { ok: true, puzzle, placements };
+  if (slotIssue(data, puzzle.profile, { ...puzzle.layout, enhanced_cells: slots })) return { ok: false, why: 'does_not_fit' };
+  return { ok: true, puzzle, placements, slots };
 }
 
 /** A link to a puzzle: "#puzzle=daily" (today's), "#puzzle=<seed>" or "#puzzle=<code>" (someone's

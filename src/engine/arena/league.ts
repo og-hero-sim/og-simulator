@@ -3,10 +3,11 @@
  * auras, HP and ATK), so only the build decides. A build is a hero, gear, pets, skill links and a bag; its stars and
  * rarities always come from the league, never from the player.
  */
-import { rerollPrice, rerollsFor, shopPrice } from '../economy';
-import type { GameData, Gear, Item } from '../loader';
+import { isSpawnItem, wantedSpawns } from '../combat/setup';
+import { type Slot, slotIssue } from '../enhanced';
+import type { GameData, Gear, Hero, Item } from '../loader';
 import { type Loadout, buildLoadout } from '../loadout';
-import type { ArenaBuild, LayoutData, Profile, Rarity } from '../model';
+import { type ArenaBuild, type LayoutData, type Profile, RARITIES, type Rarity } from '../model';
 import { shopItemsFor } from '../optimize';
 import { Rng } from '../rng';
 import { validateLoadout } from '../validate';
@@ -23,6 +24,11 @@ export interface ArenaEntry {
   pets: string[];
   links: string[];
   placements: Placement[];
+  /** Dragon's Blessings (a common or class one can be there twice) and skins; their rarity, values and stars are the league's. */
+  blessings?: string[];
+  skins?: string[];
+  /** The slots of the bag its skill enhances (Venom, Cecilia), as picked. */
+  slots?: Slot[];
 }
 
 /** What a league gives everyone. */
@@ -34,13 +40,17 @@ export interface Limits {
   pet: (id: string) => number;
   artifact: (weapon: string) => number;
   auras: { id: string; stars: number }[];
-  coins: number;
   /** How many pieces may be Mythic, or null: the day decides every piece's rarity (`rarity`). */
   mythic: number | null;
   rarity: (gear: string) => Rarity;
+  blessings: number;
+  /** The best rarity a blessing may have. */
+  blessingRarity: (id: string) => Rarity;
+  skin: (id: string) => number;
 }
 
 export const RANDOM = 'random';
+export const SKIN_SLOTS = 2;
 
 function arenaOf(data: GameData) {
   if (!data.arena) throw new Error('data/arena_leagues.yaml is missing.');
@@ -68,13 +78,15 @@ export function limitsOf(data: GameData, id: string, seed = ''): Limits | null {
       pet: (p) => between(r.pet_stars[data.pets.get(p)?.rarity ?? 'rare'], `pet|${p}`),
       artifact: (w) => between(r.artifact_stars, `artifact|${w}`),
       auras: Object.entries(r.aura_stars).map(([a, range]) => ({ id: a, stars: between(range, `aura|${a}`) })),
-      coins: r.coins,
       mythic: null,
       rarity: (g) => {
         const odds = Object.entries(r.gear_rarity) as [Rarity, number][];
         let at = roll(`gear|${g}`) * odds.reduce((a, [, n]) => a + n, 0);
         return odds.find(([, n]) => (at -= n) < 0)?.[0] ?? 'legendary';
       },
+      blessings: r.blessings,
+      blessingRarity: (b) => r.blessing_rarity[Math.floor(roll(`blessing|${b}`) * r.blessing_rarity.length)]!,
+      skin: (s) => between(r.skin_stars, `skin|${s}`),
     };
   }
   const l = arena?.leagues.find((x) => x.id === id);
@@ -87,9 +99,11 @@ export function limitsOf(data: GameData, id: string, seed = ''): Limits | null {
     pet: () => l.pet_stars,
     artifact: () => l.artifact_stars,
     auras: Object.entries(l.auras).map(([a, stars]) => ({ id: a, stars })),
-    coins: l.coins,
     mythic: l.mythic_gear,
     rarity: () => 'legendary',
+    blessings: l.blessings.count,
+    blessingRarity: () => l.blessings.rarity,
+    skin: () => l.skin_stars,
   };
 }
 
@@ -98,13 +112,56 @@ export const mythicPieces = (e: Pick<ArenaEntry, 'gear' | 'mythic'>): number => 
 
 export const gearIds = (g: ArenaEntry['gear']): string[] => [g.weapon, g.shield, ...g.rings, ...g.gloves].filter((x): x is string => !!x);
 
-/** The account a league gives this build. Every hero and pet is owned at the league's stars, so links and starting equipment open the way they would. */
-export function profileOf(data: GameData, limits: Limits, e: Pick<ArenaEntry, 'hero' | 'gear' | 'mythic' | 'pets' | 'links'>): Profile {
-  const ref = (id: string) => ({ id, rarity: limits.mythic !== null && e.mythic.includes(id) ? ('mythic' as const) : limits.rarity(id), tier: 0, level: 1 });
+/** A blessing as everyone in the league has it: the best rarity it comes in up to the league's, in the middle of what it can roll. Null: it only comes better than that. */
+export function blessingOf(data: GameData, limits: Limits, id: string): { id: string; rarity: Rarity; value: number } | null {
+  const values = data.blessings.get(id)?.values;
+  const top = RARITIES.indexOf(limits.blessingRarity(id));
+  const rarity = values && RARITIES.slice(0, top + 1).reverse().find((r) => values[r]);
+  if (!rarity) return null;
+  const v = values[rarity]!;
+  return { id, rarity, value: 'value' in v ? v.value : Math.round((v.min + ((v.max - v.min) * arenaRules(data).blessing_roll_pct) / 100) * 100) / 100 };
+}
+
+/** A blessing in words: "All DMG +17.5%". */
+export function blessingText(data: GameData, limits: Limits, id: string): string {
+  const b = blessingOf(data, limits, id);
+  const def = data.blessings.get(id);
+  return `${def?.name ?? id}${b ? ` ${b.value > 0 ? '+' : ''}${b.value}${def?.unit === 'pct' ? '%' : def?.unit === 'seconds' ? 's' : ''}` : ''}`;
+}
+
+/** The blessings a hero can have: their own, their class's and everyone's. */
+export function blessingChoices(data: GameData, hero: string) {
+  const me = data.heroes.get(hero);
+  return [...data.blessings.values()].filter((b) => (b.kind === 'unique' ? b.hero === hero : b.kind === 'class' ? b.class === me?.class : true));
+}
+
+/** The skins with a skill this hero can use. */
+export function skinChoices(data: GameData, hero: string) {
+  const me = data.heroes.get(hero);
+  return [...data.skins.values()].filter(({ skill, enemy_only, available: a }) => !!me && !!skill && !enemy_only && !!a && (a.all || !!a.classes?.includes(me.class) || !!a.heroes?.includes(hero)));
+}
+
+/** The blessings and skins of a build that go with another hero or league. */
+export function keepSetup(data: GameData, limits: Limits, e: Pick<ArenaEntry, 'hero' | 'blessings' | 'skins'>): Pick<ArenaEntry, 'blessings' | 'skins'> {
+  const [bs, ss] = [blessingChoices(data, e.hero), skinChoices(data, e.hero)];
   return {
-    basic_stats: { hp: '1M', atk: '100K', initial_block: 0 },
+    blessings: (e.blessings ?? []).filter((id) => bs.some((b) => b.id === id) && blessingOf(data, limits, id)).slice(0, limits.blessings),
+    skins: (e.skins ?? []).filter((id) => ss.some((s) => s.id === id)),
+  };
+}
+
+/** HP and ATK are the same for everyone; only the HP blessings a build picks add to them. */
+const BASE_HP = 1_000_000;
+
+/** The account a league gives this build. Every hero and pet is owned at the league's stars, so links and starting equipment open the way they would. */
+export function profileOf(data: GameData, limits: Limits, e: Pick<ArenaEntry, 'hero' | 'gear' | 'mythic' | 'pets' | 'links' | 'blessings' | 'skins'>): Profile {
+  const ref = (id: string) => ({ id, rarity: limits.mythic !== null && e.mythic.includes(id) ? ('mythic' as const) : limits.rarity(id), tier: 0, level: 1 });
+  const equipped = (e.blessings ?? []).flatMap((id) => blessingOf(data, limits, id) ?? []);
+  const hp = equipped.filter((b) => data.blessings.get(b.id)!.stat === 'hp').reduce((a, b) => a + b.value, 0);
+  return {
+    basic_stats: { hp: hp ? Math.round(BASE_HP * (1 + hp / 100)) : '1M', atk: '100K', initial_block: 0 },
     detailed_stats: {},
-    heroes: [...data.heroes.keys()].map((id) => ({ id, stars: limits.hero(id), links: id === e.hero ? [...e.links] : [], skin: null })),
+    heroes: [...data.heroes.keys()].map((id) => ({ id, stars: limits.hero(id), links: id === e.hero ? [...e.links] : [], skin: null, ...(id === e.hero && equipped.length ? { blessings: { level: data.config!.blessings.default_level, equipped } } : {}) })),
     active_hero: e.hero,
     gear: { weapon: e.gear.weapon ? ref(e.gear.weapon) : null, shield: e.gear.shield ? ref(e.gear.shield) : null, rings: e.gear.rings.map(ref), gloves: e.gear.gloves.map(ref) },
     pets: e.pets.map((id) => ({ id, stars: limits.pet(id), active: true })),
@@ -113,9 +170,10 @@ export function profileOf(data: GameData, limits: Limits, e: Pick<ArenaEntry, 'h
     relics: [],
     aura: null,
     auras: limits.auras.map((a) => ({ ...a })),
-    skins: [],
-    equipped_skins: [],
-    skin_quests_done: [],
+    // A quest about the bag is read from the bag; any other counts as done by now.
+    skins: (e.skins ?? []).map((id) => ({ id, stars: limits.skin(id) })),
+    equipped_skins: [...(e.skins ?? [])],
+    skin_quests_done: [...(e.skins ?? [])],
   };
 }
 
@@ -130,8 +188,12 @@ export function entryOf(profile: Profile, placements: readonly Placement[]): Are
     pets: profile.pets.map((p) => p.id),
     links: [...(profile.heroes.find((h) => h.id === profile.active_hero)?.links ?? [])],
     placements: placements.map((p) => ({ ...p })),
+    ...extras(profile.heroes.find((h) => h.id === profile.active_hero)?.blessings?.equipped.map((b) => b.id), profile.equipped_skins),
   };
 }
+
+/** Only there when there are any, like the enhanced slots. */
+const extras = (blessings?: readonly string[], skins?: readonly string[]) => ({ ...(blessings?.length ? { blessings: [...blessings] } : {}), ...(skins?.length ? { skins: [...skins] } : {}) });
 
 const LINE = (p: Placement) => `${p.item} ${p.x} ${p.y} ${p.rotation}`;
 export const bagLines = (ps: readonly Placement[]): string[] => ps.map(LINE);
@@ -142,13 +204,17 @@ export function fromArenaBuild(b: ArenaBuild): ArenaEntry {
     const [item, x, y, rotation] = line.split(' ') as [string, string, string, string];
     return { id: `p${i + 1}`, item, x: Number(x), y: Number(y), rotation: Number(rotation) as Placement['rotation'], supply: false };
   });
-  return { hero: b.hero, gear: b.gear, mythic: [...b.mythic], pets: [...b.pets], links: [...b.links], placements };
+  const slots = b.slots?.map((s): Slot => {
+    const [x, y] = s.split(' ').map(Number) as [number, number];
+    return { x, y };
+  });
+  return { hero: b.hero, gear: b.gear, mythic: [...b.mythic], pets: [...b.pets], links: [...b.links], placements, ...extras(b.blessings, b.skins), ...(slots?.length ? { slots } : {}) };
 }
 
 /** The ratings (0 to 1, groups.ts) of a league's builds, in the file's order. */
-export const leagueRatings = (builds: readonly ArenaBuild[]): number[] => ratingsOf(builds.map((b, i) => builds.map((_, j) => (i === j ? 0.5 : (b.wins?.[j] ?? 50) / 100))));
+export const leagueRatings = (builds: readonly ArenaBuild[]): number[] => ratingsOf(builds.map((b, i) => builds.map((_, j) => (i === j ? 0.5 : (b.wins?.[j] ?? 50) / 100))), builds.map((b) => (b.realism ?? 100) / 100));
 
-/** The rating of a build that isn't one of the league's: the one without a coin limit. */
+/** The rating of a build that isn't one of the league's: the one that doesn't have to be realistic. */
 export const guestRating = (builds: readonly ArenaBuild[], wins: readonly number[]): number =>
   fieldAverage(builds.map((_, i) => (wins[i] ?? 50) / 100), builds.map((b, i) => lossesIn(b, i)), leagueRatings(builds));
 
@@ -160,7 +226,7 @@ export interface Side {
   profile: Profile;
   layout: LayoutData;
 }
-export const sideOf = (data: GameData, limits: Limits, e: ArenaEntry): Side => ({ profile: profileOf(data, limits, e), layout: { hero: e.hero, placements: e.placements } });
+export const sideOf = (data: GameData, limits: Limits, e: ArenaEntry): Side => ({ profile: profileOf(data, limits, e), layout: { hero: e.hero, placements: e.placements, ...(e.slots?.length ? { enhanced_cells: e.slots } : {}) } });
 export const loadoutOf = (data: GameData, s: Side): Loadout => buildLoadout(data, s.profile, s.layout);
 
 /** The skill links this hero can use here: links of the class's other heroes with enough stars, and how many slots are open. */
@@ -173,17 +239,11 @@ export function linkChoices(data: GameData, limits: Limits, hero: string): { ope
   };
 }
 
-/** What a hero pays for these items: their prices, and the rerolls until all of them have turned up (the same item often = many). */
-export function shopping(data: GameData, hero: string, items: readonly string[]): { items: number; rerolls: number; total: number } {
-  const price = items.reduce((a, id) => a + shopPrice(data, id), 0);
-  const rerolls = rerollsFor(data, data.heroes.get(hero)!.class, hero, items);
-  return { items: price, rerolls: Math.round(rerolls), total: Math.round(price + rerollPrice(data, rerolls)) };
+/** A linked skill: its name, whose it is and the stars that open it (two links can come from one hero). */
+export function linkInfo(data: GameData, skill: string): { name: string; hero?: Hero; stars?: number } {
+  const hero = [...data.heroes.values()].find((h) => h.skill_links.some((l) => l.skill === skill));
+  return { name: data.skills.get(skill)?.name ?? skill, hero, stars: hero?.skill_links.find((l) => l.skill === skill)?.stars };
 }
-export const shoppingOf = (lo: Loadout) =>
-  shopping(lo.data, lo.heroId!, [...lo.entries.values()].filter((e) => e.kind === 'item' && !e.supply && (e.def as Item).kind === 'item').map((e) => e.def.id));
-
-/** Coins the build takes, rerolls included. */
-export const coinsOf = (lo: Loadout): number => shoppingOf(lo).total;
 
 /** Why a build can't be played in a league; none = it can. */
 export function entryIssues(data: GameData, limits: Limits, e: ArenaEntry): string[] {
@@ -197,36 +257,57 @@ export function entryIssues(data: GameData, limits: Limits, e: ArenaEntry): stri
   if (limits.mythic !== null && mythic > limits.mythic) out.push(limits.mythic ? `Only ${limits.mythic} pieces can be Mythic in ${limits.name}, this has ${mythic}.` : `No Mythic gear in ${limits.name}.`);
   const shop = new Set(shopItemsFor(data, lo).map((i) => i.id));
   const equipped = gearIds(e.gear);
+  // Pets' items may be put anywhere; the ones left out go in the first free spots when the battle starts.
+  const spawns = wantedSpawns(lo);
   for (const p of e.placements) {
     if (p.supply) out.push(`${name(p.item)} can't be starting equipment here.`);
     else if (data.gear.has(p.item)) {
       const at = equipped.indexOf(p.item);
       if (at < 0) out.push(`${name(p.item)} is in the bag but not equipped.`);
       else equipped.splice(at, 1);
+    } else if (isSpawnItem(data, p.item)) {
+      const more = (spawns.get(p.item) ?? 0) - 1;
+      if (more < 0) out.push(`The pets and skins don't bring that many ${name(p.item)}.`);
+      spawns.set(p.item, more);
     } else if (!shop.has(p.item)) out.push(`${data.heroes.get(e.hero)!.name} can't buy ${name(p.item)}.`);
   }
   if (new Set(e.pets).size < e.pets.length) out.push('The same pet twice.');
   const links = linkChoices(data, limits, e.hero);
   if (e.links.length > links.open || new Set(e.links).size < e.links.length || e.links.some((l) => !links.skills.includes(l))) out.push('A skill link is still locked in this league.');
-  // An item no shop shows was named above, and has no price here.
-  const cost = shopping(data, e.hero, e.placements.map((p) => p.item).filter((id) => shop.has(id)));
-  if (cost.total > limits.coins) out.push(`${cost.total - limits.coins} coins too many: ${cost.items} for items, ${cost.rerolls} rerolls.`);
+  const own = e.blessings ?? [];
+  // The most a hero can have, and unique ones twice: validate.ts below.
+  if (own.length > limits.blessings && own.length <= data.config!.blessings.max_per_hero) out.push(`Only ${limits.blessings} blessings.`);
+  const [bs, ss] = [blessingChoices(data, e.hero), skinChoices(data, e.hero)];
+  for (const id of new Set(own)) {
+    const b = bs.find((x) => x.id === id);
+    if (!b) out.push(`${data.heroes.get(e.hero)!.name} can't have the blessing ${data.blessings.get(id)?.name ?? id}.`);
+    else if (!blessingOf(data, limits, id)) out.push(`The blessing ${b.name} is too rare for ${limits.name}.`);
+  }
+  const worn = e.skins ?? [];
+  if (worn.length > SKIN_SLOTS || new Set(worn).size < worn.length) out.push(`Only ${SKIN_SLOTS} different skins.`);
+  for (const id of worn) if (!ss.some((s) => s.id === id)) out.push(`${data.heroes.get(e.hero)!.name} can't use the skin ${data.skins.get(id)?.name ?? id}.`);
+  const slots = slotIssue(data, lo.profile, lo.layoutData);
+  if (slots) out.push(slots);
   out.push(...validateLoadout(lo, null).filter((i) => i.level === 'error').map((i) => i.message));
   return [...new Set(out)];
 }
 
-/** How much of two bags is the same, 0 to 1 (gear included; where things lie doesn't matter). */
-export function sameShare(a: Pick<ArenaEntry, 'hero' | 'placements'>, b: Pick<ArenaEntry, 'hero' | 'placements'>): number {
+/** The build without its pets' items: they come by themselves, so they don't make it another build. */
+export const bought = (data: GameData, ps: readonly Placement[]): Placement[] => ps.filter((p) => !isSpawnItem(data, p.item));
+
+/** How much of two bags is the same, 0 to 1 (gear included, pets' items not; where things lie doesn't matter). */
+export function sameShare(data: GameData, a: Pick<ArenaEntry, 'hero' | 'placements'>, b: Pick<ArenaEntry, 'hero' | 'placements'>): number {
   if (a.hero !== b.hero) return 0;
-  const left = b.placements.map((p) => p.item);
+  const [mine, theirs] = [bought(data, a.placements), bought(data, b.placements)];
+  const left = theirs.map((p) => p.item);
   let same = 0;
-  for (const p of a.placements) {
+  for (const p of mine) {
     const i = left.indexOf(p.item);
     if (i >= 0) {
       left.splice(i, 1);
       same++;
     }
   }
-  return same / Math.max(1, a.placements.length, b.placements.length);
+  return same / Math.max(1, mine.length, theirs.length);
 }
-export const isSameBuild = (data: GameData, a: Pick<ArenaEntry, 'hero' | 'placements'>, b: Pick<ArenaEntry, 'hero' | 'placements'>): boolean => sameShare(a, b) * 100 >= arenaRules(data).same_build_pct;
+export const isSameBuild = (data: GameData, a: Pick<ArenaEntry, 'hero' | 'placements'>, b: Pick<ArenaEntry, 'hero' | 'placements'>): boolean => sameShare(data, a, b) * 100 >= arenaRules(data).same_build_pct;

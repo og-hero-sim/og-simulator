@@ -5,7 +5,7 @@
 import { type KeyboardEvent, useLayoutEffect, useRef, useState } from 'react';
 import type { Cell } from '../../engine/bag';
 import type { Loadout } from '../../engine/loadout';
-import { type DragItem, type DragLook, beginDrag, dragJustEnded, playDrop, useDraggedId, useDropTarget } from '../drag';
+import { type DragItem, type DragLook, beginDrag, byFinger, dragJustEnded, playDrop, useDraggedId, useDropTarget } from '../drag';
 import { defFor, looseColor, turnedCells } from '../state/bagEdit';
 import { type KeyAction, type Stored, keyAction } from '../state/layoutOps';
 import { useSettings } from '../settings';
@@ -130,11 +130,12 @@ export function Storage({ items, width, height, selected, scope = 'build', look,
             className={`stored-item${it.id === selected ? ' selected' : ''}${flash?.ids.includes(it.id) ? ' flash' : ''}`}
             style={{ left, top, width: w, height: h }}
             title={`${it.name} (in storage)${it.id === selected ? ' · click again to rotate' : ''}`}
-            onMouseEnter={() => onHover?.(it.id)}
+            onMouseEnter={() => !byFinger() && onHover?.(it.id)}
             onMouseLeave={() => onHover?.(null)}
             onPointerDown={(e) => {
               // Selected on the press, as in the bag (space then turns this one).
               pressed.current = null;
+              if (byFinger()) onHover?.(null);
               if (it.id !== selected) {
                 pressed.current = it.id;
                 onSelect(it.id);

@@ -149,8 +149,8 @@ export class Puzzles {
     const parts = seed ? arenaSeedParts(seed) : null;
     if (!parts) return WHY.unreadable;
     const seen = parts.day === at ? store.arenaSeen(seed!, at, user) : [];
-    const r = await this.d.run({ code, seedBase: this.seedBase(`${seed}.${typed![2]!.toLowerCase()}`), fights: 0, seen: seen.map((s) => s.code) });
-    if (!r.ok) return r.why === 'does_not_fit' ? 'That build breaks a rule of its league (coins, Mythic gear, links, pet points or the bag). Copy the code from the Puzzle page again.' : WHY[r.why];
+    const r = await this.d.run({ code, seedBase: this.seedBase(`${seed}.${typed![2]!.toLowerCase()}`), fights: 0, fightsPct: cfg.arena.fights_pct, seen: seen.map((s) => s.code) });
+    if (!r.ok) return r.why === 'does_not_fit' ? 'That build breaks a rule of its league (Mythic gear, links, pet points or the bag). Copy the code from the Puzzle page again.' : WHY[r.why];
     const a = r.arena!;
     const score = r.score!;
     const known = a.same && ('league' in a.same ? `That build is in the league already (**${a.same.league}**)` : cfg.arena.first_finder_only ? `<@${seen[a.same.seen]!.user_id}> sent in nearly the same build first today` : null);

@@ -66,16 +66,23 @@ shop:
   # What each slot shows: 20% each. `merged` = an item with a recipe: its rarity is drawn evenly, and it's always on sale.
   odds: { common: 20, uncommon: 20, rare: 20, epic: 20, merged: 20 }
   sale_price_pct: 50                             # a sale is half price (wiki)
-  other_sale_pct: 0                              # [UNVERIFIED] how often the others are on sale: not known yet, so 0
+  other_sale_pct: 8                              # how often the others are on sale: 19 of 236 in the owner's two videos of 74 shops (2026-12-30), so somewhere from 5 to 12
   sell_pct: 50                                   # selling gives half the value, rounded up (owner)
-  sells_for: { pile_of_gold: 4 }                 # [UNVERIFIED] "Looks like it would easily fetch 4 Coins at the Shop."
-  # Not used up by a merge: the Anvil only in Massive Hammer (owner, 2026-12-24); a hammer turns Golden Pigs into Piles of Gold (owner, 2026-12-29) and [UNVERIFIED] isn't used up by it.
+  sells_for: { pile_of_gold: 4 }                 # seen in the owner's video, 2026-12-30
+  # Not used up by a merge: the Anvil only in Massive Hammer (owner, 2026-12-24); a hammer turns Golden Pigs into Piles of Gold (owner, 2026-12-29) and isn't used up by it (owner's video, 2026-12-30).
   kept_in_merges: { anvil: { used_up_by: [massive_hammer] }, combat_hammer: { used_up_by: [stone_hammer, pulverizing_hammer, lightning_rod_wand] } }
   needs_also: { pile_of_gold: [combat_hammer] }  # tools a recipe needs that its components don't list
-  # Coins the Mimic pays per item it merges, by its stars: 1 since 1★, one more at 5★ [UNVERIFIED: "one more" is my reading].
-  merge_coins: { pet: mimic, by_stars: [0, 1, 1, 1, 1, 2, 2] }
-  # Rerolls until the Mimic can always be used again: 50% at 2★ + 50% at 4★.
-  merge_always_from_stars: 4
+  # Coins the Mimic pays per item it merges, by its stars: 1, and 2 at 5★ (seen in the owner's video, 2026-12-30). It can be used
+  # again in the round 50% of the time at 2★, always at 4★. save_up [UNVERIFIED]: merges a player waits for while it may not come back.
+  merge_coins: { pet: mimic, by_stars: [1, 1, 1, 1, 1, 2, 2], reuse_pct_by_stars: [0, 0, 50, 50, 100, 100, 100], save_up: 3 }
+  # Merged items in the shop: evenly one of these rarities (owner: "assume equal chance of each rarity"). None of the 44 in the
+  # owner's video was Legendary.
+  merged_rarities: [uncommon, rare, epic]
+  # Geezer's shop of merged items, by stars: 3 items, one more at 2★; one is free from 1★, the others half price; 3 free rerolls at 4★.
+  merged_shop: { pet: geezer, items_by_stars: [3, 3, 4], free_by_stars: [0, 1], rerolls_by_stars: [0, 0, 0, 0, 3] }
+  start_coins: 52                                # an arena bag's (owner, 2026-12-30: "Assume a base 52 start"; skins add theirs, `shop_coins` in skins.yaml)
+  space: 12                                      # [UNVERIFIED] items a player keeps for later merges
+  max_rerolls: 150                               # [UNVERIFIED] nobody goes on for longer than this
 
 blessings:
   max_per_hero: 5

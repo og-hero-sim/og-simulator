@@ -5,12 +5,20 @@
 # [UNVERIFIED] = not given by the owner, picked to have something to play with: change the number, nothing else.
 rules:
   target_weight: 50            # % of the score that beating the target counts for (owner); the rest is the average over the league's other builds
-  target_fights: 40            # fights against the target, half of them from its side
-  other_fights: 10             # fights against each other build, half of them from its side
+  # Fights a score comes from, half of them from the other side. The owner, 2026-12-30: "increase sample size so that having a direct
+  # improvement in the bag does not cause a decrease in performance". With 40 and 10 luck alone moved a score by 5 points; now by about half a point.
+  # An opponent that wins or loses all of the first 100 isn't fought any further.
+  target_fights: 4000          # against the target
+  other_fights: 400            # against each other build
+  # The realism score instead of a coin limit (owner, 2026-12-30): how much of the build's value a good player gets out of the shop
+  # (config.yaml, `shop`). [UNVERIFIED] full: builds of 90 to 140 coins, the owner's limit from before, came out near 65%.
+  realism: { full_pct: 65, none_pct: 40 }
+  blessing_roll_pct: 50        # [UNVERIFIED] everyone's blessings sit in the middle of what their rarity can roll
   same_build_pct: 80           # [UNVERIFIED] this much of two bags the same = the same build: credit stays with whoever had it first
   best_target_pct: 50          # [UNVERIFIED] how often the league's best build is the day's target; other days it's one of the others
   builds_max: 16               # [UNVERIFIED] builds in a league; the weakest leave when a player's joins
   builds_simulator: 4          # [UNVERIFIED] of those, how many the simulator's own keep once players' builds need the room
+  simulator_pets: [mimic]      # always among the pets of the simulator's builds (owner, 2026-12-30: "put mimic on every enemy build")
   builds_per_hero: 2           # [UNVERIFIED] the simulator's builds with the same hero (players' don't count)
 leagues:
   - id: master
@@ -21,7 +29,8 @@ leagues:
     artifact_stars: 4
     auras: { blessing_of_order: 2, judicators_blade: 2 }
     mythic_gear: 6             # [UNVERIFIED] all of it ("master league build is full mythic" in the players' chat)
-    coins: 140                 # items and rerolls together. The owner (2026-12-29): "Something in the 90-140 range is the limit with 5* mimic kinda" (50 to start with); [UNVERIFIED] which end for which league
+    blessings: { count: 5, rarity: mythic }   # [UNVERIFIED] the best rarity they come in
+    skin_stars: 5              # [UNVERIFIED]
   - id: diamond
     name: Diamond
     color: legendary
@@ -30,7 +39,8 @@ leagues:
     artifact_stars: 4
     auras: { blessing_of_order: 1, judicators_blade: 1 }
     mythic_gear: 2             # [UNVERIFIED] "Diamond is 2 mythic" in the players' chat
-    coins: 115                 # [UNVERIFIED] as above, with a Mimic that pays half as much
+    blessings: { count: 5, rarity: legendary }   # [UNVERIFIED] the best rarity they come in
+    skin_stars: 2              # [UNVERIFIED]
   - id: platinum
     name: Platinum
     color: epic
@@ -39,7 +49,8 @@ leagues:
     artifact_stars: 0
     auras: { blessing_of_order: 0, judicators_blade: 0 }
     mythic_gear: 0             # [UNVERIFIED]
-    coins: 90                  # [UNVERIFIED] as above, with a Mimic that isn't back every round
+    blessings: { count: 5, rarity: epic }   # [UNVERIFIED] the best rarity they come in
+    skin_stars: 0              # [UNVERIFIED]
 # The Random league: every hero, pet and gear piece gets its own stars and rarity from the day, the same for everyone. All [UNVERIFIED].
 random:
   name: Random
@@ -48,5 +59,7 @@ random:
   pet_stars: { rare: [3, 6], epic: [2, 5], legendary: [1, 4], mythic: [0, 5] }
   artifact_stars: [0, 4]
   aura_stars: { blessing_of_order: [0, 2], judicators_blade: [0, 2] }
+  skin_stars: [0, 5]
+  blessings: 5
+  blessing_rarity: [epic, legendary, mythic]
   gear_rarity: { epic: 35, legendary: 45, mythic: 20 }
-  coins: 115

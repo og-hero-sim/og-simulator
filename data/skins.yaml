@@ -698,6 +698,7 @@
       values: [[3, 5, 7, 10, 12, 15]]
   quest_check: {type: run, note: spend 60 Coin in one round (shop)}
   available: {all: true}
+  shop_coins: [3, 5, 7, 10, 12, 15]
   status: shop
   effects: []
   ownership_text: "[All] Increase Total HP by 3% (7%/12%/18%/25%/33%)"
@@ -748,6 +749,7 @@
     reward: Summon 1 [Gift Box] worth 5 Coins. As the star rating increases, the value of the [Gift Box] increases.
   quest_check: {type: run, note: activate 25 Item Synergies}
   available: {all: true}
+  shop_coins: [5]  # its Gift Box; more with stars, but how much more is unknown
   status: shop
   ownership_text: "[All] Increase Total HP by 5%"
   source: wiki

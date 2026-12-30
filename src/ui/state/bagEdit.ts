@@ -100,6 +100,9 @@ export function removeItem(layout: UiLayout, loadout: Pick<Loadout, 'data'>, id:
   return updateStored(layout, id, { x: 1, y: 1 });
 }
 
+/** Where an item clicked in a list goes: the first free spot as it is, else the first one it fits turned (owner, 2026-12-30). */
+export const firstSpot = (lay: Layout, fp: Footprint) => gearLanding(lay, fp);
+
 /**
  * Where a gear piece just picked in the Gear box goes (user, 2026-12-12): the old piece's spot, turned the same
  * way, when it fits there; else the free spot nearest to it (or the first free spot), trying each turn; else

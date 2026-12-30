@@ -13,9 +13,10 @@ import { shownRating } from '../../src/engine/arena/groups';
 import { RANDOM, isSameBuild, leagueList, leagueRatings } from '../../src/engine/arena/league';
 import { type ArenaPuzzle, arenaBuildsOn, arenaDailySeed, arenaPuzzle, arenaScore, arenaSeedParts, buildName } from '../../src/engine/arena/puzzle';
 import { arenaFile, withPlayers } from '../../src/engine/arena/standings';
+import type { Slot } from '../../src/engine/enhanced';
 import { decodePuzzle, encodePuzzle } from '../../src/engine/placement/code';
 import { type Puzzle, makePuzzle } from '../../src/engine/placement/puzzle';
-import { optimizePuzzle, puzzleResult, puzzleScore } from '../../src/engine/placement/score';
+import { SLOT_FIGHTS, optimizePuzzle, puzzleResult, puzzleScore, slotsFor } from '../../src/engine/placement/score';
 
 export interface Job {
   gameDataDir: string;
@@ -33,6 +34,8 @@ export interface Job {
   /** Which fights count. The player never sees it. */
   seedBase: number;
   fights: number;
+  /** For an arena entry: how many % of the page's fights. */
+  fightsPct?: number;
   /** Optimize's arrangement when it's known already (as a code): that search is the slow part. */
   optimized?: string | null;
 }
@@ -58,6 +61,8 @@ export interface ArenaResult extends ArenaFacts {
   /** Fights won, 0 to 1: against the target, and on average against the league's other builds. */
   won: number;
   others: number;
+  /** 0 to 1: how realistic the build is. The score is multiplied by it. */
+  realism: number;
   /** The same build as one of the league's (its name), or as one of `seen` (its place in there). */
   same: { league: string } | { seen: number } | null;
 }
@@ -80,13 +85,13 @@ function runArena(data: GameData, job: Job, code: string): JobResult {
   const read = decodeArena(data, code);
   if (!read.ok) return { ok: false, why: read.why };
   const { puzzle: p, entry } = read;
-  const s = arenaScore(data, p, entry, job.seedBase);
+  const s = arenaScore(data, p, entry, job.seedBase, job.fightsPct);
   const known = [p.target, ...p.others].find((r) => isSameBuild(data, r.entry, entry));
   const seen = (job.seen ?? []).findIndex((c) => {
     const other = decodeEntry(ARENA_CODE.exec(c)?.[0].split('.')[3] ?? '');
     return !!other && isSameBuild(data, other, entry);
   });
-  const arena: ArenaResult = { ...arenaFacts(p), won: s.target, others: s.field, same: known ? { league: known.name } : seen >= 0 ? { seen } : null };
+  const arena: ArenaResult = { ...arenaFacts(p), won: s.target, others: s.field, realism: s.realism, same: known ? { league: known.name } : seen >= 0 ? { seen } : null };
   return { ok: true, puzzle: { seed: p.seed, goal: 'arena', hero: data.heroes.get(entry.hero)?.name ?? entry.hero, opponent: p.target.name }, score: s.score, code: encodeArena(p, entry), optimized: null, arena };
 }
 
@@ -127,25 +132,30 @@ export function runJob(data: GameData, job: Job): JobResult {
     return { ok: true, puzzle: { seed: job.arenaDay, goal: 'arena', hero: '', opponent: null }, score: null, code: null, optimized: null, leagues };
   }
   if (job.code !== undefined && /oga1\./i.test(job.code)) return runArena(data, job, job.code);
-  const search = (p: Puzzle) => {
+  const search = (p: Puzzle): { placements: ReadonlyArray<Puzzle['layout']['placements'][number]>; slots: Slot[] } => {
     const g = optimizePuzzle(data, p);
     let r = g.next();
     while (!r.done) r = g.next();
-    return r.value.best.placements;
+    const { placements } = r.value.best;
+    const pick = slotsFor(data, p, placements);
+    let s = pick.next();
+    while (!s.done) s = pick.next(s.value.map((slots) => puzzleResult(data, p, placements, { fights: SLOT_FIGHTS, slots })));
+    return { placements, slots: s.value };
   };
+  const codeOf = (p: Puzzle, a: { placements: ReadonlyArray<Puzzle['layout']['placements'][number]>; slots: Slot[] }) => encodePuzzle(data, p, a.placements, a.slots);
   if (job.code === undefined) {
     const p = makePuzzle(data, job.seed!);
-    return { ok: true, puzzle: facts(p), score: null, code: null, optimized: job.search ? encodePuzzle(data, p, search(p)) : null };
+    return { ok: true, puzzle: facts(p), score: null, code: null, optimized: job.search ? codeOf(p, search(p)) : null };
   }
   const read = decodePuzzle(data, job.code);
   if (!read.ok) return read;
-  const { puzzle, placements } = read;
+  const { puzzle } = read;
   const known = job.optimized ? decodePuzzle(data, job.optimized) : null;
-  const best = known?.ok && known.puzzle.seed === puzzle.seed ? known.placements : search(puzzle);
+  const best = known?.ok && known.puzzle.seed === puzzle.seed ? known : search(puzzle);
   // The same fights for both, so luck doesn't decide.
   const fights = { fights: job.fights, seedBase: job.seedBase };
-  const score = puzzleScore(puzzle, puzzleResult(data, puzzle, placements, fights), puzzleResult(data, puzzle, best, fights));
-  return { ok: true, puzzle: facts(puzzle), score, code: encodePuzzle(data, puzzle, placements), optimized: encodePuzzle(data, puzzle, best) };
+  const score = puzzleScore(puzzle, puzzleResult(data, puzzle, read.placements, { ...fights, slots: read.slots }), puzzleResult(data, puzzle, best.placements, { ...fights, slots: best.slots }));
+  return { ok: true, puzzle: facts(puzzle), score, code: codeOf(puzzle, read), optimized: codeOf(puzzle, best) };
 }
 
 if (process.send && process.argv[1] === fileURLToPath(import.meta.url)) {

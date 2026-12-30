@@ -81,6 +81,17 @@ export const dragJustEnded = () => justEnded;
 // A new press starts afresh.
 if (typeof window !== 'undefined') window.addEventListener('pointerdown', () => (justEnded = false), true);
 export const dragState = () => state;
+
+/**
+ * Was the last pointer a finger? A finger doesn't hover: after a tap the browser says the mouse is over that item and never that it
+ * left when the next one is dragged, so the old item kept its blue edge and its dots (owner's screenshot, 2026-12-30). What a
+ * finger touches is selected instead. Only a mouse that really moves or presses ends it: when something moves on the page the browser
+ * sends the pretend mouse over whatever lies under it now.
+ */
+let finger = false;
+if (typeof window !== 'undefined')
+  for (const type of ['pointerdown', 'pointermove']) window.addEventListener(type, (e) => (finger = (e as PointerEvent).pointerType === 'touch'), true);
+export const byFinger = () => finger;
 /** The element under the pointer while something is held (null when nothing is). */
 export const dragUnder = () => under;
 

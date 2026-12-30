@@ -18,7 +18,9 @@ import { readPuzzle, savePuzzle } from '../../src/ui/state/puzzles';
 
 const { data } = loadGameDataFromDir(join(__dirname, '../../data'));
 enginePool().setData(readDataDir(join(__dirname, '../../data')));
-const seedOf = (goal: Puzzle['goal']) => Array.from({ length: 60 }, (_, i) => `r-t${i}`).find((s) => makePuzzle(data, s).goal === goal)!;
+/** Pets that bring items of their own have a test for themselves. */
+const plain = (p: Puzzle) => !p.profile.pets.some((q) => data.pets.get(q.id)?.spawns.length);
+const seedOf = (goal: Puzzle['goal']) => Array.from({ length: 60 }, (_, i) => `r-t${i}`).map((s) => makePuzzle(data, s)).find((p) => p.goal === goal && plain(p))!.seed;
 const DAMAGE = makePuzzle(data, seedOf('damage'));
 const WIN = makePuzzle(data, seedOf('win'));
 const another = (p: Puzzle) => scatter(data, p.profile, p.layout, p.layout.placements, new Rng('mine'))!;
@@ -117,6 +119,17 @@ describe('Puzzle page', () => {
     expect(readPuzzle(DAMAGE.seed, puzzleCheck(data, DAMAGE))!.best!.result).toBeGreaterThan(1000);
     view.unmount();
   }, 30000);
+
+  it("has the pets' items in the bag: they don't have to be placed, and Optimize's arrangement still isn't mine (owner, 2026-12-30)", async () => {
+    const seed = Array.from({ length: 4000 }, (_, i) => `r-s${i}`).find((s) => makePuzzle(data, s).profile.pets.some((p) => data.pets.get(p.id)?.spawns.length))!;
+    const p = makePuzzle(data, seed);
+    savePuzzle(seed, { check: puzzleCheck(data, p), now: p.layout.placements, fights: PUZZLE_FIGHTS, par: { result: 1e6, wins: 0.5, placements: p.layout.placements } });
+    render(<PuzzlePage data={data} say={(t) => said.push(t)} link={seed} />);
+    expect(document.querySelector('.puzzle-bag-room .spawn-shadow')).toBeTruthy();
+    expect(left()).toBeUndefined();
+    await waitFor(() => expect(score()).toMatch(/\d/), { timeout: 25000 });
+    expect(tile('My best').disabled).toBe(true);
+  }, 40000);
 
   it("shows the opponent's build", async () => {
     open(WIN, WIN.seed, 0);

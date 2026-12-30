@@ -69,9 +69,26 @@ export const ConfigSchema = z
         /** Items a recipe needs that aren't in its components. */
         needs_also: z.record(z.string(), z.array(z.string())),
         /** The pet that merges everything, and the coins it pays per merge at each star level. */
-        merge_coins: z.object({ pet: z.string(), by_stars: z.array(nonneg).min(1) }).strict(),
-        /** From these stars on it can always be used again. */
-        merge_always_from_stars: int,
+        merge_coins: z
+          .object({
+            pet: z.string(),
+            by_stars: z.array(nonneg).min(1),
+            /** How often it can be used again, % by stars. */
+            reuse_pct_by_stars: z.array(nonneg).min(1),
+            /** How many merges a player saves up for it while it might not come back. */
+            save_up: int,
+          })
+          .strict(),
+        /** Rarities of merged items the shop shows, evenly. */
+        merged_rarities: z.array(Rarity).min(1),
+        /** The pet that opens a shop of merged items: how many it shows, how many of them are free and its free rerolls, by stars. */
+        merged_shop: z.object({ pet: z.string(), items_by_stars: z.array(int).min(1), free_by_stars: z.array(int).min(1), rerolls_by_stars: z.array(int).min(1) }).strict(),
+        /** Coins an arena bag starts with. */
+        start_coins: int,
+        /** Items for later merges there's room for. */
+        space: int,
+        /** Rerolls nobody goes past. */
+        max_rerolls: int,
       })
       .strict()
       .optional(),

@@ -126,7 +126,8 @@ In Discord and on the site this one is called the **daily random puzzle** (owner
   `npm run train-placement` teaches them to Optimize.
 - **Arena puzzles** use the same `/submit`, channels and roles: a code that starts with `OGA1` is a whole build. Every day the
   bot posts one puzzle per league (in #daily-arena-puzzle, or in #daily-random-puzzle until `/puzzles setup` has made that channel), and keeps a second message in #puzzle-leaderboard with a
-  board per league and the month. The score is half the target, half the league's other builds, in secret fights.
+  board per league and the month. The score is half the target, half the league's other builds, in secret fights, times how
+  achievable the build is in the shop. Codes carry where the pets' items lie and Venom's or Cecilia's enhanced slots.
   - A build that's in the league already, or that somebody else sent in earlier that day (80% the same items), gets a score
     but doesn't count (`arena.first_finder_only`).
   - **Top builds become opponents**: after each day the 3 best players' builds of every league (`arena.join_per_day`, with
@@ -136,7 +137,7 @@ In Discord and on the site this one is called the **daily random puzzle** (owner
   - Trainers' builds also go to #puzzle-review from `arena.review_from`. `/puzzles entries` gives the approved ones as
     `arena-entries.txt`, to add by hand: put its lines in `tools/arena/entries.txt` and run `npm run arena-builds 0`.
   - `/builds` lists every league's builds, for everyone and in any channel. Picking one (or typing a hero, league or player)
-    shows its rating, coins, gear, pets, links, auras, starting equipment, items and what it wins against, with a link that
+    shows its rating, how achievable it is, gear, pets, links, skins, blessings, auras, starting equipment, items and what it wins against, with a link that
     opens it on the site. Only whoever typed it sees the answer. It shows the builds in the data, not entries still waiting.
 - Deleting one of the channels switches the puzzles off until `/puzzles setup` runs again.
 

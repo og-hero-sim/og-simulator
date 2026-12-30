@@ -30,10 +30,11 @@ import { TrashIcon } from './components/BuildPicker';
 import { ANCHORS, MESSAGE_PLACES, ITEM_CLICKS, type ItemClick, otherClicks, COMPACT_FIT, COMPACT_MAX, COMPACT_MIN, DEFAULT_SETTINGS, DEFAULT_WARN_COLORS, luminance, DEFAULT_THEME_COLORS, DEFAULT_LINK_COLOR, FONT_AREAS, FONT_MAX, FONT_MIN, type FontScale, RARITY_LOOKS, type RarityLook, type Settings, getSettings, setSettings, useSettings } from './settings';
 import { FIXED_SHORTCUTS, KEY_ACTIONS, comboOf, conflicts, keysFor, matches, rebindKeys, showCombo, typing } from './keybinds';
 import { type DragItem, DragLayer, beginDrag, dragJustEnded, useDragLook, useDropTarget } from './drag';
-import { type Landing, dropInBag, dropInBin, gearLanding, groupLanding, keyOnGroup, keyOnSelected, landing, lookOf, missingGear, stashedIds, turnedCells } from './state/bagEdit';
+import { type Landing, dropInBag, dropInBin, firstSpot, gearLanding, groupLanding, keyOnGroup, keyOnSelected, landing, lookOf, missingGear, stashedIds, turnedCells } from './state/bagEdit';
 import { ColumnDrag } from './components/ColumnDrag';
 import { Bin, Storage, type StoredView, storedView } from './components/Storage';
-import { bagSizesFor, enhancerOf, toggleEnhancedCell, reclassMask, sizeOf } from './state/bagSizes';
+import { enhancerOf, toggleEnhancedCell } from '../engine/enhanced';
+import { bagSizesFor, reclassMask, sizeOf } from './state/bagSizes';
 import { type ArtifactInfo, type ItemLook, ItemDrawer } from './components/ItemDrawer';
 import { artifactMainStat, artifactStars, artifactStarsOf } from '../engine/artifacts';
 import type { Artifact } from '../engine/model';
@@ -130,6 +131,8 @@ const FULL_MASK = () => new Array(48).fill(1) as number[];
 /** Phones (user, 2026-10-20): one section at a time, in this order, with Back / Next. */
 /** How long a plain message stays. */
 const MESSAGE_MS = 7000;
+/** How long "No room" stays (owner, 2026-12-30: "dismiss the no room warning after like 5s"). */
+const BRIEF_MS = 5000;
 
 const STEPS = [
   { id: 'profile', label: 'Profile', tab: 'profile' },
@@ -317,11 +320,11 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   const [maskEdit, setMaskEdit] = useState(false);
   const [enhanceEdit, setEnhanceEdit] = useState(false);
   const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
-  const [message, setMessage] = useState<{ text: string; error?: boolean; action?: { label: string; run: () => void } } | null>(null);
-  // A plain message goes away by itself; an error or one with a button stays until it's closed.
+  const [message, setMessage] = useState<{ text: string; error?: boolean; brief?: boolean; action?: { label: string; run: () => void } } | null>(null);
+  // A plain message and a brief warning go away by themselves; an error or one with a button stays until it's closed.
   useEffect(() => {
-    if (!message || message.error || message.action) return;
-    const t = setTimeout(() => setMessage(null), MESSAGE_MS);
+    if (!message || (message.error && !message.brief) || message.action) return;
+    const t = setTimeout(() => setMessage(null), message.brief ? BRIEF_MS : MESSAGE_MS);
     return () => clearTimeout(t);
   }, [message]);
   /** Whose build the Build and Profile tabs edit: mine, or the typed-in enemy's (when it has a build). */
@@ -473,7 +476,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     const t = setTimeout(() => setCopied(null), 5000);
     return () => clearTimeout(t);
   }, [copied]);
-  const say = (text: string, error = false, action?: { label: string; run: () => void }) => setMessage({ text, error, ...(action ? { action } : {}) });
+  const say = (text: string, error: boolean | 'brief' = false, action?: { label: string; run: () => void }) => setMessage({ text, error: !!error, brief: error === 'brief', ...(action ? { action } : {}) });
   /** Show what loading a file had to change; info-only notes are shown too (they explain an upgrade). */
   const showNotes = (title: string, notes: SaveNote[]) => setNotice(notes.length ? { title, notes } : null);
 
@@ -917,7 +920,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   /** An item or gear piece as it would be placed now (gear at the rarity it's equipped at). */
   const placeDef = (itemId: string) => (loadout && data?.gear.has(itemId) ? nextGearDef(loadout, itemId) : defOf(itemId));
 
-  /** Clicked in a list (or Place on a gear piece): it goes straight into the first free spot, unrotated. */
+  /** Clicked in a list (or Place on a gear piece): it goes straight into the first free spot, turned if it has to be. */
   const startPlacing = (itemId: string, supply = false) => {
     const def = placeDef(itemId);
     const fp = def ? footprintOf(def) : null;
@@ -928,12 +931,12 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     setMaskEdit(false);
     setEnhanceEdit(false);
     // Pet spawns are shadows: the item goes over them and they move (user, 2026-12-14).
-    const at = findFirstFit(solidLayout(loadout.data, loadout.layout), fp, 0);
+    const at = firstSpot(solidLayout(loadout.data, loadout.layout), fp);
     if (!at) {
-      say(`No room for ${def!.name} in the bag (only spots where it fits unrotated count). Make room, or drag it in or to the storage.`, true);
+      say(`No room for ${def!.name} in the bag, whichever way it's turned. Make room, or drag it in or to the storage.`, 'brief');
       return;
     }
-    const { layout: next, id } = addPlacement(bagLayout, { item: itemId, x: at.x, y: at.y, rotation: 0, supply });
+    const { layout: next, id } = addPlacement(bagLayout, { item: itemId, ...at, supply });
     editBag(() => next);
     selectPlaced(id);
     if (mobile) showDetails();
@@ -1050,12 +1053,12 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       say(`${def?.name ?? itemId} has no shape yet. Enter it in the item editor.`, true);
       return null;
     }
-    const free = findFirstFit(solidLayout(loadout.data, loadout.layout), fp, 0);
+    const free = firstSpot(solidLayout(loadout.data, loadout.layout), fp);
     const first = (() => {
       for (let y = 0; y < loadout.bag.height; y++) for (let x = 0; x < loadout.bag.width; x++) if (isUsable(loadout.bag, x, y)) return { x, y, rotation: 0 as const };
       return { x: 0, y: 0, rotation: 0 as const };
     })();
-    const at = free ? { ...free, rotation: 0 as const } : (fallback ?? first);
+    const at = free ?? fallback ?? first;
     const r = addPlacement(bagLayout, { item: itemId, x: at.x, y: at.y, rotation: at.rotation, supply });
     editBag(() => r.layout);
     selectPlaced(r.id);

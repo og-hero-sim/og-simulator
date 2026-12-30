@@ -16,6 +16,7 @@ These were read from your recordings. They're readings, not facts: **your newest
 
 | Rule | Where it's set | How sure | From | What would disprove it |
 |---|---|---|---|---|
+| Divine Smite, Mythic: 9 Divine Protection from its skill and 3 for every 1.0x Block gained, Block at the start of battle included; one stack for every instance of damage from any source, no cap | its entry in `data/gear.yaml` | The wiki's text; you say it sounds right | you, 2026-12-30 | another count of Divine Protection at the start or after 8 s |
 | Instant Freeze stuns for 0.5s | its entry in `data/items.yaml` | On the card | card, 2026-12-27 | a card with another number |
 | Heavy Rain can't set itself off through other spells | `spell_chain_returns` | On the card | card, 2026-12-27 | a card without that line |
 | Thunder Dragon on a Stun: +7% Crit DMG and one extra attack that crits, 0.4s later | its entry | On the card; the 0.4s in one fight | card and test fight, 2026-12-27 | a Stun without the extra attack, or a normal hit in it |
@@ -64,6 +65,7 @@ Assumed along with them: Drizzle works like Heavy Rain, two hats that hit at onc
 
 - **Pets and skin skills that summon items** put them into empty bag cells: biggest shape first, each unrotated in the first spot it fits, scanning left to right, then top to bottom. While building they show as shadows that any other item can go over; the ones that no longer fit are left out. Summoned items already in the bag count towards the number summoned. [you]
 - **Enhanced cells**: you mark them by hand for Venom's and Cecilia's skills. Items covering them get the "enhanced" effects.
+- **Both sides fight by the same rules**: a build against a player works the same whichever side it's on. (Bonuses that count stacks, like Cobra Whip's Haste per Poison, were missing on the opponent's side until 2026-12-30.)
 
 ---
 

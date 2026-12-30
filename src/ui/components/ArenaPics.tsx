@@ -1,9 +1,9 @@
 /** An arena build to look at (nothing to click): its bag as big as fits, and its gear, pets and links as pictures. */
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
-import { type ArenaEntry, type Limits, gearIds } from '../../engine/arena/league';
+import { type ArenaEntry, type Limits, blessingText, gearIds, linkInfo } from '../../engine/arena/league';
 import type { GameData } from '../../engine/loader';
 import type { Loadout } from '../../engine/loadout';
-import { assetUrl } from '../assets';
+import { assetUrl, dragonGem } from '../assets';
 import { gearPic, heroPic } from './ArenaSlots';
 import { rarityColor } from './BagGrid';
 import { BagPreview } from './BagPreview';
@@ -20,6 +20,8 @@ export interface Shown {
   src?: string;
   color?: string;
   badge?: string;
+  /** Written beside the picture, where the picture alone doesn't say what it is. */
+  text?: string;
 }
 
 export function PicRow({ label, pics, children }: { label: string; pics: Shown[]; children?: ReactNode }) {
@@ -28,12 +30,22 @@ export function PicRow({ label, pics, children }: { label: string; pics: Shown[]
     <div className="best-row">
       <span className="small muted">{label}</span>
       <span className="best-pics">
-        {pics.map((t) => (
-          <span key={t.key} className="slot-tile" title={t.label} style={t.color ? ({ ['--rc' as string]: t.color } as CSSProperties) : undefined}>
-            <img src={t.src} alt={t.label} />
-            {t.badge && <span className="slot-badge">{t.badge}</span>}
-          </span>
-        ))}
+        {pics.map((t) => {
+          const tile = (
+            <span key={t.key} className="slot-tile" title={t.label} style={t.color ? ({ ['--rc' as string]: t.color } as CSSProperties) : undefined}>
+              <img src={t.src} alt={t.label} />
+              {t.badge && <span className="slot-badge">{t.badge}</span>}
+            </span>
+          );
+          return t.text ? (
+            <span key={t.key} className="best-named" title={t.label}>
+              {tile}
+              <span className="small">{t.text}</span>
+            </span>
+          ) : (
+            tile
+          );
+        })}
       </span>
       {children}
     </div>
@@ -51,14 +63,27 @@ export function BuildPics({ data, limits, entry }: { data: GameData; limits: Lim
     return { key: id, label: `${p.name} ${limits.pet(id)}★`, src: assetUrl(p.icon), color: rarityColor(p.rarity), badge: `${limits.pet(id)}★` };
   });
   const links = entry.links.map((l): Shown => {
-    const h = [...data.heroes.values()].find((x) => x.skill_links.some((s) => s.skill === l));
-    return { key: l, label: `${data.skills.get(l)?.name ?? l}, linked from ${h?.name}`, src: h && heroPic(h) };
+    const { name, hero, stars } = linkInfo(data, l);
+    return { key: l, label: `${name}, linked from ${hero?.name} (${stars}★)`, src: hero && heroPic(hero), badge: `${stars}★`, text: name };
+  });
+  const skins = (entry.skins ?? []).map((id): Shown => {
+    const s = data.skins.get(id)!;
+    return { key: id, label: `${s.skill?.name} (${s.name}) ${limits.skin(id)}★`, src: assetUrl(s.icon), color: rarityColor(s.rarity ?? 'legendary'), badge: `${limits.skin(id)}★` };
   });
   return (
     <>
       <PicRow label="Gear" pics={gear} />
-      <PicRow label="Pets" pics={pets} />
+      <PicRow label={skins.length ? 'Pets, skins' : 'Pets'} pics={[...pets, ...skins]} />
       <PicRow label="Links" pics={links} />
+      {!!entry.blessings?.length && (
+        <div className="best-row">
+          <span className="small muted">Blessings</span>
+          <span className="best-blessings small" title={entry.blessings.map((b) => blessingText(data, limits, b)).join(', ')}>
+            <img src={dragonGem(data.heroes.get(entry.hero)!.class)} alt="" />
+            {[...new Set(entry.blessings)].map((b) => `${data.blessings.get(b)?.kind === 'unique' ? '★ ' : ''}${data.blessings.get(b)?.name ?? b}${entry.blessings!.filter((x) => x === b).length > 1 ? ` ×${entry.blessings!.filter((x) => x === b).length}` : ''}`).join(', ')}
+          </span>
+        </div>
+      )}
     </>
   );
 }

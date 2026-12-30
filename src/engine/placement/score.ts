@@ -9,6 +9,7 @@
 import { type BattleOptions, runBattle } from '../combat/battle';
 import { type MonteCarloResult, resolveEnemies } from '../combat/montecarlo';
 import type { EnemyInput } from '../combat/setup';
+import { type Slot, bestSlots } from '../enhanced';
 import type { GameData } from '../loader';
 import { buildLoadout } from '../loadout';
 import type { LayoutData, Profile } from '../model';
@@ -24,13 +25,13 @@ const FEW_FIGHTS_UNTIL = 'daily-2026-12-30';
 const searchFights = (seed: string) => (seed.startsWith('daily-') && seed <= FEW_FIGHTS_UNTIL ? 8 : PUZZLE_FIGHTS);
 
 /** Another build as an opponent, by Arena rules. */
-export const opponentOf = (profile: Profile, placements: readonly Placement[], name = 'Opponent'): EnemyInput =>
-  ({ id: 'custom_enemy', name, hp: '1M', atk: 0, block: 0, damage_reduction: 0, attacks: [], boss: false, starting_statuses: [], resistances: {}, vulnerabilities: {}, immunities: [], traits: [], kind: 'player', build: { profile, placements: [...placements] } }) as EnemyInput;
+export const opponentOf = (profile: Profile, { placements, enhanced_cells }: Pick<LayoutData, 'enhanced_cells'> & { placements: readonly Placement[] }, name = 'Opponent'): EnemyInput =>
+  ({ id: 'custom_enemy', name, hp: '1M', atk: 0, block: 0, damage_reduction: 0, attacks: [], boss: false, starting_statuses: [], resistances: {}, vulnerabilities: {}, immunities: [], traits: [], kind: 'player', build: { profile, placements: [...placements], ...(enhanced_cells?.length ? { enhanced_cells } : {}) } }) as EnemyInput;
 
 export const puzzleMode = (p: Puzzle): NonNullable<BattleOptions['mode']> => (p.goal === 'win' ? 'arena' : 'target_dummy');
 /** The dummy goes Berserk at 10 s like a chapter enemy, or what waits for that (Nature's Ring) would do nothing in a puzzle. */
 export const puzzleEnemy = (data: GameData, p: Puzzle): EnemyInput[] =>
-  p.opponent ? [opponentOf(p.opponent.profile, p.opponent.layout.placements, p.opponent.name)] : resolveEnemies(data, { mode: 'target_dummy', enemy: 'target_dummy' }).map((e) => ({ ...e, berserk: true }));
+  p.opponent ? [opponentOf(p.opponent.profile, p.opponent.layout, p.opponent.name)] : resolveEnemies(data, { mode: 'target_dummy', enemy: 'target_dummy' }).map((e) => ({ ...e, berserk: true }));
 
 /** What Optimize is asked to do with a puzzle: the same everywhere, so everyone plays against the same arrangement. */
 export const puzzleOptimize = (p: Puzzle): OptimizeOptions => ({ mode: puzzleMode(p), goal: p.goal, seeds: searchFights(p.seed), iterations: 60, shieldWeight: 0, balance: false, allowItemChanges: false, temperature: 5, seedBase: 1, searchSeed: 1 });
@@ -39,9 +40,14 @@ export const puzzleOptimize = (p: Puzzle): OptimizeOptions => ({ mode: puzzleMod
 export const optimizePuzzle = (data: GameData, p: Puzzle): Generator<OptimizeProgress, OptimizeResult, ScoredBattle[] | undefined> =>
   optimize(data, p.profile, p.layout, [{ name: p.opponent?.name ?? 'Target dummy', enemy: puzzleEnemy(data, p) }], puzzleOptimize(p));
 
+/** Fights behind each choice of enhanced slots for Optimize's arrangement. */
+export const SLOT_FIGHTS = 20;
+/** Optimize's arrangement gets the best slots too, or marking them would beat 100 by itself (owner, 2026-12-30: "let me place venom and Cecelia tiles"). */
+export const slotsFor = (data: GameData, p: Puzzle, placements: readonly Placement[]) => bestSlots(data, p.profile, { ...p.layout, placements: [...placements] });
+
 /** How an arrangement did: average damage, or average match score (-100 to 100). `seedBase` picks which fights. */
-export function puzzleResult(data: GameData, p: Puzzle, placements: readonly Placement[], { fights = PUZZLE_FIGHTS, seedBase = 1000 } = {}): number {
-  const lo = buildLoadout(data, p.profile, { ...p.layout, placements: [...placements] });
+export function puzzleResult(data: GameData, p: Puzzle, placements: readonly Placement[], { fights = PUZZLE_FIGHTS, seedBase = 1000, slots = [] as readonly Slot[] } = {}): number {
+  const lo = buildLoadout(data, p.profile, { ...p.layout, placements: [...placements], enhanced_cells: [...slots] });
   const enemy = puzzleEnemy(data, p);
   let sum = 0;
   for (let i = 0; i < fights; i++) {

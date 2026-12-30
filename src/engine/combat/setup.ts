@@ -149,7 +149,7 @@ export function syncSpawnPlacements(loadout: Loadout): LayoutData | null {
     }
   }
   const defs = new Map<string, Item | Gear>([...data.items, ...data.gear]);
-  const layoutOf = () => buildLayout(loadout.bag, placements.map((p, i) => ({ instanceId: p.id ?? `p${i}`, itemId: p.item, x: p.x, y: p.y, rotation: p.rotation })), defs);
+  const layoutOf = () => buildLayout(loadout.bag, placements.map((p, i) => ({ instanceId: p.id ?? `new ${i}`, itemId: p.item, x: p.x, y: p.y, rotation: p.rotation })), defs);
   // Spawns under another item (or another spawn, or off the bag) come out, to be put back below. Items that
   // aren't spawns are never moved.
   const taken = new Set<number>();
