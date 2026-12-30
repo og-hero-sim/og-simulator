@@ -519,8 +519,8 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
             <button disabled={!selected} onClick={() => onKey('remove')} title="Take the selected item out (Delete), or drag it off the bag to another box">
               Remove
             </button>
-            <button disabled={!entry.placements.some(loose)} onClick={() => (setSelected(null), change({ ...entry, placements: entry.placements.filter((p) => !loose(p)) }))} title="Take every item out; the gear and the pets' items stay">
-              Empty the bag
+            <button aria-label="Empty the bag" disabled={!entry.placements.some(loose)} onClick={() => (setSelected(null), change({ ...entry, placements: entry.placements.filter((p) => !loose(p)) }))} title="Take every item out; the gear and the pets' items stay">
+              Empty
             </button>
           </span>
         </div>

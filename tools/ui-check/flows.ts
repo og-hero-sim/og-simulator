@@ -708,7 +708,11 @@ export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
     const moved = Math.max(Math.abs(now.x - bag.x), Math.abs(now.y + now.scrolled - bag.y - bag.scrolled), Math.abs(now.width - bag.width));
     return moved > 1 ? [{ rule: 'bag-moves', what, detail: `the bag moved ${Math.round(moved)}px` }] : [];
   };
-  await take('arena', { locked });
+  // The owner, twice: "massive ahh bag and tiny ahh shop". The shop's box is the wider one, its pictures at least as big as the bag's squares.
+  const [room, shop, tile] = [await box(page, '.arena-room'), await box(page, '.arena-shop'), await box(page, '.arena-shop .list-row')];
+  const square = (await box(page, '.arena-room .bag .cell')).width;
+  const tiny = screen.name !== 'phone' && (shop.width < room.width || tile.width < square);
+  await take('arena', { locked, extra: tiny ? [{ rule: 'puzzle', what: 'the shop beside the bag', detail: `shop ${Math.round(shop.width)} wide, bag box ${Math.round(room.width)}; pictures ${Math.round(tile.width)}, bag squares ${Math.round(square)}` }] : [] });
   // A search and its end: the pictures come back as big as they were.
   const search = page.locator('.arena-shop').getByPlaceholder(/^Search/);
   await search.fill('sword');
