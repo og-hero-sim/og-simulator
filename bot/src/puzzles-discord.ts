@@ -9,7 +9,7 @@ import { rankedLines } from './leaderboard';
 import { showLeaderboard } from './leaderboard-discord';
 import type { JobResult } from './puzzle-job';
 import type { RunPuzzle } from './puzzle-runner';
-import { CHANNELS, ID, type Part, type PuzzleChannel, WHY, boardView, dailyPost, dayBoard, monthBoard, parseReview, partKey, puzzleUrl, resultLine, reviewRow, reviewView, setupButtons, setupList } from './puzzles';
+import { CHANNELS, ID, type Part, type PuzzleChannel, WHY, boardView, dailyPost, dayBoard, monthBoard, parseReview, partKey, puzzleUrl, resultLine, reviewRow, reviewView, setupButtons, setupList, underDay } from './puzzles';
 import type { Store } from './store';
 
 export interface PuzzleDeps {
@@ -34,10 +34,18 @@ const NEEDS: [bigint, string][] = [
 /** What I need in the new channels. A bot can only hand out permissions it has itself. */
 const MINE = [P.ViewChannel, P.SendMessages, P.EmbedLinks, P.ReadMessageHistory];
 
+/** A code's puzzle: its seed and check. */
+function puzzleOf(code: string): string | null {
+  const m = /ogp1\.([a-z0-9-]{1,40})\.([a-z0-9]{1,8})\./i.exec(code);
+  return m && `${m[1]}.${m[2]}`.toLowerCase();
+}
+
 export class Puzzles {
   /** Players whose entry is being scored. */
   private busy = new Set<string>();
   private posting = false;
+  /** Optimize's search for the day's puzzle, while it runs. */
+  private warming: Promise<void> = Promise.resolve();
 
   constructor(private d: PuzzleDeps) {}
 
@@ -92,10 +100,11 @@ export class Puzzles {
   private async submit(user: string, trainer: boolean, code: string, note: string | null): Promise<string> {
     const { store, cfg, site } = this.d;
     const at = this.today();
-    const typed = /ogp1\.([a-z0-9-]{1,40})\.([a-z0-9]{1,8})\./i.exec(code);
-    if (!typed) return WHY.unreadable;
-    const puzzle = `${typed[1]}.${typed[2]}`.toLowerCase();
+    const puzzle = puzzleOf(code);
+    if (!puzzle) return WHY.unreadable;
     const key = `puzzle:optimized:${puzzle}`;
+    // Its search is running already: don't start a second one.
+    if (puzzle.startsWith(`${dailySeed(at)}.`)) await this.warming;
     const r: JobResult = await this.d.run({ code, seedBase: this.seedBase(puzzle), fights: cfg.fights, optimized: store.get(key) });
     if (!r.ok) return WHY[r.why];
     store.set(key, r.optimized!);
@@ -112,7 +121,7 @@ export class Puzzles {
       const better = !before || score > before.value;
       const place = board.findIndex((x) => x.value === board.find((b) => b.userId === user)!.value) + 1;
       lines.push(better ? `That's your best today, and number ${place} so far.` : `Your best today stays ${before.value}.`);
-      if (better) await this.quietly('posting a puzzle result', async () => void (await (await this.channel('results'))?.send({ content: resultLine(user, score, day, place), allowedMentions: { parse: [] } })));
+      if (better) await this.quietly('posting a puzzle result', () => this.postResult(day, resultLine(user, score, place)));
       await this.quietly('updating the puzzle leaderboard', () => this.updateBoard());
     } else lines.push(dayOf(r.puzzle.seed) ? "That daily puzzle's day is over, so it doesn't count on the leaderboard." : "Only today's puzzle counts on the leaderboard.");
     if (review) {
@@ -121,6 +130,15 @@ export class Puzzles {
       lines.push('The officials will look at it. If they approve it, Optimize learns from it.');
     } else if (note && !trainer) lines.push('Only players with the trainer role can report a wrong score here. Please post it in the suggestions forum.');
     return lines.join('\n');
+  }
+
+  /** A line in the results channel, under a heading for its day. */
+  private async postResult(day: string, line: string): Promise<void> {
+    const key = 'puzzle:results-day';
+    const under = this.d.store.get(key) ?? '';
+    const content = underDay(line, day, under);
+    if (day > under) this.d.store.set(key, day);
+    await (await this.channel('results'))?.send({ content, allowedMentions: { parse: [] } });
   }
 
   /** A failed post must not cost the player their score. */
@@ -261,6 +279,13 @@ export class Puzzles {
       await (await this.channel('daily'))!.send({ ...dailyPost(site, day, r.puzzle, winners), allowedMentions: { parse: [] } } as never);
       store.set('puzzle:posted', day);
       await this.updateBoard();
+      // The slow part of scoring, done before the first entry comes in. Entries wait their turn meanwhile.
+      this.warming = this.quietly("working out Optimize's arrangement of the daily puzzle", async () => {
+        const o = await this.d.run({ seed: dailySeed(day), seedBase: 0, fights: 0, search: true });
+        const of = o.ok && o.optimized ? puzzleOf(o.optimized) : null;
+        if (o.ok && of) store.set(`puzzle:optimized:${of}`, o.optimized!);
+      });
+      await this.warming;
     } catch (e) {
       if ((e as { code?: number }).code === 10003) {
         // Somebody deleted a puzzle channel: that switches the puzzles off until setup runs again.

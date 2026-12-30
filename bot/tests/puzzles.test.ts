@@ -10,6 +10,7 @@ import { makePuzzle } from '../../src/engine/placement/puzzle';
 import { loadConfig } from '../src/config';
 import { Bot } from '../src/discord';
 import { type Job, type JobResult, runJob } from '../src/puzzle-job';
+import { underDay } from '../src/puzzles';
 import { Puzzles } from '../src/puzzles-discord';
 import { Requests } from '../src/requests';
 import { Store } from '../src/store';
@@ -74,7 +75,7 @@ function world(o: { can?: bigint[] } = {}) {
     w.jobs.push(job);
     const seed = job.seed ?? job.code!.split('.')[1]!;
     const puzzle = { seed, goal: 'win' as const, hero: 'Venom', opponent: 'Rebecca: Spike' };
-    if (!job.code) return { ok: true, puzzle, score: null, code: null, optimized: null };
+    if (!job.code) return { ok: true, puzzle, score: null, code: null, optimized: job.search ? `OGP1.${seed}.abc.best` : null };
     const last = job.code.split('.').at(-1)!;
     if (last === 'old') return { ok: false, why: 'changed' };
     return { ok: true, puzzle, score: w.scores[last] ?? 50, code: job.code, optimized: 'OGP1.best' };
@@ -182,7 +183,7 @@ describe('/submit', () => {
     const r = await s.submit('ana', 'mine');
     expect(r.hidden).toBe(true);
     expect(r.text).toContain('You scored **90.5**');
-    expect(s.sent['puzzle-results']!.map((m) => m.content)).toEqual(['<@ana> scored **90.5** on the puzzle of 2026-12-29 (1st so far).']);
+    expect(s.sent['puzzle-results']!.map((m) => m.content)).toEqual(['## 🧩 Puzzle of December 29\n<@ana> scored **90.5** (1st so far).']);
     expect(s.sent['puzzle-results']![0]!.allowedMentions).toEqual({ parse: [] });
     expect(s.sent['puzzle-review']).toEqual([]);
   });
@@ -193,8 +194,20 @@ describe('/submit', () => {
     await s.submit('ben', 'b');
     const [one, two] = s.w.jobs.filter((j) => j.code);
     expect([one!.seedBase, two!.seedBase]).toEqual([777, 777]);
-    expect([one!.optimized, two!.optimized]).toEqual([null, 'OGP1.best']);
+    expect([one!.optimized, two!.optimized]).toEqual([`OGP1.${TODAY}.abc.best`, 'OGP1.best']);
     expect(JSON.stringify([...Object.values(s.sent)])).not.toContain('777');
+  });
+
+  it('sets the days apart in the results: a heading over the first result of each day (owner, 2026-12-30)', async () => {
+    const s = await ready();
+    await s.submit('ana', 'a');
+    await s.submit('ben', 'b');
+    s.w.now += 86_400_000;
+    await s.submit('ana', 'a', { seed: 'daily-2026-12-30' });
+    const heads = s.sent['puzzle-results']!.map((m) => /^## .*/.exec(m.content)?.[0]);
+    expect(heads).toEqual(['## 🧩 Puzzle of December 29', undefined, '## 🧩 Puzzle of December 30']);
+    // Scored after the next day's first result: it says which day it's for.
+    expect(underDay('x', '2026-12-29', '2026-12-30')).toBe('x\n-# Puzzle of December 29');
   });
 
   it("keeps each player's best on the leaderboard, for today and the month", async () => {
@@ -274,6 +287,16 @@ describe('the daily puzzle', () => {
     await s.puzzles.tick();
     expect(posts).toHaveLength(2);
     expect(posts[1]!.content).toMatch(/Yesterday's best\*\*\n🥇 \*\*Name ana\*\*: 50/);
+  });
+
+  it("works out Optimize's arrangement right after posting, once, and the first entry uses it", async () => {
+    const s = await ready();
+    const day = `OGP1.daily-2026-12-29.abc`;
+    expect(s.w.jobs.filter((j) => j.search).map((j) => j.seed)).toEqual(['daily-2026-12-29']);
+    await s.puzzles.tick();
+    expect(s.w.jobs.filter((j) => j.search)).toHaveLength(1);
+    await s.submit('ana', 'a');
+    expect(s.w.jobs.at(-1)).toMatchObject({ code: `${day}.a`, optimized: `${day}.best` });
   });
 
   it('stops when somebody deletes a puzzle channel, and says how to get it back', async () => {

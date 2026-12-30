@@ -95,7 +95,20 @@ export function boardView(store: Store, day: string, names: ReadonlyMap<string, 
 const PLACE = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 
 /** The line in the results channel: never the code, or everyone could copy the arrangement. */
-export const resultLine = (userId: string, score: number, day: string, place: number) => `<@${userId}> scored **${num(score)}** on the puzzle of ${day} (${PLACE(place)} so far).`;
+export const resultLine = (userId: string, score: number, place: number) => `<@${userId}> scored **${num(score)}** (${PLACE(place)} so far).`;
+
+/** "December 30". */
+const dayName = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+/**
+ * Over a day's first result, to set the days apart (owner, 2026-12-30): a puzzle's day starts at 00:00 UTC, so Discord's own
+ * date line is somewhere else for most people. `under` is the day the last heading was for.
+ */
+export function underDay(line: string, day: string, under: string): string {
+  if (day === under) return line;
+  // Sent in before midnight, scored after the next day's first result.
+  if (day < under) return `${line}\n-# Puzzle of ${dayName(day)}`;
+  return `## 🧩 Puzzle of ${dayName(day)}\n${line}`;
+}
 
 /** An entry for the officials. */
 export function reviewView(e: PuzzleEntry, p: PuzzleFacts, site: string) {

@@ -15,6 +15,8 @@ export interface Job {
   /** A player's arrangement to score, or a seed to describe the puzzle. */
   code?: string;
   seed?: string;
+  /** With a seed: also work out Optimize's arrangement, so the first entry doesn't wait for it. */
+  search?: boolean;
   /** Which fights count. The player never sees it. */
   seedBase: number;
   fights: number;
@@ -39,18 +41,21 @@ export function runJob(data: GameData, job: Job): JobResult {
     const nameOf = (id: string) => data.heroes.get(id)?.name ?? id;
     return { seed: p.seed, goal: p.goal, hero: nameOf(p.layout.hero!), opponent: p.opponent ? p.opponent.name : null };
   };
-  if (job.code === undefined) return { ok: true, puzzle: facts(makePuzzle(data, job.seed!)), score: null, code: null, optimized: null };
+  const search = (p: Puzzle) => {
+    const g = optimizePuzzle(data, p);
+    let r = g.next();
+    while (!r.done) r = g.next();
+    return r.value.best.placements;
+  };
+  if (job.code === undefined) {
+    const p = makePuzzle(data, job.seed!);
+    return { ok: true, puzzle: facts(p), score: null, code: null, optimized: job.search ? encodePuzzle(data, p, search(p)) : null };
+  }
   const read = decodePuzzle(data, job.code);
   if (!read.ok) return read;
   const { puzzle, placements } = read;
   const known = job.optimized ? decodePuzzle(data, job.optimized) : null;
-  let best = known?.ok && known.puzzle.seed === puzzle.seed ? known.placements : null;
-  if (!best) {
-    const g = optimizePuzzle(data, puzzle);
-    let r = g.next();
-    while (!r.done) r = g.next();
-    best = r.value.best.placements;
-  }
+  const best = known?.ok && known.puzzle.seed === puzzle.seed ? known.placements : search(puzzle);
   // The same fights for both, so luck doesn't decide.
   const fights = { fights: job.fights, seedBase: job.seedBase };
   const score = puzzleScore(puzzle, puzzleResult(data, puzzle, placements, fights), puzzleResult(data, puzzle, best, fights));

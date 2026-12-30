@@ -622,7 +622,12 @@ export async function puzzle(page: Page, screen: Screen, take: Take) {
   await page.locator('.puzzle-work li').first().waitFor({ timeout: 30000 }).catch(() => {});
   const told = await page.locator('.puzzle-work li').count();
   await take('puzzle-one-placed', { locked: screen.width >= 1100, extra: [...(placed ? [] : [{ rule: 'puzzle' as const, what: 'dragging from the storage', detail: 'nothing landed in the bag' }]), ...(told ? [] : [{ rule: 'puzzle' as const, what: 'the breakdown', detail: "isn't there after an item was put down" }])] });
-  await page.waitForFunction(() => /^100/.test(document.querySelector('.puzzle-rows b')?.textContent ?? ''), undefined, { timeout: 90000 });
+  const searching = Date.now();
+  await page.waitForFunction(() => /^100/.test(document.querySelector('.puzzle-rows b')?.textContent ?? ''), undefined, { timeout: 170000 });
+  console.log(`${screen.name}: Optimize took ${Math.round((Date.now() - searching) / 1000)} s more`);
+  // The results show with ten items still missing (owner, 2026-12-30).
+  await scored();
+  await take('puzzle-part', { locked: screen.width >= 1100, extra: (await page.locator('.puzzle-left').count()) ? [] : [{ rule: 'puzzle', what: 'how many items are left', detail: "isn't shown" }] });
   await page.getByRole('button', { name: /^Optimize/ }).last().click();
   await scored();
   await take('puzzle-optimized', { extra: (await score.textContent())!.startsWith('100') ? [] : [{ rule: 'puzzle', what: "Optimize's arrangement", detail: "isn't scored as 100" }] });

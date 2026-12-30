@@ -116,7 +116,9 @@ Players arrange the same items in a bag on the site's Puzzle page, press **Copy 
   **Manage Roles**. Stopped halfway, or a channel deleted? Run it again: it makes what's missing.
 - **Score**: the bot fights the entry itself, against Optimize's own arrangement in the same secret fights
   (`bot/src/puzzle-job.ts`, a program of its own so the bot keeps answering). 100 = as good as Optimize. Only the player sees
-  the answer; #puzzle-results gets the score without the code.
+  the answer; #puzzle-results gets the score without the code, under a heading for each day. Optimize tries about 60 arrangements with 100 fights each,
+  which takes minutes on the server, so the bot does it for the daily puzzle right after posting it. The first entry of any
+  other puzzle waits for it.
 - **Leaderboard**: best score on today's puzzle, and each day's best added up per month. Days are UTC.
 - **Review**: entries of players with the Puzzle Trainer role go to #puzzle-review when they score `review_from` or more, or
   when the player fills in `wrong` (the simulator scores it wrong). Whoever sees that channel can approve.

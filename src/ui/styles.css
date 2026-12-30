@@ -1966,7 +1966,11 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .puzzle-hero > img { width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; }
 .puzzle-brought { display: flex; gap: 4px; }
 .puzzle-brought img { width: 32px; height: 32px; object-fit: contain; }
-.puzzle-score { margin-left: auto; font-size: calc(30px * var(--fs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Two lines high from the start, so filling the bag moves nothing. */
+.puzzle-result { margin-left: auto; min-height: 50px; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; line-height: 1.1; }
+.puzzle-score { font-size: calc(30px * var(--fs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
+.puzzle-score.part { color: var(--muted); }
+.puzzle-bar.now.part > * { background: var(--muted); }
 .puzzle-score.beat { color: var(--ok); }
 .puzzle-bar { display: block; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
 .puzzle-bar.now { margin: 8px 0 10px; }
