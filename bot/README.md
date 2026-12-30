@@ -150,12 +150,12 @@ Arena builds that all fight each other on this server, round the clock; the site
 2026-12-30). No Claude tokens. Settings: `ladder` in `config.yaml`.
 
 - **Who**: `/ladder` works in #mod-channel, for people with the Administrator permission and the owner (`SUGGESTIONS_REVIEWER_IDS`).
-- `/ladder add` takes codes or links from the Puzzle page (they carry their league) and normal build codes exported **with
-  the profile** (`league` says which, else Master), several at once with spaces between. Stars and rarities become the
-  league's, and it says what it had to leave out. `name` and `player` are optional, and public.
-- `/ladder puzzle-builds` adds every build of a league's arena puzzles. `/ladder remove` takes one out and gives the command
+- `/ladder add` takes codes or links from the Puzzle page (with their league's stars and gear) and normal build codes exported
+  **with the profile** (with that profile's own stars, rarities and weapon level), several at once with spaces between. It says
+  what it had to leave out. `plus` puts the weapons at that +x instead. `name` and `player` are optional, and public.
+- `/ladder puzzle-builds` adds the arena puzzles' builds, of one league or all, also with `plus`. `/ladder remove` takes one out and gives the command
   that puts it back. `/ladder status` shows the ranking, what's left and about how long it takes.
-- **Fights**: every pair of a league gets 100 regular arena fights, half from each side; one that's won every time is decided
+- **Fights**: every pair, whatever its stars and gear, gets 100 regular arena fights, half from each side; one that's won every time is decided
   after 50. A new build goes first, and only counts once it has fought everyone. When the new ones are done, #mod-channel gets
   their place and rating. The ratings are the league ratings (SPEC.md), worked out from scratch from all the results.
 - **The server**: `bot/src/ladder-job.ts` is a program of its own at the lowest priority. It rests between fights to stay at

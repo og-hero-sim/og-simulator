@@ -4,8 +4,8 @@
  */
 import { setPriority } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { decodeLeagueBuild } from '../../src/engine/arena/code';
-import { type Side, fromArenaBuild, limitsOf, loadoutOf, sideOf } from '../../src/engine/arena/league';
+import { decodeOwnBuild } from '../../src/engine/arena/account';
+import { type Side, fromArenaBuild, loadoutOf, sideOf } from '../../src/engine/arena/league';
 import { realismOf } from '../../src/engine/arena/realism';
 import { damageOf } from '../../src/engine/arena/standings';
 import { runBattle } from '../../src/engine/combat/battle';
@@ -29,8 +29,8 @@ export interface LadderFacts {
 export type LadderAnswer = { won: number; fights: number } | { facts: LadderFacts } | { error: string };
 
 const read = (data: GameData, code: string) => {
-  const b = decodeLeagueBuild(data, code);
-  if (!b) throw new Error('that build does not fit its league any more');
+  const b = decodeOwnBuild(data, code);
+  if (!b) throw new Error('that build does not fit the rules any more');
   return b;
 };
 const known = new WeakMap<GameData, Map<string, { side: Side; loadout: Loadout }>>();
@@ -39,8 +39,8 @@ function fighter(data: GameData, code: string) {
   known.set(data, mine);
   let f = mine.get(code);
   if (!f) {
-    const { league, entry } = read(data, code);
-    const side = sideOf(data, limitsOf(data, league)!, entry);
+    const { limits, entry } = read(data, code);
+    const side = sideOf(data, limits, entry);
     mine.set(code, (f = { side, loadout: loadoutOf(data, side) }));
   }
   return f;
@@ -49,8 +49,7 @@ function fighter(data: GameData, code: string) {
 /** `rest`: called after every two fights with how long they took. The same seeds always give the same answer. */
 export async function runLadderJob(data: GameData, job: LadderJob, rest: (ms: number) => Promise<void> = async () => {}): Promise<LadderAnswer> {
   if (job.kind === 'facts') {
-    const { league, entry } = read(data, job.code);
-    const limits = limitsOf(data, league)!;
+    const { league, limits, entry } = read(data, job.code);
     const foes = data.arena_builds.filter((b) => b.league === league).slice(0, 5).map(fromArenaBuild);
     const { cost, max, realism } = realismOf(data, limits, entry);
     return { facts: { damage: damageOf(data, limits, entry, foes).slice(0, 4), cost, max, achievable: Math.round(100 * realism) } };

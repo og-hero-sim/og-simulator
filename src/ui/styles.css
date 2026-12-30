@@ -2124,6 +2124,24 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .ladder { grid-column: 1 / -1; margin: 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .ladder > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .ladder-news { margin-left: auto; }
+.ladder-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ladder-text { width: 230px; }
+.ladder-sort { display: inline-flex; align-items: center; gap: 4px; }
+.ladder-count { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #14161c; font-size: calc(11px * var(--fs, 1)); font-weight: 700; }
+.ladder-tools .slot-host > button.active { border-color: var(--accent); }
+.ladder-mine { display: grid; gap: 10px; justify-items: start; }
+.ladder-mine > .toggle { margin: 0; justify-self: start; }
+.ladder-copies { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.ladder-tools .slot-popout .ladder-gear { grid-template-columns: repeat(auto-fill, 40px); width: min(520px, 80vw); }
+.ladder-ranges { display: grid; grid-template-columns: repeat(2, auto); gap: 6px 22px; }
+.ladder-range { display: grid; grid-template-columns: 1fr 62px 62px; align-items: center; gap: 6px; }
+.ladder-range input { width: 100%; min-width: 0; }
+.ladder-gearup { color: var(--muted); }
+.ladder-name .small.ladder-gearup { display: inline; }
+.ladder-by { flex: none; text-align: right; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.ladder-by small { display: block; color: var(--muted); font-weight: 400; }
+/* The news gives way to the search, so switching a filter on never moves the cards. */
+@media (min-width: 821px) { .ladder > header { flex-wrap: nowrap; } .ladder-tools { flex: none; } .ladder-news { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ladder-tools .slot-host .slot-popout { top: calc(100% + 8px); bottom: auto; left: 0; } }
 .ladder-cards { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr)); align-content: start; gap: 10px; }
 .ladder-card { min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel-2); }
 .ladder-card.picked { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -2139,8 +2157,8 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .ladder-body { flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
 .ladder-pics { min-width: 0; display: grid; gap: 5px; }
 .ladder-pics .best-row { grid-template-columns: minmax(0, 1fr); --slot: 28px; }
-/* Stars are the league's, the same on every card: they'd only cover the small pictures. */
 .ladder-pics .best-row > .muted, .ladder-pics .best-named > .small, .ladder-pics .slot-badge { display: none; }
+/* Stars and +x would only cover the small pictures: they're in the tooltips, and the +x is beside the hero. */
 .ladder-pics .best-pics { gap: 3px; }
 .ladder-pics .best-named { margin: 0; }
 .ladder-pics .best-blessings { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
@@ -2151,7 +2169,7 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .ladder-worst img { width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; }
 .ladder-cost { flex: none; white-space: nowrap; }
 .ladder-cost img { width: 14px; height: 14px; vertical-align: -2px; }
-@media (max-width: 820px) { .ladder-cards { overflow: visible; } .ladder-news { margin-left: 0; } .ladder-body { gap: 8px; } .ladder-pics .best-row { --slot: 22px; } .ladder-pics .best-pics { gap: 2px; } .ladder-card footer { gap: 6px; } }
+@media (max-width: 820px) { .ladder-text { width: 100%; } .ladder-tools .slot-popout .ladder-gear { width: auto; } .ladder-mine { justify-items: stretch; } .ladder-ranges { grid-template-columns: minmax(0, 1fr); } .ladder-cards { overflow: visible; } .ladder-news { margin-left: 0; } .ladder-body { gap: 8px; } .ladder-pics .best-row { --slot: 22px; } .ladder-pics .best-pics { gap: 2px; } .ladder-card footer { gap: 6px; } }
 
 /* The Build page with boxes a player moved (ArrangeLayer.tsx): every box gets its place in px from App.tsx. */
 .arrange-toggle { margin-left: 6px; }

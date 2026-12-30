@@ -3,23 +3,34 @@
  * showing all the details of each build very briefly just like the puzzles do"): every build as a small card, best first.
  * Clicking one shows on every other card how often it wins against that build.
  */
-import { type CSSProperties, memo, useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { type LadderFile, type ShownBuild, ladderBuilds } from '../../engine/arena/ladder';
-import { type ArenaEntry, type Limits, leagueList, limitsOf, loadoutOf, sideOf } from '../../engine/arena/league';
+import { mythicNeeds } from '../../engine/arena/account';
+import { type ArenaEntry, loadoutOf, sideOf } from '../../engine/arena/league';
 import type { GameData } from '../../engine/loader';
 import { coinIcon } from '../assets';
 import { LADDER_EVERY_MS, ago, fetchLadder } from '../state/ladder';
+import { loadLadderSearch, metricOf, metricText, saveLadderSearch, searchLadder } from '../state/ladderSearch';
+import { puzzleBuildCode } from '../state/puzzleCodes';
 import { BuildPics, winTone } from './ArenaPics';
 import { heroPic } from './ArenaSlots';
-import { rarityColor } from './BagGrid';
 import { BagPreview } from './BagPreview';
+import { ExportCodeDialog } from './CodeDialogs';
+import { LadderTools } from './LadderTools';
 
 type Try = (league: string, entry: ArenaEntry) => void;
 
 export function BuildLadder({ data, onTry }: { data: GameData; onTry: Try }) {
   const [file, setFile] = useState<LadderFile | null | undefined>();
   const [failed, setFailed] = useState(false);
-  const [league, setLeague] = useState<string | null>(null);
+  const [search, setSearch] = useState(loadLadderSearch);
+  useEffect(() => saveLadderSearch(search), [search]);
+  /** The build whose matchups the other cards show. */
+  const [picked, setPicked] = useState<string | null>(null);
+  // Another search starts at the top of its list.
+  const cards = useRef<HTMLDivElement>(null);
+  useEffect(() => void (cards.current && (cards.current.scrollTop = 0)), [search]);
+  const [exporting, setExporting] = useState<ShownBuild | null>(null);
   useEffect(() => {
     let gone = false;
     const look = () => {
@@ -43,57 +54,55 @@ export function BuildLadder({ data, onTry }: { data: GameData; onTry: Try }) {
       document.removeEventListener('visibilitychange', look);
     };
   }, []);
-  const leagues = leagueList(data).filter((l) => file?.leagues.some((x) => x.league === l.id));
-  const shown = leagues.find((l) => l.id === league) ?? leagues[0];
-  const at = file?.leagues.find((l) => l.league === shown?.id);
-  if (!file || !shown || !at)
+  const builds = useMemo(() => (file ? ladderBuilds(data, file) : []), [data, file]);
+  if (!file || !file.builds.length)
     return (
       <section className="panel ladder" aria-label="Build ladder">
-        <p className="muted">{failed ? "Couldn't load the build ladder. It tries again every minute." : file === undefined ? 'Loading the build ladder…' : 'No builds yet.'}</p>
+        <p className="muted">{failed ? "Couldn't load the build ladder. It tries again every minute." : file === undefined ? 'Loading the build ladder…' : file?.waiting ? 'The first builds are still fighting.' : 'No builds yet.'}</p>
       </section>
     );
-  const news = [failed ? "couldn't look for new results" : '', at.waiting ? `${at.waiting} new build${at.waiting === 1 ? '' : 's'} still fighting` : '', at.left ? `${at.left} matchup${at.left === 1 ? '' : 's'} left` : ''].filter(Boolean);
+  const news = [failed ? "couldn't look for new results" : '', file.waiting ? `${file.waiting} new build${file.waiting === 1 ? '' : 's'} still fighting` : '', file.left ? `${file.left} matchup${file.left === 1 ? '' : 's'} left` : ''].filter(Boolean);
+  const found = searchLadder(data, builds, search);
+  // By code: its place can change under it.
+  const me = builds.find((b) => b.code === picked) ?? null;
   return (
     <section className="panel ladder" aria-label="Build ladder">
       <header>
-        <div className="tabs arena-leagues" role="tablist" aria-label="League">
-          {leagues.map((l) => (
-            <button key={l.id} role="tab" aria-selected={l === shown} className={l === shown ? 'active' : ''} style={{ ['--rc' as string]: rarityColor(l.color) } as CSSProperties} onClick={() => setLeague(l.id)}>
-              {l.name}
-            </button>
-          ))}
-        </div>
-        <span className="small muted ladder-news" title={`Every build fights every other one up to ${file.fights} times, half from each side`}>
+        <LadderTools data={data} search={search} onSearch={setSearch} shown={found.length} all={builds.length} />
+        <span className="small muted ladder-news" title={`Every build fights every other one up to ${file.fights} times, half from each side, all with the same HP, ATK and Block`}>
           {[`Updated ${ago(file.updated)}`, ...news].join(' · ')}
         </span>
       </header>
-      <Gallery key={shown.id} data={data} league={shown.id} at={at} onTry={onTry} />
+      {found.length ? (
+        <div className="ladder-cards" ref={cards} role="list" aria-label="Builds">
+          {found.map((b) => (
+            <Card key={b.code} data={data} b={b} builds={builds} won={me && me !== b ? me.wins[b.at]! : null} against={me ? nameOf(data, me) : ''} picked={b === me} sort={search.sort} onPick={setPicked} onTry={onTry} onExport={setExporting} />
+          ))}
+        </div>
+      ) : (
+        <p className="muted">No build fits this search.</p>
+      )}
+      {exporting && <Export data={data} b={exporting} onClose={() => setExporting(null)} />}
     </section>
   );
 }
 
-function Gallery({ data, league, at, onTry }: { data: GameData; league: string; at: LadderFile['leagues'][number]; onTry: Try }) {
-  const limits = useMemo(() => limitsOf(data, league)!, [data, league]);
-  const builds = useMemo(() => ladderBuilds(data, at), [data, at]);
-  /** The build whose matchups the other cards show, by code: its place can change under it. */
-  const [picked, setPicked] = useState<string | null>(null);
-  const me = builds.findIndex((b) => b.code === picked);
-  if (!builds.length) return <p className="muted">The first builds are still fighting.</p>;
-  return (
-    <div className="ladder-cards" role="list" aria-label={`${limits.name} builds`}>
-      {builds.map((b, i) => (
-        <Card key={b.code} data={data} limits={limits} b={b} place={i + 1} builds={builds} won={me >= 0 && me !== i ? builds[me]!.wins[i]! : null} against={me >= 0 ? nameOf(data, builds[me]!) : ''} picked={i === me} onPick={setPicked} onTry={onTry} />
-      ))}
-    </div>
-  );
+/** A build with stars of its own has no league to try it in: as a regular code it fights the same in the simulator. */
+function Export({ data, b, onClose }: { data: GameData; b: ShownBuild; onClose: () => void }) {
+  const side = sideOf(data, b.limits, b.entry);
+  return <ExportCodeDialog title={`Export ${nameOf(data, b)}`} puzzle allowAccount makeCode={(parts, withAccount) => puzzleBuildCode(nameOf(data, b), side.profile, side.layout, parts, withAccount)} onClose={onClose} />;
 }
 
 const nameOf = (data: GameData, b: ShownBuild) => `${data.heroes.get(b.entry.hero)!.name}: ${b.name}`;
 
-const Card = memo(function Card({ data, limits, b, place, builds, won, against, picked, onPick, onTry }: { data: GameData; limits: Limits; b: ShownBuild; place: number; builds: ShownBuild[]; /** % the picked build wins against this one. */ won: number | null; against: string; picked: boolean; onPick: (code: string | null) => void; onTry: Try }) {
+const Card = memo(function Card({ data, b, builds, won, against, picked, sort, onPick, onTry, onExport }: { data: GameData; b: ShownBuild; builds: ShownBuild[]; /** % the picked build wins against this one. */ won: number | null; against: string; picked: boolean; /** What the list is sorted by: shown when it's nowhere else on the card. */ sort: string; onPick: (code: string | null) => void; onTry: Try; onExport: (b: ShownBuild) => void }) {
+  const { limits, place } = b;
   const loadout = useMemo(() => loadoutOf(data, sideOf(data, limits, b.entry)), [data, limits, b.entry]);
+  const mythics = Object.values(mythicNeeds(b)).reduce((x, y) => x + y, 0);
+  const plus = b.entry.gear.weapon ? b.account.gear[0]!.tier : 0;
+  const by = ['rating', 'cost', 'achievable', 'mythics', 'plus', 'hero'].includes(sort) ? null : metricOf(sort);
   const hero = data.heroes.get(b.entry.hero)!;
-  const foes = builds.flatMap((o, i) => (o === b ? [] : [{ o, w: b.wins[i]! }]));
+  const foes = builds.flatMap((o) => (o === b ? [] : [{ o, w: b.wins[o.at]! }]));
   const beaten = foes.filter((f) => f.w > 50).length;
   const worst = [...foes].sort((x, y) => x.w - y.w).slice(0, 3);
   return (
@@ -102,7 +111,8 @@ const Card = memo(function Card({ data, limits, b, place, builds, won, against, 
         <span className="ladder-place">{place}</span>
         <img src={heroPic(hero)} alt="" />
         <span className="ladder-name">
-          <b>{hero.name}</b> <span className="muted">{limits.hero(hero.id)}★</span>
+          <b>{hero.name}</b> <span className="muted">{b.account.hero}★</span>{' '}
+          <span className="small ladder-gearup">{[mythics ? `${mythics} Mythic` : 'No Mythic', ...(plus ? [`weapon +${plus}`] : [])].join(', ')}</span>
           <span className="small muted">{b.by ? `${b.name}, by ${b.by}` : b.name}</span>
         </span>
         {won !== null && (
@@ -110,7 +120,13 @@ const Card = memo(function Card({ data, limits, b, place, builds, won, against, 
             {Math.round(won)}%
           </span>
         )}
-        <span className="best-average" title="Rating, up to 1000: how much it wins against its league. Beating a strong build counts more than beating a weak one, and builds that lose to the same thing share their weight">
+        {by && won === null && (
+          <span className="ladder-by" title={by.title}>
+            {metricText(by, by.of(b))}
+            <small>{by.name.toLowerCase()}</small>
+          </span>
+        )}
+        <span className="best-average" title="Rating, up to 1000: how much it wins against all builds. Beating a strong build counts more than beating a weak one, and builds that lose to the same thing share their weight">
           {b.rating ?? '-'}
           <small>rating</small>
         </span>
@@ -136,9 +152,15 @@ const Card = memo(function Card({ data, limits, b, place, builds, won, against, 
             <img src={coinIcon()} alt="Coins" /> {b.cost} <span className="muted">{b.achievable}%</span>
           </span>
         )}
-        <button className="small" onClick={() => onTry(limits.id, b.entry)} title="Open it in the arena puzzle, to change it and test it">
-          Try it
-        </button>
+        {b.exact ? (
+          <button className="small" onClick={() => onTry(b.league, b.entry)} title="Open it in the arena puzzle, to change it and test it">
+            Try it
+          </button>
+        ) : (
+          <button className="small" onClick={() => onExport(b)} title="A build code with these stars and gear, to import on the Build page">
+            Export
+          </button>
+        )}
       </footer>
     </article>
   );

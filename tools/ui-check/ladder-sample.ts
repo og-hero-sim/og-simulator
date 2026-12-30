@@ -1,20 +1,28 @@
-/** Made-up build ladder results for the checks: the leagues' puzzle builds with the wins they have in the data file. */
+/** Made-up build ladder results for the checks: the leagues' puzzle builds with the wins they have in the data file, and a few with a weapon level of their own. */
+import { decodeOwnBuild, encodeOwnBuild, withPlus } from '../../src/engine/arena/account';
 import { encodeLeagueBuild } from '../../src/engine/arena/code';
 import { type LadderFile, rankTable } from '../../src/engine/arena/ladder';
 import { RANDOM, fromArenaBuild, leagueList } from '../../src/engine/arena/league';
 import type { GameData } from '../../src/engine/loader';
 
+/** Every fourth build has its weapon at the highest + it can have. */
+const LEVELS = 4;
+
 export function sampleLadder(data: GameData, updated = new Date().toISOString()): LadderFile {
-  const leagues = leagueList(data).filter((l) => l.id !== RANDOM).map(({ id }) => {
-    const builds = data.arena_builds.filter((b) => b.league === id);
-    const wins = builds.map((b, i) => builds.map((_, j) => (i === j ? 50 : (b.wins?.[j] ?? 50))));
-    const { order, ratings } = rankTable(wins.map((r) => r.map((w) => w / 100)));
-    return {
-      league: id,
-      waiting: id === 'master' ? 2 : 0,
-      left: id === 'master' ? 17 : 0,
-      builds: order.map((i) => ({ code: encodeLeagueBuild(id, fromArenaBuild(builds[i]!)), name: builds[i]!.name, ...(i % 3 === 0 ? { by: 'A player with a long name' } : {}), rating: ratings[i]!, wins: order.map((j) => wins[i]![j]!), cost: 139, max: 107, achievable: 77 })),
-    };
-  });
-  return { v: 1, updated, fights: 100, leagues };
+  const leagues = leagueList(data).map((l) => l.id).filter((id) => id !== RANDOM);
+  const all = leagues.flatMap((league, l) => data.arena_builds.filter((b) => b.league === league && !b.gone).map((b, i) => ({ b, league, l, i })));
+  const code = ({ b, league, i }: (typeof all)[number]) => {
+    const plain = encodeLeagueBuild(league, fromArenaBuild(b));
+    if (i % LEVELS !== 1) return plain;
+    const own = decodeOwnBuild(data, plain)!;
+    const top = data.config!.gear.max_tier[own.account.gear[0]!.rarity]!;
+    return encodeOwnBuild(data, withPlus(data, own.account, own.entry, top)!, own.entry);
+  };
+  // Between leagues: the better one wins, by more the further apart they are.
+  const wins = all.map((x) => all.map((y) => (x === y ? 50 : x.l === y.l ? (x.b.wins?.[y.i] ?? 50) : x.l < y.l ? 70 + 12 * (y.l - x.l) : 30 - 12 * (x.l - y.l))));
+  const { order, ratings } = rankTable(wins.map((r) => r.map((w) => w / 100)));
+  return {
+    v: 2, updated, fights: 100, waiting: 2, left: 17,
+    builds: order.map((i) => ({ code: code(all[i]!), name: all[i]!.b.name, ...(i % 3 === 0 ? { by: 'A player with a long name' } : {}), rating: ratings[i]!, wins: order.map((j) => wins[i]![j]!), cost: 100 + ((i * 37) % 90), max: 107, achievable: 40 + ((i * 13) % 60) })),
+  };
 }

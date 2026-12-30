@@ -7,6 +7,7 @@ import { isSpawnItem } from '../../engine/combat/setup';
 import type { GameData } from '../../engine/loader';
 import { applySetup, setupFromProfile } from '../../engine/layoutSetup';
 import type { LayoutData, Profile } from '../../engine/model';
+import { accountOf, encodeOwnBuild, limitsOfAccount, nearestLeague } from '../../engine/arena/account';
 import { type ArenaEntry, type Limits, entryOf, gearIds, keepSetup, linkChoices, loadoutOf, mythicPieces, sideOf } from '../../engine/arena/league';
 import { shopItemsFor } from '../../engine/optimize';
 import type { Slot } from '../../engine/enhanced';
@@ -70,6 +71,22 @@ export function arenaFromCode(data: GameData, limits: Limits, code: string, curr
   ];
   const work = tidyWork(data, limits, { entry: { ...entry, placements: entry.placements.filter(stays) }, stored: stored.filter(stays).map((s) => ({ ...s, supply: false })) });
   return { work, left: [...new Set(left)], bare: !account };
+}
+
+const NOTHING: Omit<ArenaEntry, 'hero'> = { gear: { weapon: null, shield: null, rings: [], gloves: [] }, mythic: [], pets: [], links: [], placements: [] };
+
+/** A regular code with its profile as a build with that account's stars, rarities and weapon level, for the build ladder. `bare`: it has no profile. */
+export function ownFromCode(data: GameData, code: string): { code: string; left: string[]; bare: boolean } {
+  const { layout, account } = readCode(data, code, { placements: [] });
+  if (!account) return { code: '', left: [], bare: true };
+  const hero = layout.hero ?? '';
+  if (!data.heroes.has(hero)) throw new Error('it has no hero');
+  const own = { ...applySetup(account, layout.setup), active_hero: hero };
+  const profile = { ...own, pets: own.pets.filter((p) => p.active) };
+  const a = accountOf(data, profile);
+  const limits = limitsOfAccount(data, nearestLeague(data, hero, a.hero), a, entryOf(profile, []));
+  const { work, left } = arenaFromCode(data, limits, code, { entry: { hero, ...NOTHING }, stored: [] });
+  return { code: encodeOwnBuild(data, a, work.entry), left, bare: false };
 }
 
 /** A regular code's bag with the items a random puzzle dealt: each goes where the code has one like it. `others`: the code's items that weren't dealt. */

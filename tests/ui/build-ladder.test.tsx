@@ -6,6 +6,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
+import { copiesNeeded, mythicNeeds } from '../../src/engine/arena/account';
+import { ladderBuilds } from '../../src/engine/arena/ladder';
+import { METRICS, NO_SEARCH, canMake, loadLadderSearch, searchLadder } from '../../src/ui/state/ladderSearch';
 import { PuzzlePage } from '../../src/ui/components/PuzzlePage';
 import { LADDER_EVERY_MS, LADDER_URL, ago } from '../../src/ui/state/ladder';
 import { sampleLadder } from '../../tools/ui-check/ladder-sample';
@@ -21,25 +24,25 @@ beforeEach(() => {
 });
 afterEach(() => (cleanup(), vi.useRealTimers(), vi.unstubAllGlobals()));
 const open = () => render(<PuzzlePage data={data} say={() => {}} link="ladder" />);
-const cards = () => within(screen.getByRole('list', { name: /^(Master|Diamond|Platinum) builds$/ })).getAllByRole('listitem').filter((x) => x.classList.contains('ladder-card'));
+const cards = () => within(screen.getByRole('list', { name: 'Builds' })).getAllByRole('listitem').filter((x) => x.classList.contains('ladder-card'));
 
 describe('Build ladder', () => {
-  it('shows every build of the league best first, with its bag, gear, pets and price', async () => {
+  it('shows every build of every league in one list, best first, with its bag, gear, pets and price', async () => {
     open();
-    await waitFor(() => expect(cards()).toHaveLength(data.arena_builds.filter((b) => b.league === 'master').length));
+    await waitFor(() => expect(cards()).toHaveLength(data.arena_builds.filter((b) => !b.gone).length));
     const ratings = cards().map((c) => Number(c.querySelector('.best-average')!.firstChild!.textContent));
     expect(ratings).toEqual([...ratings].sort((a, b) => b - a));
     const first = cards()[0]!;
     expect(first.querySelector('.bag-preview')).toBeTruthy();
     expect(first.querySelectorAll('.ladder-pics .slot-tile').length).toBeGreaterThan(8);
-    expect(within(first).getByText('139')).toBeTruthy();
+    expect(within(first).getByText(/% *$/, { selector: '.ladder-cost .muted' })).toBeTruthy();
     expect(screen.getByText(/2 new builds still fighting · 17 matchups left/)).toBeTruthy();
   });
 
   it('a click shows what that build wins against every other one, a second click hides it', async () => {
     open();
     await waitFor(() => cards());
-    const wins = sampleLadder(data).leagues[0]!.builds[1]!.wins;
+    const wins = sampleLadder(data).builds[1]!.wins;
     fireEvent.click(cards()[1]!.querySelector('.ladder-head')!);
     expect(cards().map((c) => c.querySelector('.ladder-won')?.textContent ?? null)).toEqual(wins.map((w, i) => (i === 1 ? null : `${Math.round(w)}%`)));
     fireEvent.click(cards()[1]!.querySelector('.ladder-head')!);
@@ -48,10 +51,77 @@ describe('Build ladder', () => {
 
   it('opens a build in its league, to change and test', async () => {
     open();
-    fireEvent.click(await screen.findByRole('tab', { name: 'Diamond' }));
-    fireEvent.click(within(cards()[0]!).getByRole('button', { name: 'Try it' }));
+    await waitFor(() => cards());
+    const at = sampleLadder(data).builds.findIndex((b) => b.code.startsWith('OGL1.diamond.'));
+    fireEvent.click(within(cards()[at]!).getByRole('button', { name: 'Try it' }));
     expect(screen.getByRole('tab', { name: 'Arena puzzle' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByRole('tab', { name: 'Diamond' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('finds the builds my Mythics and extra copies can make, only once switched on, and remembers them', async () => {
+    const all = ladderBuilds(data, sampleLadder(data));
+    const want = all.find((b) => copiesNeeded(data, b) === 4)!;
+    const { unmount } = open();
+    await waitFor(() => expect(cards()).toHaveLength(all.length));
+    fireEvent.click(screen.getByRole('button', { name: 'My Mythics' }));
+    for (const [id, n] of Object.entries(mythicNeeds(want))) for (let i = 0; i < n; i++) fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${data.gear.get(id)!.name}( ×\\d)?$`) }));
+    const names = () => cards().map((c) => c.getAttribute('aria-label'));
+    const codesOf = (copies: number) => all.filter((b) => canMake(data, { on: true, have: mythicNeeds(want), copies }, b));
+    expect(names()).toEqual(codesOf(0).map((b) => `${data.heroes.get(b.entry.hero)!.name}: ${b.name}`));
+    expect(codesOf(0)).not.toContain(want);
+    fireEvent.click(screen.getByRole('radio', { name: '4 or more' }));
+    expect(cards()).toHaveLength(codesOf(4).length);
+    expect(codesOf(4)).toContain(want);
+    expect(codesOf(4).some((b) => b.league === 'platinum')).toBe(true); // builds without Mythics always fit
+    unmount();
+    open();
+    await waitFor(() => expect(cards()).toHaveLength(codesOf(4).length));
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    expect(cards()).toHaveLength(all.length);
+    expect(loadLadderSearch().mine).toEqual({ on: false, have: mythicNeeds(want), copies: 4 });
+  });
+
+  it('sorts and filters by every number, both ways, and keeps the place by rating', async () => {
+    const all = ladderBuilds(data, sampleLadder(data));
+    for (const m of METRICS) {
+      const [down, up] = [false, true].map((u) => searchLadder(data, all, { ...NO_SEARCH, sort: m.id, up: u }).map(m.of).filter((x) => x !== null));
+      expect(down).toEqual([...down!].sort((a, b) => b - a));
+      expect(up).toEqual([...up!].sort((a, b) => a - b));
+      const mid = down![Math.floor(down!.length / 2)]!;
+      const some = searchLadder(data, all, { ...NO_SEARCH, ranges: { [m.id]: { min: mid, max: mid } } });
+      expect(some.length).toBeGreaterThan(0);
+      expect(some.every((b) => m.of(b) === mid)).toBe(true);
+    }
+    open();
+    await waitFor(() => cards());
+    fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'worst' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Highest first' }));
+    const want = searchLadder(data, all, { ...NO_SEARCH, sort: 'worst', up: true });
+    expect(cards().map((c) => Number(c.querySelector('.ladder-place')!.textContent))).toEqual(want.map((b) => b.place));
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    fireEvent.change(screen.getByLabelText('Coins: at most'), { target: { value: '120' } });
+    expect(cards()).toHaveLength(all.filter((b) => b.cost! <= 120).length);
+    fireEvent.change(screen.getByLabelText('Coins: at most'), { target: { value: '1' } });
+    expect(screen.getByText('No build fits this search.')).toBeTruthy();
+  });
+
+  it("searches by what's in a build", () => {
+    const all = ladderBuilds(data, sampleLadder(data));
+    const b = all[0]!;
+    const pet = data.pets.get(b.entry.pets[0]!)!.name;
+    const hits = searchLadder(data, all, { ...NO_SEARCH, text: `${data.heroes.get(b.entry.hero)!.name}, ${pet}` });
+    expect(hits).toContain(b);
+    expect(hits.every((x) => x.entry.pets.some((p) => data.pets.get(p)!.name.includes(pet)))).toBe(true);
+    expect(searchLadder(data, all, { ...NO_SEARCH, text: 'zzzz' })).toEqual([]);
+  });
+
+  it('exports a build whose stars are no league\'s, instead of trying it in one', async () => {
+    open();
+    await waitFor(() => cards());
+    const at = sampleLadder(data).builds.findIndex((b) => b.code.startsWith('OGC1.'));
+    expect(within(cards()[at]!).queryByRole('button', { name: 'Try it' })).toBeNull();
+    fireEvent.click(within(cards()[at]!).getByRole('button', { name: 'Export' }));
+    expect(screen.getByRole('dialog', { name: /^Export / })).toBeTruthy();
   });
 
   it('gets new results by itself, and keeps the old ones when the server does not answer', async () => {
@@ -64,7 +134,7 @@ describe('Build ladder', () => {
     expect(cards()).toHaveLength(before);
     expect(screen.getByText(/couldn't look for new results/)).toBeTruthy();
     const next = sampleLadder(data, '2030-01-01T00:00:00.000Z');
-    next.leagues[0]!.builds = next.leagues[0]!.builds.slice(0, 2).map((b) => ({ ...b, wins: b.wins.slice(0, 2) }));
+    next.builds = next.builds.slice(0, 2).map((b) => ({ ...b, wins: b.wins.slice(0, 2) }));
     answer = { status: 200, body: next };
     await act(async () => void (await vi.advanceTimersByTimeAsync(LADDER_EVERY_MS)));
     expect(cards()).toHaveLength(2);

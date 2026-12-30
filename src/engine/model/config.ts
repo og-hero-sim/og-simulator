@@ -27,6 +27,8 @@ export const ConfigSchema = z
         slots: z.object({ weapon: int, shield: int, ring: int, glove: int }).strict(),
         /** Highest tier per rarity (Epic +0..+2 → 2). Rarities not listed have no tiers. */
         max_tier: z.record(z.string(), int),
+        /** Extra Mythic copies one + of a Mythic weapon takes. */
+        mythic_copies_per_plus: z.number().int().positive().default(1),
         /** [UNVERIFIED] Gear bonus stat multiplier per rarity. */
         /** Confirmed weapon bonus stat values by "<rarity>+<tier>" (e.g. "mythic+0": 50). Anything else needs the in-game value. */
         bonus_stat_known: z.record(z.string().regex(/^[a-z]+\+\d+$/), z.number().nonnegative()).default({}),
