@@ -74,4 +74,17 @@ export class GitHub {
   async assign(n: number, who: string) {
     await this.call('POST', `/issues/${n}/assignees`, { assignees: [who] });
   }
+
+  /** Makes a branch hold just this one file, in a single commit without a history: for results that change all the time. */
+  async publishFile(branch: string, path: string, text: string, message: string, who: { name: string; email: string }) {
+    const tree = await this.call<{ sha: string }>('POST', '/git/trees', { tree: [{ path, mode: '100644', type: 'blob', content: text }] });
+    const commit = await this.call<{ sha: string }>('POST', '/git/commits', { message, tree: tree.sha, parents: [], author: who, committer: who });
+    try {
+      await this.call('PATCH', `/git/refs/heads/${branch}`, { sha: commit.sha, force: true });
+    } catch (e) {
+      // 422: the branch isn't there yet.
+      if (!/: (404|422) /.test(String(e))) throw e;
+      await this.createBranch(branch, commit.sha);
+    }
+  }
 }

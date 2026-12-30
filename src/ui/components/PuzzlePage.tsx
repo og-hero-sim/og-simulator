@@ -37,6 +37,7 @@ import { BASE_SIZE, BIG_SIZE, BagGrid, marginFor, setCellSize, useCellSize } fro
 import { ArenaPage } from './ArenaPage';
 import { BagPreview } from './BagPreview';
 import { BestBuilds } from './BestBuilds';
+import { BuildLadder } from './BuildLadder';
 import { BuildPreview } from './BuildPreview';
 import { ExportCodeDialog, ImportCodeDialog, copyText } from './CodeDialogs';
 import { runBattle } from '../../engine/combat/battle';
@@ -78,16 +79,17 @@ function opened(data: GameData, link: string | null): { seed: string; shown?: Ar
   return read.ok ? { seed: read.puzzle.seed, shown: read } : { seed: now, note: 'That arrangement is from another version of the game data, so here is today\'s puzzle.' };
 }
 
-/** Which puzzles the page shows; a link picks it ("arena", "best", a seed or a code). */
-type Kind = 'placement' | 'arena' | 'best';
+/** Which puzzles the page shows; a link picks it ("arena", "best", "ladder", a seed or a code). */
+type Kind = 'placement' | 'arena' | 'best' | 'ladder';
 const KIND_KEY = 'og-sim/puzzle-kind';
 const KINDS: { id: Kind; name: string; title: string }[] = [
   { id: 'arena', name: 'Arena puzzle', title: 'Draft a build that beats the target and the rest of its league' },
   { id: 'placement', name: 'Random puzzle', title: 'Put the items you get in the bag as well as you can' },
   { id: 'best', name: 'Best builds', title: 'The best build of every arena league' },
+  { id: 'ladder', name: 'Build ladder', title: 'Top arena builds, ranked by fighting each other round the clock' },
 ];
 function firstKind(link: string | null): Kind {
-  if (link) return link === 'best' ? 'best' : /^(arena|og[al]1\.)/i.test(link) ? 'arena' : 'placement';
+  if (link) return link === 'best' || link === 'ladder' ? link : /^(arena|og[al]1\.)/i.test(link) ? 'arena' : 'placement';
   try {
     const k = localStorage.getItem(KIND_KEY);
     return KINDS.find((x) => x.id === k)?.id ?? 'arena';
@@ -98,7 +100,7 @@ function firstKind(link: string | null): Kind {
 
 export function PuzzlePage({ data, say, link = null }: { data: GameData; say: (text: string, error?: boolean | 'brief') => void; link?: string | null }) {
   const [kind, setKind] = useState<Kind>(() => firstKind(link));
-  /** A build opened from Best builds, and how many were (each opens fresh). */
+  /** A build opened from Best builds or the ladder, and how many were (each opens fresh). */
   const [tryOut, setTryOut] = useState<{ league: string; entry: ArenaEntry; n: number } | null>(null);
   const show = (k: Kind) => {
     setKind(k);
@@ -108,6 +110,7 @@ export function PuzzlePage({ data, say, link = null }: { data: GameData; say: (t
       /* a convenience only */
     }
   };
+  const tryIt = (league: string, entry: ArenaEntry) => (setTryOut({ league, entry, n: (tryOut?.n ?? 0) + 1 }), show('arena'));
   const forThis = firstKind(link) === kind ? link : null;
   return (
     <div className="main puzzle fit-page">
@@ -120,7 +123,8 @@ export function PuzzlePage({ data, say, link = null }: { data: GameData; say: (t
       </div>
       {kind === 'placement' && <PlacementPuzzle data={data} say={say} link={forThis} />}
       {kind === 'arena' && <ArenaPage key={tryOut?.n ?? 0} data={data} say={say} link={tryOut ? null : forThis} tryOut={tryOut} />}
-      {kind === 'best' && <BestBuilds data={data} say={say} onTry={(league, entry) => (setTryOut({ league, entry, n: (tryOut?.n ?? 0) + 1 }), show('arena'))} />}
+      {kind === 'best' && <BestBuilds data={data} say={say} onTry={tryIt} />}
+      {kind === 'ladder' && <BuildLadder data={data} onTry={tryIt} />}
     </div>
   );
 }

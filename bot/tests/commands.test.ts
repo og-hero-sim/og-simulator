@@ -53,7 +53,9 @@ describe('what Discord is told', () => {
     [...COMMANDS, SUBMIT, BUILDS].forEach((c) => check(c as never));
     // Players need these.
     expect([SUBMIT, BUILDS].map((c) => c.default_member_permissions)).toEqual([undefined, undefined]);
-    expect(COMMANDS.every((c) => c.default_member_permissions === String(1n << 34n))).toBe(true); // Manage Threads
+    const ladder = COMMANDS.find((c) => c.name === 'ladder')!;
+    expect(ladder.default_member_permissions).toBe(String(1n << 3n)); // Administrator
+    expect(COMMANDS.every((c) => c === ladder || c.default_member_permissions === String(1n << 34n))).toBe(true); // Manage Threads
   });
 
   it('registers them on the server at the start, and says so in #mod-channel when Discord refuses', async () => {

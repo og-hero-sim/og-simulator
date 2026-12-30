@@ -32,6 +32,8 @@ import { finishTicket, keepPictures, readTicket } from './pipeline';
 import { type Input, type Picture, type Ticket, advance, afterReading, handle, newRun, newTicket, runPlan } from './session';
 import { type SuggestionDeps, type SuggestionForum, exportSuggestions } from './suggestions-discord';
 import { CLEAR, type ClearList, clearTicked, clearView, isDoneReply, newClearList, setTicks } from './suggestions-done';
+import type { Ladder } from './ladder';
+import { ladderCommand, suggestLadder } from './ladder-discord';
 import type { Puzzles } from './puzzles-discord';
 import type { VideoSubmissions } from './videos-discord';
 import { type CheckMode, ID, checkChapter, closeRow, redoRow, checkChapterWave, checkModal, listingView, modNote, parseTicketButton, ticketView } from './ui';
@@ -49,6 +51,9 @@ export interface BotContext extends Deps {
   videos?: VideoSubmissions | null;
   /** The placement puzzles (`/submit`, `/puzzles`). */
   puzzles?: Puzzles | null;
+  /** The build ladder (`/ladder`), and whether its results reach the site. */
+  ladder?: Ladder | null;
+  ladderPublished?: boolean;
 }
 
 /** Sends one message of an answer to a slash command. */
@@ -294,11 +299,17 @@ export class Bot {
     return !!this.ctx.modChannelId && i.channelId === this.ctx.modChannelId;
   }
 
+  /** Server admins and the owner. Discord hides the command from others too, but a server can change that setting. */
+  private isAdmin(i: { user: { id: string }; memberPermissions: { has: (p: bigint) => boolean } | null }) {
+    return !!i.memberPermissions?.has(PermissionFlagsBits.Administrator) || this.ctx.cfg.suggestions.reviewer_ids.includes(i.user.id);
+  }
+
   /** The list Discord shows while a moderator types. */
   async onAutocomplete(i: AutocompleteInteraction): Promise<void> {
     const box = i.options.getFocused(true);
     if (i.commandName === BUILDS.name) return void (await i.respond(suggestBuilds(this.ctx.data, String(box.value))));
     if (!this.inModChannel(i)) return void (await i.respond([]));
+    if (i.commandName === 'ladder') return void (await i.respond(this.ctx.ladder && this.isAdmin(i) ? suggestLadder(this.ctx.ladder, String(box.value)) : []));
     await i.respond(suggest(this.ctx.store, { name: i.commandName, sub: i.options.getSubcommand(false) }, box.name, String(box.value)));
   }
 
@@ -314,6 +325,7 @@ export class Bot {
       const where = this.ctx.modChannelId ? `Use this in <#${this.ctx.modChannelId}>.` : 'No MOD_CHANNEL_ID is set on the server.';
       return void (await i.reply({ content: where, flags: MessageFlags.Ephemeral }));
     }
+    if (i.commandName === 'ladder' && !this.isAdmin(i)) return void (await i.reply({ content: 'Only server admins can use this.', flags: MessageFlags.Ephemeral }));
     const sub = i.options.getSubcommand(false);
     const boxes = sub ? (i.options.data[0]?.options ?? []) : i.options.data;
     const call: CommandCall = { name: i.commandName, sub, opts: Object.fromEntries(boxes.map((o) => [o.name, String(o.value)])) };
@@ -343,6 +355,12 @@ export class Bot {
 
   private async answer(call: CommandCall, user: { id: string; username: string }, say: Say): Promise<void> {
     if (call.name === 'puzzles') return this.puzzleCommand(call, user.id, say);
+    if (call.name === 'ladder') {
+      const { ladder, data } = this.ctx;
+      const parts = ladder ? ladderCommand(call, { ladder, data, who: user.id, published: !!this.ctx.ladderPublished }) : ['The build ladder is off.'];
+      for (const content of parts) await say({ content });
+      return;
+    }
     if (call.name === 'suggestions') return exportSuggestions(this.suggestionDeps(say));
     if (call.name === 'clear-suggestions') return this.listFinished(user.id, say);
     if (call.name === 'leaderboard' || call.name === 'credit') return this.leaderboardCommand(call, say);

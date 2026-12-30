@@ -11,6 +11,9 @@ import { loadConfig } from './config';
 import { Bot } from './discord';
 import { readEnv } from './env';
 import { GitHub } from './github';
+import { Ladder } from './ladder';
+import { ladderRules } from './ladder-rules';
+import { ladderRunner } from './ladder-runner';
 import { puzzleRunner } from './puzzle-runner';
 import { Puzzles } from './puzzles-discord';
 import { Requests } from './requests';
@@ -69,7 +72,19 @@ async function main() {
     github: github && { gh: github, base: cfg.export.base },
     tell: (text) => bot.mod(text),
   });
+  const ladder: Ladder = new Ladder({
+    cfg: cfg.ladder,
+    data: loaded.data,
+    store,
+    runner: ladderRunner(env.gameDataDir, cfg.ladder.cpu_pct),
+    rules: ladderRules(env.gameDataDir),
+    github,
+    tell: (text) => bot.mod(text),
+    problem: (where, e) => bot.error(where, e),
+  });
   const bot: Bot = new Bot({
+    ladder,
+    ladderPublished: !!github,
     videos,
     puzzles,
     cfg,
@@ -119,6 +134,9 @@ async function main() {
     const puzzleDay = () => void puzzles.tick().catch((e) => bot.error('posting the daily puzzle', e));
     puzzleDay();
     setInterval(puzzleDay, 60_000);
+    void ladder.check().catch((e) => bot.error('checking the build ladder', e));
+    setInterval(() => void ladder.work().catch((e) => bot.error('fighting for the build ladder', e)), 5_000);
+    setInterval(() => void ladder.publish(), cfg.ladder.publish_min * 60_000);
     setInterval(() => void requests.tick().catch((e) => bot.error('answering a question from the server', e)), 5_000);
     // Approved monsters → a data PR, once a day (config export.every_hours).
     setInterval(() => void bot.exportIfDue().catch((e) => bot.error('making the data PR', e)), 60 * 60_000);

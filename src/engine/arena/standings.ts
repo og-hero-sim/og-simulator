@@ -45,7 +45,7 @@ function table(data: GameData, limits: Limits, found: readonly Found[], fights: 
 }
 
 /** What it deals its damage with, most first. */
-function damageOf(data: GameData, limits: Limits, e: ArenaEntry, foes: readonly ArenaEntry[]): string[] {
+export function damageOf(data: GameData, limits: Limits, e: ArenaEntry, foes: readonly ArenaEntry[]): string[] {
   const b: Breakdown = { myDamage: {}, foeDamage: {}, items: {} };
   const lo = loadoutOf(data, sideOf(data, limits, e));
   foes.forEach((f, i) => {

@@ -3,7 +3,11 @@
  * A new page, box or popout gets a line here in the same change that adds it.
  */
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Page } from 'playwright-core';
+import { loadGameDataFromDir } from '../../src/engine/loader-node';
+import { LADDER_URL } from '../../src/ui/state/ladder';
+import { sampleLadder } from './ladder-sample';
 import { measure, type Problem } from './rules';
 
 export interface Screen {
@@ -790,6 +794,33 @@ export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
   await page.getByRole('button', { name: 'Try it' }).first().click();
   await scored();
   await take('arena-tried', { locked });
+}
+
+/** The build ladder on the Puzzle page, with made-up results: its cards, one picked, another league, a build opened from it, and no results. */
+export async function buildLadder(page: Page, screen: Screen, take: Take) {
+  const locked = screen.width >= 1100;
+  let answer: { status: number; body: string } = { status: 200, body: JSON.stringify(sampleLadder(loadGameDataFromDir(join(fileURLToPath(new URL('.', import.meta.url)), '../../data')).data)) };
+  await page.route(LADDER_URL, (r) => r.fulfill({ ...answer, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' } }));
+  await page.waitForSelector('.bag', { state: 'attached' });
+  await page.evaluate(() => (location.hash = '#puzzle=ladder'));
+  await page.reload();
+  const cards = page.locator('.ladder-card');
+  await cards.nth(5).waitFor();
+  await take('ladder', { locked });
+  await cards.nth(1).locator('.ladder-head').click();
+  await take('ladder-picked', { locked, extra: (await page.locator('.ladder-won').count()) === (await cards.count()) - 1 ? [] : [{ rule: 'puzzle', what: "the picked build's wins", detail: "aren't on every other card" }] });
+  await cards.last().scrollIntoViewIfNeeded();
+  await take('ladder-end', { locked });
+  await page.getByRole('tab', { name: 'Platinum' }).click();
+  await take('ladder-platinum', { locked });
+  await cards.first().getByRole('button', { name: 'Try it' }).click();
+  await page.locator('.arena-room .bag').waitFor();
+  await take('ladder-tried', { locked });
+  answer = { status: 404, body: '' };
+  await page.evaluate(() => (location.hash = '#puzzle=ladder'));
+  await page.reload();
+  await page.getByText('No builds yet.').waitFor();
+  await take('ladder-empty', { locked });
 }
 
 /** Someone who has never been here: the welcome box is open and the account is empty. */
