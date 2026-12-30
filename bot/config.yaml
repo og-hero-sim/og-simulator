@@ -155,6 +155,9 @@ puzzles:
     review: { name: puzzle-review, topic: "Arrangements that beat Optimize. Approved ones train the simulator's Optimize." }
   # Entries of players with this role go to the officials. Everyone can play.
   trainer_role: Puzzle Trainer
+  # After each day, this many of its best players in the random puzzle, and as many in the arena puzzle (all leagues together),
+  # get that role by themselves and keep it (owner, 2026-12-30). 0 = only by hand. Days nobody got it for yet are caught up on.
+  trainer_top: 3
   # Sees the review channel. `/puzzles setup officials:` takes a role the server already has instead.
   official_role: Puzzle Official
   # Fights behind a score. Which fights they are is secret, so nobody can tune an entry to lucky ones.

@@ -1,4 +1,5 @@
 /** Placement puzzles: what the bot writes, and what `/puzzles setup` makes. The Discord side is in puzzles-discord.ts. */
+import { RANDOM } from '../../src/engine/arena/league';
 import type { BotConfig } from './config';
 import { escape, rankedLines } from './leaderboard';
 import type { ArenaFacts, ArenaResult, PuzzleFacts } from './puzzle-job';
@@ -114,15 +115,21 @@ export function underDay(line: string, day: string, under: string): string {
   return `## 🧩 Puzzle of ${dayName(day)}\n${line}`;
 }
 
-/** An entry for the officials. */
-export function reviewView(e: PuzzleEntry, p: PuzzleFacts, site: string) {
+/** What an entry's link opens. An arena build's keeps working when the league changes. */
+export function reviewCode(e: Pick<PuzzleEntry, 'code' | 'league'>): string {
+  const build = e.league && e.league !== RANDOM ? e.code.split('.')[3] : null;
+  return build ? `OGL1.${e.league}.${build}` : e.code;
+}
+
+/** An entry for the officials. `p` is null for one that was sent in before its player was a trainer. */
+export function reviewView(e: PuzzleEntry, p: PuzzleFacts | null, site: string) {
   return {
     content: [
       `**Entry #${e.id}** by <@${e.user_id}>: **${num(e.score)}** ${e.league ? `in ${escape(e.league[0]!.toUpperCase() + e.league.slice(1))}` : '(Optimize is 100)'}`,
-      `**${p.hero}**: ${goalText(p)}`,
+      p ? `**${p.hero}**: ${goalText(p)}` : `Sent in for the puzzle of ${dayName(e.day!)}`,
       ...(e.note ? [`They say the simulator is wrong: ${escape(e.note)}`] : []),
     ].join('\n'),
-    components: reviewRow(e.id, 'pending', puzzleUrl(site, e.code)),
+    components: reviewRow(e.id, 'pending', puzzleUrl(site, reviewCode(e))),
   };
 }
 

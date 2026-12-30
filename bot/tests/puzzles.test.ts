@@ -44,6 +44,10 @@ function world(o: { can?: bigint[] } = {}) {
     main: 'old', data: 'old',
     pulls: [] as { number: number; state: string; branch: string; file: string; body: string }[],
     told: [] as string[],
+    /** Roles given to players, whether the bot may give any, and whether "gone" left the server. */
+    given: {} as Record<string, string[]>,
+    noRoles: false,
+    left: false,
     gh: {},
   };
   const files: Record<string, string> = {};
@@ -93,7 +97,14 @@ function world(o: { can?: bigint[] } = {}) {
   const guild = {
     roles: { everyone: { id: 'everyone' }, fetch: async () => roles, create: make(roles) },
     channels: { fetch: async () => channels, create: make(channels), edit: async (id: string, x: { name: string }) => (edits.push({ id, name: x.name }), Object.assign(channels.get(id)!, { name: x.name })) },
-    members: { fetchMe: async () => ({ permissions: { has: (b: bigint) => w.can.has(b) } }), fetch: async (id: string) => ({ displayName: `Name ${id}` }) },
+    members: { fetchMe: async () => ({ permissions: { has: (b: bigint) => w.can.has(b) } }), fetch: async (id: string) => {
+      if (id === 'gone' && w.left) throw Object.assign(new Error('Unknown Member'), { code: 10007 });
+      const add = async (r: string) => {
+        if (w.noRoles) throw new Error('Missing Permissions');
+        (w.given[id] ??= []).push(r);
+      };
+      return { displayName: `Name ${id}`, roles: { cache: { has: (r: string) => !!w.given[id]?.includes(r) }, add } };
+    } },
   };
   const mod = open('mod', 'mod');
   const client = {
@@ -518,6 +529,39 @@ describe('arena puzzles', () => {
     expect((await s.send('ana', 'a', { day: '2026-12-28' })).text).toMatch(/day is over/);
     expect((await s.send('ana', 'a', { day: 'rabc' })).text).toMatch(/Only today's puzzles count/);
     expect(board(s)).not.toContain('Name ana');
+  });
+
+  it('gives the best 3 of each puzzle the trainer role after every day, also for days before, and shows their good entries to the officials', async () => {
+    const s = await arenaReady();
+    s.w.left = true;
+    s.w.scores = { a: 90, b: 95, c: 60, d: 72, e: 100, f: 99, p: 103, q: 80 };
+    for (const [who, end, league] of [['ana', 'a', 'master'], ['ben', 'b', 'diamond'], ['cat', 'c', 'master'], ['dan', 'd', 'diamond'], ['gone', 'e', 'master']] as const) await s.send(who, end, { league });
+    await s.submit('pam', 'p');
+    await s.submit('ana', 'q');
+    await s.puzzles.tick();
+    // The day isn't over.
+    expect(s.w.given).toEqual({});
+    const role = s.store.get('puzzle:id:trainer')!;
+    // The bot was off when the day ended: caught up on, and ben's build of the new day comes along with the role.
+    s.w.now += 86_400_000;
+    await s.send('ben', 'f', { day: '2026-12-30' });
+    s.w.noRoles = true;
+    await s.puzzles.tick();
+    await s.puzzles.tick();
+    expect(s.w.problems).toEqual(['giving the best players the trainer role: Missing Permissions']);
+    s.w.noRoles = false;
+    s.w.now += 7 * 3_600_000;
+    await s.puzzles.tick();
+    // Gone left the server, and nobody moves up. Only pam and ana played the random puzzle.
+    expect(s.w.given).toEqual({ ana: [role], ben: [role], pam: [role] });
+    const review = s.sent['puzzle-review']!;
+    expect(review.map((m) => m.content.split('\n')[0]!.replace(/^.*by /, '')).sort()).toEqual(['<@ana>: **90** in Master', '<@ben>: **95** in Diamond', '<@ben>: **99** in Master', '<@pam>: **103** (Optimize is 100)']);
+    expect(review.flatMap((m) => m.components!.flatMap((r) => r.components.flatMap((c) => c.url ?? [])))).toContain(`${cfg.site}#puzzle=OGL1.master.f`);
+    // The next day adds nobody twice.
+    s.w.now += 86_400_000;
+    await s.puzzles.tick();
+    await s.puzzles.tick();
+    expect([s.w.given.ben, review.length]).toEqual([[role], 4]);
   });
 
   it("sends a trainer's strong build to the officials; approved ones come out with the player's name", async () => {
