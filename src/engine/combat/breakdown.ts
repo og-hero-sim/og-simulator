@@ -253,7 +253,7 @@ export function buildBreakdown(result: BattleResult, side: Side, names: Breakdow
     const info = categoryInfo(category, names);
     const rows = [...groupBy(entries, (e) => e.source)].map(([source, es]) => {
       const r = row(source, es);
-      // A status acting on its own (Poison ticks, Burn procs) has no fires: show its procs.
+      // A status acting by itself (Poison ticks, Burn procs): the rest of its fires were set off by items (Belladonna's Tear).
       if (source.startsWith('status:')) r.procs = rateOf(es, 'proc');
       return r;
     });

@@ -64,7 +64,7 @@ export interface TraceEntry {
   source: string;
   sourceName: string;
   category: string;
-  /** Item effects of this category that went off. */
+  /** Item effects of this category that went off; for a status: every time it acted, whether by itself or set off by an item. */
   fires: number;
   rolls: Partial<Record<RollKind, RollTally>>;
   count: number;

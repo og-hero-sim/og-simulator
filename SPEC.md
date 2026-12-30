@@ -674,6 +674,7 @@ From my observations (not on the wiki):
 - **Item dots shown** on the grid for the selected or hovered item, including which items they touch. Dots outside the bag can be shown faded but must do nothing.
 - **Checks**: a pill in the Bag box counts the build's errors and warnings; a click lists them, and **Fix all** solves what has one answer.
 - **Keyboard shortcuts** can be changed in Settings › Keybinds.
+- **Procs in a breakdown**: a status's row counts every time it acted, by itself (Poison's 2 s timer) and set off by items and skills (Belladonna's Tear, Poison Explosion); hovering it or opening the row shows both numbers.
 - **Detailed stats** (Battle page): player stats and per-item final stats with the breakdown from §4.3.
 - **Battle panel:** choose a mode, adjust max duration, run a battle, see the result summary and event log.
 - Save / load builds. Locally (`npm run dev`) they're files in `layouts/` and the account is `profile/profile.yaml`; on the hosted static site they're kept in the browser. Unsaved build changes are kept as a draft, so closing the tab loses nothing (§4.8).
