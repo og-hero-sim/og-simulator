@@ -125,6 +125,16 @@ CREATE TABLE IF NOT EXISTS puzzle_entries (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS puzzle_entries_day ON puzzle_entries(day);
+CREATE TABLE IF NOT EXISTS ladder_builds (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  league TEXT NOT NULL, code TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL DEFAULT '', player TEXT, added_by TEXT NOT NULL, added_at INTEGER NOT NULL,
+  told INTEGER NOT NULL DEFAULT 0, facts TEXT, facts_rules TEXT
+);
+CREATE TABLE IF NOT EXISTS ladder_pairs (
+  a INTEGER NOT NULL, b INTEGER NOT NULL, won INTEGER NOT NULL, fights INTEGER NOT NULL, rules TEXT NOT NULL,
+  PRIMARY KEY (a, b)
+);
 CREATE TABLE IF NOT EXISTS ticket_log (submission_id INTEGER NOT NULL, at INTEGER NOT NULL, who TEXT NOT NULL, text TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS ticket_log_by_sub ON ticket_log (submission_id, at);
 CREATE TABLE IF NOT EXISTS item_notes (
@@ -483,6 +493,42 @@ export class Store {
     return rows.filter((r) => !seen.has(r.seed) && seen.add(r.seed)).sort((a, b) => a.id - b.id);
   }
 
+  // ---- the build ladder (ladder.ts)
+
+  /** The new build's number, or null when it's there already. */
+  addLadderBuild(b: { league: string; code: string; name: string; player: string | null; added_by: string }, now = Date.now()): number | null {
+    const r = this.db.prepare('INSERT OR IGNORE INTO ladder_builds (league, code, name, player, added_by, added_at) VALUES (?, ?, ?, ?, ?, ?)').run(b.league, b.code, b.name, b.player, b.added_by, now);
+    return r.changes ? Number(r.lastInsertRowid) : null;
+  }
+
+  ladderBuilds(): LadderRow[] {
+    return this.db.prepare('SELECT * FROM ladder_builds ORDER BY id').all() as LadderRow[];
+  }
+
+  ladderPairs(): LadderPair[] {
+    return this.db.prepare('SELECT * FROM ladder_pairs').all() as LadderPair[];
+  }
+
+  /** Nothing is saved for a build that was taken out in the meantime. */
+  saveLadderPair(p: LadderPair) {
+    this.db.prepare('INSERT OR REPLACE INTO ladder_pairs (a, b, won, fights, rules) SELECT ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM ladder_builds WHERE id IN (?, ?)) = 2').run(p.a, p.b, p.won, p.fights, p.rules, p.a, p.b);
+  }
+
+  saveLadderFacts(id: number, name: string, facts: string, rules: string) {
+    this.db.prepare('UPDATE ladder_builds SET name = ?, facts = ?, facts_rules = ? WHERE id = ?').run(name, facts, rules, id);
+  }
+
+  ladderTold(ids: readonly number[]) {
+    for (const id of ids) this.db.prepare('UPDATE ladder_builds SET told = 1 WHERE id = ?').run(id);
+  }
+
+  removeLadderBuild(id: number) {
+    this.db.transaction(() => {
+      this.db.prepare('DELETE FROM ladder_pairs WHERE a = ? OR b = ?').run(id, id);
+      this.db.prepare('DELETE FROM ladder_builds WHERE id = ?').run(id);
+    })();
+  }
+
   get(key: string): string | null {
     return (this.db.prepare('SELECT value FROM kv WHERE key = ?').get(key) as { value: string } | undefined)?.value ?? null;
   }
@@ -490,6 +536,32 @@ export class Store {
   set(key: string, value: string) {
     this.db.prepare('INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value);
   }
+}
+
+/** A build of the ladder. */
+export interface LadderRow {
+  id: number;
+  league: string;
+  code: string;
+  /** Empty until it's worked out from what deals the most damage. */
+  name: string;
+  player: string | null;
+  added_by: string;
+  added_at: number;
+  /** #mod-channel has its result. */
+  told: number;
+  /** JSON of LadderFacts, and the rules they were worked out with. */
+  facts: string | null;
+  facts_rules: string | null;
+}
+
+/** How often build `a` beat build `b` (a < b), and with which rules of the simulator. */
+export interface LadderPair {
+  a: number;
+  b: number;
+  won: number;
+  fights: number;
+  rules: string;
 }
 
 export interface PuzzleEntry {

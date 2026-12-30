@@ -34,6 +34,37 @@ export function groupWeights(won: readonly number[], losses: readonly Losses[]):
   return full.map((a, i) => 1 / full.reduce((sum, b, j) => sum + (i === j ? 1 : alike(a, b)), 0));
 }
 
+/** groupWeights of every build against all the `others`, in one go: how alike two opponents are is nearly the same whoever fights them, only what they lose to that one build differs. */
+function kinWeights(table: readonly (readonly number[])[], others: readonly (readonly number[])[]): number[][] {
+  const lost = table.map((row, j) => Float64Array.from(row, (w, k) => (k === j ? 0 : loss(w))));
+  const both = table.map(() => new Float64Array(table.length));
+  const all = table.map(() => new Float64Array(table.length));
+  for (let a = 0; a < table.length; a++)
+    for (let b = a + 1; b < table.length; b++) {
+      let [low, high] = [0, 0];
+      const [x, y] = [lost[a]!, lost[b]!];
+      for (let k = 0; k < x.length; k++) {
+        low += Math.min(x[k]!, y[k]!);
+        high += Math.max(x[k]!, y[k]!);
+      }
+      both[a]![b] = both[b]![a] = low;
+      all[a]![b] = all[b]![a] = high;
+    }
+  return others.map((js, i) => {
+    // What each loses to build i, read from i's own row like groupWeights does.
+    const me = js.map((j) => loss(1 - table[i]![j]!));
+    return js.map((a, x) => {
+      let sum = 1;
+      js.forEach((b, y) => {
+        if (a === b) return;
+        const high = all[a]![b]! - Math.max(lost[a]![i]!, lost[b]![i]!) + Math.max(me[x]!, me[y]!);
+        if (high > 1e-9) sum += Math.max(0, both[a]![b]! - Math.min(lost[a]![i]!, lost[b]![i]!) + Math.min(me[x]!, me[y]!)) / high;
+      });
+      return 1 / sum;
+    });
+  });
+}
+
 /** Even the worst build is worth a little, so there's always something to beat. */
 const LEAST = 0.02;
 
@@ -55,7 +86,7 @@ export function ratingsOf(table: readonly (readonly number[])[]): number[] {
   const n = table.length;
   const others = table.map((_, i) => table.map((_, j) => j).filter((j) => j !== i));
   const won = others.map((js, i) => js.map((j) => table[i]![j]!));
-  const kin = others.map((js, i) => groupWeights(won[i]!, js.map((j) => lossesOf(Object.fromEntries(js.filter((k) => k !== j).map((k) => [k, table[j]![k]!]))))));
+  const kin = kinWeights(table, others);
   let at: number[] = Array(n).fill(1);
   for (let round = 0; round < 200; round++) {
     const next = others.map((js, i) => {

@@ -183,3 +183,20 @@ puzzles:
     # that stays open until it's merged. How many per league and day (0 = none), and the score they need.
     join_per_day: 3
     join_from: 75               # the owner: "Winning half the time sucks, make it 75%"
+
+# The build ladder (owner, 2026-12-30): admins add arena builds with `/ladder add` in #mod-channel, the server fights every
+# build against every other one of its league, and the site's Puzzle page shows the result. No Claude tokens.
+ladder:
+  # Fights per matchup, half from each side (the owner: "some 50 to 100 times"). After fights_min one that was won or lost every time is decided.
+  fights_min: 50
+  fights: 100
+  # The share of the server's core it may use while there's something to fight. Everything else the bot does goes first.
+  cpu_pct: 50
+  # The site gets new results at most this often (GitHub keeps files for 5 minutes anyway).
+  publish_min: 5
+  # Per league. 100 builds are 4950 matchups.
+  max_builds: 100
+  # The results: one file on a branch of its own in export.repo, always a single commit, so nothing piles up and nothing is deployed.
+  branch: ladder-data
+  path: ladder.json
+  author: { name: ogsimulator, email: 370100305+ogsimulator@users.noreply.github.com }

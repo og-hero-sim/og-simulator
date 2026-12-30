@@ -1,7 +1,7 @@
 # Overgeared Hero Simulator bot
 
 One Discord bot for everything around the simulator: chapter monsters from screenshots, the suggestions forum, video
-submissions, and the [placement and arena puzzles](#placement-puzzles).
+submissions, the [placement and arena puzzles](#placement-puzzles) and the [build ladder](#build-ladder).
 
 **Chapter monsters.** Players send screenshots of the monsters they fight; the bot sorts and crops them, asks Claude to read them, builds
 a monster code with a test link (Developer → Monster builder), and keeps a list of the chapters still missing.
@@ -143,6 +143,28 @@ In Discord and on the site this one is called the **daily random puzzle** (owner
     shows its rating, how achievable it is, gear, pets, links, skins, blessings, auras, starting equipment, items and what it wins against, with a link that
     opens it on the site. Only whoever typed it sees the answer. It shows the builds in the data, not entries still waiting.
 - Deleting one of the channels switches the puzzles off until `/puzzles setup` runs again.
+
+## Build ladder
+
+Arena builds that all fight each other on this server, round the clock; the site's Puzzle page shows the results (owner,
+2026-12-30). No Claude tokens. Settings: `ladder` in `config.yaml`.
+
+- **Who**: `/ladder` works in #mod-channel, for people with the Administrator permission and the owner (`SUGGESTIONS_REVIEWER_IDS`).
+- `/ladder add` takes codes or links from the Puzzle page (they carry their league) and normal build codes exported **with
+  the profile** (`league` says which, else Master), several at once with spaces between. Stars and rarities become the
+  league's, and it says what it had to leave out. `name` and `player` are optional, and public.
+- `/ladder puzzle-builds` adds every build of a league's arena puzzles. `/ladder remove` takes one out and gives the command
+  that puts it back. `/ladder status` shows the ranking, what's left and about how long it takes.
+- **Fights**: every pair of a league gets 100 regular arena fights, half from each side; one that's won every time is decided
+  after 50. A new build goes first, and only counts once it has fought everyone. When the new ones are done, #mod-channel gets
+  their place and rating. The ratings are the league ratings (SPEC.md), worked out from scratch from all the results.
+- **The server**: `bot/src/ladder-job.ts` is a program of its own at the lowest priority. It rests between fights to stay at
+  `cpu_pct` of the one core, and is gone while there's nothing to fight. Every result is saved in the bot's database at once.
+- **After an update** that changes the engine or the data behind fights, everything is fought again, new builds first; the site
+  keeps the old results until then. A build that doesn't fit the rules any more goes off the site, and #mod-channel is told.
+- **Publishing**: at most every `publish_min` minutes, and only when something changed, the bot replaces the branch
+  `ladder-data` of the repository with one commit holding `ladder.json`. That needs `GITHUB_TOKEN` (Contents: read and write)
+  and never starts a deploy. Who added a build isn't in it.
 
 ## Asking the bot from the server
 

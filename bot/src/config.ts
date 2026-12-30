@@ -96,6 +96,18 @@ export const ConfigSchema = z.object({
     timeout_min: z.number().positive(),
     arena: z.object({ fights_pct: z.number().positive().max(100), review_from: z.number().positive(), first_finder_only: z.boolean(), show: z.number().int().positive(), join_per_day: z.number().int().min(0), join_from: z.number().min(0) }),
   }),
+  ladder: z
+    .object({
+      fights_min: z.number().int().positive().multipleOf(2),
+      fights: z.number().int().positive().multipleOf(2),
+      cpu_pct: z.number().positive().max(100),
+      publish_min: z.number().positive(),
+      max_builds: z.number().int().min(2),
+      branch: z.string().regex(/^[a-z0-9-]+$/),
+      path: z.string().regex(/^[a-z0-9.-]+$/),
+      author: z.object({ name: z.string(), email: z.string() }),
+    })
+    .refine((l) => l.fights_min <= l.fights, 'fights_min is more than fights'),
 });
 export type BotConfig = z.infer<typeof ConfigSchema>;
 

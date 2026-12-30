@@ -26,6 +26,9 @@ const command = (name: string, description: string, options: object[] = []) =>
     default_member_permissions: String(PermissionFlagsBits.ManageThreads),
   }) as RESTPostAPIChatInputApplicationCommandsJSONBody;
 
+/** The leagues of data/arena_leagues.yaml (a test compares them): Discord wants a fixed list. */
+const league = (description: string) => ({ type: Type.String, name: 'league', description, choices: ['Master', 'Diamond', 'Platinum'].map((name) => ({ name, value: name.toLowerCase() })) });
+
 export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
   command('help', 'Every command and what it does'),
   command('pending', 'Monsters waiting for Approve, and approved ones not in a PR yet'),
@@ -66,6 +69,20 @@ export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
     ]),
     sub('entries', 'A file with the approved arrangements, to train Optimize with'),
   ]),
+  {
+    ...command('ladder', 'The build ladder on the site: arena builds that all fight each other (server admins only)', [
+      sub('add', 'Add arena builds to the build ladder', [
+        { type: Type.String, name: 'codes', description: 'Codes or links from the Puzzle page, or build codes with the profile. Several: a space between', required: true, max_length: 6000 },
+        { type: Type.String, name: 'name', description: "One build's name. Left out: what deals its most damage", max_length: 40 },
+        { type: Type.String, name: 'player', description: 'Whose build it is. The site shows this', max_length: 40 },
+        league('Only for normal build codes, the others know theirs. Master if you leave this out'),
+      ]),
+      sub('puzzle-builds', "Add every build of a league's arena puzzles", [league('Master if you leave this out')]),
+      sub('remove', 'Take a build out', [text('build', 'Pick a build')]),
+      sub('status', 'The ranking so far'),
+    ]),
+    default_member_permissions: String(PermissionFlagsBits.Administrator),
+  },
 ];
 
 /** The one command for players: it works in every channel. */

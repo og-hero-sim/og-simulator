@@ -1,0 +1,271 @@
+/** The build ladder (owner, 2026-12-30: "each build fights each other some 50 to 100 times on the server", "only let me or other admins input builds"). */
+import { join } from 'node:path';
+import { stringify } from 'yaml';
+import { cpSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { describe, expect, it, vi } from 'vitest';
+import { encodeEntry, encodeLeagueBuild } from '../../src/engine/arena/code';
+import { ladderBuilds, readLadder } from '../../src/engine/arena/ladder';
+import { fromArenaBuild, leagueList, limitsOf, sideOf } from '../../src/engine/arena/league';
+import { winShare } from '../../src/engine/arena/puzzle';
+import { loadoutOf } from '../../src/engine/arena/league';
+import { loadGameDataFromDir } from '../../src/engine/loader-node';
+import { puzzleBuildCode } from '../../src/ui/state/puzzleCodes';
+import { COMMANDS } from '../src/commands';
+import { loadConfig } from '../src/config';
+import { Bot } from '../src/discord';
+import { GitHub } from '../src/github';
+import { Ladder, pairSeed } from '../src/ladder';
+import { ladderCommand, readBuildCode, suggestLadder } from '../src/ladder-discord';
+import { type LadderAnswer, type LadderJob, runLadderJob } from '../src/ladder-job';
+import { ladderRules } from '../src/ladder-rules';
+import { ladderRunner } from '../src/ladder-runner';
+import { Store } from '../src/store';
+
+const DATA = join(__dirname, '../../data');
+const { data } = loadGameDataFromDir(DATA);
+const cfg = { ...loadConfig().ladder, fights_min: 2, fights: 4, cpu_pct: 100 };
+const master = data.arena_builds.filter((b) => b.league === 'master');
+const written = master.map((b) => encodeLeagueBuild('master', fromArenaBuild(b)));
+/** The way the ladder writes them. */
+const codes = written.map((c) => (readBuildCode(data, c, 'master') as { code: string }).code);
+const ENTRY = fromArenaBuild(master[0]!);
+
+/** A ladder whose fights are made up: `strength` by code, the stronger wins 3 of 4. */
+function setup(o: { store?: Store; rules?: string; run?: (job: LadderJob) => Promise<LadderAnswer>; github?: boolean } = {}) {
+  const store = o.store ?? new Store();
+  const told: string[] = [];
+  const problems: string[] = [];
+  const jobs: LadderJob[] = [];
+  const files: { branch: string; path: string; text: string }[] = [];
+  const strength = (c: string) => codes.length - codes.indexOf(c);
+  const run = async (job: LadderJob): Promise<LadderAnswer> => {
+    jobs.push(job);
+    if (o.run) return o.run(job);
+    if (job.kind === 'facts') return { facts: { damage: ['Spike', 'Burn'], cost: 100, max: 80, achievable: 80 } };
+    return { won: strength(job.a) > strength(job.b) ? 3 : 1, fights: 4 };
+  };
+  const stop = vi.fn();
+  const ladder = new Ladder({
+    cfg, data, store, rules: { fights: o.rules ?? 'r1', prices: 'p1' },
+    runner: { run, stop },
+    github: o.github === false ? null : { publishFile: async (branch, path, text) => void files.push({ branch, path, text }) },
+    tell: async (t) => told.push(t),
+    problem: (w, e) => void problems.push(`${w}: ${(e as Error).message}`),
+  });
+  const add = (n: number, from = 0) => ladder.add(codes.slice(from, from + n).map((code) => ({ league: 'master', code })), 'boss');
+  return { ladder, store, told, problems, jobs, files, stop, add };
+}
+const pairs = (jobs: LadderJob[]) => jobs.filter((j) => j.kind === 'pair').length;
+
+describe('the build ladder', () => {
+  it('fights every pair once, ranks them, says so once and publishes one file the site can read', async () => {
+    const s = setup();
+    s.add(5);
+    await s.ladder.work();
+    expect(pairs(s.jobs)).toBe(10);
+    const [m] = s.ladder.standings();
+    expect(m).toMatchObject({ league: 'master', waiting: [], left: 0 });
+    expect(m!.ranked.map((x) => x.row.code)).toEqual(codes.slice(0, 5));
+    expect(m!.ranked[0]!.wins).toEqual([50, 75, 75, 75, 75]);
+    expect(s.told).toHaveLength(1);
+    expect(s.told[0]).toContain('number 1 of 5 in Master');
+    await s.ladder.publish();
+    await s.ladder.publish();
+    expect(s.files).toHaveLength(1);
+    expect(s.files[0]).toMatchObject({ branch: 'ladder-data', path: 'ladder.json' });
+    expect(s.files[0]!.text).not.toContain('boss');
+    const file = readLadder(JSON.parse(s.files[0]!.text))!;
+    expect(ladderBuilds(data, file.leagues[0]!).map((b) => b.code)).toEqual(codes.slice(0, 5));
+    expect(s.stop).toHaveBeenCalled();
+    expect(s.problems).toEqual([]);
+  });
+
+  it("a new build only fights the new matchups, waits until it has fought everyone, and then moves everyone's rating", async () => {
+    let hold = false;
+    const s = setup({ run: async (job) => (job.kind === 'facts' ? { facts: { damage: ['Spike'], cost: 1, max: 1, achievable: 1 } } : hold && job.b === codes[3] && job.a === codes[2] ? { error: 'not now' } : { won: job.a === codes[0] ? 4 : 1, fights: 4 }) });
+    s.add(3);
+    await s.ladder.work();
+    const before = s.ladder.standings()[0]!.ranked.map((x) => x.rating);
+    s.jobs.length = 0;
+    hold = true;
+    s.add(1, 3);
+    await s.ladder.work();
+    // Two matchups done, the third given up after 3 tries: the others stay as they were.
+    expect(pairs(s.jobs)).toBe(5);
+    expect(s.problems).toHaveLength(3);
+    const [m] = s.ladder.standings();
+    expect(m).toMatchObject({ left: 1 });
+    expect(m!.waiting).toHaveLength(1);
+    expect(m!.ranked.map((x) => x.rating)).toEqual(before);
+    // The bot starts again: it goes on with the missing matchup alone.
+    const again = setup({ store: s.store });
+    await again.ladder.work();
+    expect(pairs(again.jobs)).toBe(1);
+    expect(again.ladder.standings()[0]!.ranked).toHaveLength(4);
+    expect(again.ladder.standings()[0]!.ranked.map((x) => x.rating)).not.toEqual(before);
+  });
+
+  it('after an update that changes fights it fights everything again and shows the old results meanwhile', async () => {
+    const s = setup();
+    s.add(4);
+    await s.ladder.work();
+    const next = setup({ store: s.store, rules: 'r2' });
+    expect(next.ladder.standings()[0]).toMatchObject({ left: 6, waiting: [] });
+    expect(next.ladder.standings()[0]!.ranked).toHaveLength(4);
+    next.add(1, 4);
+    await next.ladder.work();
+    // The new build goes first.
+    const order = next.jobs.filter((j) => j.kind === 'pair').map((j) => j.b === codes[4]);
+    expect(order).toEqual([...Array(4).fill(true), ...Array(6).fill(false)]);
+    expect(next.told).toHaveLength(1); // only about the new one
+  });
+
+  it('gives two builds of a hero different names, and never saves a fight of a build that was taken out', async () => {
+    const s = setup();
+    s.add(master.length);
+    await s.ladder.work();
+    const names = s.ladder.list().map((r) => s.ladder.title(r));
+    expect(new Set(names).size).toBe(names.length);
+    const [a, b] = s.ladder.list();
+    s.ladder.remove(a!.id);
+    s.store.saveLadderPair({ a: a!.id, b: b!.id, won: 1, fights: 2, rules: 'r1' });
+    expect(s.store.ladderPairs().some((p) => p.a === a!.id || p.b === a!.id)).toBe(false);
+    expect(s.ladder.standings()[0]).toMatchObject({ left: 0 });
+  });
+
+  it('a failed upload is tried again', async () => {
+    const s = setup();
+    s.add(2);
+    let broken = true;
+    const github = { publishFile: vi.fn(async () => { if (broken) throw new Error('GitHub is down'); }) };
+    const l = new Ladder({ cfg, data, store: s.store, rules: { fights: 'r1', prices: 'p1' }, runner: { run: async () => ({ error: '' }), stop: () => {} }, github, tell: async () => {}, problem: () => {} });
+    await l.publish();
+    broken = false;
+    await l.publish();
+    await l.publish();
+    expect(github.publishFile).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('the fights', () => {
+  it('are the regular arena fights, half from each side, and stop early only when every one had the same winner', async () => {
+    const limits = limitsOf(data, 'master')!;
+    const [a, b] = [0, 1].map((i) => sideOf(data, limits, fromArenaBuild(master[i]!)));
+    const r = (await runLadderJob(data, { kind: 'pair', a: codes[0]!, b: codes[1]!, seed: 77, fightsMin: 12, fights: 12 })) as { won: number; fights: number };
+    expect(r).toEqual({ won: Math.round(12 * winShare(data, loadoutOf(data, a!), a!, b!, 12, 77)), fights: 12 });
+    const seen: number[] = [];
+    for (let j = 1; j < 6; j++) {
+      const x = (await runLadderJob(data, { kind: 'pair', a: codes[0]!, b: codes[j]!, seed: 5, fightsMin: 4, fights: 8 })) as { won: number; fights: number };
+      expect(x.fights < 8 ? x.won === 0 || x.won === x.fights : x.fights === 8).toBe(true);
+      seen.push(x.fights);
+    }
+    expect(Math.min(...seen)).toBeGreaterThanOrEqual(4);
+    // Written the ladder's way it's still the same build.
+    const i = written.findIndex((c, k) => c !== codes[k]);
+    const j = i ? 0 : 1;
+    expect(i).toBeGreaterThanOrEqual(0);
+    const fight = (a: string) => runLadderJob(data, { kind: 'pair', a, b: codes[j]!, seed: 9, fightsMin: 16, fights: 16 });
+    expect(await fight(written[i]!)).toEqual(await fight(codes[i]!));
+    expect(pairSeed('a', 'b')).not.toBe(pairSeed('a', 'c'));
+  }, 60000);
+
+  it('run in a program of their own, which goes away afterwards', async () => {
+    const runner = ladderRunner(DATA, 100, { execArgv: ['--import', 'tsx'] });
+    const facts = await runner.run({ kind: 'facts', code: codes[0]! });
+    expect(facts).toMatchObject({ facts: { cost: expect.any(Number), achievable: expect.any(Number) } });
+    expect(await runner.run({ kind: 'pair', a: codes[0]!, b: codes[1]!, seed: 1, fightsMin: 2, fights: 2 })).toMatchObject({ fights: 2 });
+    expect(await runner.run({ kind: 'pair', a: 'OGL1.master.nonsense', b: codes[1]!, seed: 1, fightsMin: 2, fights: 2 })).toHaveProperty('error');
+    runner.stop();
+  }, 60000);
+
+  it('count as new only when the data or code behind them changes', () => {
+    const now = ladderRules(DATA);
+    const dir = mkdtempSync(join(tmpdir(), 'ladder-'));
+    cpSync(DATA, dir, { recursive: true, filter: (f) => !/data\/(images|assets)/.test(f) });
+    expect(ladderRules(dir)).toEqual(now);
+    writeFileSync(join(dir, 'arena_builds.yaml'), 'builds: []');
+    expect(ladderRules(dir)).toEqual(now);
+    writeFileSync(join(dir, 'statuses.yaml'), stringify([]));
+    expect(ladderRules(dir).fights).not.toBe(now.fights);
+  });
+});
+
+describe('/ladder', () => {
+  const run = (s: ReturnType<typeof setup>, sub: string, opts: Record<string, string> = {}) => ladderCommand({ name: 'ladder', sub, opts }, { ladder: s.ladder, data, who: 'boss', published: true }).join('\n');
+
+  it("takes the Puzzle page's codes and links and normal build codes, several at once, and says what's wrong with the rest", () => {
+    const s = setup();
+    const limits = limitsOf(data, 'master')!;
+    const { profile, layout } = sideOf(data, limits, fromArenaBuild(master[2]!));
+    const parts = { build: true, gear: true, pets: true, skins: true, battle: false } as never;
+    const regular = puzzleBuildCode('mine', profile, layout, parts, true);
+    const text = run(s, 'add', { codes: [`https://example.org/#puzzle=${codes[0]}`, `OGA1.arena-master-2026-12-30.abc.${encodeEntry(fromArenaBuild(master[1]!))}`, regular, codes[0]!, 'hello'].join(' '), player: '@everyone *X*' });
+    expect(text).toContain('Added 3 builds');
+    expect(text).toContain("Code 5 didn't work");
+    expect(text).not.toMatch(/@everyone|\*X\*/);
+    expect(s.ladder.list().map((r) => r.code)).toEqual(codes.slice(0, 3));
+    expect(run(s, 'add', { codes: codes[0]! })).toContain('Already there');
+    expect(readBuildCode(data, puzzleBuildCode('mine', profile, layout, parts, false), 'master')).toMatchObject({ ok: false, why: expect.stringContaining('profile') });
+    expect(readBuildCode(data, encodeLeagueBuild('random', ENTRY), 'master').ok).toBe(false);
+    // Nothing in a code gives a build more than its league has.
+    const all = [...ENTRY.gear.rings, ...ENTRY.gear.gloves, ENTRY.gear.weapon!, ENTRY.gear.shield!];
+    expect(readBuildCode(data, encodeLeagueBuild('platinum', { ...ENTRY, mythic: all }), 'platinum').ok).toBe(false);
+  });
+
+  it('names one build, adds a whole league, takes one out with the way back, and shows the ranking', async () => {
+    const s = setup();
+    run(s, 'add', { codes: codes[0]!, name: 'My Rose', player: 'Yara' });
+    expect(run(s, 'puzzle-builds', { league: 'master' })).toContain(`Added ${codes.length - 1} puzzle builds. 1 were there already.`);
+    await s.ladder.work();
+    expect(run(s, 'status')).toMatch(/\*\*Master\*\*: \d+ ranked\n1\. .*My Rose, by Yara: \d+/);
+    const [pick] = suggestLadder(s.ladder, 'my rose');
+    expect(run(s, 'remove', { build: pick!.value })).toContain(`codes:${codes[0]}`);
+    expect(suggestLadder(s.ladder, 'my rose')).toEqual([]);
+    expect(suggestLadder(s.ladder, '').length).toBeLessThanOrEqual(25);
+  });
+
+  it('is for admins in #mod-channel only', async () => {
+    const s = setup();
+    const said: string[] = [];
+    const mod = { id: 'mod', send: async (m: { content: string }) => void said.push(m.content) };
+    const bot = new Bot({ cfg: loadConfig(), data, store: s.store, ladder: s.ladder, client: {}, modChannelId: 'mod', listingChannelId: 'l', log: () => {} } as never);
+    const go = async (channelId: string, admin: boolean) => {
+      const no: string[] = [];
+      await bot.onCommand({
+        commandName: 'ladder', channelId, channel: mod, user: { id: 'u', username: 'u' }, memberPermissions: { has: () => admin },
+        options: { getSubcommand: () => 'add', data: [{ options: [{ name: 'codes', value: codes[0] }] }] },
+        deferReply: async () => {}, editReply: mod.send, reply: async (m: { content: string }) => void no.push(m.content),
+      } as never);
+      return no;
+    };
+    expect(await go('mod', false)).toEqual(['Only server admins can use this.']);
+    expect(await go('other', true)).toEqual(['Use this in <#mod>.']);
+    expect(s.ladder.list()).toEqual([]);
+    await go('mod', true);
+    expect(s.ladder.list()).toHaveLength(1);
+    expect(said[0]).toContain('Added 1 build');
+  });
+
+  it('offers the leagues there are', () => {
+    const sub = (COMMANDS.find((c) => c.name === 'ladder')!.options as { name: string; options?: { name: string; choices?: { name: string; value: string }[] }[] }[]).find((x) => x.name === 'add')!;
+    expect(sub.options!.find((x) => x.name === 'league')!.choices).toEqual(leagueList(data).filter((l) => l.id !== 'random').map((l) => ({ name: l.name, value: l.id })));
+  });
+});
+
+describe('publishing', () => {
+  it('replaces the branch with one commit, and makes it the first time', async () => {
+    const calls: string[] = [];
+    const answer = (there: boolean) => (async (url: string, o: { method: string; body?: string }) => {
+      calls.push(`${o.method} ${url.split('/repos/a/b')[1]}`);
+      if (o.method === 'PATCH' && !there) return { ok: false, status: 422, text: async () => 'Reference does not exist' };
+      return { ok: true, json: async () => ({ sha: 's' }) };
+    }) as never;
+    const who = { name: 'n', email: 'e' };
+    await new GitHub({ token: 't', repo: 'a/b', base: 'main', fetch: answer(true) }).publishFile('ladder-data', 'ladder.json', '{}', 'm', who);
+    expect(calls).toEqual(['POST /git/trees', 'POST /git/commits', 'PATCH /git/refs/heads/ladder-data']);
+    calls.length = 0;
+    await new GitHub({ token: 't', repo: 'a/b', base: 'main', fetch: answer(false) }).publishFile('ladder-data', 'ladder.json', '{}', 'm', who);
+    expect(calls.at(-1)).toBe('POST /git/refs');
+  });
+});
