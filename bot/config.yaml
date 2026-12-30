@@ -161,5 +161,5 @@ puzzles:
   review_from: 102
   # Players on each half of the leaderboard.
   show: 10
-  # Give up on scoring an entry after this long (the server has one slow core).
-  timeout_min: 10
+  # Give up on scoring an entry after this long (the server has one slow core). Discord takes an answer for 15 minutes.
+  timeout_min: 14

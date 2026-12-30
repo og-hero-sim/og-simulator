@@ -8,6 +8,8 @@ export interface SavedPuzzle {
   /** The puzzle's check (placement/code.ts): with other items now, what's saved is dropped. */
   check: string;
   now: Placement[];
+  /** How many fights are behind the results below. Saved with other ones, they're fought again. */
+  fights?: number;
   /** What's in the storage (left out: nothing). */
   stored?: Stored[];
   best?: { result: number; wins: number; placements: Placement[] };
