@@ -16,6 +16,10 @@ rules:
   stats: { hp: 1M, atk: 167K, initial_block: 277K }
   blessing_roll_pct: 50        # [UNVERIFIED] everyone's blessings sit in the middle of what their rarity can roll
   same_build_pct: 80           # [UNVERIFIED] this much of two bags the same = the same build: credit stays with whoever had it first
+  # A suggested most a build should cost, by class: never a hard limit (owner, 2026-12-30: "for each build we need a suggested max coin limit
+  # ish for each class", "not a hard limit tho"). What a good player brings home with the class's best 1 in 10 builds, to the nearest 10
+  # (simulated shopping trips for the builds here and the strong builds; a test tells when it's out of date).
+  class_coins: { warrior: 100, ranger: 100, wizard: 90 }
   best_target_pct: 50          # [UNVERIFIED] how often the league's best build is the day's target; other days it's one of the others
   builds_max: 16               # [UNVERIFIED] builds in a league; the weakest leave when a player's joins
   builds_simulator: 4          # [UNVERIFIED] of those, how many the simulator's own keep once players' builds need the room

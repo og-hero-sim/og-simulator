@@ -7,6 +7,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { type LadderFile, type ShownBuild, ladderBuilds } from '../../engine/arena/ladder';
 import { mythicNeeds } from '../../engine/arena/account';
 import { type ArenaEntry, loadoutOf, sideOf } from '../../engine/arena/league';
+import { suggestedCoins } from '../../engine/arena/realism';
 import type { GameData } from '../../engine/loader';
 import { coinIcon } from '../assets';
 import { LADDER_EVERY_MS, ago, fetchLadder } from '../state/ladder';
@@ -102,6 +103,7 @@ const Card = memo(function Card({ data, b, builds, won, against, picked, sort, o
   const plus = b.entry.gear.weapon ? b.account.gear[0]!.tier : 0;
   const by = ['rating', 'cost', 'achievable', 'mythics', 'plus', 'hero'].includes(sort) ? null : metricOf(sort);
   const hero = data.heroes.get(b.entry.hero)!;
+  const suggested = suggestedCoins(data, hero.id);
   const foes = builds.flatMap((o) => (o === b ? [] : [{ o, w: b.wins[o.at]! }]));
   const beaten = foes.filter((f) => f.w > 50).length;
   const worst = [...foes].sort((x, y) => x.w - y.w).slice(0, 3);
@@ -148,8 +150,9 @@ const Card = memo(function Card({ data, b, builds, won, against, picked, sort, o
           ))}
         </span>
         {b.cost !== undefined && (
-          <span className="small ladder-cost" title={`These items cost ${b.cost} coins, and a bag like this can cost up to ${b.max}: ${b.achievable}% achievable`}>
-            <img src={coinIcon()} alt="Coins" /> {b.cost} <span className="muted">{b.achievable}%</span>
+          <span className="small ladder-cost" title={`These items cost ${b.cost} coins. About ${suggested} is the most to aim for with this class: a suggestion, not a limit. A good player gets about ${b.max} coins' worth of this build: ${b.achievable}% achievable`}>
+            <img src={coinIcon()} alt="Coins" /> <b className={b.cost > suggested ? 'over' : ''}>{b.cost}</b>
+            <span className="muted"> / ~{suggested}</span> {b.achievable}%
           </span>
         )}
         {b.exact ? (

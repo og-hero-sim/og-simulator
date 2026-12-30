@@ -16,7 +16,7 @@ import { shopOf, shopPool } from '../economy';
 import type { GameData } from '../loader';
 import { availableSupplies, supplySummary } from '../validate';
 import { pieceOf } from './account';
-import { type ArenaEntry, type Limits, gearIds, loadoutOf, sideOf } from './league';
+import { type ArenaEntry, type Limits, arenaRules, gearIds, loadoutOf, sideOf } from './league';
 import { type Sacrifice, sacrificeFor } from './sacrifice';
 import { RUNS, type ShopTripResult, shopTrip } from './shop-run';
 
@@ -33,7 +33,12 @@ export interface Realism extends ShopTripResult {
   cost: number;
   /** Coins' worth of these items a good player really gets, on average: more when they turn up sooner or merging pays more. */
   max: number;
+  /** About the most a build of this class should cost: a suggestion, never a limit. */
+  suggested: number;
 }
+
+/** About the most a build of this hero's class should cost (owner, 2026-12-30: "a suggested max coin limit ish for each class", "not a hard limit tho"). */
+export const suggestedCoins = (data: GameData, hero: string): number => arenaRules(data).class_coins[data.heroes.get(hero)!.class];
 
 /** Sets of starting equipment tried, and shopping trips to tell them apart. */
 const SETS = 8;
@@ -140,7 +145,7 @@ export function realismOf(data: GameData, limits: Limits, e: ArenaEntry, start?:
   const trip = items.length ? go(best) : { share: 1, done: 1, rerolls: 0, earned: 0 };
   const cost = sum(items.map((id) => data.items.get(id)!.value)) + taken;
   const max = items.length ? Math.round(cost * trip.share) : shop.start_coins + coins;
-  const out: Realism = { ...trip, cost, sacrificed: taken, max, realism: trip.share, start: [...best], coins: shop.start_coins + coins };
+  const out: Realism = { ...trip, cost, sacrificed: taken, max, suggested: suggestedCoins(data, e.hero), realism: trip.share, start: [...best], coins: shop.start_coins + coins };
   if (mine.size > 5000) mine.clear();
   mine.set(key, out);
   return out;
@@ -150,5 +155,5 @@ export function realismOf(data: GameData, limits: Limits, e: ArenaEntry, start?:
 export function realismText(data: GameData, r: Realism): string {
   const start = r.start.map((id) => data.items.get(id)?.name ?? id).join(', ');
   const perReroll = r.earned / Math.max(1, r.rerolls);
-  return `${Math.round(100 * r.realism)}% achievable: these items cost ${r.cost} coins${r.sacrificed ? ` (${r.sacrificed} of them for what a skin's quest takes away)` : ''}, and a good player gets about ${r.max} coins' worth of them. That's the average of ${RUNS} simulated shopping trips from ${r.coins} coins, ${start ? `with ${start} as starting equipment, ` : ''}about ${Math.round(r.rerolls)} rerolls${r.earned >= 1 ? ` and ${perReroll.toFixed(1)} coins per reroll from merging` : ''}. The whole build came together in ${Math.round(RUNS * r.done)} of them.${r.realism < 1 ? ' A lower percentage only means it takes more tries to get: the score stays the same.' : ''}`;
+  return `${Math.round(100 * r.realism)}% achievable: these items cost ${r.cost} coins${r.sacrificed ? ` (${r.sacrificed} of them for what a skin's quest takes away)` : ''}, and a good player gets about ${r.max} coins' worth of them. That's the average of ${RUNS} simulated shopping trips from ${r.coins} coins, ${start ? `with ${start} as starting equipment, ` : ''}about ${Math.round(r.rerolls)} rerolls${r.earned >= 1 ? ` and ${perReroll.toFixed(1)} coins per reroll from merging` : ''}. The whole build came together in ${Math.round(RUNS * r.done)} of them. Aim for about ${r.suggested} coins or less with this class.${r.realism < 1 ? ' A lower percentage only means it takes more tries to get: the score stays the same.' : ''}`;
 }

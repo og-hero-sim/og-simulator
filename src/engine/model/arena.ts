@@ -39,6 +39,8 @@ export const ArenaLeaguesFileSchema = z
         /** Where in its rarity's range everyone's blessing is: 0 the lowest, 100 the highest. */
         blessing_roll_pct: z.number().min(0).max(100),
         same_build_pct: z.number().min(0).max(100),
+        /** A suggested most a build of each class should cost, in coins. Only shown. */
+        class_coins: z.object({ warrior: z.number().int().positive(), ranger: z.number().int().positive(), wizard: z.number().int().positive() }).strict(),
         best_target_pct: z.number().min(0).max(100),
         builds_max: z.number().int().positive(),
         builds_simulator: z.number().int().min(0),
