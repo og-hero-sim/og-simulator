@@ -5,9 +5,11 @@ import { decodeEntry, encodeEntry } from '../../src/engine/arena/code';
 import { type ArenaEntry, blessingChoices, blessingOf, entryIssues, entryOf, fromArenaBuild, keepSetup, limitsOf, loadoutOf, profileOf, sideOf, skinChoices } from '../../src/engine/arena/league';
 import { realismOf, realismText } from '../../src/engine/arena/realism';
 import { describe as describeBuild } from '../../src/engine/arena/standings';
+import { runBattle } from '../../src/engine/combat/battle';
 import { activeSkins, wantedSpawns } from '../../src/engine/combat/setup';
-import { computeAccountStats } from '../../src/engine/accountStats';
+import { basicStats, computeAccountStats } from '../../src/engine/accountStats';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
+import { opponentOf } from '../../src/engine/placement/score';
 import { CODE_TABLE } from '../../src/engine/saves/codeTable';
 
 const { data } = loadGameDataFromDir(join(__dirname, '../../data'));
@@ -29,6 +31,22 @@ describe('blessings', () => {
     expect(stat(e) - stat(bare('rose'))).toBeCloseTo(35);
     expect(profileOf(data, lim, e).basic_stats.hp).toBe(1_125_000);
     expect(profileOf(data, lim, bare('rose')).basic_stats.hp).toBe('1M');
+  });
+
+  it('come on top of an account with the HP, ATK and Initial Block of real ones, times 20 in the fight', () => {
+    // Two real accounts: ATK 16.9% and 16.6% of the HP, Initial Block 24.9% and 30.4%.
+    for (const league of ['master', 'diamond', 'platinum']) {
+      const p = profileOf(data, limits(league), bare('rose'));
+      const { hp, atk, initialBlock } = basicStats(data, p);
+      expect(atk / hp, league).toBeGreaterThan(0.165);
+      expect(atk / hp, league).toBeLessThan(0.17);
+      expect(initialBlock / hp, league).toBeGreaterThan(0.249);
+      expect(initialBlock / hp, league).toBeLessThan(0.305);
+    }
+    // Two empty bags in an arena fight: 1M HP and 277K Block each, times 20.
+    const side = sideOf(data, limits('master'), bare('rose'));
+    const fight = runBattle(loadoutOf(data, side), [opponentOf(side.profile, side.layout, 'Foe')], { mode: 'arena', seed: 1, durationS: 1 });
+    for (const who of [fight.player, fight.enemy]) expect([who.maxHp, who.block]).toEqual([20_000_000, 5_540_000]);
   });
 
   it("are refused when there are too many, a unique one is there twice, it's another hero's, or it's too rare", () => {

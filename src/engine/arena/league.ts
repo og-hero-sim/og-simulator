@@ -9,6 +9,7 @@ import type { GameData, Gear, Hero, Item } from '../loader';
 import { type Loadout, buildLoadout } from '../loadout';
 import { type ArenaBuild, type LayoutData, type Profile, RARITIES, type Rarity } from '../model';
 import { shopItemsFor } from '../optimize';
+import { parseAbbrev } from '../numbers';
 import { Rng } from '../rng';
 import { validateLoadout } from '../validate';
 import { type Losses, fieldAverage, lossesOf, ratingsOf } from './groups';
@@ -150,16 +151,15 @@ export function keepSetup(data: GameData, limits: Limits, e: Pick<ArenaEntry, 'h
   };
 }
 
-/** HP and ATK are the same for everyone; only the HP blessings a build picks add to them. */
-const BASE_HP = 1_000_000;
-
 /** The account a league gives this build. Every hero and pet is owned at the league's stars, so links and starting equipment open the way they would. */
 export function profileOf(data: GameData, limits: Limits, e: Pick<ArenaEntry, 'hero' | 'gear' | 'mythic' | 'pets' | 'links' | 'blessings' | 'skins'>): Profile {
+  const { stats } = arenaRules(data);
   const ref = (id: string) => ({ id, rarity: limits.mythic !== null && e.mythic.includes(id) ? ('mythic' as const) : limits.rarity(id), tier: 0, level: 1 });
   const equipped = (e.blessings ?? []).flatMap((id) => blessingOf(data, limits, id) ?? []);
   const hp = equipped.filter((b) => data.blessings.get(b.id)!.stat === 'hp').reduce((a, b) => a + b.value, 0);
   return {
-    basic_stats: { hp: hp ? Math.round(BASE_HP * (1 + hp / 100)) : '1M', atk: '100K', initial_block: 0 },
+    // The same for everyone; only the HP blessings a build picks add to it.
+    basic_stats: { ...stats, ...(hp ? { hp: Math.round(parseAbbrev(stats.hp) * (1 + hp / 100)) } : {}) },
     detailed_stats: {},
     heroes: [...data.heroes.keys()].map((id) => ({ id, stars: limits.hero(id), links: id === e.hero ? [...e.links] : [], skin: null, ...(id === e.hero && equipped.length ? { blessings: { level: data.config!.blessings.default_level, equipped } } : {}) })),
     active_hero: e.hero,

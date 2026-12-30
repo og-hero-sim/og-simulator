@@ -13,6 +13,9 @@ rules:
   # The realism score instead of a coin limit (owner, 2026-12-30): how much of the build's value a good player gets out of the shop
   # (config.yaml, `shop`). Only shown beside the cost: it changes neither scores nor ratings (owner, same day). [UNVERIFIED] full: builds of 90 to 140 coins, the owner's limit from before, came out near 65%.
   realism: { full_pct: 65, none_pct: 40 }
+  # Everyone's HP, ATK and Initial Block, the same in every league: only how they compare matters. The middle of two real accounts
+  # (owner, 2026-12-30: "are you using real stat ratios youve seen"): ATK is 16.9% and 16.6% of the HP, Initial Block 24.9% and 30.4%.
+  stats: { hp: 1M, atk: 167K, initial_block: 277K }
   blessing_roll_pct: 50        # [UNVERIFIED] everyone's blessings sit in the middle of what their rarity can roll
   same_build_pct: 80           # [UNVERIFIED] this much of two bags the same = the same build: credit stays with whoever had it first
   best_target_pct: 50          # [UNVERIFIED] how often the league's best build is the day's target; other days it's one of the others

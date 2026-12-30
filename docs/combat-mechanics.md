@@ -372,6 +372,7 @@ These numbers are your observations; they aren't on the wiki.
   - "Final DMG dealt in PvP" (Judicator's Blade aura) applies.
   - When time runs out, the higher remaining HP % wins; if that's equal, the higher Block for its max HP. [you] [config: `pvp.timeout_checks`]
 - Anything that scales with max HP (Block gains, heals, "lose x% HP") scales with the ×20 HP. [reading]
+- Damage from "x% of current Block" (Plate Helmet, Mithril Helmet, Courage to Protect All) uses the Block of the arena fight, ×20 included. [you, 2026-12-30: "it certainly uses the in arena block"]
 
 ### 12.4 Rules that apply to both kinds
 
