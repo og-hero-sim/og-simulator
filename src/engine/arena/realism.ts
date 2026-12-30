@@ -12,10 +12,12 @@
  * maximum cost dynamically change based on the items im getting and the number of rerolls it should take to get there and the average
  * mimic earnings per reroll"). Both come from the same shopping trips: the maximum is what they really brought in, on average.
  */
-import { shopOf } from '../economy';
+import { shopOf, shopPool } from '../economy';
 import type { GameData } from '../loader';
 import { availableSupplies, supplySummary } from '../validate';
-import { type ArenaEntry, type Limits, loadoutOf, sideOf } from './league';
+import { pieceOf } from './account';
+import { type ArenaEntry, type Limits, gearIds, loadoutOf, sideOf } from './league';
+import { type Sacrifice, sacrificeFor } from './sacrifice';
 import { RUNS, type ShopTripResult, shopTrip } from './shop-run';
 
 export interface Realism extends ShopTripResult {
@@ -25,7 +27,9 @@ export interface Realism extends ShopTripResult {
   start: string[];
   /** Coins to begin with, the skins' included. */
   coins: number;
-  /** The items' values together, as their details show them. */
+  /** Of the cost: the items a skin's quest takes (0: none). */
+  sacrificed: number;
+  /** The items' values together, as their details show them, with what a skin's quest takes. */
   cost: number;
   /** Coins' worth of these items a good player really gets, on average: more when they turn up sooner or merging pays more. */
   max: number;
@@ -84,6 +88,32 @@ function startSets(data: GameData, limits: Limits, e: ArenaEntry, items: readonl
   return out;
 }
 
+const quests = new WeakMap<GameData, Map<string, Sacrifice | null>>();
+
+/** What the build's skins' quests take (sacrifice.ts). A skin that does nothing for this bag needs no quest. */
+export function sacrificeOf(data: GameData, limits: Limits, e: ArenaEntry): Sacrifice | undefined {
+  const has = [
+    ...itemsOf(data, e).map((id) => ({ tags: data.items.get(id)!.tags, rarity: data.items.get(id)!.rarity })),
+    ...gearIds(e.gear).map((id, i) => ({ tags: data.gear.get(id)?.tags ?? [], rarity: pieceOf(limits, e, id, i).rarity })),
+  ];
+  const fits = (f: { tags_any?: readonly string[]; rarity?: readonly string[] }) => has.some((x) => (!f.tags_any || f.tags_any.some((t) => x.tags.includes(t))) && (!f.rarity || f.rarity.includes(x.rarity)));
+  for (const id of e.skins ?? []) {
+    const skin = data.skins.get(id);
+    const q = skin?.quest_check;
+    if (q?.type !== 'run' || !q.sacrifice || !skin!.effects.some((x) => !x.times_per_bag || fits(x.times_per_bag))) continue;
+    if (!quests.has(data)) quests.set(data, new Map());
+    const mine = quests.get(data)!;
+    const key = `${id}|${e.hero}`;
+    if (!mine.has(key)) {
+      const { tiles, tags_any, rarity } = q.sacrifice;
+      const { base, merged } = shopPool(data, data.heroes.get(e.hero)!.class, e.hero);
+      mine.set(key, sacrificeFor(tiles, [...base.values(), ...merged.values()].flat().filter((i) => i.shape?.length && i.value > 0 && tags_any.some((t) => i.tags.includes(t)) && (rarity as string[]).includes(i.rarity))));
+    }
+    return mine.get(key) ?? undefined;
+  }
+  return undefined;
+}
+
 /** How realistic a build is. The starting equipment is picked for it, or `start`. */
 export function realismOf(data: GameData, limits: Limits, e: ArenaEntry, start?: readonly string[]): Realism {
   const items = itemsOf(data, e).sort();
@@ -92,11 +122,13 @@ export function realismOf(data: GameData, limits: Limits, e: ArenaEntry, start?:
   if (!known.has(data)) known.set(data, new Map());
   const mine = known.get(data)!;
   const coins = sum((e.skins ?? []).map((id) => { const c = data.skins.get(id)?.shop_coins ?? [0]; return c[Math.min(limits.skin(id), c.length - 1)]!; }));
+  const sacrifice = sacrificeOf(data, limits, e);
+  const taken = sacrifice?.cost ?? 0;
   // The gear, links and other pets don't change what the shop does.
-  const key = JSON.stringify([limits.id, limits.hero(e.hero), e.hero, items, pets, start ?? null, coins]);
+  const key = JSON.stringify([limits.id, limits.hero(e.hero), e.hero, items, pets, start ?? null, coins, taken]);
   const old = mine.get(key);
   if (old) return old;
-  const go = (s: readonly string[], runs?: number) => shopTrip(data, { hero: e.hero, items, pets, start: s, runs, coins });
+  const go = (s: readonly string[], runs?: number) => shopTrip(data, { hero: e.hero, items, pets, start: s, runs, coins, sacrifice });
   let best = start ?? [];
   if (!start && items.length) {
     let most = -1;
@@ -106,9 +138,9 @@ export function realismOf(data: GameData, limits: Limits, e: ArenaEntry, start?:
     }
   }
   const trip = items.length ? go(best) : { share: 1, done: 1, rerolls: 0, earned: 0 };
-  const cost = sum(items.map((id) => data.items.get(id)!.value));
+  const cost = sum(items.map((id) => data.items.get(id)!.value)) + taken;
   const max = items.length ? Math.round(cost * trip.share) : shop.start_coins + coins;
-  const out: Realism = { ...trip, cost, max, realism: trip.share, start: [...best], coins: shop.start_coins + coins };
+  const out: Realism = { ...trip, cost, sacrificed: taken, max, realism: trip.share, start: [...best], coins: shop.start_coins + coins };
   if (mine.size > 5000) mine.clear();
   mine.set(key, out);
   return out;
@@ -118,5 +150,5 @@ export function realismOf(data: GameData, limits: Limits, e: ArenaEntry, start?:
 export function realismText(data: GameData, r: Realism): string {
   const start = r.start.map((id) => data.items.get(id)?.name ?? id).join(', ');
   const perReroll = r.earned / Math.max(1, r.rerolls);
-  return `${Math.round(100 * r.realism)}% achievable: these items cost ${r.cost} coins, and a good player gets about ${r.max} coins' worth of them. That's the average of ${RUNS} simulated shopping trips from ${r.coins} coins, ${start ? `with ${start} as starting equipment, ` : ''}about ${Math.round(r.rerolls)} rerolls${r.earned >= 1 ? ` and ${perReroll.toFixed(1)} coins per reroll from merging` : ''}. The whole build came together in ${Math.round(RUNS * r.done)} of them.${r.realism < 1 ? ' A lower percentage only means it takes more tries to get: the score stays the same.' : ''}`;
+  return `${Math.round(100 * r.realism)}% achievable: these items cost ${r.cost} coins${r.sacrificed ? ` (${r.sacrificed} of them for what a skin's quest takes away)` : ''}, and a good player gets about ${r.max} coins' worth of them. That's the average of ${RUNS} simulated shopping trips from ${r.coins} coins, ${start ? `with ${start} as starting equipment, ` : ''}about ${Math.round(r.rerolls)} rerolls${r.earned >= 1 ? ` and ${perReroll.toFixed(1)} coins per reroll from merging` : ''}. The whole build came together in ${Math.round(RUNS * r.done)} of them.${r.realism < 1 ? ' A lower percentage only means it takes more tries to get: the score stays the same.' : ''}`;
 }

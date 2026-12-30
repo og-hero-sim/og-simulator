@@ -361,3 +361,8 @@ No numbers or texts were taken. The wiki's picture is called "Giantization", our
 - 42 shops, 168 slots. Both videos together: 60 of 296 slots merged (20%, as the owner said), 19 of the 236 others on sale, so `shop.other_sale_pct: 8`. Merged items by rarity: 16 uncommon, 37 rare, 23 epic, none Legendary.
 - It started with 60 coins (50, 10 from a PvP aura, and 1 from an ad), took 41 rerolls at 1 coin and ended with a bag worth about 82.
 - The owner went over the simulator's rules for a Mythic Divine Smite the same day and says they sound right (`data/gear.yaml`, notes).
+
+## 2026-12-30: how many slots Red Sun Rebecca's quest needs
+
+- Looked at: https://overgearedhero.fandom.com/wiki/Rebecca, https://overgearedhero.com/en/notice/update-notice-version-1-37-0/, https://overgearedhero.com/en/notice/update-notice-version-1-41-0/
+- Found: the quest's text, as already in `data/skins.yaml` ("fill the designated slots with Rare-grade or higher [Armor]"). None of them says how many slots. Nothing was taken from them: the 8 slots in `data/skins.yaml` are from the owner's screenshot of the same day.

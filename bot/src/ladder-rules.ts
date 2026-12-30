@@ -8,7 +8,7 @@ const ENGINE = fileURLToPath(new URL('../../src/engine', import.meta.url));
 /** Never part of a fight: saves, pictures, searching, puzzles' scores and texts. Anything not named here counts, so a new file can't be missed. */
 const NOT_FIGHTS = /^(saves|screenshot|workers)\/|^(optimize|userEdits|economy)\.ts$|^placement\/(?!score\.ts)|^arena\/(?!(league|account)\.ts)/;
 const NOT_FIGHT_DATA = /^(arena_builds|strong_builds|placement_table|chapter_monsters|enemies|training)\.yaml$/;
-const PRICES = /^(economy\.ts|arena\/(league|account|realism|shop-run)\.ts)$/;
+const PRICES = /^(economy\.ts|arena\/(league|account|realism|sacrifice|shop-run)\.ts)$/;
 const PRICE_DATA = /^(items|skins|pets|heroes|config|arena_leagues)\.yaml$/;
 
 function files(dir: string, ext: string): { name: string; path: string }[] {

@@ -180,6 +180,8 @@ export function profileOf(data: GameData, limits: Limits, e: Pick<ArenaEntry, 'h
     skins: (e.skins ?? []).map((id) => ({ id, stars: limits.skin(id) })),
     equipped_skins: [...(e.skins ?? [])],
     skin_quests_done: [...(e.skins ?? [])],
+    // Done earlier in the run, whatever is in the bag now.
+    skin_quests_forced: (e.skins ?? []).filter((id) => { const q = data.skins.get(id)?.quest_check; return q?.type === 'bag_value' && q.stays_done; }),
   };
 }
 

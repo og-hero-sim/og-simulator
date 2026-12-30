@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { decodeEntry, encodeEntry } from '../../src/engine/arena/code';
 import { type ArenaEntry, blessingChoices, blessingOf, entryIssues, entryOf, fromArenaBuild, keepSetup, limitsOf, loadoutOf, profileOf, sideOf, skinChoices } from '../../src/engine/arena/league';
-import { realismOf, realismText } from '../../src/engine/arena/realism';
+import { realismOf, realismText, sacrificeOf } from '../../src/engine/arena/realism';
 import { describe as describeBuild } from '../../src/engine/arena/standings';
 import { runBattle } from '../../src/engine/combat/battle';
 import { activeSkins, wantedSpawns } from '../../src/engine/combat/setup';
@@ -66,6 +66,32 @@ describe('skins', () => {
     const rose = { ...bare('rose'), skins: ['rose_eternal_red_moon'] };
     expect(on(rose)).toEqual([]);
     expect(wantedSpawns(loadoutOf(data, sideOf(data, limits('master'), rose))).size).toBe(0);
+  });
+
+  it('whose quest takes items cost those too, only for a bag the skin does something for (owner, 2026-12-30: "consider the cost of the armor sacrifice")', () => {
+    const at = (items: string[], skins: string[]) => realismOf(data, limits('master'), { ...bare('rose'), skins, placements: items.map((item, i) => ({ id: `p${i}`, item, x: 0, y: 0, rotation: 0 as const, supply: false })) });
+    const sword = ['red_rose_rapier', 'mithril_shield', 'greatsword', 'lance'];
+    const [without, withSkin] = [at(sword, []), at(sword, ['rebecca_red_sun'])];
+    // The 8 slots of the owner's screenshot: three Plate Armors (2x2, 4 coins) and a Plate Helmet (one slot, 3 coins) are the cheapest.
+    const taken = sacrificeOf(data, limits('master'), { ...bare('rose'), skins: ['rebecca_red_sun'], placements: [{ id: 'p', item: 'red_rose_rapier', x: 0, y: 0, rotation: 0, supply: false }] })!;
+    expect([...taken.cheapest].sort()).toEqual(['plate_armor', 'plate_armor', 'plate_armor', 'plate_helmet']);
+    expect(withSkin.sacrificed).toBe(15);
+    // Laid one after the other they finish it, and then nothing more is of use.
+    const done = taken.cheapest.reduce((at, id) => taken.put(at, id)!, taken.start);
+    expect(taken.left(done)).toBe(0);
+    expect(taken.put(done, 'plate_helmet')).toBeNull();
+    expect(taken.put(taken.start, 'greatsword')).toBeNull();
+    expect(withSkin.cost).toBe(without.cost + withSkin.sacrificed);
+    expect(withSkin.share).toBeLessThan(without.share);
+    expect(realismText(data, withSkin)).toContain(`(${withSkin.sacrificed} of them for what a skin's quest takes away)`);
+    // No Legendary Sword: the skin does nothing, so nobody pays for it.
+    expect(at(sword.slice(1), ['rebecca_red_sun'])).toEqual(at(sword.slice(1), []));
+  });
+
+  it("Dream Eater's creatures can be sold once its quest is done, so the bag doesn't need them and nothing is added (owner, 2026-12-30)", () => {
+    const e = { ...bare('trixie'), skins: ['trixie_dream_eater'] };
+    expect(activeSkins(loadoutOf(data, sideOf(data, limits('master'), e))).map((s) => s.skin.id)).toEqual(['trixie_dream_eater']);
+    expect(realismOf(data, limits('master'), e).sacrificed).toBe(0);
   });
 
   it("are refused when the hero can't use them, twice, or more than two", () => {

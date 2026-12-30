@@ -122,7 +122,7 @@
     at_stars:
       text: "When an enemy gains a Buff, remove {1} Spike for each [Witch's Mirror] you own. For each enemy Spike stack Remove during battle, your Healing Effect increases by {2}%."
       values: [[2, 3, 3, 4, 5, 5], [0.5, 0.5, 1, 1, 1, 2]]
-  quest_check: {type: bag_value, tags_any: [creature], min: 30}
+  quest_check: {type: bag_value, tags_any: [creature], min: 30, stays_done: true}  # the owner, 2026-12-30: "once you get the 30 coins of creatures you can just sell it and continue"
   available: {heroes: [trixie]}
   status: complete
   effects:
@@ -241,7 +241,13 @@
     at_stars:
       more: "At the start of battle, each [Sword] attacks {1} more time(s)."
       values: [[0, 1, 2, 3, 4, 5]]
-  quest_check: {type: run, note: "the designated slots are picked in game (and sacrificed afterwards), so the bag can't show it"}
+  quest_check:
+    type: run
+    note: "the items in the designated slots are sacrificed, so the bag can't show it"
+    sacrifice:
+      tiles: ["........", "...###..", "...#.#..", "...#.#..", "....#...", "........"]   # the owner's screenshot, 2026-12-30: "These are the tiles that armor needs to fill and get sacrificed"
+      tags_any: [armor]
+      rarity: [rare, epic, legendary, mythic]
   available: {classes: [warrior]}
   status: complete
   effects:
