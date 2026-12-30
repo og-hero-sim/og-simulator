@@ -34,8 +34,6 @@ export const ArenaLeaguesFileSchema = z
         target_weight: z.number().min(0).max(100),
         target_fights: z.number().int().positive().multipleOf(2),
         other_fights: z.number().int().positive().multipleOf(2),
-        /** How much of a build's value a good player gets (arena/realism.ts): from full_pct on it's fully realistic, at none_pct not at all. */
-        realism: z.object({ full_pct: z.number().min(1).max(100), none_pct: z.number().min(0).max(99) }).strict().refine((r) => r.full_pct > r.none_pct),
         /** Everyone's HP, ATK and Initial Block, before the HP blessings a build picks. */
         stats: BasicStatsSchema,
         /** Where in its rarity's range everyone's blessing is: 0 the lowest, 100 the highest. */
@@ -94,7 +92,7 @@ export const ArenaBuildSchema = z
     was_wins: z.array(z.number().min(0).max(100)).optional(),
     /** It left: only here for the days before `from`. */
     gone: z.literal(true).optional(),
-    /** How realistic it is, % (arena/realism.ts): only for information. Left out: 100. */
+    /** The share of its value a good player gets, % (arena/realism.ts): only for information. Left out: 100. */
     realism: z.number().min(0).max(100).optional(),
     /** The best starting equipment on the way to it (arena/realism.ts). */
     start: z.array(Id).optional(),

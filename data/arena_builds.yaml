@@ -3,47 +3,161 @@
 # wins = % won against each of the league's builds, in the order here (50 = itself).
 builds:
   - league: master
+    name: Spike
+    hero: rose
+    gear: { weapon: divine_smite, shield: celestial_shield, rings: [ring_of_chaotic_spikes, ring_of_chaotic_spikes], gloves: [lightning_gloves, brawlers_gloves] }
+    mythic: [divine_smite, celestial_shield, ring_of_chaotic_spikes, lightning_gloves, brawlers_gloves]
+    pets: [mimic, jellyfish_princess, ice_reaper]
+    links: [battle_cry, gigantization]
+    blessings: [rose_spike_dmg, rose_parting_rose, block_gain, block_gain, block_gain]
+    skins: [rebecca_red_sun, meow_mage_cool_splash]
+    realism: 72.4
+    start: [anvil, gladius, spear, warriors_helmet, torch]
+    wins: [50, 6, 64, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100]
+    bag:
+      - divine_smite 0 0 0
+      - ring_of_chaotic_spikes 2 0 0
+      - ring_of_chaotic_spikes 3 1 0
+      - lightning_gloves 3 0 0
+      - red_rose_rapier 4 0 0
+      - candlestick 5 0 0
+      - brawlers_gloves 2 1 0
+      - big_spike 5 1 0
+      - big_spike 5 2 0
+      - big_spike 7 5 0
+      - mithril_shield 7 1 0
+      - mithril_shield 7 3 0
+      - warriors_helmet 0 2 0
+      - warriors_helmet 2 2 0
+      - warriors_helmet 0 3 0
+      - warriors_helmet 2 3 0
+      - warriors_helmet 5 3 0
+      - warriors_helmet 3 4 0
+      - warriors_helmet 5 4 0
+      - warriors_helmet 3 5 0
+      - warriors_helmet 5 5 0
+      - celestial_shield 0 4 0
+      - red_rose 1 4 0
+      - red_rose 2 4 0
+  - league: master
+    name: Gladius
+    hero: kai
+    gear: { weapon: divine_smite, shield: celestial_shield, rings: [garnet_ring, gold_ring], gloves: [lightning_gloves, gloves_of_plague] }
+    mythic: [gloves_of_plague, divine_smite, celestial_shield, garnet_ring, lightning_gloves, gold_ring]
+    pets: [mimic, geezer, flora]
+    links: [safety_first, gigantization]
+    blessings: [block_gain, item_haste, block_gain, item_haste, block_gain]
+    skins: [rose_eternal_red_moon, talin_merry_holiday]
+    realism: 52.9
+    start: [anvil, bloody_crown, wooden_shield, leather_helmet]
+    wins: [94, 50, 0, 7, 0, 2, 0, 6, 8, 41, 95, 50, 52, 76]
+    bag:
+      - divine_smite 4 2 0
+      - gold_ring 2 2 0
+      - lightning_gloves 5 5 90
+      - gloves_of_plague 7 5 90
+      - gladius 5 1 90
+      - mithril_helmet 6 3 180
+      - plate_helmet 3 3 180
+      - broom 0 3 0
+      - broom 3 0 0
+      - plate_helmet 7 4 90
+      - plate_helmet 2 1 270
+      - plate_gloves 1 5 0
+      - mithril_helmet 4 1 180
+      - mithril_helmet 6 2 0
+      - bloody_crown 2 4 0
+      - bloody_crown 1 3 90
+      - bloody_crown 4 4 0
+      - plate_helmet 4 0 180
+      - garnet_ring 5 0 0
+      - mithril_shield 1 0 90
+      - celestial_shield 6 4 0
+      - gladius 7 2 0
+      - gladius 0 2 90
+      - plate_helmet 2 3 90
+      - heros_circlet 0 0 90
+      - mithril_helmet 6 0 270
+      - mithril_helmet 7 1 270
+      - plate_helmet 1 1 270
+      - mithril_helmet 4 5 180
+      - wooden_shield 2 5 90
+      - leather_helmet 7 0 0
+  - league: master
     name: Gladius
     hero: rebecca
-    gear: { weapon: divine_smite, shield: celestial_shield, rings: [gold_ring, archwizards_ring], gloves: [clerics_gloves, gloves_of_plague] }
-    mythic: [divine_smite, gold_ring, gloves_of_plague, archwizards_ring, celestial_shield, clerics_gloves]
+    gear: { weapon: divine_smite, shield: celestial_shield, rings: [gold_ring, archwizards_ring], gloves: [clerics_gloves, lightning_gloves] }
+    mythic: [divine_smite, gold_ring, archwizards_ring, celestial_shield, clerics_gloves, lightning_gloves]
     pets: [mimic, geezer, white_wolf_captain]
-    links: [parting_rose, price_of_the_pact]
+    links: [spearmans_pride, sword_master]
     blessings: [rebecca_block_gain, rebecca_courage_to_protect_all, block_gain, hp, block_gain]
     skins: [rose_eternal_red_moon, rebecca_red_sun]
-    realism: 100
+    realism: 68.1
     start: [anvil, gladius, spiked_club, wooden_shield, leather_helmet]
-    wins: [50, 70, 72, 80, 100, 90, 96, 100, 99, 95, 100, 100, 100]
+    wins: [36, 100, 50, 1, 94, 97, 100, 100, 94, 100, 96, 100, 100, 100]
     bag:
-      - divine_smite 0 4 0
-      - archwizards_ring 1 0 0
-      - clerics_gloves 7 0 90
-      - gloves_of_plague 4 4 90
-      - mithril_helmet 2 4 0
-      - broom 7 1 0
-      - plate_helmet 2 5 0
-      - broom 2 0 90
-      - mithril_shield 5 0 90
-      - gladius 6 4 0
-      - mithril_helmet 2 2 180
-      - plate_helmet 6 3 0
-      - mithril_helmet 4 1 270
-      - torch 3 2 90
-      - heros_circlet 0 3 0
-      - plate_helmet 1 1 90
-      - leather_helmet 2 1 0
-      - gold_ring 7 5 0
-      - gladius 4 3 90
-      - celestial_shield 0 2 90
-      - plate_helmet 0 0 180
-      - heros_circlet 3 3 90
-      - gladius 5 1 0
-      - plate_helmet 5 4 90
-      - mithril_shield 6 1 0
-      - plate_helmet 7 4 0
-      - spiked_club 4 5 90
+      - divine_smite 3 3 0
+      - archwizards_ring 4 2 0
+      - clerics_gloves 0 5 0
+      - lightning_gloves 1 1 0
+      - plate_helmet 6 5 90
+      - broom 2 3 0
+      - plate_helmet 5 3 270
+      - broom 5 0 90
+      - mithril_shield 1 0 90
+      - gladius 1 2 0
+      - mithril_helmet 3 5 90
+      - plate_helmet 4 5 90
+      - mithril_helmet 7 3 270
+      - torch 6 4 90
+      - heros_circlet 5 1 0
+      - plate_helmet 4 1 270
+      - leather_helmet 3 0 0
+      - gold_ring 2 2 0
+      - gladius 5 4 0
+      - celestial_shield 7 1 0
+      - plate_helmet 5 2 0
+      - heros_circlet 1 4 90
+      - gladius 0 1 0
+      - plate_helmet 3 2 180
+      - mithril_shield 6 2 0
+      - plate_helmet 0 3 180
+      - spiked_club 2 1 90
   - league: master
-    name: Blood Moon Familiar
+    name: Burn
+    hero: raven
+    gear: { weapon: primal_flame, shield: celestial_shield, rings: [archwizards_ring, archwizards_ring], gloves: [gloves_of_plague, lightning_gloves] }
+    mythic: [primal_flame, celestial_shield, archwizards_ring, gloves_of_plague, lightning_gloves]
+    pets: [mimic, phoenix, ice_reaper]
+    links: [agile_movement, pursuit]
+    blessings: [raven_outlaw_tactics, raven_evasion, item_haste, item_haste, burn_dmg]
+    skins: [raven_apostle_of_death, lua_summer_vacation]
+    realism: 58.5
+    start: [shadow_hunter, shiny_bow, hunters_bow, leather_boots]
+    wins: [0, 93, 99, 50, 96, 60, 100, 100, 100, 100, 100, 100, 100, 100]
+    bag:
+      - primal_flame 4 4 90
+      - celestial_shield 3 0 0
+      - archwizards_ring 3 2 0
+      - archwizards_ring 5 2 0
+      - gloves_of_plague 6 2 90
+      - lightning_gloves 4 2 0
+      - flaming_trail 4 1 90
+      - flaming_trail 7 2 0
+      - flaming_trail 4 3 90
+      - crow_amulet 3 4 180
+      - black_bow 4 0 90
+      - crow_hat 0 0 0
+      - fairy_forest_twig 5 5 270
+      - shadow_hunter 0 1 90
+      - winged_boots 1 4 0
+      - crow_necklace 2 3 180
+      - trackers_bow 2 5 90
+      - target 1 3 0
+      - target 3 3 0
+      - fairy_forest_twig 0 3 0
+  - league: master
+    name: Gladius + Blood Moon Familiar
     hero: rebecca
     gear: { weapon: divine_smite, shield: celestial_shield, rings: [mighty_warriors_ring, natures_ring], gloves: [gloves_of_plague, lightning_gloves] }
     mythic: [divine_smite, lightning_gloves, celestial_shield, gloves_of_plague, natures_ring, mighty_warriors_ring]
@@ -51,9 +165,9 @@ builds:
     links: [gigantization, aesthetic_insight]
     blessings: [rebecca_courage_to_protect_all, rebecca_block_gain, item_haste, hp, item_haste]
     skins: [rose_eternal_red_moon, rebecca_red_sun]
-    realism: 100
+    realism: 65.1
     start: [anvil, club, spiked_gloves, wooden_shield, leather_helmet]
-    wins: [30, 50, 81, 92, 100, 99, 98, 100, 99, 100, 100, 100, 100]
+    wins: [0, 100, 6, 4, 50, 81, 100, 100, 100, 99, 100, 100, 100, 100]
     bag:
       - divine_smite 5 1 0
       - natures_ring 1 1 0
@@ -89,9 +203,9 @@ builds:
     links: [enhancement_master, parting_rose]
     blessings: [item_haste, block_gain, item_haste, block_gain, barbarian_battle_cry]
     skins: [talin_merry_holiday, rose_eternal_red_moon]
-    realism: 100
+    realism: 68
     start: [anvil, club, combat_hammer, wooden_shield, leather_helmet]
-    wins: [28, 19, 50, 42, 18, 100, 97, 44, 100, 100, 94, 100, 100]
+    wins: [0, 98, 3, 40, 19, 50, 59, 41, 98, 100, 95, 100, 96, 100]
     bag:
       - divine_smite 4 4 0
       - archwizards_ring 1 2 0
@@ -119,48 +233,6 @@ builds:
       - plate_helmet 4 3 90
       - club 7 4 0
   - league: master
-    name: Divine Smite
-    hero: kai
-    gear: { weapon: divine_smite, shield: celestial_shield, rings: [garnet_ring, gold_ring], gloves: [lightning_gloves, gloves_of_plague] }
-    mythic: [gloves_of_plague, divine_smite, celestial_shield, garnet_ring, lightning_gloves, gold_ring]
-    pets: [mimic, geezer, flora]
-    links: [safety_first, gigantization]
-    blessings: [block_gain, item_haste, block_gain, item_haste, block_gain]
-    skins: [rose_eternal_red_moon, talin_merry_holiday]
-    realism: 100
-    start: [anvil, spiked_shield, combat_hammer, gladius, leather_helmet]
-    wins: [20, 8, 58, 50, 28, 87, 99, 93, 88, 98, 100, 100, 100]
-    bag:
-      - divine_smite 2 4 0
-      - gold_ring 4 0 0
-      - lightning_gloves 5 5 0
-      - gloves_of_plague 2 1 90
-      - mithril_armor 4 2 90
-      - mithril_helmet 7 5 0
-      - plate_helmet 6 3 270
-      - broom 3 0 0
-      - broom 0 3 0
-      - mithril_helmet 7 4 0
-      - plate_helmet 6 2 0
-      - plate_gloves 0 2 90
-      - mithril_helmet 1 5 180
-      - mithril_helmet 4 5 0
-      - mithril_shield 1 0 90
-      - bloody_crown 4 4 0
-      - bloody_crown 5 1 0
-      - plate_helmet 4 1 90
-      - garnet_ring 2 2 0
-      - mithril_shield 0 0 0
-      - celestial_shield 7 2 0
-      - gladius 6 4 0
-      - pulverizing_hammer 1 1 0
-      - plate_helmet 2 3 270
-      - warriors_helmet 6 0 0
-      - spiked_shield 1 3 0
-      - plate_helmet 5 0 0
-      - plate_helmet 3 3 270
-      - plate_gloves 7 1 0
-  - league: master
     name: Piggycalibur
     hero: fighter
     gear: { weapon: divine_smite, shield: infernal_shield, rings: [silver_ring, mighty_warriors_ring], gloves: [lightning_gloves, brawlers_gloves] }
@@ -169,9 +241,9 @@ builds:
     links: [gigantization, courage_to_protect_all]
     blessings: [item_haste, item_haste, item_haste, item_haste, item_haste]
     skins: [rose_eternal_red_moon, rebecca_red_sun]
-    realism: 74
+    realism: 58.5
     start: [anvil, gladius, golden_pig, training_sword, leather_helmet]
-    wins: [0, 0, 82, 72, 50, 68, 32, 100, 0, 99, 100, 100, 99]
+    wins: [0, 100, 0, 0, 0, 41, 50, 100, 76, 2, 17, 100, 100, 98]
     bag:
       - divine_smite 2 2 0
       - mighty_warriors_ring 1 3 0
@@ -201,81 +273,7 @@ builds:
       - plate_gloves 3 4 90
       - leather_helmet 2 4 0
   - league: master
-    name: Piggycalibur
-    hero: rose
-    gear: { weapon: divine_smite, shield: celestial_shield, rings: [ring_of_chaotic_spikes, natures_ring], gloves: [gloves_of_plague, lightning_gloves] }
-    mythic: [lightning_gloves, natures_ring, gloves_of_plague, ring_of_chaotic_spikes, divine_smite, celestial_shield]
-    pets: [mimic, geezer, ice_reaper]
-    links: [price_of_the_pact, courage_to_protect_all]
-    blessings: [item_haste, item_haste, item_haste, item_haste, item_haste]
-    skins: [rebecca_red_sun, meow_mage_cool_splash]
-    realism: 100
-    start: [anvil, longsword, serrated_sword, spiked_gloves, leather_helmet]
-    wins: [10, 1, 0, 13, 32, 50, 56, 21, 100, 76, 25, 100, 100]
-    bag:
-      - divine_smite 4 2 0
-      - natures_ring 4 0 0
-      - gloves_of_plague 7 5 0
-      - lightning_gloves 2 3 0
-      - mithril_helmet 3 4 270
-      - serrated_sword 0 1 90
-      - blood_soaked_gloves 6 2 0
-      - broom 7 2 0
-      - broom 1 0 90
-      - blood_soaked_gloves 6 4 0
-      - mithril_armor 5 0 180
-      - mithril_helmet 5 4 90
-      - plate_helmet 6 3 0
-      - torch 1 2 90
-      - piggycalibur 3 5 90
-      - gladius 0 3 90
-      - bloody_crown 7 0 90
-      - plate_helmet 2 5 180
-      - ring_of_chaotic_spikes 6 5 0
-      - longsword 3 1 0
-      - celestial_shield 1 4 90
-      - mithril_shield 0 4 0
-      - spiked_gloves 4 4 90
-      - plate_helmet 0 2 270
-  - league: master
-    name: Red Rose Rapier
-    hero: rose
-    gear: { weapon: divine_smite, shield: infernal_shield, rings: [ring_of_chaotic_spikes, natures_ring], gloves: [lightning_gloves, gloves_of_plague] }
-    mythic: [ring_of_chaotic_spikes, gloves_of_plague, divine_smite, lightning_gloves, infernal_shield, natures_ring]
-    pets: [mimic, seiren, ice_reaper]
-    links: [artisans_spirit, courage_to_protect_all]
-    blessings: [block_gain, hp, block_gain, hp, block_gain]
-    skins: [rebecca_red_sun, rose_eternal_red_moon]
-    realism: 80.9
-    start: [anvil, serrated_sword, gladius, wooden_shield, mithril_ingot]
-    wins: [4, 2, 3, 1, 68, 44, 50, 100, 100, 94, 100, 79, 100]
-    bag:
-      - divine_smite 4 4 0
-      - natures_ring 4 3 0
-      - lightning_gloves 2 4 0
-      - gloves_of_plague 2 3 0
-      - mithril_armor 1 0 180
-      - mithril_shield 2 5 90
-      - plate_helmet 1 2 0
-      - mithril_helmet 1 5 0
-      - heros_circlet 7 3 90
-      - mithril_helmet 3 2 270
-      - plate_helmet 5 3 270
-      - warriors_helmet 6 1 0
-      - bloodletting_sword 6 3 0
-      - ring_of_chaotic_spikes 0 0 0
-      - mithril_shield 6 0 90
-      - infernal_shield 4 2 90
-      - mithril_armor 4 0 180
-      - heros_circlet 3 0 90
-      - mithril_helmet 0 1 270
-      - gladius 3 3 0
-      - gladius 1 3 0
-      - red_rose_rapier 0 2 0
-      - leather_gloves 2 2 90
-      - gladius 6 2 90
-  - league: master
-    name: Gladius
+    name: Serrated Sword
     hero: kai
     gear: { weapon: divine_smite, shield: infernal_shield, rings: [gold_ring, mighty_warriors_ring], gloves: [lightning_gloves, gloves_of_plague] }
     mythic: [divine_smite, gold_ring, gloves_of_plague, lightning_gloves, infernal_shield, mighty_warriors_ring]
@@ -283,9 +281,9 @@ builds:
     links: [spearmans_pride, parting_rose]
     blessings: [hp, item_haste, hp, item_haste, hp]
     skins: [meow_mage_cool_splash, talin_merry_holiday]
-    realism: 100
+    realism: 70
     start: [anvil, longsword, club, gladius, broom]
-    wins: [0, 0, 56, 7, 0, 79, 0, 50, 92, 99, 100, 74, 100]
+    wins: [0, 94, 0, 0, 0, 59, 0, 50, 95, 100, 1, 51, 100, 100]
     bag:
       - divine_smite 4 2 0
       - mighty_warriors_ring 2 4 0
@@ -317,43 +315,6 @@ builds:
       - plate_helmet 5 1 180
       - leather_helmet 1 1 0
   - league: master
-    name: Gladius
-    hero: spearman
-    gear: { weapon: divine_smite, shield: infernal_shield, rings: [mighty_warriors_ring, gold_ring], gloves: [gloves_of_plague, lightning_gloves] }
-    mythic: [divine_smite, lightning_gloves, mighty_warriors_ring, gloves_of_plague, infernal_shield, gold_ring]
-    pets: [mimic, fire_fox, yeti]
-    links: [enhancement_master, sword_master]
-    blessings: [item_haste, hp, item_haste, hp, item_haste]
-    skins: [meow_mage_cool_splash, talin_merry_holiday]
-    realism: 100
-    start: [anvil, combat_hammer, smithing_stone, training_sword, wooden_shield]
-    wins: [1, 1, 0, 12, 100, 0, 0, 8, 50, 93, 100, 55, 94]
-    bag:
-      - divine_smite 1 3 0
-      - gold_ring 3 1 0
-      - gloves_of_plague 4 3 0
-      - lightning_gloves 3 0 0
-      - mithril_armor 3 4 180
-      - mithril_shield 5 3 0
-      - plate_helmet 5 1 90
-      - broom 6 2 0
-      - broom 7 0 0
-      - berserk_potion 6 1 90
-      - mithril_shield 7 3 0
-      - mithril_helmet 3 3 0
-      - mithril_gloves 2 0 0
-      - mithril_helmet 0 3 180
-      - mithril_helmet 2 2 270
-      - gladius 1 0 0
-      - bloody_crown 5 5 0
-      - plate_helmet 2 1 0
-      - mighty_warriors_ring 0 0 0
-      - heros_circlet 1 5 0
-      - infernal_shield 4 1 0
-      - berserk_potion 5 2 0
-      - pulverizing_hammer 5 0 90
-      - mithril_helmet 0 1 180
-  - league: master
     name: Longsword
     hero: spearman
     gear: { weapon: divine_smite, shield: celestial_shield, rings: [ring_of_chaotic_spikes, natures_ring], gloves: [gloves_of_plague, lightning_gloves] }
@@ -362,9 +323,9 @@ builds:
     links: [battle_cry, enhancement_master]
     blessings: [block_gain, block_gain, block_gain, block_gain, block_gain]
     skins: [rose_eternal_red_moon, rebecca_red_sun]
-    realism: 65.4
+    realism: 56.3
     start: [anvil, longsword, training_sword, wooden_shield, leather_helmet]
-    wins: [5, 0, 0, 2, 1, 24, 6, 1, 7, 50, 20, 6, 0]
+    wins: [0, 92, 6, 0, 0, 2, 24, 5, 50, 52, 28, 33, 54, 4]
     bag:
       - divine_smite 4 2 0
       - natures_ring 7 0 0
@@ -392,6 +353,116 @@ builds:
       - plate_helmet 4 4 270
   - league: master
     name: Divine Smite
+    hero: spearman
+    gear: { weapon: divine_smite, shield: infernal_shield, rings: [mighty_warriors_ring, gold_ring], gloves: [gloves_of_plague, lightning_gloves] }
+    mythic: [divine_smite, lightning_gloves, mighty_warriors_ring, gloves_of_plague, infernal_shield, gold_ring]
+    pets: [mimic, fire_fox, yeti]
+    links: [enhancement_master, sword_master]
+    blessings: [item_haste, hp, item_haste, hp, item_haste]
+    skins: [meow_mage_cool_splash, talin_merry_holiday]
+    realism: 73.5
+    start: [anvil, combat_hammer, smithing_stone, training_sword, wooden_shield]
+    wins: [0, 59, 0, 0, 1, 0, 98, 0, 48, 50, 0, 63, 99, 66]
+    bag:
+      - divine_smite 1 3 0
+      - gold_ring 3 1 0
+      - gloves_of_plague 4 3 0
+      - lightning_gloves 3 0 0
+      - mithril_armor 3 4 180
+      - mithril_shield 5 3 0
+      - plate_helmet 5 1 90
+      - broom 6 2 0
+      - broom 7 0 0
+      - berserk_potion 6 1 90
+      - mithril_shield 7 3 0
+      - mithril_helmet 3 3 0
+      - mithril_gloves 2 0 0
+      - mithril_helmet 0 3 180
+      - mithril_helmet 2 2 270
+      - gladius 1 0 0
+      - bloody_crown 5 5 0
+      - plate_helmet 2 1 0
+      - mighty_warriors_ring 0 0 0
+      - heros_circlet 1 5 0
+      - infernal_shield 4 1 0
+      - berserk_potion 5 2 0
+      - pulverizing_hammer 5 0 90
+      - mithril_helmet 0 1 180
+  - league: master
+    name: Red Rose Rapier
+    hero: rose
+    gear: { weapon: divine_smite, shield: infernal_shield, rings: [ring_of_chaotic_spikes, natures_ring], gloves: [lightning_gloves, gloves_of_plague] }
+    mythic: [ring_of_chaotic_spikes, gloves_of_plague, divine_smite, lightning_gloves, infernal_shield, natures_ring]
+    pets: [mimic, seiren, ice_reaper]
+    links: [artisans_spirit, courage_to_protect_all]
+    blessings: [block_gain, hp, block_gain, hp, block_gain]
+    skins: [rebecca_red_sun, rose_eternal_red_moon]
+    realism: 60.2
+    start: [anvil, serrated_sword, gladius, wooden_shield, mithril_ingot]
+    wins: [0, 5, 4, 0, 0, 5, 83, 99, 72, 100, 50, 77, 99, 100]
+    bag:
+      - divine_smite 4 4 0
+      - natures_ring 4 3 0
+      - lightning_gloves 2 4 0
+      - gloves_of_plague 2 3 0
+      - mithril_armor 1 0 180
+      - mithril_shield 2 5 90
+      - plate_helmet 1 2 0
+      - mithril_helmet 1 5 0
+      - heros_circlet 7 3 90
+      - mithril_helmet 3 2 270
+      - plate_helmet 5 3 270
+      - warriors_helmet 6 1 0
+      - bloodletting_sword 6 3 0
+      - ring_of_chaotic_spikes 0 0 0
+      - mithril_shield 6 0 90
+      - infernal_shield 4 2 90
+      - mithril_armor 4 0 180
+      - heros_circlet 3 0 90
+      - mithril_helmet 0 1 270
+      - gladius 3 3 0
+      - gladius 1 3 0
+      - red_rose_rapier 0 2 0
+      - leather_gloves 2 2 90
+      - gladius 6 2 90
+  - league: master
+    name: Divine Smite
+    hero: darkan
+    gear: { weapon: divine_smite, shield: infernal_shield, rings: [ring_of_chaotic_spikes, natures_ring], gloves: [lightning_gloves, gloves_of_plague] }
+    mythic: [ring_of_chaotic_spikes, gloves_of_plague, divine_smite, lightning_gloves, infernal_shield, natures_ring]
+    pets: [mimic, phoenix, ice_reaper]
+    links: [sword_master, courage_to_protect_all]
+    blessings: [block_gain, block_gain, block_gain, block_gain, block_gain]
+    skins: [rose_eternal_red_moon, talin_merry_holiday]
+    realism: 65.6
+    start: [anvil, gladius, warriors_helmet, wooden_shield, mithril_ingot]
+    wins: [0, 50, 0, 0, 0, 0, 0, 49, 67, 37, 23, 50, 50, 32]
+    bag:
+      - divine_smite 2 3 0
+      - natures_ring 0 5 0
+      - lightning_gloves 0 3 90
+      - gloves_of_plague 0 2 90
+      - mithril_armor 3 1 0
+      - mithril_shield 1 2 90
+      - plate_helmet 0 0 180
+      - mithril_helmet 4 3 0
+      - heros_circlet 5 0 90
+      - mithril_helmet 3 5 90
+      - plate_helmet 2 1 0
+      - warriors_helmet 6 2 0
+      - broom 5 5 90
+      - ring_of_chaotic_spikes 0 1 0
+      - mithril_shield 1 5 90
+      - infernal_shield 5 3 90
+      - mithril_armor 6 0 180
+      - heros_circlet 2 0 0
+      - mithril_helmet 1 3 180
+      - gladius 1 0 0
+      - gladius 0 4 90
+      - blood_soaked_gloves 6 4 90
+      - blood_soaked_gloves 5 4 90
+  - league: master
+    name: Divine Smite
     hero: fighter
     gear: { weapon: divine_smite, shield: infernal_shield, rings: [ring_of_chaotic_spikes, natures_ring], gloves: [brawlers_gloves, gloves_of_plague] }
     mythic: [divine_smite, gloves_of_plague, natures_ring, brawlers_gloves, infernal_shield, ring_of_chaotic_spikes]
@@ -399,9 +470,9 @@ builds:
     links: [sword_master, thats_mine]
     blessings: [item_haste, block_gain, item_haste, block_gain, item_haste]
     skins: [rebecca_red_sun, talin_merry_holiday]
-    realism: 89.6
+    realism: 62.4
     start: [anvil, training_sword, warriors_helmet, wooden_shield, leather_helmet]
-    wins: [0, 0, 6, 0, 0, 75, 0, 0, 0, 80, 50, 21, 5]
+    wins: [0, 48, 0, 0, 0, 4, 0, 0, 46, 1, 1, 50, 50, 3]
     bag:
       - divine_smite 2 3 0
       - natures_ring 0 5 0
@@ -429,42 +500,6 @@ builds:
       - whetstone 1 2 90
   - league: master
     name: Divine Smite
-    hero: darkan
-    gear: { weapon: divine_smite, shield: infernal_shield, rings: [ring_of_chaotic_spikes, natures_ring], gloves: [lightning_gloves, gloves_of_plague] }
-    mythic: [ring_of_chaotic_spikes, gloves_of_plague, divine_smite, lightning_gloves, infernal_shield, natures_ring]
-    pets: [mimic, phoenix, ice_reaper]
-    links: [sword_master, courage_to_protect_all]
-    blessings: [block_gain, block_gain, block_gain, block_gain, block_gain]
-    skins: [rose_eternal_red_moon, talin_merry_holiday]
-    realism: 100
-    start: [anvil, gladius, warriors_helmet, wooden_shield, mithril_ingot]
-    wins: [0, 0, 0, 0, 0, 0, 21, 26, 45, 94, 79, 50, 25]
-    bag:
-      - divine_smite 2 3 0
-      - natures_ring 0 5 0
-      - lightning_gloves 0 3 90
-      - gloves_of_plague 0 2 90
-      - mithril_armor 3 1 0
-      - mithril_shield 1 2 90
-      - plate_helmet 0 0 180
-      - mithril_helmet 4 3 0
-      - heros_circlet 5 0 90
-      - mithril_helmet 3 5 90
-      - plate_helmet 2 1 0
-      - warriors_helmet 6 2 0
-      - broom 5 5 90
-      - ring_of_chaotic_spikes 0 1 0
-      - mithril_shield 1 5 90
-      - infernal_shield 5 3 90
-      - mithril_armor 6 0 180
-      - heros_circlet 2 0 0
-      - mithril_helmet 1 3 180
-      - gladius 1 0 0
-      - gladius 0 4 90
-      - blood_soaked_gloves 6 4 90
-      - blood_soaked_gloves 5 4 90
-  - league: master
-    name: Divine Smite
     hero: barbarian
     gear: { weapon: divine_smite, shield: infernal_shield, rings: [mighty_warriors_ring, ring_of_chaotic_spikes], gloves: [forest_keepers_gloves, gloves_of_plague] }
     mythic: [mighty_warriors_ring, forest_keepers_gloves, gloves_of_plague, divine_smite, ring_of_chaotic_spikes, infernal_shield]
@@ -472,9 +507,9 @@ builds:
     links: [price_of_the_pact, safety_first]
     blessings: [barbarian_battle_cry, item_haste, item_haste, item_haste, item_haste]
     skins: [rose_eternal_red_moon, rebecca_red_sun]
-    realism: 100
+    realism: 65.7
     start: [anvil, berserk_potion, gladius, leather_helmet]
-    wins: [0, 0, 0, 0, 1, 0, 0, 0, 6, 100, 95, 75, 50]
+    wins: [0, 24, 0, 0, 0, 0, 2, 0, 96, 34, 0, 68, 97, 50]
     bag:
       - divine_smite 3 0 0
       - ring_of_chaotic_spikes 0 3 0
@@ -509,9 +544,9 @@ builds:
     links: [parting_rose, price_of_the_pact]
     blessings: [rebecca_block_gain, rebecca_courage_to_protect_all, block_gain, hp, block_gain]
     skins: [rose_eternal_red_moon, darkan_holy_night_wolf]
-    realism: 70.4
+    realism: 57.6
     start: [anvil, longsword, club, gladius, broom]
-    wins: [50, 16, 100, 100, 71, 84, 94, 100, 100, 100, 100, 100, 100]
+    wins: [50, 88, 84, 97, 100, 100, 100, 100, 100, 100, 100, 100, 100]
     bag:
       - divine_smite 4 2 0
       - archwizards_ring 6 5 0
@@ -542,6 +577,86 @@ builds:
       - spiked_club 6 0 90
       - blood_stone 3 5 0
   - league: diamond
+    name: Combat Hammer
+    hero: spearman
+    gear: { weapon: divine_smite, shield: infernal_shield, rings: [ring_of_chaotic_spikes, archwizards_ring], gloves: [guards_gloves, lightning_gloves] }
+    mythic: [ring_of_chaotic_spikes, divine_smite]
+    pets: [mimic, white_wolf_captain]
+    links: [safety_first]
+    blessings: [block_gain, block_gain, block_gain, item_haste, spearman_spear_weapon_dmg]
+    skins: [rebecca_red_sun, rose_eternal_red_moon]
+    realism: 43.1
+    start: [anvil, combat_hammer, wooden_shield, buckler, leather_helmet]
+    wins: [12, 50, 85, 98, 97, 87, 87, 100, 100, 100, 100, 100, 100]
+    bag:
+      - divine_smite 6 3 0
+      - archwizards_ring 5 0 0
+      - guards_gloves 6 2 90
+      - lightning_gloves 7 1 90
+      - mithril_helmet 5 2 0
+      - combat_hammer 2 0 0
+      - plate_helmet 5 5 0
+      - plate_helmet 7 2 270
+      - plate_helmet 1 1 180
+      - mithril_helmet 4 4 90
+      - plate_helmet 5 1 90
+      - combat_hammer 6 0 90
+      - mithril_helmet 7 5 90
+      - ring_of_chaotic_spikes 3 3 0
+      - mithril_shield 3 1 90
+      - infernal_shield 0 1 0
+      - mithril_armor 1 2 270
+      - plate_helmet 6 1 90
+      - mithril_helmet 3 2 180
+      - combat_hammer 0 0 90
+      - mithril_helmet 5 3 0
+      - combat_hammer 4 2 0
+      - heros_circlet 0 3 90
+      - well_trained_dog 3 4 90
+      - spiked_gloves 6 5 90
+      - mithril_armor 1 4 270
+      - mithril_shield 3 0 90
+      - mithril_helmet 5 4 180
+      - leather_gloves 0 5 0
+  - league: diamond
+    name: Divine Smite
+    hero: rebecca
+    gear: { weapon: divine_smite, shield: infernal_shield, rings: [ring_of_chaotic_spikes, archwizards_ring], gloves: [lightning_gloves, brawlers_gloves] }
+    mythic: [divine_smite, ring_of_chaotic_spikes]
+    pets: [mimic, white_wolf_captain, ice_reaper]
+    links: [thats_mine]
+    blessings: [rebecca_block_gain, rebecca_courage_to_protect_all, block_gain, item_haste, block_gain]
+    skins: [rose_eternal_red_moon, meow_mage_cool_splash]
+    realism: 65.6
+    start: [anvil, club, combat_hammer, gladius, mithril_ingot]
+    wins: [16, 15, 50, 44, 11, 98, 96, 97, 100, 100, 100, 100, 100]
+    bag:
+      - divine_smite 0 0 0
+      - archwizards_ring 2 4 0
+      - lightning_gloves 3 1 0
+      - brawlers_gloves 1 3 90
+      - mithril_armor 6 2 270
+      - mithril_armor 5 4 0
+      - plate_helmet 3 3 270
+      - plate_helmet 2 5 0
+      - plate_gloves 5 2 0
+      - mithril_helmet 2 1 0
+      - plate_helmet 2 3 270
+      - warriors_helmet 3 2 0
+      - heros_circlet 4 3 0
+      - ring_of_chaotic_spikes 5 1 0
+      - infernal_shield 4 4 0
+      - mithril_helmet 4 1 90
+      - mithril_helmet 1 4 0
+      - mithril_helmet 0 2 90
+      - friendly_dog 0 4 90
+      - axe 4 0 90
+      - whip 3 4 0
+      - gladius 7 4 0
+      - anvil 2 0 180
+      - mithril_helmet 1 2 90
+      - combat_hammer 7 0 0
+  - league: diamond
     name: Divine Smite
     hero: barbarian
     gear: { weapon: divine_smite, shield: celestial_shield, rings: [mighty_warriors_ring, natures_ring], gloves: [lightning_gloves, gloves_of_plague] }
@@ -550,9 +665,9 @@ builds:
     links: [sword_master, aesthetic_insight]
     blessings: [barbarian_battle_cry, item_haste, block_gain, item_haste, block_gain]
     skins: [rose_eternal_red_moon, rebecca_red_sun]
-    realism: 38
+    realism: 49.5
     start: [anvil, longsword, wooden_shield, hp_potion, leather_helmet]
-    wins: [84, 50, 1, 45, 65, 100, 90, 40, 78, 98, 98, 100, 100]
+    wins: [3, 2, 56, 50, 25, 0, 0, 3, 5, 52, 96, 98, 93]
     bag:
       - divine_smite 2 1 0
       - natures_ring 4 4 0
@@ -580,43 +695,40 @@ builds:
       - bloodstained_dagger 5 5 90
       - blood_soaked_gloves 1 3 0
   - league: diamond
-    name: Divine Smite
-    hero: spearman
-    gear: { weapon: divine_smite, shield: infernal_shield, rings: [mighty_warriors_ring, gold_ring], gloves: [gloves_of_plague, lightning_gloves] }
-    mythic: [divine_smite, mighty_warriors_ring]
+    name: Divine Smite + Whip
+    hero: barbarian
+    gear: { weapon: divine_smite, shield: celestial_shield, rings: [mighty_warriors_ring, natures_ring], gloves: [forest_keepers_gloves, gloves_of_plague] }
+    mythic: [divine_smite, celestial_shield]
     pets: [mimic, geezer, ice_reaper]
-    links: [enhancement_master, sword_master]
-    blessings: [item_haste, hp, item_haste, hp, item_haste]
-    skins: [meow_mage_cool_splash, talin_merry_holiday]
-    realism: 100
-    start: [anvil, berserk_potion, combat_hammer, wooden_shield]
-    wins: [0, 99, 50, 36, 90, 25, 56, 100, 75, 100, 100, 100, 100]
+    links: [sword_master, aesthetic_insight]
+    blessings: [barbarian_battle_cry, item_haste, block_gain, item_haste, block_gain]
+    skins: [rose_eternal_red_moon, rebecca_red_sun]
+    realism: 62.9
+    start: [anvil, wooden_shield, broom, leather_helmet]
+    wins: [0, 3, 89, 75, 50, 0, 0, 31, 7, 20, 97, 100, 100]
     bag:
-      - divine_smite 4 2 0
-      - gold_ring 0 3 0
-      - gloves_of_plague 5 5 90
-      - lightning_gloves 2 3 0
-      - mithril_armor 6 4 270
-      - mithril_shield 7 0 0
-      - plate_helmet 5 4 90
-      - broom 3 2 0
-      - broom 2 5 90
-      - berserk_potion 4 4 90
-      - mithril_shield 5 0 90
-      - mithril_helmet 4 1 270
-      - mithril_gloves 1 2 90
-      - mithril_gloves 3 1 0
-      - mithril_helmet 5 1 270
-      - gladius 1 1 90
-      - bloody_crown 0 4 90
-      - plate_helmet 1 0 270
-      - mighty_warriors_ring 0 1 0
-      - heros_circlet 6 3 0
-      - infernal_shield 6 1 0
-      - berserk_potion 2 4 0
-      - pulverizing_hammer 1 3 0
-      - warriors_helmet 2 0 0
-      - mithril_helmet 2 2 90
+      - divine_smite 6 0 0
+      - natures_ring 3 2 0
+      - forest_keepers_gloves 3 5 0
+      - gloves_of_plague 4 0 0
+      - bloody_crown 0 0 0
+      - mithril_shield 3 3 90
+      - plate_helmet 4 2 0
+      - broom 2 3 0
+      - broom 3 4 90
+      - mithril_helmet 5 1 180
+      - large_hp_potion 0 5 90
+      - mithril_helmet 5 0 180
+      - plate_helmet 2 2 180
+      - mithril_helmet 7 2 90
+      - whip 3 0 0
+      - leather_helmet 7 5 0
+      - bloody_crown 1 2 90
+      - plate_helmet 4 1 0
+      - mighty_warriors_ring 2 0 0
+      - steel_shield 5 5 90
+      - celestial_shield 5 2 0
+      - mithril_helmet 6 2 90
   - league: diamond
     name: Serrated Sword
     hero: kai
@@ -626,9 +738,9 @@ builds:
     links: [spearmans_pride, parting_rose]
     blessings: [hp, item_haste, hp, item_haste, hp]
     skins: [meow_mage_cool_splash, talin_merry_holiday]
-    realism: 100
+    realism: 66.5
     start: [anvil, longsword, club, gladius, broom]
-    wins: [0, 55, 64, 50, 90, 2, 17, 100, 100, 100, 100, 100, 100]
+    wins: [0, 13, 2, 100, 100, 50, 79, 100, 100, 100, 100, 100, 100]
     bag:
       - divine_smite 4 2 0
       - mighty_warriors_ring 0 5 0
@@ -659,122 +771,80 @@ builds:
       - spiked_club 2 4 0
       - plate_helmet 7 2 90
   - league: diamond
-    name: Divine Smite + Nature's Ring
-    hero: barbarian
-    gear: { weapon: divine_smite, shield: celestial_shield, rings: [mighty_warriors_ring, natures_ring], gloves: [forest_keepers_gloves, gloves_of_plague] }
-    mythic: [divine_smite, celestial_shield]
-    pets: [mimic, geezer, ice_reaper]
-    links: [sword_master, aesthetic_insight]
-    blessings: [barbarian_battle_cry, item_haste, block_gain, item_haste, block_gain]
-    skins: [rose_eternal_red_moon, rebecca_red_sun]
-    realism: 91.4
-    start: [anvil, wooden_shield, broom, leather_helmet]
-    wins: [29, 35, 10, 10, 50, 100, 77, 8, 83, 90, 100, 100, 100]
-    bag:
-      - divine_smite 6 0 0
-      - natures_ring 3 2 0
-      - forest_keepers_gloves 3 5 0
-      - gloves_of_plague 4 0 0
-      - bloody_crown 0 0 0
-      - mithril_shield 3 3 90
-      - plate_helmet 4 2 0
-      - broom 2 3 0
-      - broom 3 4 90
-      - mithril_helmet 5 1 180
-      - large_hp_potion 0 5 90
-      - mithril_helmet 5 0 180
-      - plate_helmet 2 2 180
-      - mithril_helmet 7 2 90
-      - whip 3 0 0
-      - leather_helmet 7 5 0
-      - bloody_crown 1 2 90
-      - plate_helmet 4 1 0
-      - mighty_warriors_ring 2 0 0
-      - steel_shield 5 5 90
-      - celestial_shield 5 2 0
-      - mithril_helmet 6 2 90
-  - league: diamond
     name: Divine Smite
-    hero: rebecca
-    gear: { weapon: divine_smite, shield: infernal_shield, rings: [ring_of_chaotic_spikes, archwizards_ring], gloves: [lightning_gloves, brawlers_gloves] }
-    mythic: [divine_smite, ring_of_chaotic_spikes]
-    pets: [mimic, white_wolf_captain, ice_reaper]
-    links: [thats_mine]
-    blessings: [rebecca_block_gain, rebecca_courage_to_protect_all, block_gain, item_haste, block_gain]
-    skins: [rose_eternal_red_moon, meow_mage_cool_splash]
-    realism: 100
-    start: [anvil, club, combat_hammer, gladius, mithril_ingot]
-    wins: [16, 0, 75, 98, 0, 50, 17, 100, 98, 100, 100, 100, 100]
-    bag:
-      - divine_smite 0 0 0
-      - archwizards_ring 2 4 0
-      - lightning_gloves 3 1 0
-      - brawlers_gloves 1 3 90
-      - mithril_armor 6 2 270
-      - mithril_armor 5 4 0
-      - plate_helmet 3 3 270
-      - plate_helmet 2 5 0
-      - plate_gloves 5 2 0
-      - mithril_helmet 2 1 0
-      - plate_helmet 2 3 270
-      - warriors_helmet 3 2 0
-      - heros_circlet 4 3 0
-      - ring_of_chaotic_spikes 5 1 0
-      - infernal_shield 4 4 0
-      - mithril_helmet 4 1 90
-      - mithril_helmet 1 4 0
-      - mithril_helmet 0 2 90
-      - friendly_dog 0 4 90
-      - axe 4 0 90
-      - whip 3 4 0
-      - gladius 7 4 0
-      - anvil 2 0 180
-      - mithril_helmet 1 2 90
-      - combat_hammer 7 0 0
-  - league: diamond
-    name: Divine Smite + Combat Hammer
     hero: spearman
-    gear: { weapon: divine_smite, shield: infernal_shield, rings: [ring_of_chaotic_spikes, archwizards_ring], gloves: [guards_gloves, lightning_gloves] }
-    mythic: [ring_of_chaotic_spikes, divine_smite]
-    pets: [mimic, white_wolf_captain]
-    links: [safety_first]
-    blessings: [block_gain, block_gain, block_gain, item_haste, spearman_spear_weapon_dmg]
-    skins: [darkan_holy_night_wolf, rebecca_red_sun]
-    realism: 12.5
-    start: [anvil, combat_hammer, wooden_shield, buckler, leather_helmet]
-    wins: [6, 10, 44, 83, 23, 83, 50, 100, 98, 100, 100, 100, 100]
+    gear: { weapon: divine_smite, shield: infernal_shield, rings: [mighty_warriors_ring, gold_ring], gloves: [gloves_of_plague, lightning_gloves] }
+    mythic: [divine_smite, mighty_warriors_ring]
+    pets: [mimic, geezer, ice_reaper]
+    links: [enhancement_master, sword_master]
+    blessings: [item_haste, hp, item_haste, hp, item_haste]
+    skins: [meow_mage_cool_splash, talin_merry_holiday]
+    realism: 65.1
+    start: [anvil, berserk_potion, combat_hammer, wooden_shield]
+    wins: [0, 13, 4, 100, 100, 21, 50, 72, 100, 100, 100, 100, 100]
     bag:
-      - divine_smite 6 3 0
-      - archwizards_ring 5 1 0
-      - guards_gloves 5 3 0
-      - lightning_gloves 6 2 90
-      - mithril_helmet 7 5 90
-      - combat_hammer 3 0 90
-      - plate_helmet 5 4 180
-      - plate_helmet 5 2 90
-      - plate_helmet 5 5 0
-      - mithril_helmet 1 1 90
-      - plate_helmet 3 3 270
-      - combat_hammer 6 0 90
-      - mithril_helmet 4 4 270
-      - ring_of_chaotic_spikes 6 1 0
-      - mithril_shield 3 1 90
-      - infernal_shield 2 0 0
-      - mithril_armor 1 2 180
-      - plate_helmet 3 2 180
-      - mithril_helmet 0 5 270
-      - combat_hammer 4 2 180
-      - mithril_helmet 7 1 90
-      - combat_hammer 0 0 90
-      - heros_circlet 0 1 90
-      - well_trained_dog 3 4 90
-      - spiked_gloves 7 2 90
-      - mithril_armor 1 4 90
-      - mithril_shield 0 3 0
-      - mithril_helmet 6 5 90
-      - leather_gloves 5 0 0
+      - divine_smite 4 2 0
+      - gold_ring 0 3 0
+      - gloves_of_plague 5 5 90
+      - lightning_gloves 2 3 0
+      - mithril_armor 6 4 270
+      - mithril_shield 7 0 0
+      - plate_helmet 5 4 90
+      - broom 3 2 0
+      - broom 2 5 90
+      - berserk_potion 4 4 90
+      - mithril_shield 5 0 90
+      - mithril_helmet 4 1 270
+      - mithril_gloves 1 2 90
+      - mithril_gloves 3 1 0
+      - mithril_helmet 5 1 270
+      - gladius 1 1 90
+      - bloody_crown 0 4 90
+      - plate_helmet 1 0 270
+      - mighty_warriors_ring 0 1 0
+      - heros_circlet 6 3 0
+      - infernal_shield 6 1 0
+      - berserk_potion 2 4 0
+      - pulverizing_hammer 1 3 0
+      - warriors_helmet 2 0 0
+      - mithril_helmet 2 2 90
   - league: diamond
-    name: Serrated Sword + Gladius
+    name: Red Rose Rapier
+    hero: rose
+    gear: { weapon: divine_smite, shield: infernal_shield, rings: [natures_ring, mighty_warriors_ring], gloves: [lightning_gloves, gloves_of_plague] }
+    mythic: [infernal_shield, divine_smite]
+    pets: [mimic, seiren, ice_reaper]
+    links: [aesthetic_insight]
+    blessings: [block_gain, hp, block_gain, hp, block_gain]
+    skins: [meow_mage_cool_splash, rebecca_red_sun]
+    realism: 66.2
+    start: [anvil, gladius, training_sword, wooden_shield, leather_helmet]
+    wins: [0, 0, 3, 97, 69, 0, 28, 50, 73, 97, 100, 100, 100]
+    bag:
+      - divine_smite 4 4 0
+      - mighty_warriors_ring 4 3 0
+      - lightning_gloves 2 4 0
+      - gloves_of_plague 2 3 0
+      - mithril_armor 1 0 180
+      - mithril_shield 7 3 0
+      - plate_helmet 6 2 180
+      - mithril_helmet 1 5 90
+      - leather_helmet 2 2 0
+      - plate_helmet 1 2 0
+      - plate_helmet 0 1 270
+      - warriors_helmet 6 1 0
+      - broom 6 3 0
+      - natures_ring 7 2 0
+      - mithril_shield 2 5 90
+      - infernal_shield 4 2 90
+      - mithril_armor 4 0 180
+      - heros_circlet 3 1 90
+      - mithril_helmet 5 3 270
+      - gladius 3 3 0
+      - training_sword 1 3 0
+      - red_rose_rapier 0 2 0
+  - league: diamond
+    name: Serrated Sword + Divine Smite
     hero: kai
     gear: { weapon: divine_smite, shield: infernal_shield, rings: [gold_ring, natures_ring], gloves: [lightning_gloves, gloves_of_plague] }
     mythic: [divine_smite, gloves_of_plague]
@@ -782,9 +852,9 @@ builds:
     links: [spearmans_pride, parting_rose]
     blessings: [hp, item_haste, hp, item_haste, hp]
     skins: [meow_mage_cool_splash, talin_merry_holiday]
-    realism: 95.8
+    realism: 64
     start: [anvil, serrated_sword, combat_hammer, gladius, leather_helmet]
-    wins: [0, 60, 0, 0, 92, 0, 0, 50, 39, 100, 100, 100, 99]
+    wins: [0, 0, 0, 95, 93, 0, 0, 27, 50, 100, 100, 100, 100]
     bag:
       - divine_smite 4 2 0
       - natures_ring 0 5 0
@@ -816,41 +886,6 @@ builds:
       - plate_helmet 7 2 90
       - whetstone 4 4 90
   - league: diamond
-    name: Red Rose Rapier
-    hero: rose
-    gear: { weapon: divine_smite, shield: infernal_shield, rings: [natures_ring, mighty_warriors_ring], gloves: [lightning_gloves, gloves_of_plague] }
-    mythic: [infernal_shield, divine_smite]
-    pets: [mimic, seiren, ice_reaper]
-    links: [aesthetic_insight]
-    blessings: [block_gain, hp, block_gain, hp, block_gain]
-    skins: [meow_mage_cool_splash, rebecca_red_sun]
-    realism: 100
-    start: [anvil, gladius, training_sword, wooden_shield, leather_helmet]
-    wins: [0, 22, 25, 0, 17, 2, 2, 61, 50, 94, 100, 100, 100]
-    bag:
-      - divine_smite 4 4 0
-      - mighty_warriors_ring 4 3 0
-      - lightning_gloves 2 4 0
-      - gloves_of_plague 2 3 0
-      - mithril_armor 1 0 180
-      - mithril_shield 7 3 0
-      - plate_helmet 6 2 180
-      - mithril_helmet 1 5 90
-      - leather_helmet 2 2 0
-      - plate_helmet 1 2 0
-      - plate_helmet 0 1 270
-      - warriors_helmet 6 1 0
-      - broom 6 3 0
-      - natures_ring 7 2 0
-      - mithril_shield 2 5 90
-      - infernal_shield 4 2 90
-      - mithril_armor 4 0 180
-      - heros_circlet 3 1 90
-      - mithril_helmet 5 3 270
-      - gladius 3 3 0
-      - training_sword 1 3 0
-      - red_rose_rapier 0 2 0
-  - league: diamond
     name: Divine Smite
     hero: darkan
     gear: { weapon: divine_smite, shield: infernal_shield, rings: [archwizards_ring, ring_of_chaotic_spikes], gloves: [lightning_gloves, brawlers_gloves] }
@@ -859,9 +894,9 @@ builds:
     links: [enhancement_master]
     blessings: [hp, hp, hp, hp, hp]
     skins: [rose_eternal_red_moon, meow_mage_cool_splash]
-    realism: 100
+    realism: 67.9
     start: [anvil, combat_hammer, wooden_shield, leather_helmet, leather_armor]
-    wins: [0, 2, 0, 0, 10, 0, 0, 0, 6, 50, 100, 100, 100]
+    wins: [0, 0, 0, 48, 80, 0, 0, 3, 0, 50, 100, 100, 99]
     bag:
       - divine_smite 1 4 0
       - ring_of_chaotic_spikes 5 0 0
@@ -893,9 +928,9 @@ builds:
     links: [courage_to_protect_all]
     blessings: [vamp_recovery_amount, hp, vamp_recovery_amount, block_gain, blunted_weapon_dmg]
     skins: [rose_eternal_red_moon, darkan_holy_night_wolf]
-    realism: 100
+    realism: 65.1
     start: [anvil, longsword, combat_hammer, training_sword, wooden_shield]
-    wins: [0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 50, 29, 42]
+    wins: [0, 0, 0, 4, 3, 0, 0, 0, 0, 0, 50, 64, 79]
     bag:
       - divine_smite 5 4 0
       - garnet_ring 3 5 0
@@ -928,9 +963,9 @@ builds:
     links: [sword_master, thats_mine]
     blessings: [all_dmg, all_dmg, all_dmg, all_dmg, all_dmg]
     skins: [darkan_holy_night_wolf, meow_mage_cool_splash]
-    realism: 90.2
+    realism: 62.6
     start: [anvil, gladius, wooden_shield, leather_armor]
-    wins: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 71, 50, 85]
+    wins: [0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 36, 50, 64]
     bag:
       - divine_smite 1 4 0
       - mighty_warriors_ring 0 0 0
@@ -964,9 +999,9 @@ builds:
     links: []
     blessings: [blunted_weapon_dmg, item_haste, hp, poison_dmg, creature_weapon_dmg]
     skins: [darkan_holy_night_wolf, rose_eternal_red_moon]
-    realism: 98.4
+    realism: 64.6
     start: [anvil, gladius, training_sword, leather_helmet, leather_armor]
-    wins: [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 58, 15, 50]
+    wins: [0, 0, 0, 7, 0, 0, 0, 0, 0, 1, 21, 36, 50]
     bag:
       - divine_smite 2 3 0
       - mighty_warriors_ring 2 0 0
@@ -999,9 +1034,9 @@ builds:
     links: [thats_mine]
     blessings: [block_gain, block_gain, hp, block_gain, rebecca_block_gain]
     skins: [talin_merry_holiday, darkan_holy_night_wolf]
-    realism: 19.2
+    realism: 44.8
     start: [anvil, longsword, club, gladius]
-    wins: [50, 66, 95, 91, 96, 98, 99, 100, 99, 100, 99, 100, 100, 100]
+    wins: [50, 66, 17, 83, 71, 95, 99, 100, 98, 100, 96, 91, 99, 100, 100]
     bag:
       - divine_smite 4 2 0
       - mighty_warriors_ring 7 3 0
@@ -1044,9 +1079,9 @@ builds:
     links: [aesthetic_insight]
     blessings: [block_gain, hp, block_gain, hp, block_gain]
     skins: [talin_merry_holiday, meow_mage_cool_splash]
-    realism: 30.7
+    realism: 47.7
     start: [anvil, gladius, spear, leather_helmet]
-    wins: [34, 50, 55, 93, 96, 93, 93, 97, 97, 100, 100, 100, 100, 100]
+    wins: [34, 50, 70, 92, 64, 55, 100, 100, 93, 97, 96, 93, 97, 100, 100]
     bag:
       - divine_smite 2 0 0
       - archwizards_ring 1 2 0
@@ -1076,7 +1111,121 @@ builds:
       - mithril_helmet 1 0 180
       - mithril_shield 4 5 90
   - league: platinum
-    name: Serrated Sword + Longsword
+    name: Burn
+    hero: raven
+    gear: { weapon: primal_flame, shield: celestial_shield, rings: [archwizards_ring, archwizards_ring], gloves: [gloves_of_plague, lightning_gloves] }
+    mythic: []
+    pets: [mimic, phoenix, ice_reaper]
+    links: []
+    blessings: [raven_evasion, rock_trap_weapon_dmg, rock_trap_weapon_dmg, bow_weapon_dmg, hp]
+    skins: [raven_apostle_of_death, lua_summer_vacation]
+    realism: 43.3
+    start: [shiny_bow, winged_boots, hunters_bow]
+    wins: [83, 30, 50, 0, 99, 94, 0, 55, 76, 99, 96, 99, 97, 91, 99]
+    bag:
+      - primal_flame 5 5 270
+      - celestial_shield 1 0 90
+      - archwizards_ring 7 0 0
+      - archwizards_ring 5 2 0
+      - gloves_of_plague 4 2 90
+      - lightning_gloves 6 2 90
+      - fairy_blessing 1 3 0
+      - flaming_trail 4 4 90
+      - flaming_trail 7 1 0
+      - crow_amulet 3 0 270
+      - black_bow 2 5 90
+      - air_walker 1 3 180
+      - fairy_forest_twig 4 1 90
+      - shadow_hunter 0 1 90
+      - leather_helmet 3 1 0
+      - crow_necklace 3 3 0
+      - trackers_bow 4 0 90
+      - leather_helmet 3 2 0
+      - hp_potion 0 3 0
+      - fairy_forest_twig 4 3 270
+      - whetstone 7 4 180
+      - leather_helmet 0 0 0
+      - torch 0 4 0
+  - league: platinum
+    name: Divine Smite
+    hero: barbarian
+    gear: { weapon: divine_smite, shield: celestial_shield, rings: [mighty_warriors_ring, natures_ring], gloves: [lightning_gloves, gloves_of_plague] }
+    mythic: []
+    pets: [mimic, geezer, ice_reaper]
+    links: [valiant_hero]
+    blessings: [item_haste, block_gain, item_haste, block_gain, barbarian_spike_dmg]
+    skins: [rose_eternal_red_moon, rebecca_red_sun]
+    realism: 42.6
+    start: [anvil, longsword, wooden_shield, leather_helmet]
+    wins: [17, 8, 100, 50, 55, 24, 70, 70, 76, 63, 72, 92, 78, 100, 100]
+    bag:
+      - divine_smite 2 1 0
+      - natures_ring 4 4 0
+      - lightning_gloves 5 4 90
+      - gloves_of_plague 7 1 0
+      - bloody_crown 0 4 90
+      - mithril_shield 2 5 90
+      - spiked_gloves 3 4 0
+      - broom 1 0 90
+      - broom 0 0 0
+      - mithril_helmet 1 1 180
+      - mithril_helmet 4 5 90
+      - mithril_helmet 3 3 90
+      - mithril_helmet 6 2 0
+      - mithril_helmet 4 2 0
+      - mithril_helmet 1 2 180
+      - mithril_helmet 2 3 90
+      - bloody_crown 6 3 0
+      - mithril_shield 6 4 90
+      - mighty_warriors_ring 6 1 0
+      - mithril_helmet 5 3 90
+      - celestial_shield 0 3 90
+      - mithril_gloves 4 1 0
+      - bloodletting_sword 5 0 0
+      - bloodstained_dagger 5 5 90
+      - mithril_gloves 4 0 0
+      - warriors_helmet 1 4 90
+  - league: platinum
+    name: Divine Smite
+    hero: darkan
+    gear: { weapon: divine_smite, shield: infernal_shield, rings: [ring_of_chaotic_spikes, archwizards_ring], gloves: [guards_gloves, gloves_of_plague] }
+    mythic: []
+    pets: [mimic, geezer, white_wolf_captain]
+    links: []
+    blessings: [block_gain, block_gain, block_gain, block_gain, block_gain]
+    skins: [rose_eternal_red_moon, darkan_holy_night_wolf]
+    realism: 49.5
+    start: [anvil, club, warriors_helmet, leather_armor]
+    wins: [29, 36, 1, 45, 50, 60, 62, 80, 90, 76, 79, 81, 93, 100, 100]
+    bag:
+      - divine_smite 6 3 0
+      - archwizards_ring 4 2 0
+      - guards_gloves 7 1 90
+      - gloves_of_plague 5 5 0
+      - warriors_helmet 0 4 90
+      - mithril_armor 1 4 0
+      - mithril_helmet 5 4 180
+      - plate_helmet 5 3 180
+      - plate_armor 1 2 90
+      - mithril_helmet 7 2 270
+      - plate_helmet 3 2 180
+      - spiked_club 6 0 90
+      - plate_armor 3 4 0
+      - ring_of_chaotic_spikes 6 1 0
+      - mithril_shield 3 3 90
+      - infernal_shield 0 1 90
+      - mithril_armor 3 0 180
+      - plate_helmet 5 2 0
+      - mithril_helmet 6 5 90
+      - plate_helmet 0 0 270
+      - mithril_helmet 6 2 270
+      - plate_helmet 7 5 90
+      - plate_helmet 5 1 180
+      - mithril_helmet 5 0 180
+      - warriors_helmet 2 0 90
+      - steak 0 2 90
+  - league: platinum
+    name: Serrated Sword + Gladius
     hero: rebecca
     gear: { weapon: divine_smite, shield: infernal_shield, rings: [gold_ring, mighty_warriors_ring], gloves: [lightning_gloves, guards_gloves] }
     mythic: []
@@ -1084,9 +1233,9 @@ builds:
     links: [valiant_hero]
     blessings: [block_gain, block_gain, hp, block_gain, rebecca_block_gain]
     skins: [talin_merry_holiday, darkan_holy_night_wolf]
-    realism: 86.6
+    realism: 61.6
     start: [anvil, longsword, club, smithing_stone, training_sword]
-    wins: [5, 45, 50, 64, 77, 80, 79, 71, 73, 88, 96, 99, 100, 100]
+    wins: [5, 45, 6, 76, 40, 50, 96, 88, 80, 71, 77, 64, 73, 100, 99]
     bag:
       - divine_smite 4 2 0
       - mighty_warriors_ring 7 3 0
@@ -1118,74 +1267,82 @@ builds:
       - pulverizing_hammer 0 4 0
       - berserk_potion 1 5 0
   - league: platinum
-    name: Divine Smite
-    hero: spearman
-    gear: { weapon: divine_smite, shield: infernal_shield, rings: [gold_ring, ring_of_chaotic_spikes], gloves: [lightning_gloves, gloves_of_plague] }
+    name: Divine Smite + Gladius
+    hero: barbarian
+    gear: { weapon: divine_smite, shield: celestial_shield, rings: [ring_of_chaotic_spikes, archwizards_ring], gloves: [forest_keepers_gloves, gloves_of_plague] }
     mythic: []
-    pets: [mimic, white_wolf_captain]
-    links: [safety_first]
-    blessings: [block_gain, hp, block_gain, hp, block_gain]
-    skins: [meow_mage_cool_splash, talin_merry_holiday]
-    realism: 38.9
-    start: [anvil, warriors_helmet, leather_helmet, leather_armor]
-    wins: [9, 7, 36, 50, 46, 32, 41, 50, 47, 35, 40, 100, 99, 100]
+    pets: [mimic, geezer, ice_reaper]
+    links: [enhancement_master]
+    blessings: [block_gain, item_haste, block_gain, spear_weapon_dmg, barbarian_spike_dmg]
+    skins: [talin_merry_holiday, rose_eternal_red_moon]
+    realism: 49.2
+    start: [anvil, club, smithing_stone, training_sword, leather_helmet]
+    wins: [1, 0, 100, 30, 38, 4, 50, 43, 60, 46, 50, 72, 46, 100, 99]
     bag:
-      - divine_smite 3 1 0
-      - ring_of_chaotic_spikes 0 1 0
-      - lightning_gloves 1 1 0
-      - gloves_of_plague 6 2 0
-      - heros_circlet 0 4 90
-      - mithril_armor 6 4 0
-      - mithril_helmet 2 2 180
-      - plate_helmet 5 1 0
-      - mithril_armor 6 0 270
-      - mithril_helmet 4 0 270
-      - mithril_helmet 4 3 90
-      - warriors_helmet 0 0 0
-      - mithril_armor 0 2 180
-      - gold_ring 2 1 0
-      - mithril_shield 1 4 0
-      - infernal_shield 5 3 90
-      - mithril_armor 4 4 180
-      - mithril_helmet 3 0 270
-      - mithril_helmet 5 2 0
-      - mithril_armor 2 3 180
+      - divine_smite 5 2 0
+      - archwizards_ring 4 1 0
+      - forest_keepers_gloves 2 4 0
+      - gloves_of_plague 0 2 0
+      - mithril_armor 4 4 0
+      - mithril_shield 2 5 90
+      - plate_helmet 3 1 180
+      - broom 2 0 90
+      - broom 3 2 0
+      - mithril_helmet 6 5 180
+      - mithril_helmet 7 3 0
+      - mithril_helmet 5 1 270
+      - mithril_helmet 1 4 0
+      - mithril_helmet 6 1 270
+      - mithril_helmet 7 2 0
+      - bloody_crown 0 0 90
+      - bloody_crown 6 0 0
+      - plate_helmet 0 3 270
+      - ring_of_chaotic_spikes 7 1 0
+      - mithril_shield 4 2 0
+      - celestial_shield 2 2 0
+      - gladius 0 4 0
+      - pulverizing_hammer 1 1 0
+      - plate_helmet 6 4 180
+      - club 7 4 0
+      - leather_helmet 1 0 0
   - league: platinum
-    name: Divine Smite + Combat Hammer
-    hero: spearman
-    gear: { weapon: divine_smite, shield: infernal_shield, rings: [ring_of_chaotic_spikes, archwizards_ring], gloves: [guards_gloves, lightning_gloves] }
+    name: Bloodletting Sword
+    hero: rose
+    gear: { weapon: divine_smite, shield: infernal_shield, rings: [natures_ring, mighty_warriors_ring], gloves: [lightning_gloves, gloves_of_plague] }
     mythic: []
-    pets: [mimic, white_wolf_captain]
-    links: [safety_first]
-    blessings: [block_gain, block_gain, block_gain, block_gain, block_gain]
-    skins: [darkan_holy_night_wolf, rebecca_red_sun]
-    realism: 53.2
-    start: [anvil, combat_hammer, leather_helmet, leather_armor]
-    wins: [4, 4, 23, 54, 50, 38, 41, 45, 49, 26, 50, 97, 100, 100]
+    pets: [mimic, geezer, ice_reaper]
+    links: []
+    blessings: [block_gain, hp, block_gain, hp, block_gain]
+    skins: [rose_eternal_red_moon, talin_merry_holiday]
+    realism: 49.8
+    start: [anvil, longsword, training_sword, leather_armor]
+    wins: [0, 0, 45, 30, 20, 12, 57, 50, 49, 51, 74, 66, 65, 100, 100]
     bag:
-      - divine_smite 6 3 0
-      - archwizards_ring 5 1 0
-      - guards_gloves 5 3 0
-      - lightning_gloves 6 2 90
-      - mithril_helmet 6 5 90
-      - mithril_armor 3 0 270
-      - plate_helmet 5 4 180
-      - plate_helmet 5 0 180
-      - plate_armor 1 4 270
-      - mithril_helmet 7 5 90
-      - plate_helmet 3 3 180
-      - combat_hammer 6 0 90
-      - plate_armor 3 4 90
-      - ring_of_chaotic_spikes 6 1 0
-      - mithril_shield 0 3 0
-      - infernal_shield 2 0 0
-      - mithril_armor 1 2 90
-      - plate_helmet 3 2 180
-      - mithril_helmet 7 2 270
-      - whip 4 2 180
-      - mithril_helmet 7 1 90
-      - plate_armor 0 0 90
-      - whetstone 5 2 0
+      - divine_smite 4 4 0
+      - mighty_warriors_ring 4 3 0
+      - lightning_gloves 2 4 0
+      - gloves_of_plague 2 3 0
+      - mithril_armor 1 0 0
+      - mithril_armor 6 2 270
+      - plate_helmet 1 5 90
+      - mithril_helmet 0 5 90
+      - mithril_helmet 2 2 180
+      - plate_helmet 1 2 0
+      - mithril_helmet 0 1 270
+      - mithril_armor 6 0 180
+      - natures_ring 6 5 0
+      - mithril_shield 2 5 90
+      - infernal_shield 4 2 90
+      - mithril_armor 4 0 180
+      - whip 3 1 0
+      - mithril_helmet 7 5 0
+      - gladius 3 3 0
+      - training_sword 1 3 0
+      - bloodletting_sword 0 2 0
+      - mithril_shield 6 4 90
+      - spiked_gloves 5 3 0
+      - leather_helmet 0 0 0
+      - mithril_helmet 3 0 270
   - league: platinum
     name: Divine Smite
     hero: rose
@@ -1195,9 +1352,9 @@ builds:
     links: []
     blessings: [block_gain, block_gain, block_gain, block_gain, block_gain]
     skins: [rebecca_red_sun, darkan_holy_night_wolf]
-    realism: 41.7
+    realism: 50.4
     start: [anvil, training_sword, warriors_helmet, leather_armor]
-    wins: [2, 7, 20, 68, 62, 50, 48, 46, 60, 51, 35, 99, 100, 100]
+    wins: [2, 7, 24, 24, 10, 20, 40, 51, 50, 46, 62, 69, 60, 100, 99]
     bag:
       - divine_smite 4 4 0
       - archwizards_ring 2 1 0
@@ -1222,43 +1379,6 @@ builds:
       - gladius 1 0 90
       - mithril_helmet 7 1 0
   - league: platinum
-    name: Divine Smite
-    hero: darkan
-    gear: { weapon: divine_smite, shield: infernal_shield, rings: [ring_of_chaotic_spikes, archwizards_ring], gloves: [guards_gloves, gloves_of_plague] }
-    mythic: []
-    pets: [mimic, white_wolf_captain]
-    links: []
-    blessings: [block_gain, block_gain, block_gain, block_gain, block_gain]
-    skins: [rose_eternal_red_moon, rebecca_red_sun]
-    realism: 55.8
-    start: [anvil, club, warriors_helmet, leather_armor]
-    wins: [1, 7, 21, 59, 59, 52, 50, 48, 54, 43, 51, 100, 99, 100]
-    bag:
-      - divine_smite 6 3 0
-      - archwizards_ring 5 1 0
-      - guards_gloves 5 3 0
-      - gloves_of_plague 6 2 90
-      - warriors_helmet 0 1 0
-      - mithril_armor 3 0 0
-      - plate_helmet 5 4 180
-      - plate_helmet 5 0 180
-      - plate_armor 1 2 270
-      - mithril_helmet 7 5 90
-      - plate_helmet 3 3 180
-      - spiked_club 6 0 90
-      - plate_armor 1 4 0
-      - ring_of_chaotic_spikes 6 1 0
-      - mithril_shield 0 2 0
-      - infernal_shield 2 0 0
-      - mithril_armor 3 4 90
-      - plate_helmet 7 2 270
-      - mithril_helmet 7 1 90
-      - whip 4 2 180
-      - mithril_helmet 6 5 90
-      - plate_helmet 5 2 90
-      - leather_helmet 5 5 0
-      - torch 0 4 0
-  - league: platinum
     name: Serrated Sword
     hero: fighter
     gear: { weapon: divine_smite, shield: infernal_shield, rings: [gold_ring, archwizards_ring], gloves: [lightning_gloves, guards_gloves] }
@@ -1267,9 +1387,9 @@ builds:
     links: [aesthetic_insight]
     blessings: [block_gain, hp, block_gain, hp, block_gain]
     skins: [talin_merry_holiday, meow_mage_cool_splash]
-    realism: 83
+    realism: 60.8
     start: [anvil, longsword, combat_hammer, leather_helmet]
-    wins: [0, 3, 29, 50, 55, 54, 52, 50, 67, 49, 54, 95, 100, 100]
+    wins: [0, 3, 1, 37, 24, 29, 54, 49, 54, 50, 55, 50, 67, 100, 95]
     bag:
       - divine_smite 4 2 0
       - archwizards_ring 4 0 0
@@ -1305,6 +1425,75 @@ builds:
       - blood_stone 2 0 0
   - league: platinum
     name: Divine Smite
+    hero: spearman
+    gear: { weapon: divine_smite, shield: infernal_shield, rings: [ring_of_chaotic_spikes, archwizards_ring], gloves: [guards_gloves, lightning_gloves] }
+    mythic: []
+    pets: [mimic, white_wolf_captain]
+    links: [safety_first]
+    blessings: [block_gain, block_gain, block_gain, block_gain, block_gain]
+    skins: [darkan_holy_night_wolf, rebecca_red_sun]
+    realism: 53.3
+    start: [anvil, combat_hammer, leather_helmet, leather_armor]
+    wins: [4, 4, 4, 28, 21, 23, 50, 26, 38, 45, 50, 54, 49, 100, 97]
+    bag:
+      - divine_smite 6 3 0
+      - archwizards_ring 5 1 0
+      - guards_gloves 5 3 0
+      - lightning_gloves 6 2 90
+      - mithril_helmet 6 5 90
+      - mithril_armor 3 0 270
+      - plate_helmet 5 4 180
+      - plate_helmet 5 0 180
+      - plate_armor 1 4 270
+      - mithril_helmet 7 5 90
+      - plate_helmet 3 3 180
+      - combat_hammer 6 0 90
+      - plate_armor 3 4 90
+      - ring_of_chaotic_spikes 6 1 0
+      - mithril_shield 0 3 0
+      - infernal_shield 2 0 0
+      - mithril_armor 1 2 90
+      - plate_helmet 3 2 180
+      - mithril_helmet 7 2 270
+      - whip 4 2 180
+      - mithril_helmet 7 1 90
+      - plate_armor 0 0 90
+      - whetstone 5 2 0
+  - league: platinum
+    name: Divine Smite + Bleed
+    hero: spearman
+    gear: { weapon: divine_smite, shield: infernal_shield, rings: [gold_ring, ring_of_chaotic_spikes], gloves: [lightning_gloves, gloves_of_plague] }
+    mythic: []
+    pets: [mimic, white_wolf_captain]
+    links: [safety_first]
+    blessings: [block_gain, hp, block_gain, hp, block_gain]
+    skins: [meow_mage_cool_splash, talin_merry_holiday]
+    realism: 49.7
+    start: [anvil, warriors_helmet, leather_helmet, leather_armor]
+    wins: [9, 7, 1, 8, 19, 36, 28, 34, 31, 50, 46, 50, 47, 100, 100]
+    bag:
+      - divine_smite 3 1 0
+      - ring_of_chaotic_spikes 0 1 0
+      - lightning_gloves 1 1 0
+      - gloves_of_plague 6 2 0
+      - heros_circlet 0 4 90
+      - mithril_armor 6 4 0
+      - mithril_helmet 2 2 180
+      - plate_helmet 5 1 0
+      - mithril_armor 6 0 270
+      - mithril_helmet 4 0 270
+      - mithril_helmet 4 3 90
+      - warriors_helmet 0 0 0
+      - mithril_armor 0 2 180
+      - gold_ring 2 1 0
+      - mithril_shield 1 4 0
+      - infernal_shield 5 3 90
+      - mithril_armor 4 4 180
+      - mithril_helmet 3 0 270
+      - mithril_helmet 5 2 0
+      - mithril_armor 2 3 180
+  - league: platinum
+    name: Divine Smite
     hero: kai
     gear: { weapon: divine_smite, shield: infernal_shield, rings: [ring_of_chaotic_spikes, archwizards_ring], gloves: [gloves_of_plague, lightning_gloves] }
     mythic: []
@@ -1312,9 +1501,9 @@ builds:
     links: [aesthetic_insight]
     blessings: [block_gain, hp, block_gain, hp, block_gain]
     skins: [talin_merry_holiday, meow_mage_cool_splash]
-    realism: 96.9
+    realism: 64.2
     start: [anvil, longsword, wooden_shield, leather_armor]
-    wins: [1, 3, 27, 53, 51, 40, 46, 33, 50, 35, 54, 96, 99, 100]
+    wins: [1, 3, 3, 22, 7, 27, 54, 35, 40, 33, 51, 53, 50, 100, 96]
     bag:
       - divine_smite 0 3 0
       - archwizards_ring 0 0 0
@@ -1340,82 +1529,36 @@ builds:
       - steel_shield 6 0 90
       - hp_potion 7 4 0
   - league: platinum
-    name: Bloodletting Sword
-    hero: rose
-    gear: { weapon: divine_smite, shield: infernal_shield, rings: [natures_ring, mighty_warriors_ring], gloves: [lightning_gloves, gloves_of_plague] }
+    name: Divine Smite + Bleed
+    hero: darkan
+    gear: { weapon: divine_smite, shield: infernal_shield, rings: [gold_ring, mighty_warriors_ring], gloves: [lightning_gloves, brawlers_gloves] }
     mythic: []
-    pets: [mimic, geezer, ice_reaper]
+    pets: [mimic, jellyfish_princess, ice_reaper]
     links: []
-    blessings: [block_gain, hp, block_gain, hp, block_gain]
-    skins: [rose_eternal_red_moon, talin_merry_holiday]
-    realism: 39.3
-    start: [anvil, longsword, training_sword, leather_armor]
-    wins: [0, 0, 12, 65, 74, 49, 57, 51, 65, 50, 46, 100, 100, 100]
+    blessings: [hp, block_gain, hp, block_gain, hp]
+    skins: [rose_eternal_red_moon, rebecca_red_sun]
+    realism: 70.9
+    start: [anvil, wooden_shield, leather_helmet, leather_armor]
+    wins: [0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50, 38]
     bag:
-      - divine_smite 4 4 0
-      - mighty_warriors_ring 4 3 0
-      - lightning_gloves 2 4 0
-      - gloves_of_plague 2 3 0
-      - mithril_armor 1 0 0
-      - mithril_armor 6 2 270
-      - plate_helmet 1 5 90
-      - mithril_helmet 0 5 90
-      - mithril_helmet 2 2 180
-      - plate_helmet 1 2 0
-      - mithril_helmet 0 1 270
-      - mithril_armor 6 0 180
-      - natures_ring 6 5 0
-      - mithril_shield 2 5 90
-      - infernal_shield 4 2 90
-      - mithril_armor 4 0 180
-      - whip 3 1 0
-      - mithril_helmet 7 5 0
-      - gladius 3 3 0
-      - training_sword 1 3 0
-      - bloodletting_sword 0 2 0
-      - mithril_shield 6 4 90
-      - spiked_gloves 5 3 0
-      - leather_helmet 0 0 0
-      - mithril_helmet 3 0 270
-  - league: platinum
-    name: Divine Smite
-    hero: barbarian
-    gear: { weapon: divine_smite, shield: celestial_shield, rings: [ring_of_chaotic_spikes, archwizards_ring], gloves: [forest_keepers_gloves, gloves_of_plague] }
-    mythic: []
-    pets: [mimic, geezer, ice_reaper]
-    links: [enhancement_master]
-    blessings: [block_gain, item_haste, block_gain, spear_weapon_dmg, barbarian_spike_dmg]
-    skins: [talin_merry_holiday, rose_eternal_red_moon]
-    realism: 37
-    start: [anvil, club, smithing_stone, training_sword, leather_helmet]
-    wins: [1, 0, 4, 60, 50, 65, 49, 46, 46, 54, 50, 99, 100, 99]
-    bag:
-      - divine_smite 5 2 0
-      - archwizards_ring 4 1 0
-      - forest_keepers_gloves 2 4 0
-      - gloves_of_plague 0 2 0
-      - mithril_armor 4 4 0
-      - mithril_shield 2 5 90
-      - plate_helmet 3 1 180
-      - broom 2 0 90
-      - broom 3 2 0
-      - mithril_helmet 6 5 180
-      - mithril_helmet 7 3 0
-      - mithril_helmet 5 1 270
-      - mithril_helmet 1 4 0
-      - mithril_helmet 6 1 270
-      - mithril_helmet 7 2 0
-      - bloody_crown 0 0 90
-      - bloody_crown 6 0 0
-      - plate_helmet 0 3 270
-      - ring_of_chaotic_spikes 7 1 0
-      - mithril_shield 4 2 0
-      - celestial_shield 2 2 0
-      - gladius 0 4 0
-      - pulverizing_hammer 1 1 0
-      - plate_helmet 6 4 180
-      - club 7 4 0
-      - leather_helmet 1 0 0
+      - divine_smite 2 4 0
+      - mighty_warriors_ring 7 5 0
+      - lightning_gloves 4 5 0
+      - brawlers_gloves 5 5 0
+      - broom 7 1 0
+      - mithril_armor 5 3 270
+      - plate_helmet 4 4 0
+      - plate_helmet 1 4 180
+      - plate_helmet 3 3 270
+      - plate_helmet 1 5 180
+      - gold_ring 6 5 0
+      - mithril_helmet 2 3 270
+      - infernal_shield 4 2 0
+      - mithril_armor 2 0 270
+      - plate_armor 0 2 270
+      - heros_circlet 0 1 0
+      - large_hp_potion 5 0 0
+      - mithril_shield 0 0 90
   - league: platinum
     name: Divine Smite
     hero: fighter
@@ -1425,9 +1568,9 @@ builds:
     links: [thats_mine]
     blessings: [block_gain, block_gain, block_gain, block_gain, block_gain]
     skins: [rebecca_red_sun, darkan_holy_night_wolf]
-    realism: 86.2
+    realism: 61.6
     start: [anvil, combat_hammer, leather_helmet, leather_armor]
-    wins: [0, 0, 1, 0, 3, 1, 0, 5, 4, 0, 1, 50, 64, 62]
+    wins: [0, 0, 1, 0, 0, 1, 1, 0, 1, 5, 3, 0, 4, 62, 50]
     bag:
       - divine_smite 3 3 0
       - ring_of_chaotic_spikes 0 0 0
@@ -1450,66 +1593,3 @@ builds:
       - mithril_helmet 3 2 270
       - combat_hammer 7 1 0
       - dagger 2 5 90
-  - league: platinum
-    name: Divine Smite + Bleed
-    hero: barbarian
-    gear: { weapon: divine_smite, shield: infernal_shield, rings: [ring_of_chaotic_spikes, archwizards_ring], gloves: [lightning_gloves, brawlers_gloves] }
-    mythic: []
-    pets: [mimic, polar_bear]
-    links: [valiant_hero]
-    blessings: [hp, block_gain, hp, block_gain, hp]
-    skins: [rose_eternal_red_moon, rebecca_red_sun]
-    realism: 100
-    start: [anvil, wooden_shield, leather_helmet, leather_armor]
-    wins: [0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 36, 50, 59]
-    bag:
-      - divine_smite 1 2 0
-      - archwizards_ring 0 2 0
-      - lightning_gloves 2 0 90
-      - brawlers_gloves 1 4 90
-      - plate_armor 4 4 0
-      - mithril_armor 4 2 270
-      - plate_helmet 3 3 0
-      - plate_helmet 0 1 270
-      - leather_armor 2 4 0
-      - mithril_helmet 1 1 270
-      - plate_helmet 3 2 0
-      - hp_potion 7 1 0
-      - plate_armor 3 0 270
-      - ring_of_chaotic_spikes 6 0 0
-      - mithril_shield 0 4 0
-      - infernal_shield 7 2 0
-      - mithril_armor 6 4 180
-      - plate_gloves 0 3 0
-      - mithril_helmet 2 1 270
-  - league: platinum
-    name: Divine Smite + Bleed
-    hero: darkan
-    gear: { weapon: divine_smite, shield: infernal_shield, rings: [gold_ring, mighty_warriors_ring], gloves: [lightning_gloves, brawlers_gloves] }
-    mythic: []
-    pets: [mimic, jellyfish_princess, ice_reaper]
-    links: []
-    blessings: [hp, block_gain, hp, block_gain, hp]
-    skins: [rose_eternal_red_moon, rebecca_red_sun]
-    realism: 100
-    start: [anvil, wooden_shield, leather_helmet, leather_armor]
-    wins: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 38, 41, 50]
-    bag:
-      - divine_smite 2 4 0
-      - mighty_warriors_ring 7 5 0
-      - lightning_gloves 4 5 0
-      - brawlers_gloves 5 5 0
-      - broom 7 1 0
-      - mithril_armor 5 3 270
-      - plate_helmet 4 4 0
-      - plate_helmet 1 4 180
-      - plate_helmet 3 3 270
-      - plate_helmet 1 5 180
-      - gold_ring 6 5 0
-      - mithril_helmet 2 3 270
-      - infernal_shield 4 2 0
-      - mithril_armor 2 0 270
-      - plate_armor 0 2 270
-      - heros_circlet 0 1 0
-      - large_hp_potion 5 0 0
-      - mithril_shield 0 0 90

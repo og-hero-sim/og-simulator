@@ -19,11 +19,12 @@
   polarity: buff
   description: "When taking DMG, regardless of source, sets the DMG to 1 and then disappears. (Divine Smite: every 1.0x Block gained gives 1.)"
   behaviour: damage_to_one
+  removable: false
   stacking: true
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Gear
   verified: false
-  notes: One stack is used up per damage instance.
+  notes: "One stack is used up per damage instance. Buff removal and steals don't take it: the owner thinks so (2026-12-30, \"I dont think buff removal can remove protection stacks\"), not tested in game yet."
 
 - id: charge
   name: Charge

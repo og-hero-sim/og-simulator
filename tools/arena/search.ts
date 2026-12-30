@@ -30,8 +30,8 @@ const fileOf = (l: string) => join(out, `${l}.json`);
 /** Builds in the group, and how many of them may play the same hero. */
 const GROUP = 16;
 const PER_HERO = 3;
-/** Any build that can be got with enough tries is fine (src/engine/arena/realism.ts); below this it's out of reach. */
-const LEAST_REAL = 0.1;
+/** Any build that can be got with enough tries is fine (src/engine/arena/realism.ts); below this share of its value it's out of reach. */
+const LEAST_REAL = 0.425;
 /** Fights per pair in the group: hundreds for every build, against all of it. */
 const FIGHTS = 20;
 /** Fights every change to a build is judged by, over all its opponents (the owner, 2026-12-30: "make it 100", so Optimize doesn't fit a build to a few lucky fights). */
