@@ -173,5 +173,8 @@ it('the sidebar says when the simulator was last updated', () => {
   const tools = { onExport: () => {}, exportTitle: '', onImport: () => {}, onSettings: () => {} };
   render(<Sidebar section="chapter" mode="chapter" page="bag" onGo={() => {}} tools={tools} onHide={() => {}} version="2026-12-28" />);
   expect(screen.getByText('Updated 28 Dec 2026')).toBeTruthy();
+  cleanup();
+  render(<Sidebar section="chapter" mode="chapter" page="bag" onGo={() => {}} tools={tools} onHide={() => {}} version="2026-12-28" versionNumber={47} />);
+  expect(screen.getByText('v47 · Updated 28 Dec 2026')).toBeTruthy();
   expect(versionText('2027-01-02')).toBe('2 Jan 2027');
 });
