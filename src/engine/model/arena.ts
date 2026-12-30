@@ -37,6 +37,8 @@ export const ArenaLeaguesFileSchema = z
         builds_max: z.number().int().positive(),
         builds_simulator: z.number().int().min(0),
         builds_per_hero: z.number().int().positive(),
+        /** Pets every build of the simulator brings; players' builds bring what they like. */
+        simulator_pets: z.array(Id).default([]),
       })
       .strict(),
     leagues: z.array(ArenaLeagueSchema).min(1),
@@ -68,6 +70,8 @@ export const ArenaBuildSchema = z
     links: z.array(Id).max(2).default([]),
     /** "item x y rotation" for everything in the bag, gear included. */
     bag: z.array(z.string().regex(/^[a-z0-9_]+ \d+ \d+ (0|90|180|270)$/)).min(1),
+    /** The enhanced slots, "x y" (Venom's Poison Coating, Cecilia's Instant Casting). */
+    slots: z.array(z.string().regex(/^\d+ \d+$/)).optional(),
     /** Whose build it is (left out: the simulator found it, `npm run arena-builds`). */
     by: z.string().min(1).optional(),
     /** Its place before the file's `from` day (left out: it wasn't there). */

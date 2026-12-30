@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { build, preview } from 'vite';
 import type { Page } from 'playwright-core';
 import { openBrowser } from './browser';
-import { arenaPuzzles, arranged, buildWindows, fightResult, firstVisit, gearList, look, navOnPage, puzzle, raidResult, tryOuts, returning, type Screen, SCREENS, tour, zoomed } from './flows';
+import { arenaPuzzles, arranged, buildWindows, fightResult, firstVisit, gearList, look, navOnPage, puzzle, raidResult, touchBuild, tryOuts, returning, type Screen, SCREENS, tour, zoomed } from './flows';
 import { FIX, type Problem } from './rules';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -100,8 +100,10 @@ await Promise.all(
       ['navOnPage', returning('compact', { navOnPage: true }), navOnPage],
       ['firstVisit', {}, firstVisit],
       ['tryOuts', returning('compact'), tryOuts],
+      ['touchBuild', returning('compact'), touchBuild],
       ['puzzle', returning('compact'), puzzle],
-      ['arena', returning('compact'), arenaPuzzles],
+      // With a fixed number of pictures per row in Settings, as the owner has: that's for the Build page's wide box.
+      ['arena', returning('compact', { compactCols: 14 }), arenaPuzzles],
       ['arranged', returning('compact'), arranged],
     ];
     for (const [name, storage, flow] of flows) if (!flowOnly || flowOnly === name) await visit(screen, storage, flow);

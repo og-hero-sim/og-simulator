@@ -43,10 +43,15 @@ export function BagPreview({ loadout, cell = 14 }: { loadout: Loadout; cell?: nu
     const sprite = spriteOf(item.def as Parameters<typeof spriteOf>[0], item.placement.rotation);
     if (sprite && shown.length === item.cells.length) items.push(<Sprite key={`s${id}`} s={sprite} cells={item.cells} px={px} size={cell} z={2} />);
   }
+  // The slots Venom's or Cecilia's skill works on.
+  const slots = loadout.layoutData.enhanced_cells ?? [];
   return (
     <div className="bag-preview" style={{ width: px(bag.width), height: px(bag.height) }} aria-hidden="true">
       {cells}
       {items}
+      {slots.map((c) => (
+        <div key={`e${c.x},${c.y}`} className="pv-slot" style={{ left: px(c.x), top: px(c.y), width: cell, height: cell }} />
+      ))}
     </div>
   );
 }

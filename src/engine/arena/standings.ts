@@ -50,7 +50,7 @@ function damageOf(data: GameData, limits: Limits, e: ArenaEntry, foes: readonly 
   const lo = loadoutOf(data, sideOf(data, limits, e));
   foes.forEach((f, i) => {
     const s = sideOf(data, limits, f);
-    addToBreakdown(b, runBattle(lo, [opponentOf(s.profile, s.layout.placements)], { mode: 'arena', seed: 700 + i, trace: false }));
+    addToBreakdown(b, runBattle(lo, [opponentOf(s.profile, s.layout)], { mode: 'arena', seed: 700 + i, trace: false }));
   });
   return Object.entries(b.myDamage)
     .sort((x, y) => y[1] - x[1])
@@ -74,7 +74,7 @@ function leaves(data: GameData, found: readonly Found[], at: readonly number[]):
 export function standings(data: GameData, league: string, all: readonly Found[], opts: { fights?: number; keepWins?: boolean } = {}): ArenaBuild[] {
   const limits = limitsOf(data, league)!;
   const same = arenaRules(data).same_build_pct / 100;
-  let found = all.filter((f, i) => !entryIssues(data, limits, f.entry).length && !all.slice(0, i).some((o) => sameShare(o.entry, f.entry) >= (f.by ? same : ALIKE)));
+  let found = all.filter((f, i) => !entryIssues(data, limits, f.entry).length && !all.slice(0, i).some((o) => sameShare(data, o.entry, f.entry) >= (f.by ? same : ALIKE)));
   let w = table(data, limits, found, opts.fights ?? PAIR_FIGHTS, opts.keepWins ? leagueBuilds(data, league) : []);
   /** Rounded like in the file, so the order is the same when it's read back. */
   const realism = (f: Found) => Math.round(1000 * realismOf(data, limits, f.entry).realism) / 1000;
@@ -109,7 +109,7 @@ export function describe(data: GameData, league: string, limits: Limits, f: Foun
   }
   names?.add(`${entry.hero}|${name}`);
   const real = realismOf(data, limits, entry);
-  return { league, name, hero: entry.hero, gear: entry.gear, mythic: entry.mythic.filter((g) => gearIds(entry.gear).includes(g)), pets: entry.pets, links: entry.links, bag: bagLines(entry.placements), ...(f.by ? { by: f.by } : {}), realism: Math.round(1000 * real.realism) / 10, start: real.start, wins };
+  return { league, name, hero: entry.hero, gear: entry.gear, mythic: entry.mythic.filter((g) => gearIds(entry.gear).includes(g)), pets: entry.pets, links: entry.links, bag: bagLines(entry.placements), ...(entry.slots?.length ? { slots: entry.slots.map((c) => `${c.x} ${c.y}`) } : {}), ...(f.by ? { by: f.by } : {}), realism: Math.round(1000 * real.realism) / 10, start: real.start, wins };
 }
 
 /** How a build does against each of the league's, in the file's form. */
@@ -152,12 +152,13 @@ function lines(b: ArenaBuild): string {
     ...(b.realism !== undefined ? [`    realism: ${b.realism}`] : []),
     ...(b.start && !b.gone ? [`    start: ${list(b.start)}`] : []),
     ...(b.wins && !b.gone ? [`    wins: ${list(b.wins.map(String))}`] : []),
+    ...(b.slots?.length ? [`    slots: ${list(b.slots.map((x) => JSON.stringify(x)))}`] : []),
     '    bag:',
     ...b.bag.map((l) => `      - ${l}`),
   ].join('\n');
 }
 
-const key = (b: ArenaBuild) => JSON.stringify([b.league, b.hero, b.gear, b.mythic, b.pets, b.links, b.bag]);
+const key = (b: ArenaBuild) => JSON.stringify([b.league, b.hero, b.gear, b.mythic, b.pets, b.links, b.bag, ...(b.slots ? [b.slots] : [])]);
 
 /**
  * The file's new text. With `from`, the new builds count from that day on: the day's puzzles are the same for everyone, so

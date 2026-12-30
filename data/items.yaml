@@ -1995,7 +1995,7 @@
   class_restriction: [warrior]
   footprint: "oo / ##"
   effect_text: "Start of Battle: Gain 0.04x Block for every [dot] Armor."
-  value: 4
+  value: 8
   value_unknown: false
   merges_into: [plate_helmet, plate_armor, plate_gloves, steel_shield, massive_hammer]
   used_up_by: [massive_hammer]
@@ -2016,6 +2016,7 @@
   notes: "The owner (2026-12-24): an Anvil isn't used up in any recipe except Massive Hammer. merges_into lists the items whose recipe has an Anvil; the wiki's list was Smithing Stone's."
   corrections:
     - {field: merges_into, wiki: [longsword, assault_spear, pulverizing_hammer], source: observed, verified: true}
+    - {field: value, wiki: 4, source: observed, verified: true}
 
 - id: red_dust
   name: Red Dust
@@ -2121,7 +2122,7 @@
   class_restriction: [warrior]
   footprint: .o. / o#o / .#.
   effect_text: "Start of Battle: Increase [dot] Weapon DMG by 25%."
-  value: 5
+  value: 8
   value_unknown: false
   merges_into: [golden_dragon, miracle_sword]
   components: []
@@ -2141,6 +2142,8 @@
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
   notes: Effects batch 1 (awaiting review). Complete.
+  corrections:
+    - {field: value, wiki: 5, source: observed, verified: true}
 
 - id: training_bow
   name: Training Bow

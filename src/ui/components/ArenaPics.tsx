@@ -1,6 +1,6 @@
 /** An arena build to look at (nothing to click): its bag as big as fits, and its gear, pets and links as pictures. */
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
-import { type ArenaEntry, type Limits, gearIds } from '../../engine/arena/league';
+import { type ArenaEntry, type Limits, gearIds, linkInfo } from '../../engine/arena/league';
 import type { GameData } from '../../engine/loader';
 import type { Loadout } from '../../engine/loadout';
 import { assetUrl } from '../assets';
@@ -20,6 +20,8 @@ export interface Shown {
   src?: string;
   color?: string;
   badge?: string;
+  /** Written beside the picture, where the picture alone doesn't say what it is. */
+  text?: string;
 }
 
 export function PicRow({ label, pics, children }: { label: string; pics: Shown[]; children?: ReactNode }) {
@@ -28,12 +30,22 @@ export function PicRow({ label, pics, children }: { label: string; pics: Shown[]
     <div className="best-row">
       <span className="small muted">{label}</span>
       <span className="best-pics">
-        {pics.map((t) => (
-          <span key={t.key} className="slot-tile" title={t.label} style={t.color ? ({ ['--rc' as string]: t.color } as CSSProperties) : undefined}>
-            <img src={t.src} alt={t.label} />
-            {t.badge && <span className="slot-badge">{t.badge}</span>}
-          </span>
-        ))}
+        {pics.map((t) => {
+          const tile = (
+            <span key={t.key} className="slot-tile" title={t.label} style={t.color ? ({ ['--rc' as string]: t.color } as CSSProperties) : undefined}>
+              <img src={t.src} alt={t.label} />
+              {t.badge && <span className="slot-badge">{t.badge}</span>}
+            </span>
+          );
+          return t.text ? (
+            <span key={t.key} className="best-named" title={t.label}>
+              {tile}
+              <span className="small">{t.text}</span>
+            </span>
+          ) : (
+            tile
+          );
+        })}
       </span>
       {children}
     </div>
@@ -51,8 +63,8 @@ export function BuildPics({ data, limits, entry }: { data: GameData; limits: Lim
     return { key: id, label: `${p.name} ${limits.pet(id)}★`, src: assetUrl(p.icon), color: rarityColor(p.rarity), badge: `${limits.pet(id)}★` };
   });
   const links = entry.links.map((l): Shown => {
-    const h = [...data.heroes.values()].find((x) => x.skill_links.some((s) => s.skill === l));
-    return { key: l, label: `${data.skills.get(l)?.name ?? l}, linked from ${h?.name}`, src: h && heroPic(h) };
+    const { name, hero, stars } = linkInfo(data, l);
+    return { key: l, label: `${name}, linked from ${hero?.name} (${stars}★)`, src: hero && heroPic(hero), badge: `${stars}★`, text: name };
   });
   return (
     <>

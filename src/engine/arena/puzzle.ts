@@ -5,6 +5,7 @@
  * a small edge. All of it is multiplied by how realistic the build is (realism.ts).
  */
 import { runBattle } from '../combat/battle';
+import type { BattleResult } from '../combat/types';
 import type { ArenaDay, GameData } from '../loader';
 import type { Loadout } from '../loadout';
 import type { ArenaBuild } from '../model';
@@ -12,7 +13,7 @@ import { opponentOf } from '../placement/score';
 import { Rng } from '../rng';
 import { type Losses, fieldAverage } from './groups';
 import { realismOf } from './realism';
-import { type ArenaEntry, type Limits, RANDOM, type Side, arenaRules, entryIssues, fromArenaBuild, leagueRatings, limitsOf, lossesIn, loadoutOf, sideOf } from './league';
+import { type ArenaEntry, type Limits, RANDOM, type Side, arenaRules, bought, entryIssues, fromArenaBuild, leagueRatings, limitsOf, lossesIn, loadoutOf, sideOf } from './league';
 
 export interface ArenaRival extends Side {
   /** "Rebecca: Vamp". */
@@ -65,6 +66,7 @@ export function rivalsOf(data: GameData, limits: Limits, day: string | null = nu
       if (limits.id === RANDOM) {
         // Links the rolled stars don't open are left out; so is a build that doesn't fit any more.
         entry.links = entry.links.filter((l, i) => entryIssues(data, limits, { ...entry, links: [...entry.links.slice(0, i), l] }).length === 0);
+        entry.placements = bought(data, entry.placements); // pets with other stars bring other items
         if (entryIssues(data, limits, entry).length) return [];
       }
       return [{ name: buildName(data, b), entry, ...sideOf(data, limits, entry), ...(b.by ? { by: b.by } : {}), losses: losses(b), rating: ratings.get(b)! }];
@@ -91,14 +93,29 @@ export function arenaPuzzle(data: GameData, seed: string): ArenaPuzzle | null {
 export const arenaCheck = (p: ArenaPuzzle): string =>
   Math.floor(new Rng(JSON.stringify([p.seed, p.limits.mythic, p.shop, [p.target, ...p.others].map((r) => [r.profile, r.layout, r.losses, r.rating.toFixed(3)])])).next() * 2 ** 32).toString(36);
 
+/** One of the battles a score comes from. `turned`: fought from the opponent's side. */
+export interface ArenaFight {
+  seed: number | string;
+  turned: boolean;
+  won: boolean;
+  duration: number;
+}
+
+/** One of those battles again, always seen from my side, with everything the breakdown needs: with the sides' order turned round a fight from the other side is the same fight. */
+export function arenaFight(data: GameData, mine: Side, foe: Side & { name?: string }, f: Pick<ArenaFight, 'seed' | 'turned'>): BattleResult {
+  const config = data.config!;
+  const seen: GameData = f.turned ? { ...data, config: { ...config, timing: { ...config.timing, side_order: 'enemy_first' } } } : data;
+  return runBattle(loadoutOf(seen, mine), [opponentOf(foe.profile, foe.layout, foe.name)], { mode: 'arena', seed: f.seed });
+}
+
 /** Share of fights won, half of them from each side. */
 export function winShare(data: GameData, me: Loadout, mine: Side, foe: Side, fights: number, seedBase: number): number {
   const each = fights / 2;
   const them = loadoutOf(data, foe);
   let won = 0;
   for (let i = 0; i < each; i++) {
-    if (runBattle(me, [opponentOf(foe.profile, foe.layout.placements)], { mode: 'arena', seed: seedBase + i, trace: false }).winner === 'player') won++;
-    if (runBattle(them, [opponentOf(mine.profile, mine.layout.placements)], { mode: 'arena', seed: seedBase + i, trace: false }).winner === 'enemy') won++;
+    if (runBattle(me, [opponentOf(foe.profile, foe.layout)], { mode: 'arena', seed: seedBase + i, trace: false }).winner === 'player') won++;
+    if (runBattle(them, [opponentOf(mine.profile, mine.layout)], { mode: 'arena', seed: seedBase + i, trace: false }).winner === 'enemy') won++;
   }
   return won / (2 * each);
 }

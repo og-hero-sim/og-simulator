@@ -19,10 +19,12 @@ export type RuleId =
   | 'popout-closes'
   | 'popout-stuck'
   | 'bag-moves'
+  | 'touch'
   | 'covers-bag'
   | 'far-confirm'
   | 'narrow-compare'
   | 'items-scroll'
+  | 'tiny-items'
   | 'dead-space'
   | 'phone-on-computer'
   | 'page-error';
@@ -41,10 +43,12 @@ export const FIX: Record<RuleId, string> = {
   'low-contrast': 'Text under 3:1 against its background can not be read. Use var(--text) or var(--muted) on panels, var(--on-accent) on gold.',
   'popout-closes': 'The mouse crosses a gap on its way to the popout. The bridge has to reach from every slot, including the last row (fitPopout).',
   'popout-stuck': 'A popout closes shortly after the mouse leaves it. Use SlotHost.',
+  touch: 'What a finger touches is the selected item, and nothing else stays marked (components/BagGrid.tsx, byFinger).',
   'bag-moves': 'Selecting an item must not move the bag. Reserve the space for whatever appears.',
   'covers-bag': 'Item details must never cover the bag (itemFloat.ts).',
   'far-confirm': 'A question about one button opens right at it (Dialog with anchor), so the answer is a tiny mouse move away.',
   'narrow-compare': 'Two compared items need a readable width each, or one goes above the other; the name must not run under the pin.',
+  'tiny-items': 'The item pictures leave their box mostly empty, or are too small to see, though fewer per row would fit (fitCols.ts: the list needs a height that does not come from its own rows).',
   'items-scroll': 'With one class, every item must show without scrolling the list (fitCols.ts).',
   'dead-space': 'The Build page fills a wide window: the bag, the Gear box and the item list all end at its bottom. Let the bag grow into the room (growCellSize), do not leave it empty.',
   'phone-on-computer': 'Zooming in on a computer must not open the phone page (PHONE in useMedia.ts).',
@@ -72,6 +76,18 @@ export function measure({ locked }: MeasureOptions): Problem[] {
   const W = window.innerWidth;
   const H = window.innerHeight;
   const px = (n: number) => `${Math.round(n * 10) / 10}px`;
+
+  // Item lists as pictures: as big as their box allows (owner, 2026-12-30: "massive ahh bag and tiny ahh shop"). A search's few results may leave room.
+  const tinyItems = () => {
+    for (const list of document.querySelectorAll('.arena-shop .list.compact')) {
+      const rows = [...list.children].map((e) => e.getBoundingClientRect());
+      if (rows.length < 40 || !visible(list)) continue;
+      const box = list.getBoundingClientRect();
+      const used = (rows.at(-1)!.bottom - rows[0]!.top) / box.height;
+      const side = rows[0]!.width;
+      if (side < 34 || (used < 0.6 && side < 60)) add('tiny-items', 'the item list', `${px(side)} pictures use ${Math.round(100 * used)}% of the box's height`);
+    }
+  };
 
   const visible = (el: Element) => {
     const r = el.getBoundingClientRect();
@@ -316,5 +332,6 @@ export function measure({ locked }: MeasureOptions): Problem[] {
     const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     if (ratio < 3) add('low-contrast', name(el), `${ratio.toFixed(1)}:1`);
   }
+  tinyItems();
   return out;
 }

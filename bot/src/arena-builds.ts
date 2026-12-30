@@ -4,7 +4,7 @@
  */
 import { ButtonStyle, ComponentType } from 'discord.js';
 import { encodeLeagueBuild } from '../../src/engine/arena/code';
-import { type Limits, RANDOM, fromArenaBuild, guestRating, leagueList, leagueRatings, limitsOf, } from '../../src/engine/arena/league';
+import { type Limits, RANDOM, fromArenaBuild, guestRating, leagueList, leagueRatings, limitsOf, linkInfo } from '../../src/engine/arena/league';
 import { shownRating } from '../../src/engine/arena/groups';
 import { realismOf } from '../../src/engine/arena/realism';
 import { buildName } from '../../src/engine/arena/puzzle';
@@ -90,7 +90,6 @@ function specs(data: GameData, limits: Limits, r: Row, all: readonly Row[]): { n
     return `${g.name} (${cap(rarity)}${stars ? `, artifact ${stars}★` : ''})`;
   };
   const item = (id: string) => data.items.get(id)?.name ?? id;
-  const from = (skill: string) => [...data.heroes.values()].find((h) => h.skill_links.some((s) => s.skill === skill))?.name;
   const foes = all.filter((x) => x.league === r.league && x.place);
   return [
     { name: 'Hero', value: `${data.heroes.get(b.hero)!.name} ${limits.hero(b.hero)}★`, inline: true },
@@ -98,7 +97,7 @@ function specs(data: GameData, limits: Limits, r: Row, all: readonly Row[]): { n
     { name: 'Realism', value: `${Math.round(100 * real.realism)}% (a good player gets ${Math.round(100 * real.share)}% of it on average)`, inline: true },
     { name: 'Gear', value: [b.gear.weapon, b.gear.shield, ...b.gear.rings, ...b.gear.gloves].map(gear).filter(Boolean).join('\n') },
     { name: 'Pets', value: b.pets.map((p) => `${data.pets.get(p)?.name ?? p} ${limits.pet(p)}★`).join('\n') },
-    { name: 'Skill links', value: b.links.map((l) => `${data.skills.get(l)?.name ?? l}${from(l) ? ` (${from(l)})` : ''}`).join('\n') },
+    { name: 'Skill links', value: b.links.map((l) => linkInfo(data, l)).map(({ name, hero, stars }) => `${name}${hero ? ` (${hero.name} ${stars}★)` : ''}`).join('\n') },
     { name: 'PvP auras', value: limits.auras.filter((a) => a.stars).map((a) => `${data.auras.get(a.id)?.name ?? a.id} ${a.stars}★`).join('\n') },
     { name: 'Start with', value: count((b.start ?? []).map(item)) },
     { name: 'Items in the bag', value: count(entry.placements.filter((p) => !data.gear.has(p.item)).map((p) => item(p.item)).sort()) },

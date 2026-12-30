@@ -587,6 +587,44 @@ export async function navOnPage(page: Page, screen: Screen, take: Take) {
   await border.dblclick();
 }
 
+/**
+ * A finger on one item, then on another: only the last one is marked and shows its dots, after a tap, a press and a turn (owner's
+ * phone picture, 2026-12-30: the hat kept its blue edge and its dots while the glove was the selected one).
+ */
+async function touched(page: Page, bag: string): Promise<Problem[]> {
+  const cdp = await page.context().newCDPSession(page);
+  const cells = page.locator(`${bag} .item-cell`);
+  const ids = [...new Set(await cells.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.item!)))].slice(0, 3);
+  const out: Problem[] = [];
+  const press = async (id: string, move = 0) => {
+    const at = page.locator(`${bag} .item-cell[data-item="${id}"]`).first();
+    await at.scrollIntoViewIfNeeded();
+    const b = (await at.boundingBox())!;
+    const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (const d of move ? [move, move / 2, 0] : []) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + d, y }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(80);
+    const of = (cls: string) => cells.evaluateAll((els, c) => [...new Set(els.filter((e) => e.classList.contains(c)).map((e) => (e as HTMLElement).dataset.item))].join(), cls);
+    const [selected, hovered] = [await of('selected'), await of('hovered')];
+    // A finger never hovers: an item marked that way stays marked when the next one is touched.
+    if (selected !== id || hovered) out.push({ rule: 'touch', what: `${move ? 'dragging' : 'tapping'} an item`, detail: `selected: ${selected || 'nothing'}, hovered: ${hovered || 'nothing'}, touched: ${id}` });
+  };
+  // A tap on each, a second tap on the last (that turns it), and one picked up and put back.
+  for (const id of [...ids, ids.at(-1)!]) await press(id);
+  await press(ids[0]!, 60);
+  await cdp.detach();
+  return out;
+}
+
+/** The Build page's bag under a finger. (The arena puzzle's is in its own flow.) */
+export async function touchBuild(page: Page, screen: Screen, take: Take) {
+  if (screen.name !== 'phone') return;
+  await page.locator('nav.steps button', { hasText: 'Items' }).click();
+  await page.locator('.bag .item-cell:visible').first().waitFor();
+  await take('build-touch', { extra: await touched(page, '.build-bag') });
+}
+
 /** The Puzzle page: a fresh puzzle, an item picked in the storage and dragged into the bag, and the opponent's build. */
 export async function puzzle(page: Page, screen: Screen, take: Take) {
   await page.waitForSelector('.bag', { state: 'attached' });
@@ -671,6 +709,12 @@ export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
     return moved > 1 ? [{ rule: 'bag-moves', what, detail: `the bag moved ${Math.round(moved)}px` }] : [];
   };
   await take('arena', { locked });
+  // A search and its end: the pictures come back as big as they were.
+  const search = page.locator('.arena-shop').getByPlaceholder(/^Search/);
+  await search.fill('sword');
+  await page.waitForTimeout(100);
+  await search.fill('');
+  await take('arena-searched', { locked });
   for (const [name, label] of [['hero', 'Hero slot'], ['gear', 'Gear slots'], ['pets', 'Pet slots'], ['links', 'Link slots']] as const) {
     await page.getByRole('list', { name: label }).getByRole('listitem').first().click();
     await page.locator('.slot-popout').first().waitFor();
@@ -680,6 +724,18 @@ export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
   }
   await page.locator('.arena-room .item-cell').first().click();
   await take('arena-item', { locked, extra: await same('selecting an item') });
+  // Into the storage and back out of the way: the bag stays where it is.
+  if (screen.name !== 'phone') {
+    const from = await box(page, '.arena-room .item-cell');
+    const store = await box(page, '.arena-room .storage');
+    await page.mouse.move(from.x + 5, from.y + 5);
+    await page.mouse.down();
+    await page.mouse.move(store.x + store.width / 2, store.y + store.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await take('arena-stored', { locked, extra: [...(await same('putting an item in the storage')), ...((await page.locator('.arena-room .stored-item').count()) ? [] : [{ rule: 'puzzle' as const, what: 'dragging into the storage', detail: 'nothing landed there' }])] });
+    await page.getByRole('button', { name: 'Undo' }).click();
+  }
+  if (screen.name === 'phone') await take('arena-touch', { extra: await touched(page, '.arena-room') });
   // One item out: there's room again, and the score is worked out anew.
   await page.getByRole('button', { name: 'Remove' }).click();
   await take('arena-changed', { locked, extra: await same('taking an item out') });
@@ -698,11 +754,24 @@ export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
   if ((await items()) >= had) await take('arena-dragged-off', { extra: [{ rule: 'puzzle', what: 'dragging an item off the bag', detail: 'it is still in the bag' }] });
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.locator('button.puzzle-foe').click();
+  await page.locator('.battle-chip').first().waitFor();
   await take('arena-target');
+  await page.locator('.battle-chip').last().click();
+  await take('arena-battle', { extra: (await page.locator('.bd-head').count()) ? [] : [{ rule: 'puzzle', what: "a battle's breakdown", detail: "isn't there" }] });
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await page.getByRole('tab', { name: 'Random', exact: true }).click();
   await scored();
   await take('arena-random', { locked });
+  // The owner's Raven build: its pets' items are shadows in the bag, and Poison Coating's slots are there to mark.
+  await page.evaluate(() => (location.hash = '#puzzle=OGL1.master.0dn-05e03j-0bw0bw-07u07u-05e03j0bw07u-0bd0ii096-0cq00f-0bw34007u64003j62005e4430bw74007u4400ig14003r02004f20004f30000g00000g40003e501'));
+  await page.reload();
+  await page.locator('.arena-room .spawn-shadow').first().waitFor();
+  const mark = page.locator('.arena-tools button', { hasText: 'Poison Coating' });
+  await mark.click();
+  const slots = await box(page, '.arena-room .bag');
+  for (const [x, y] of [[0.25, 0.3], [0.35, 0.3]] as const) await page.locator('.arena-room .bag').click({ position: { x: slots.width * x, y: slots.height * y } });
+  await take('arena-slots', { locked, extra: /2\/2/.test((await mark.textContent()) ?? '') ? [] : [{ rule: 'puzzle', what: "marking the skill's slots", detail: (await mark.textContent()) ?? '' }] });
+  await mark.click();
   await page.getByRole('tab', { name: 'Best builds' }).click();
   await page.locator('.best-league').nth(2).waitFor();
   await take('best-builds', { locked });

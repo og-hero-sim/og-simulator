@@ -46,7 +46,7 @@ export interface MonteCarloResult {
   /** The first battle, for a sample. */
   sample: BattleResult;
   /** Each run: its seed and outcome. */
-  perRun: { seed: number | string; winner: 'player' | 'enemy'; reason: string; duration: number }[];
+  perRun: { seed: number | string; winner: 'player' | 'enemy'; reason: string; duration: number; damage: number }[];
 }
 
 function quantile(sorted: number[], q: number): number {
@@ -157,7 +157,7 @@ export function combineMonteCarlo(parts: MonteCarloPart[]): MonteCarloResult {
     warnings: [...warnings],
     work,
     sample,
-    perRun: outcomes.map((r) => ({ seed: r.seed, winner: r.winner, reason: r.reason, duration: r.duration })),
+    perRun: outcomes.map((r) => ({ seed: r.seed, winner: r.winner, reason: r.reason, duration: r.duration, damage: r.damage })),
   };
 }
 

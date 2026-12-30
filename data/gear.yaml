@@ -1291,7 +1291,7 @@
   verified: false
   notes: |-
     corrections.md §3 — the wiki's "Divine Blessing" in the skill is the same mechanic as Divine Protection (its in-game name, the owner, 2026-12-24; it was Divine Grace here before). Tags from corrections.md §7.
-    Gear effects batch 1. Block "x" = × max HP (like item Block). Block counted after Block Gain. Simulated since 2026-10-17: legendary "Gain 50% of the Block you had at the end of the previous round" (rounds aren't simulated).
+    Gear effects batch 1. Block "x" = × max HP (like item Block). Block counted after Block Gain. The owner went over these rules and says they sound right (2026-12-30): Mythic triples both the skill's and the Block's Divine Protection, start of battle Block counts, leftovers carry over, one stack per damage instance from any source, no cap. Simulated since 2026-10-17: legendary "Gain 50% of the Block you had at the end of the previous round" (rounds aren't simulated).
   corrections:
     - {field: skill.text, wiki: Deal 3.0x ATK DMG. Gain 0.35x Block and gain Divine Blessing 3 time(s). _Activates every 8 seconds._, source: observed, verified: true}
 

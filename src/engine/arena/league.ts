@@ -3,7 +3,9 @@
  * auras, HP and ATK), so only the build decides. A build is a hero, gear, pets, skill links and a bag; its stars and
  * rarities always come from the league, never from the player.
  */
-import type { GameData, Gear, Item } from '../loader';
+import { isSpawnItem, wantedSpawns } from '../combat/setup';
+import { type Slot, slotIssue } from '../enhanced';
+import type { GameData, Gear, Hero, Item } from '../loader';
 import { type Loadout, buildLoadout } from '../loadout';
 import type { ArenaBuild, LayoutData, Profile, Rarity } from '../model';
 import { shopItemsFor } from '../optimize';
@@ -22,6 +24,8 @@ export interface ArenaEntry {
   pets: string[];
   links: string[];
   placements: Placement[];
+  /** The slots of the bag its skill enhances (Venom, Cecilia), as picked. */
+  slots?: Slot[];
 }
 
 /** What a league gives everyone. */
@@ -138,7 +142,11 @@ export function fromArenaBuild(b: ArenaBuild): ArenaEntry {
     const [item, x, y, rotation] = line.split(' ') as [string, string, string, string];
     return { id: `p${i + 1}`, item, x: Number(x), y: Number(y), rotation: Number(rotation) as Placement['rotation'], supply: false };
   });
-  return { hero: b.hero, gear: b.gear, mythic: [...b.mythic], pets: [...b.pets], links: [...b.links], placements };
+  const slots = b.slots?.map((s): Slot => {
+    const [x, y] = s.split(' ').map(Number) as [number, number];
+    return { x, y };
+  });
+  return { hero: b.hero, gear: b.gear, mythic: [...b.mythic], pets: [...b.pets], links: [...b.links], placements, ...(slots?.length ? { slots } : {}) };
 }
 
 /** The ratings (0 to 1, groups.ts) of a league's builds, in the file's order. */
@@ -156,7 +164,7 @@ export interface Side {
   profile: Profile;
   layout: LayoutData;
 }
-export const sideOf = (data: GameData, limits: Limits, e: ArenaEntry): Side => ({ profile: profileOf(data, limits, e), layout: { hero: e.hero, placements: e.placements } });
+export const sideOf = (data: GameData, limits: Limits, e: ArenaEntry): Side => ({ profile: profileOf(data, limits, e), layout: { hero: e.hero, placements: e.placements, ...(e.slots?.length ? { enhanced_cells: e.slots } : {}) } });
 export const loadoutOf = (data: GameData, s: Side): Loadout => buildLoadout(data, s.profile, s.layout);
 
 /** The skill links this hero can use here: links of the class's other heroes with enough stars, and how many slots are open. */
@@ -167,6 +175,12 @@ export function linkChoices(data: GameData, limits: Limits, hero: string): { ope
     open: data.config!.heroes.skill_link_stars.filter((s) => s <= limits.hero(hero)).length,
     skills: [...data.heroes.values()].filter((h) => h.class === me.class && h.id !== hero).flatMap((h) => h.skill_links.filter((l) => l.stars <= limits.hero(h.id)).map((l) => l.skill)),
   };
+}
+
+/** A linked skill: its name, whose it is and the stars that open it (two links can come from one hero). */
+export function linkInfo(data: GameData, skill: string): { name: string; hero?: Hero; stars?: number } {
+  const hero = [...data.heroes.values()].find((h) => h.skill_links.some((l) => l.skill === skill));
+  return { name: data.skills.get(skill)?.name ?? skill, hero, stars: hero?.skill_links.find((l) => l.skill === skill)?.stars };
 }
 
 /** Why a build can't be played in a league; none = it can. */
@@ -181,33 +195,45 @@ export function entryIssues(data: GameData, limits: Limits, e: ArenaEntry): stri
   if (limits.mythic !== null && mythic > limits.mythic) out.push(limits.mythic ? `Only ${limits.mythic} pieces can be Mythic in ${limits.name}, this has ${mythic}.` : `No Mythic gear in ${limits.name}.`);
   const shop = new Set(shopItemsFor(data, lo).map((i) => i.id));
   const equipped = gearIds(e.gear);
+  // Pets' items may be put anywhere; the ones left out go in the first free spots when the battle starts.
+  const spawns = wantedSpawns(lo);
   for (const p of e.placements) {
     if (p.supply) out.push(`${name(p.item)} can't be starting equipment here.`);
     else if (data.gear.has(p.item)) {
       const at = equipped.indexOf(p.item);
       if (at < 0) out.push(`${name(p.item)} is in the bag but not equipped.`);
       else equipped.splice(at, 1);
+    } else if (isSpawnItem(data, p.item)) {
+      const more = (spawns.get(p.item) ?? 0) - 1;
+      if (more < 0) out.push(`The pets don't bring that many ${name(p.item)}.`);
+      spawns.set(p.item, more);
     } else if (!shop.has(p.item)) out.push(`${data.heroes.get(e.hero)!.name} can't buy ${name(p.item)}.`);
   }
   if (new Set(e.pets).size < e.pets.length) out.push('The same pet twice.');
   const links = linkChoices(data, limits, e.hero);
   if (e.links.length > links.open || new Set(e.links).size < e.links.length || e.links.some((l) => !links.skills.includes(l))) out.push('A skill link is still locked in this league.');
+  const slots = slotIssue(data, lo.profile, lo.layoutData);
+  if (slots) out.push(slots);
   out.push(...validateLoadout(lo, null).filter((i) => i.level === 'error').map((i) => i.message));
   return [...new Set(out)];
 }
 
-/** How much of two bags is the same, 0 to 1 (gear included; where things lie doesn't matter). */
-export function sameShare(a: Pick<ArenaEntry, 'hero' | 'placements'>, b: Pick<ArenaEntry, 'hero' | 'placements'>): number {
+/** The build without its pets' items: they come by themselves, so they don't make it another build. */
+export const bought = (data: GameData, ps: readonly Placement[]): Placement[] => ps.filter((p) => !isSpawnItem(data, p.item));
+
+/** How much of two bags is the same, 0 to 1 (gear included, pets' items not; where things lie doesn't matter). */
+export function sameShare(data: GameData, a: Pick<ArenaEntry, 'hero' | 'placements'>, b: Pick<ArenaEntry, 'hero' | 'placements'>): number {
   if (a.hero !== b.hero) return 0;
-  const left = b.placements.map((p) => p.item);
+  const [mine, theirs] = [bought(data, a.placements), bought(data, b.placements)];
+  const left = theirs.map((p) => p.item);
   let same = 0;
-  for (const p of a.placements) {
+  for (const p of mine) {
     const i = left.indexOf(p.item);
     if (i >= 0) {
       left.splice(i, 1);
       same++;
     }
   }
-  return same / Math.max(1, a.placements.length, b.placements.length);
+  return same / Math.max(1, mine.length, theirs.length);
 }
-export const isSameBuild = (data: GameData, a: Pick<ArenaEntry, 'hero' | 'placements'>, b: Pick<ArenaEntry, 'hero' | 'placements'>): boolean => sameShare(a, b) * 100 >= arenaRules(data).same_build_pct;
+export const isSameBuild = (data: GameData, a: Pick<ArenaEntry, 'hero' | 'placements'>, b: Pick<ArenaEntry, 'hero' | 'placements'>): boolean => sameShare(data, a, b) * 100 >= arenaRules(data).same_build_pct;

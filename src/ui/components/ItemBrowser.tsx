@@ -53,6 +53,8 @@ interface Props {
   starting?: StartingEquipment;
   /** The build's hero's class: the class filter follows it until it's changed by hand (user, 2026-10-20). */
   heroClass?: string | null;
+  /** Pictures as big as the box allows, whatever number per row Settings has (the arena puzzle's narrow box). */
+  alwaysFit?: boolean;
   /** The class filter is fixed to the mode's hero class(es) and hidden (user, 2026-12-12: only Testing lets you pick). */
   classLocked?: boolean;
   /** Heroes offered in the hero filter (left out: every hero), with their portraits. */
@@ -342,15 +344,15 @@ export function CostToggle() {
 }
 
 /** The box with the items: rows, or pictures sized so that `most` of them fit. */
-function ItemRows({ compact, most, label, costs = false, children }: { compact: boolean; most: number; label?: string; /** Each picture leaves room for its cost under it. */ costs?: boolean; children: ReactNode }) {
+function ItemRows({ compact, most, label, costs = false, fit = false, children }: { fit?: boolean; compact: boolean; most: number; label?: string; /** Each picture leaves room for its cost under it. */ costs?: boolean; children: ReactNode }) {
   return (
-    <div className={`list${compact ? ' compact' : ''}${costs ? ' costs' : ''}`} aria-label={label} {...useFitCols(most, compact, costs)}>
+    <div className={`list${compact ? ' compact' : ''}${costs ? ' costs' : ''}`} aria-label={label} {...useFitCols(most, compact, costs, fit)}>
       {children}
     </div>
   );
 }
 
-export function ItemBrowser({ data, supplyIds, onPick, onEdit, onHover, onShow, showEnemyItems = false, starting, heroClass = null, numberKeys = false, classLocked = false, heroOptions, stats }: Props) {
+export function ItemBrowser({ data, supplyIds, onPick, onEdit, onHover, onShow, showEnemyItems = false, starting, heroClass = null, numberKeys = false, classLocked = false, heroOptions, stats, alwaysFit = false }: Props) {
   const saved = useMemo(loadSearch, []);
   const [tab, setTab] = useState<SavedSearch['tab']>(saved?.tab ?? 'items');
   const [view, setViewState] = useState<View>(loadView);
@@ -461,7 +463,7 @@ export function ItemBrowser({ data, supplyIds, onPick, onEdit, onHover, onShow, 
               `Click one to put it in the bag, or drag it onto the bag or the storage${numberKeys ? '; or press its number, then click where it goes' : ''}.`
             )}
           </div>
-          <ItemRows compact={view === 'compact'} most={most} costs={shopCosts}>
+          <ItemRows compact={view === 'compact'} most={most} costs={shopCosts} fit={alwaysFit}>
             {shown.map((e, i) => (
               <div
                 key={`${e.kind}:${e.id}`}

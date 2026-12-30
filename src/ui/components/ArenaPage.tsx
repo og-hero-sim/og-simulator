@@ -4,15 +4,16 @@
  * half the average win rate against the others. The code goes to Discord, where the bot scores it again.
  */
 import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { type Cell, findFirstFit, footprintOf } from '../../engine/bag';
+import { type Cell, footprintOf } from '../../engine/bag';
 import { battleStartStats } from '../../engine/combat/battle';
 import type { MonteCarloResult } from '../../engine/combat/montecarlo';
-import { solidLayout } from '../../engine/combat/setup';
+import { isSpawnItem, solidLayout } from '../../engine/combat/setup';
 import { shownRating } from '../../engine/arena/groups';
 import { decodeArena, decodeLeagueBuild, encodeArena } from '../../engine/arena/code';
-import { type ArenaEntry, arenaRules, entryIssues, entryOf, gearIds, isSameBuild, leagueList, linkChoices, loadoutOf, mythicPieces, profileOf, sideOf } from '../../engine/arena/league';
-import { type ArenaPuzzle, type ArenaRival, arenaCheck, arenaDailySeed, arenaPuzzle, arenaSeedParts, scoreOf } from '../../engine/arena/puzzle';
+import { type ArenaEntry, arenaRules, entryIssues, gearIds, isSameBuild, leagueList, linkChoices, loadoutOf, mythicPieces, profileOf, type Side, sideOf } from '../../engine/arena/league';
+import { type ArenaFight, type ArenaPuzzle, type ArenaRival, arenaCheck, arenaDailySeed, arenaFight, arenaPuzzle, arenaSeedParts, scoreOf } from '../../engine/arena/puzzle';
 import { type Realism, realismOf, realismText } from '../../engine/arena/realism';
+import { enhancerOf, toggleEnhancedCell } from '../../engine/enhanced';
 import { buildSynergyReport } from '../../engine/effects/synergy';
 import type { GameData } from '../../engine/loader';
 import type { EnemyBuild } from '../../engine/model';
@@ -24,9 +25,10 @@ import { validateLoadout } from '../../engine/validate';
 import { assetUrl, coinIcon, copyIcon, navIcon } from '../assets';
 import { RemoveOverlay, useDragOff } from './DragOff';
 import { type DragItem, useDragLook } from '../drag';
-import { dropInBag, keyOnSelected, landing, lookOf } from '../state/bagEdit';
+import { dropInBag, firstSpot, keyOnSelected, landing, lookOf, removeItem } from '../state/bagEdit';
 import { readArena, saveArena } from '../state/arenas';
-import { type KeyAction, type UiLayout, addPlacement, removePlacement, withIds } from '../state/layoutOps';
+import { type KeyAction, type Stored, type UiLayout, addPlacement, addStored, toStorage, updateStored, withIds } from '../state/layoutOps';
+import { type Work, hasOwnItems, tidyWork } from '../state/puzzleBag';
 import { gearOutside, placeAllGear, swapGear } from '../state/opponentEdit';
 import { today } from '../state/puzzles';
 import { itemLook, itemWorth } from '../state/worth';
@@ -34,7 +36,8 @@ import { useMedia } from '../useMedia';
 import { enginePool } from '../workers/pool';
 import { Bag, BuildPics, winTone, twoRows } from './ArenaPics';
 import { ArenaSlots, heroPic } from './ArenaSlots';
-import { BASE_SIZE, BIG_SIZE, BagGrid, marginFor, rarityColor, setCellSize } from './BagGrid';
+import { BASE_SIZE, BIG_SIZE, BagGrid, marginFor, rarityColor, setCellSize, useCellSize } from './BagGrid';
+import { BattlePicker } from './BattlePicker';
 import { BagPreview } from './BagPreview';
 import { copyText } from './CodeDialogs';
 import { Dialog } from './Dialog';
@@ -43,10 +46,13 @@ import { ItemDrawer } from './ItemDrawer';
 import { Panel } from './Panel';
 import { PuzzleBreakdown } from './PuzzleBreakdown';
 import { versionText } from './Sidebar';
+import { SlotsButton } from './SlotsButton';
+import { Storage, storedView } from './Storage';
 
-/** How much of the bag's empty border may lie over the room's edges (styles.css, .arena-room). */
-const EDGE = 12;
-type Say = (text: string, error?: boolean) => void;
+/** The storage has at least this many rows under the bag, or columns beside it, and at most as many as its other side. */
+const STORE_MIN = 2;
+const STORE_MIN_BESIDE = 3;
+type Say = (text: string, error?: boolean | 'brief') => void;
 const practiceSeed = (league: string) => `arena-${league}-r${freshSeed().toString(36)}`;
 
 /** The arena puzzle a link opens: a seed, or somebody's build (a code); else today's of the first league. */
@@ -103,8 +109,9 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
   const rules = arenaRules(data);
   const check = useMemo(() => arenaCheck(puzzle), [puzzle]);
   const saved = useMemo(() => readArena(puzzle.seed, check), [puzzle, check]);
-  const [entry, setEntry] = useState<ArenaEntry>(() => shown ?? saved?.now ?? structuredClone(target.entry));
-  const [past, setPast] = useState<ArenaEntry[]>([]);
+  const [work, setWork] = useState<Work>(() => tidyWork(data, limits, shown ? { entry: shown, stored: [] } : { entry: saved?.now ?? structuredClone(target.entry), stored: saved?.stored ?? [] }));
+  const { entry, stored } = work;
+  const [past, setPast] = useState<Work[]>([]);
   const [best, setBest] = useState(saved?.best ?? null);
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -115,33 +122,36 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
   const [seeing, setSeeing] = useState<ArenaRival | null>(null);
   /** Win shares of the builds fought so far, the target first. */
   const [real, setReal] = useState<{ key: string; r: Realism } | null>(null);
-  const [fought, setFought] = useState<{ key: string; wins: number[]; work?: MonteCarloResult['work'] } | null>(null);
+  const [fought, setFought] = useState<{ key: string; wins: number[]; fights: ArenaFight[][]; side: Side; work?: MonteCarloResult['work'] } | null>(null);
 
   const side = useMemo(() => sideOf(data, limits, entry), [data, limits, entry]);
   const loadout = useMemo(() => loadoutOf(data, side), [data, side]);
   const issues = useMemo(() => entryIssues(data, limits, entry), [data, limits, entry]);
   const bagIssues = useMemo(() => validateLoadout(loadout, null).filter((i) => i.level === 'error'), [loadout]);
-  const legal = entry.placements.length > 0 && !issues.length;
+  const filled = hasOwnItems(data, entry);
+  const enhancer = useMemo(() => enhancerOf(data, side.profile, entry.hero), [data, side.profile, entry.hero]);
+  const [marking, setMarking] = useState(false);
+  const legal = filled && !issues.length;
   const build = useMemo(() => ({ profile: side.profile, placements: entry.placements }) as unknown as EnemyBuild, [side, entry]);
   const outside = useMemo(() => gearOutside(data, build), [data, build]);
-  const key = useMemo(() => JSON.stringify([entry.hero, entry.gear, entry.mythic, entry.pets, entry.links, entry.placements.map((p) => [p.item, p.x, p.y, p.rotation])]), [entry]);
-  const layout = useMemo<UiLayout>(() => withIds({ placements: entry.placements }), [entry]);
+  const key = useMemo(() => JSON.stringify([entry.hero, entry.gear, entry.mythic, entry.pets, entry.links, entry.placements.map((p) => [p.item, p.x, p.y, p.rotation]), entry.slots]), [entry]);
+  const layout = useMemo<UiLayout>(() => withIds({ placements: entry.placements, storage: stored }), [entry, stored]);
 
-  useEffect(() => saveArena(puzzle.seed, { check, now: entry, best: best ?? undefined }), [puzzle, check, entry, best]);
+  useEffect(() => saveArena(puzzle.seed, { check, now: entry, stored: stored.length ? stored : undefined, best: best ?? undefined }), [puzzle, check, entry, stored, best]);
 
   const change = useCallback(
-    (next: ArenaEntry) => {
-      setPast((p) => [...p.slice(-99), entry]);
-      setEntry(next);
+    (next: ArenaEntry, storage: Stored[] = work.stored) => {
+      setPast((p) => [...p.slice(-99), work]);
+      setWork(tidyWork(data, limits, { entry: next, stored: storage }));
     },
-    [entry],
+    [data, limits, work],
   );
-  const setLayout = (l: UiLayout) => change({ ...entry, placements: l.placements });
+  const setLayout = (l: UiLayout) => change({ ...entry, placements: l.placements }, l.storage ?? []);
   const undo = () => {
     const last = past.at(-1);
     if (!last) return;
     setPast(past.slice(0, -1));
-    setEntry(last);
+    setWork(last);
   };
   const undoRef = useRef(undo);
   undoRef.current = undo;
@@ -163,21 +173,25 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
       const each = (i ? rules.other_fights : rules.target_fights) / 2;
       const opts = { mode: 'arena' as const, seed: 1000 + 1000 * i };
       const [a, b] = await Promise.all([
-        enginePool().monteCarlo(loadout, opponentOf(r.profile, r.layout.placements, r.name), each, opts),
-        enginePool().monteCarlo(loadoutOf(data, r), opponentOf(side.profile, side.layout.placements), each, opts),
+        enginePool().monteCarlo(loadout, opponentOf(r.profile, r.layout, r.name), each, opts),
+        enginePool().monteCarlo(loadoutOf(data, r), opponentOf(side.profile, side.layout), each, opts),
       ]);
-      return { win: (a.winRate + 1 - b.winRate) / 2, work: a.work };
+      const fights = [a, b].flatMap((r, turned) => r.perRun.map((f): ArenaFight => ({ seed: f.seed, turned: !!turned, won: (f.winner === 'player') !== !!turned, duration: f.duration })));
+      return { win: (a.winRate + 1 - b.winRate) / 2, fights, work: a.work };
     };
     const t = setTimeout(async () => {
       try {
         // The shop first: it's quick.
         setReal({ key, r: realismOf(data, limits, entry) });
         const first = await versus(target, 0);
-        const wins = [first.win];
-        if (!gone) setFought({ key, wins: [...wins], work: first.work });
+        const [wins, fights] = [[first.win], [first.fights]];
+        const show = () => !gone && setFought({ key, wins: [...wins], fights: [...fights], side, work: first.work });
+        show();
         for (let i = 1; i < rivals.length && !gone; i += 4) {
-          wins.push(...(await Promise.all(rivals.slice(i, i + 4).map((r, k) => versus(r, i + k)))).map((x) => x.win));
-          if (!gone) setFought({ key, wins: [...wins], work: first.work });
+          const next = await Promise.all(rivals.slice(i, i + 4).map((r, k) => versus(r, i + k)));
+          wins.push(...next.map((x) => x.win));
+          fights.push(...next.map((x) => x.fights));
+          show();
         }
       } catch (e) {
         if (!gone) say(`Couldn't score this build: ${(e as Error).message}`, true);
@@ -203,10 +217,13 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
 
   // ---------------------------------------------------------------- hero, gear, pets, links
   /** What the hero can't buy (any more) goes out, and links that aren't for them. */
-  const settle = (e: ArenaEntry): ArenaEntry => {
+  const changeHero = (hero: string) => {
+    if (hero === entry.hero) return;
+    const e = { ...entry, hero, links: [] };
     const shop = new Set(shopItemsFor(data, loadoutOf(data, sideOf(data, limits, e))).map((i) => i.id));
     const links = linkChoices(data, limits, e.hero);
-    return { ...e, placements: e.placements.filter((p) => data.gear.has(p.item) || shop.has(p.item)), links: e.links.filter((l) => links.skills.includes(l)).slice(0, links.open) };
+    const stays = (p: { item: string }) => data.gear.has(p.item) || shop.has(p.item) || isSpawnItem(data, p.item);
+    change({ ...e, placements: e.placements.filter(stays), links: e.links.filter((l) => links.skills.includes(l)).slice(0, links.open) }, stored.filter(stays));
   };
   const setGear = (slot: string, index: number, to: string | null) => {
     const gear = { ...entry.gear, rings: [...entry.gear.rings], gloves: [...entry.gear.gloves] };
@@ -256,16 +273,20 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
     pick(r.selected, true);
     setLayout(r.layout);
   };
-  // Gear taken out of the bag stays equipped: "Place all gear" brings it back.
   useDragOff('arena', (d) => {
     pick(null);
-    setLayout(removePlacement(layout, d.id));
+    setLayout(removeItem(layout, loadout, d.id));
   });
+  const onStore = (d: DragItem, x: number, y: number) => {
+    const { layout: next, id } = d.kind === 'item' ? addStored(layout, d.item, x, y) : { layout: d.kind === 'placed' ? toStorage(layout, d.id, x, y) : layout, id: d.id };
+    pick(id, true);
+    setLayout(updateStored(next, id, { x, y, rotation: d.rotation }));
+  };
   const buy = (item: string) => {
     const fp = footprintOf(data.items.get(item)!);
-    const at = fp && findFirstFit(solidLayout(data, loadout.layout), fp, 0);
-    if (!at) return say(`No room for ${data.items.get(item)?.name ?? item} in the bag. Make room, or drag it in.`, true);
-    const r = addPlacement(layout, { item, ...at, rotation: 0, supply: false });
+    const at = fp && firstSpot(solidLayout(data, loadout.layout), fp);
+    if (!at) return say(`No room for ${data.items.get(item)?.name ?? item} in the bag, whichever way it's turned. Make room, or drag it to the storage.`, 'brief');
+    const r = addPlacement(layout, { item, ...at, supply: false });
     setLayout(r.layout);
     pick(r.id, !phone);
   };
@@ -273,13 +294,26 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
 
   const phone = useMedia('(max-width: 820px)');
   const box = useRef<HTMLDivElement>(null);
+  const cell = useCellSize();
+  const [store, setStore] = useState({ below: true, cells: 3 });
   const margin = marginFor(loadout.bag.width, loadout.bag.height, [...loadout.layout.items.values()].flatMap((i) => i.cells as Cell[]));
   const [across, tall] = [loadout.bag.width + 2 * margin, loadout.bag.height + 2 * margin];
   useLayoutEffect(() => {
     const el = box.current;
     if (!el || phone) return;
     const owner = {};
-    const fit = () => (el.clientWidth && el.clientHeight ? setCellSize(Math.max(24, Math.min((el.clientWidth + 2 * EDGE - 4) / across, (el.clientHeight + 2 * EDGE - 4) / tall)), owner, BIG_SIZE) : setCellSize(BASE_SIZE, owner, BIG_SIZE));
+    const fit = () => {
+      if (!el.clientWidth || !el.clientHeight) return setCellSize(BASE_SIZE, owner, BIG_SIZE);
+      const [w, h] = [el.clientWidth - 4, el.clientHeight - 4];
+      // Half a cell of the bag's empty border lies over the room's edge; the storage has half a cell of its own (styles.css, .puzzle-bag-room).
+      // The border also stays inside the box's own padding.
+      const under = Math.min(w / (across - 1), (w + 26) / across, h / (tall - 0.5 + STORE_MIN));
+      const next = Math.min(w / (across - 0.5 + STORE_MIN_BESIDE), h / (tall - 1));
+      const size = Math.min(BIG_SIZE, Math.max(24, under, next));
+      const cells = (room: number, min: number) => Math.max(min, Math.min(8, Math.floor((2 * room) / size) / 2));
+      setStore(under >= next ? { below: true, cells: cells(h - (tall - 0.5) * size, STORE_MIN) } : { below: false, cells: cells(w - (across - 0.5) * size, STORE_MIN_BESIDE) });
+      setCellSize(size, owner, BIG_SIZE);
+    };
     fit();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
     ro?.observe(el);
@@ -304,10 +338,12 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
   // ---------------------------------------------------------------- item details
   const LOOSE = 'listed';
   const card = listed ? LOOSE : selected && selected !== putDown ? selected : hovered && hovered !== putDown ? hovered : null;
-  const shownIn = useMemo(() => (listed ? loadoutOf(data, { ...side, layout: { hero: entry.hero, placements: [{ id: LOOSE, item: listed, x: 0, y: 0, rotation: 0, supply: false }] } }) : loadout), [data, listed, side, entry.hero, loadout]);
+  // An item in the storage, or one of the list, shows its details as it is on its own.
+  const lone = listed ?? stored.find((s) => s.id === card)?.item;
+  const shownIn = useMemo(() => (lone && card ? loadoutOf(data, { ...side, layout: { hero: entry.hero, placements: [{ id: card, item: lone, x: 0, y: 0, rotation: 0, supply: false }] } }) : loadout), [data, lone, card, side, entry.hero, loadout]);
   const stats = useMemo(() => aggregateStats(shownIn), [shownIn]);
   const synergy = useMemo(() => buildSynergyReport(shownIn), [shownIn]);
-  const foe = useMemo(() => opponentOf(target.profile, target.layout.placements, target.name), [target]);
+  const foe = useMemo(() => opponentOf(target.profile, target.layout, target.name), [target]);
   const startStats = useMemo(() => battleStartStats(shownIn, foe), [shownIn, foe]);
   const cardStats = card ? stats.items.get(card) : undefined;
 
@@ -318,6 +354,8 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
 
   const targetLoadout = useMemo(() => loadoutOf(data, target), [data, target]);
   const seeingLoadout = useMemo(() => (seeing ? loadoutOf(data, seeing) : null), [data, seeing]);
+  /** My battles against the build that's being looked at. */
+  const battles = seeing && legal && fought?.key === key ? fought.fights[rivals.indexOf(seeing)] : undefined;
   const names = useMemo(() => new Map(rivals.map((r) => [r, r.by ? `${r.name}, by ${r.by}` : r.name])), [rivals]);
   const shareBest = async () => {
     const e = best?.entry;
@@ -330,14 +368,24 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
     ...(weapon?.artifact ? [{ id: 'artifact', name: weapon.artifact.name, icon: weapon.artifact.icon, stars: limits.artifact(weapon.id) }] : []),
     ...limits.auras.flatMap((a) => (data.auras.get(a.id) ? [{ id: a.id, name: data.auras.get(a.id)!.name, icon: data.auras.get(a.id)!.icon, stars: a.stars }] : [])),
   ];
-  const problem = !entry.placements.length ? 'Put items in the bag.' : issues[0];
+  const loose = (p: { item: string }) => !data.gear.has(p.item) && !isSpawnItem(data, p.item);
+  const problem = !filled ? 'Put items in the bag.' : issues[0];
 
   return (
     <>
       {seeing && seeingLoadout && (
-        <Dialog title={`${names.get(seeing) ?? seeing.name}, realism ${pct(realismOf(data, limits, seeing.entry).realism)}`} onCancel={() => setSeeing(null)} actions={[]} cancelLabel="Close" className="arena-look">
-          <Bag loadout={seeingLoadout} />
-          <BuildPics data={data} limits={limits} entry={seeing.entry} />
+        <Dialog title={`${names.get(seeing) ?? seeing.name}, realism ${pct(realismOf(data, limits, seeing.entry).realism)}`} onCancel={() => setSeeing(null)} actions={[]} cancelLabel="Close" className={`arena-look${battles ? ' fought' : ''}`}>
+          <div className="arena-look-in">
+            <div>
+              <Bag loadout={seeingLoadout} />
+              <BuildPics data={data} limits={limits} entry={seeing.entry} />
+            </div>
+            {battles && fought && (
+              <div>
+                <BattlePicker key={rivals.indexOf(seeing)} data={data} battles={battles.map((f) => ({ won: f.won, text: `${f.duration.toFixed(1)}s` }))} run={(i) => arenaFight(data, fought.side, seeing, battles[i]!)} enemy={seeing.name} />
+              </div>
+            )}
+          </div>
         </Dialog>
       )}
       <RemoveOverlay scope="arena" />
@@ -361,7 +409,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
             <div style={{ width: `${score?.score ?? 0}%` }} />
           </div>
           <div className="puzzle-goal">
-            <button className="puzzle-foe" title="See the target's build" onClick={() => setSeeing(target)}>
+            <button className="puzzle-foe" title="See the target's build and my battles against it" onClick={() => setSeeing(target)}>
               <BagPreview loadout={targetLoadout} cell={11} />
               <span>
                 <span className="small muted">Beat</span>
@@ -393,7 +441,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
           </div>
         </section>
         {legal && fought?.work && (phone || !cardStats) && (
-          <Panel title="Against the target" className={`puzzle-breakdown${fought.key === key ? '' : ' old'}`}>
+          <Panel title="Against the target" className={`puzzle-breakdown${fought.key === key ? '' : ' old'}`} tools={<button className="small" title="Any of the battles in full: hits, crits, statuses, targets and luck. The builds above have theirs too: click one" onClick={() => setSeeing(target)}>Details</button>}>
             <PuzzleBreakdown data={data} loadout={loadout} work={fought.work} room={phone ? Infinity : room} onPoint={setPointed} />
           </Panel>
         )}
@@ -411,7 +459,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
           limits={limits}
           entry={entry}
           edit={{
-            onHero: (hero) => hero !== entry.hero && change(settle({ ...entry, hero, links: [] })),
+            onHero: changeHero,
             onGear: setGear,
             onMythic: (id, on) => change({ ...entry, mythic: on ? [...entry.mythic, id] : entry.mythic.filter((g) => g !== id) }),
             onPets: (pets) => change({ ...entry, pets }),
@@ -431,17 +479,18 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
           </span>
           <span className={`arena-problem small${problem ? ' bad' : ' muted'}`} title={issues.join('\n') || (known && `Already in the league: ${known.name}`) || undefined}>
             {outside.length > 0 && (
-              <button onClick={() => change({ ...entryOf(side.profile, placeAllGear(data, build).placements as ArenaEntry['placements']) })} title={`Not in the bag: ${outside.map((g) => data.gear.get(g)?.name).join(', ')}`}>
+              <button onClick={() => change({ ...entry, placements: placeAllGear(data, build).placements as ArenaEntry['placements'] }, stored.filter((s) => !outside.includes(s.item)))} title={`Not in the bag: ${outside.map((g) => data.gear.get(g)?.name).join(', ')}`}>
                 Place all gear
               </button>
             )}
             <span>{problem ?? (known ? `Already in the league: ${known.name}` : outside.length ? `${outside.map((g) => data.gear.get(g)?.name).join(', ')} not in the bag` : '')}</span>
           </span>
           <span className="arena-tools">
+            {enhancer && <SlotsButton enhancer={enhancer} marked={entry.slots?.length ?? 0} on={marking} onToggle={() => (pick(null), setMarking(!marking))} />}
             <button disabled={!past.length} onClick={undo} title="Undo the last change (Ctrl+Z)">
               Undo
             </button>
-            <button onClick={() => change(structuredClone(target.entry))} title="Start from the target's own build">
+            <button onClick={() => change(structuredClone(target.entry), [])} title="Start from the target's own build">
               Copy target
             </button>
             <button disabled={!selected} onClick={() => onKey('rotate')} title="Turn the selected item (Space)">
@@ -450,12 +499,12 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
             <button disabled={!selected} onClick={() => onKey('remove')} title="Take the selected item out (Delete), or drag it off the bag to another box">
               Remove
             </button>
-            <button disabled={!entry.placements.some((p) => !data.gear.has(p.item))} onClick={() => (setSelected(null), change({ ...entry, placements: entry.placements.filter((p) => data.gear.has(p.item)) }))} title="Take every item out; the gear stays">
+            <button disabled={!entry.placements.some(loose)} onClick={() => (setSelected(null), change({ ...entry, placements: entry.placements.filter((p) => !loose(p)) }))} title="Take every item out; the gear and the pets' items stay">
               Empty the bag
             </button>
           </span>
         </div>
-        <div className="arena-room" ref={box} onDragStart={(e) => e.preventDefault()}>
+        <div className={`puzzle-bag-room arena-room${store.below || phone ? ' below' : ''}`} ref={box} style={{ ['--half' as string]: `${cell / 2}px` }} onDragStart={(e) => e.preventDefault()}>
           <BagGrid
             sized={!phone}
             loadout={loadout}
@@ -463,6 +512,13 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
             selected={selected}
             hovered={hovered ?? pointed}
             maskEdit={false}
+            enhanced={entry.slots ?? []}
+            enhancedLook={enhancer}
+            enhanceEdit={marking && !!enhancer}
+            onToggleEnhanced={(x, y) => {
+              const slots = toggleEnhancedCell(entry.slots ?? [], x, y, enhancer?.count ?? 0);
+              if (slots !== entry.slots) change({ ...entry, slots });
+            }}
             scope="arena"
             onSelect={pick}
             onRotate={() => onKey('rotate')}
@@ -473,11 +529,25 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
             dropTarget={(d, x, y) => landing(loadout, d, x, y)}
             onKey={onKey}
           />
+          <Storage
+            scope="arena"
+            items={stored.flatMap((s) => storedView(loadout, s) ?? [])}
+            width={(store.below || phone ? loadout.bag.width : store.cells) * cell}
+            height={(phone ? 3 : store.below ? store.cells : loadout.bag.height) * cell}
+            selected={selected}
+            look={(d) => lookOf(loadout, d)}
+            onSelect={pick}
+            onHover={hover}
+            onRotate={() => onKey('rotate')}
+            onKey={onKey}
+            onDrop={onStore}
+            top={store.below || phone ? 0 : cell / 2}
+          />
         </div>
       </div>
       <div className="arena-shop items-box">
         <Panel title="Items" tools={<CostToggle />}>
-          <ItemBrowser key={entry.hero} data={shopData} supplyIds={NO_IDS} heroClass={heroClass} classLocked onPick={(e) => buy(e.id)} onEdit={() => {}} onHover={(e) => !phone && setListed(e?.id ?? null)} onShow={(id) => setListed(id)} />
+          <ItemBrowser key={entry.hero} data={shopData} supplyIds={NO_IDS} heroClass={heroClass} classLocked alwaysFit onPick={(e) => buy(e.id)} onEdit={() => {}} onHover={(e) => !phone && setListed(e?.id ?? null)} onShow={(id) => setListed(id)} />
         </Panel>
       </div>
     </>

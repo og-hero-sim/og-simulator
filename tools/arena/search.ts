@@ -9,7 +9,8 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
-import { type ArenaEntry, type Limits, type Placement, entryIssues, fromArenaBuild, gearIds, limitsOf, linkChoices, loadoutOf, mythicPieces, profileOf, sameShare, sideOf } from '../../src/engine/arena/league';
+import { type ArenaEntry, type Limits, type Placement, arenaRules, entryIssues, fromArenaBuild, gearIds, limitsOf, linkChoices, loadoutOf, mythicPieces, profileOf, sameShare, sideOf } from '../../src/engine/arena/league';
+import { bestSlots } from '../../src/engine/enhanced';
 import { realismOf } from '../../src/engine/arena/realism';
 import { ratingsOf } from '../../src/engine/arena/groups';
 import { winShare } from '../../src/engine/arena/puzzle';
@@ -53,6 +54,10 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const side = (e: ArenaEntry) => sideOf(data, limits, e);
 const share = (a: ArenaEntry, b: ArenaEntry, fights = FIGHTS, base = 5000) => winShare(data, loadoutOf(data, side(a)), side(a), side(b), fights, base);
 
+/** Pets every build brings (arena_leagues.yaml, `simulator_pets`), first. */
+const ALWAYS = arenaRules(data).simulator_pets;
+const always = (pets: readonly string[]) => [...ALWAYS, ...pets.filter((p) => !ALWAYS.includes(p))];
+
 /** Refits an entry to this league: fewer Mythic pieces, locked links and pets over the points out, items sold until it isn't pure fantasy. */
 function refit(e: ArenaEntry, l: Limits = limits): ArenaEntry | null {
   const links = linkChoices(data, l, e.hero);
@@ -60,8 +65,10 @@ function refit(e: ArenaEntry, l: Limits = limits): ArenaEntry | null {
   const worn = [...new Set(gearIds(cur.gear))];
   // The same piece twice takes two places.
   for (const g of [...e.mythic.filter((x) => worn.includes(x)), ...rng.sample(worn, worn.length)]) if (!cur.mythic.includes(g) && mythicPieces({ ...cur, mythic: [...cur.mythic, g] }) <= (l.mythic ?? 0)) cur.mythic.push(g);
+  cur.pets = always(cur.pets);
+  delete cur.slots; // picked again at the end
   const points = () => sum(cur.pets.map((id) => petCost(l, id)));
-  while (points() > data.config!.pets.activation_points) cur.pets.splice(rng.int(cur.pets.length), 1);
+  while (cur.pets.length > 3 || points() > data.config!.pets.activation_points) cur.pets.splice(ALWAYS.length + rng.int(cur.pets.length - ALWAYS.length), 1);
   const shop = new Set(shopItemsFor(data, loadoutOf(data, sideOf(data, l, { ...cur, placements: [] }))).map((i) => i.id));
   const gear = gearIds(cur.gear);
   const items = cur.placements.filter((p) => !data.gear.has(p.item) && shop.has(p.item));
@@ -191,7 +198,7 @@ function trim(s: State): void {
     const at = strengths(s);
     const order = [...s.members].sort((a, b) => at.get(b.id)! - at.get(a.id)!);
     // Two of a kind: the weaker one goes. Then heroes with too many, then the weakest; the best counter to the best build stays.
-    const twin = order.find((m, i) => order.slice(0, i).some((o) => sameShare(m.entry, o.entry) >= 0.7));
+    const twin = order.find((m, i) => order.slice(0, i).some((o) => sameShare(data, m.entry, o.entry) >= 0.7));
     const many = order.find((m, i) => order.slice(0, i).filter((o) => o.entry.hero === m.entry.hero).length >= PER_HERO);
     const best = order[0]!;
     const counter = order.slice(1).sort((a, b) => s.wins[`${b.id}|${best.id}`]! - s.wins[`${a.id}|${best.id}`]!)[0];
@@ -213,12 +220,17 @@ function improve(e: ArenaEntry, s: State, iterations: number): { entry: ArenaEnt
   const me = side(e);
   // How far it may stray from what the shop gives: the ratings decide later whether that paid off.
   const floor = Math.min(realismOf(data, limits, e).realism, rng.pick([1, 1, 0.85, 0.7])!);
-  const g = optimize(data, me.profile, me.layout, foes.map((m, i) => ({ name: `${m.id}`, weight: i ? 1 : 2, enemy: [opponentOf(profileOf(data, limits, m.entry), m.entry.placements)] })), {
+  const g = optimize(data, me.profile, me.layout, foes.map((m, i) => ({ name: `${m.id}`, weight: i ? 1 : 2, enemy: [opponentOf(profileOf(data, limits, m.entry), side(m.entry).layout)] })), {
     mode: 'arena', goal: 'win', seeds: Math.ceil(CHANGE_FIGHTS / foes.length), iterations, shieldWeight: 0, allowItemChanges: true, startingEquipment: false, valueBudget: Infinity, itemsAllowed: (items) => realismOf(data, limits, { ...e, placements: items.map((item) => ({ id: item, item, x: 0, y: 0, rotation: 0, supply: false })) }).realism >= floor, temperature: 6, seedBase: 1 + rng.int(1e6), searchSeed: rng.int(1e9),
   });
   let r = g.next();
   while (!r.done) r = g.next();
-  return { entry: { ...e, placements: r.value.best.placements.map((p, i) => ({ ...p, id: `p${i + 1}` })) }, win: r.value.best.winRate };
+  const entry: ArenaEntry = { ...e, placements: r.value.best.placements.map((p, i) => ({ ...p, id: `p${i + 1}` })) };
+  // Venom's and Cecilia's slots, where they help most against the same builds.
+  const pick = bestSlots(data, me.profile, side(entry).layout);
+  let got = pick.next();
+  while (!got.done) got = pick.next(got.value.map((slots) => sum(foes.map((m) => share({ ...entry, slots }, m.entry, 4, 8000)))));
+  return { entry: got.value.length ? { ...entry, slots: got.value } : entry, win: r.value.best.winRate };
 }
 
 const read = (l: string): State | null => (existsSync(fileOf(l)) ? (JSON.parse(readFileSync(fileOf(l), 'utf8')) as State) : null);
@@ -228,12 +240,14 @@ const save = (s: State) => {
 };
 
 let state = read(league);
-if (!state) {
+// A group from before a rule changed starts again from its own builds.
+const before = state && state.members.some((m) => ALWAYS.some((p) => !m.entry.pets.includes(p))) ? state.members.map((m) => m.entry) : [];
+if (!state || before.length) {
   state = { next: 1, tried: 0, members: [], wins: {} };
   // The builds there are already: this league's, then the placement puzzles' strong builds.
   const known = data.arena_builds.filter((b) => b.league === league && !b.any_coins).map(fromArenaBuild);
   const strong = data.strong_builds.map((b): ArenaEntry => ({ hero: b.hero, gear: b.gear, mythic: b.mythic ?? [], pets: (b.pets ?? []).map((p) => p.id), links: [], placements: fromStrongBuild(b).layout.placements }));
-  for (const e of [...known, ...strong]) {
+  for (const e of [...before, ...known, ...strong]) {
     const fit = refit(e);
     if (fit) add(state, fit);
   }
@@ -243,7 +257,7 @@ for (const m of [...state.members].slice(0, 10)) {
   const own = m.entry.pets.filter((p) => !shopPets.includes(p));
   for (const pets of [...own.map((p) => [...shopPets, p]), ...shopPets.flatMap((s) => own.map((p) => [s, ...own.filter((x) => x !== p)]))]) {
     const e: ArenaEntry = { ...structuredClone(m.entry), pets };
-    if (pets.length <= 3 && !entryIssues(data, limits, e).length) add(state, e);
+    if (pets.length <= 3 && ALWAYS.every((p) => pets.includes(p)) && !entryIssues(data, limits, e).length) add(state, e);
   }
 }
 save(state);

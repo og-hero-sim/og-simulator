@@ -6,26 +6,18 @@
  * The build is written with the build codes' table of ids (saves/codeTable.ts, which only ever grows): three characters per id.
  */
 import type { GameData } from '../loader';
-import { CODE_TABLE } from '../saves/codeTable';
+import { ID_WIDTH as WIDTH, idCode, idOf, readSlot, slotCode } from '../saves/idCode';
 import { type ArenaPuzzle, arenaCheck, arenaPuzzle } from './puzzle';
 import { type ArenaEntry, type Placement, RANDOM, entryIssues, limitsOf } from './league';
 
 const HEAD = 'OGA1';
 export const ARENA_CODE = /OGA1\.[a-z0-9-]{1,40}\.[a-z0-9]{1,8}\.[a-z0-9-]+/;
-const WIDTH = 3;
-const index = new Map(CODE_TABLE.map((id, i) => [id, i]));
 
-const idCode = (id: string) => {
-  const i = index.get(id);
-  if (i === undefined) throw new Error(`"${id}" isn't in the code table (npm run code-table).`);
-  return i.toString(36).padStart(WIDTH, '0');
-};
-
-/** hero - weapon shield - rings - gloves - mythic flags - pets - links - items; "zzz" stands for an empty weapon or shield. */
+/** hero - weapon shield - rings - gloves - mythic flags - pets - links - items; "zzz" stands for an empty weapon or shield, and among the items for an enhanced slot. */
 export function encodeEntry(e: ArenaEntry): string {
   const ids = (xs: readonly string[]) => xs.map(idCode).join('');
   const one = (x: string | null) => (x ? idCode(x) : 'zzz');
-  return [idCode(e.hero), one(e.gear.weapon) + one(e.gear.shield), ids(e.gear.rings), ids(e.gear.gloves), ids(e.mythic), ids(e.pets), ids(e.links), e.placements.map((p) => idCode(p.item) + p.x.toString(36) + p.y.toString(36) + p.rotation / 90).join('')].join('-');
+  return [idCode(e.hero), one(e.gear.weapon) + one(e.gear.shield), ids(e.gear.rings), ids(e.gear.gloves), ids(e.mythic), ids(e.pets), ids(e.links), [...e.placements.map((p) => idCode(p.item) + p.x.toString(36) + p.y.toString(36) + p.rotation / 90), ...(e.slots ?? []).map(slotCode)].join('')].join('-');
 }
 
 export function decodeEntry(text: string): ArenaEntry | null {
@@ -33,7 +25,7 @@ export function decodeEntry(text: string): ArenaEntry | null {
   if (parts.length !== 8) return null;
   let bad = false;
   const id = (s: string) => {
-    const v = CODE_TABLE[parseInt(s, 36)];
+    const v = idOf(s);
     if (!v) bad = true;
     return v ?? '';
   };
@@ -43,12 +35,14 @@ export function decodeEntry(text: string): ArenaEntry | null {
   };
   const ids = (s: string) => chunks(s, WIDTH).map(id);
   const [weapon, shield] = chunks(parts[1]!, WIDTH).map((s) => (s === 'zzz' ? null : id(s)));
-  const placements = chunks(parts[7]!, WIDTH + 3).map((s, i): Placement => {
+  const all = chunks(parts[7]!, WIDTH + 3);
+  const slots = all.flatMap((s) => readSlot(s) ?? []);
+  const placements = all.filter((s) => !readSlot(s)).map((s, i): Placement => {
     const [x, y, turns] = [...s.slice(WIDTH)].map((c) => parseInt(c, 36)) as [number, number, number];
     if (turns > 3) bad = true;
     return { id: `p${i + 1}`, item: id(s.slice(0, WIDTH)), x, y, rotation: (turns * 90) as Placement['rotation'], supply: false };
   });
-  const e: ArenaEntry = { hero: id(parts[0]!), gear: { weapon: weapon ?? null, shield: shield ?? null, rings: ids(parts[2]!), gloves: ids(parts[3]!) }, mythic: ids(parts[4]!), pets: ids(parts[5]!), links: ids(parts[6]!), placements };
+  const e: ArenaEntry = { hero: id(parts[0]!), gear: { weapon: weapon ?? null, shield: shield ?? null, rings: ids(parts[2]!), gloves: ids(parts[3]!) }, mythic: ids(parts[4]!), pets: ids(parts[5]!), links: ids(parts[6]!), placements, ...(slots.length ? { slots } : {}) };
   return bad || !placements.length || placements.length > 60 ? null : e;
 }
 

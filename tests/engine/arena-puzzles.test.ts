@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { decodeArena, decodeEntry, decodeLeagueBuild, encodeArena, encodeEntry, encodeLeagueBuild } from '../../src/engine/arena/code';
 import { type Losses, fieldAverage, groupWeights, ratingsOf } from '../../src/engine/arena/groups';
 import { type ArenaEntry, arenaRules, entryIssues, entryOf, fromArenaBuild, gearIds, isSameBuild, leagueList, leagueRatings, limitsOf, linkChoices, loadoutOf, profileOf, sideOf } from '../../src/engine/arena/league';
-import { arenaBuildsOn, arenaCheck, arenaDailySeed, arenaPuzzle, arenaScore, arenaSeedParts, rivalsOf, scoreOf, winShare } from '../../src/engine/arena/puzzle';
+import { arenaBuildsOn, arenaCheck, arenaDailySeed, arenaFight, arenaPuzzle, arenaScore, arenaSeedParts, rivalsOf, scoreOf, winShare } from '../../src/engine/arena/puzzle';
 import { arenaFile, standings, withPlayers } from '../../src/engine/arena/standings';
 import { realismOf, suppliesOf } from '../../src/engine/arena/realism';
 import { shopTrip, shopsOf } from '../../src/engine/arena/shop-run';
@@ -88,6 +88,11 @@ describe('data/arena_builds.yaml', () => {
       const lim = limits(b.league);
       expect(entryIssues(data, lim, fromArenaBuild(b)), `${b.league} ${b.hero} ${b.name}`).toEqual([]);
     }
+  });
+
+  it("always has Mimic among the pets of the simulator's builds (owner, 2026-12-30)", () => {
+    expect(arenaRules(data).simulator_pets).toContain('mimic');
+    for (const b of data.arena_builds) if (!b.by && !b.any_coins) expect(b.pets, `${b.league} ${b.name}`).toEqual(expect.arrayContaining(arenaRules(data).simulator_pets));
   });
 
   it('has enough builds per league, no two alike, best first', () => {
@@ -285,6 +290,20 @@ describe('a link to a build in its league', () => {
   });
 });
 
+describe('one battle of a score', () => {
+  it('can be fought again from my side, whichever side it was fought from (owner, 2026-12-30: "Let me pick any of the battles you run")', () => {
+    const p = arenaPuzzle(data, 'arena-diamond-2026-12-30')!;
+    const [a, b] = [p.target, p.others[0]!];
+    let won = 0;
+    for (const turned of [false, true]) for (let i = 0; i < 5; i++) {
+      const r = arenaFight(data, a, b, { seed: 1000 + i, turned });
+      expect(r.fights[0]!.enemy).toBe(b.name);
+      if (r.winner === 'player') won++;
+    }
+    expect(won / 10).toBeCloseTo(winShare(data, loadoutOf(data, a), a, b, 10, 1000), 9);
+  });
+});
+
 describe("players' builds in a league", () => {
   const read = (text: string) => {
     const files = readDataDir(join(__dirname, '../../data')).map((f) => (f.path === 'arena_builds.yaml' ? { ...f, text } : f));
@@ -309,9 +328,11 @@ describe("players' builds in a league", () => {
   });
 
   it('a nearly known build, or one that breaks the limits, stays out', { timeout: 60_000 }, () => {
-    const rules = { ...data, arena: { ...data.arena!, leagues: data.arena!.leagues.map((l) => ({ ...l, hero_stars: { rare: 0, epic: 0, legendary: 0 } })) } };
+// Platinum has no Mythic gear.
+    const mythic = { ...player, entry: { ...player.entry, mythic: [player.entry.gear.weapon!] } };
     expect(withPlayers(data, 'platinum', [{ by: 'copy', entry: own }], 2).some((b) => b.by)).toBe(false);
-    expect(standings(rules, 'platinum', [player], { fights: 2 })).toEqual([]);
+    expect(standings(data, 'platinum', [mythic], { fights: 2 })).toEqual([]);
+    expect(standings(data, 'platinum', [player], { fights: 2 })).toHaveLength(1);
   });
 
   it("take the simulator's places first when the league is full", { timeout: 120_000 }, () => {
@@ -332,7 +353,7 @@ describe('realism (owner, 2026-12-30: "no fixed coin limits. We need a realistic
     for (const [big, small] of [['wooden_shield', 'buckler'], ['large_hp_potion', 'hp_potion']]) expect(data.items.get(big!)!.components).toEqual([small, small]);
   });
 
-  it("shows what the owner said: a fifth of the slots merged and on sale, no Legendary, and about 9% of the others on sale", () => {
+  it("shows what the owner said: a fifth of the slots merged and on sale, no Legendary, and about 8% of the others on sale", () => {
     const slots = shopsOf(data, 'rose').regular.flat(2);
     const merged = slots.filter((s) => data.items.get(s.id)!.components.length);
     expect(merged.length / slots.length).toBeCloseTo(0.2, 1);
@@ -341,7 +362,7 @@ describe('realism (owner, 2026-12-30: "no fixed coin limits. We need a realistic
     expect([by('uncommon'), by('rare'), by('epic')].every((x) => Math.abs(x - 1 / 3) < 0.03)).toBe(true);
     expect(by('legendary')).toBe(0);
     const plain = slots.filter((s) => !data.items.get(s.id)!.components.length);
-    expect(plain.filter((s) => s.sale).length / plain.length).toBeCloseTo(0.09, 1);
+    expect(plain.filter((s) => s.sale).length / plain.length).toBeCloseTo(0.08, 1);
   });
 
   it('is full for a few cheap items and nothing for a bag no shop gives', () => {
@@ -383,7 +404,7 @@ describe('realism (owner, 2026-12-30: "no fixed coin limits. We need a realistic
     const me = sideOf(data, lim, e);
     const most = (items: readonly string[]) => items.length <= e.placements.filter((p) => data.items.has(p.item)).length;
     const asked: string[][] = [];
-    const g = optimize(data, me.profile, me.layout, [{ name: 'x', enemy: [opponentOf(me.profile, me.layout.placements)] }], {
+    const g = optimize(data, me.profile, me.layout, [{ name: 'x', enemy: [opponentOf(me.profile, me.layout)] }], {
       mode: 'arena', goal: 'win', seeds: 1, iterations: 12, shieldWeight: 0, allowItemChanges: true, startingEquipment: false, valueBudget: Infinity, temperature: 6, seedBase: 1, searchSeed: 3,
       itemsAllowed: (items) => (asked.push(items), most(items)),
     });
@@ -400,13 +421,13 @@ describe('the engine', () => {
     const e: ArenaEntry = { hero: 'rose', gear: { weapon: 'deathrattle', shield: null, rings: [], gloves: [] }, mythic: ['deathrattle'], pets: [], links: [], placements: [{ id: 'p1', item: 'deathrattle', x: 0, y: 0, rotation: 0, supply: false }] };
     const s = sideOf(data, limits('master'), e);
     s.profile.basic_stats.hp = '200K'; // one charged scream kills
-    for (let seed = 1; seed <= 6; seed++) expect(['player', 'enemy', null, 'draw']).toContain(runBattle(loadoutOf(data, s), [opponentOf(s.profile, s.layout.placements)], { mode: 'arena', seed, trace: false }).winner);
+    for (let seed = 1; seed <= 6; seed++) expect(['player', 'enemy', null, 'draw']).toContain(runBattle(loadoutOf(data, s), [opponentOf(s.profile, s.layout)], { mode: 'arena', seed, trace: false }).winner);
   });
 
   it('Optimize brings no starting equipment when told not to', () => {
     const lim = limits('platinum');
     const s = sideOf(data, lim, first('platinum'));
-    const g = optimize(data, s.profile, s.layout, [{ name: 'x', enemy: [opponentOf(s.profile, s.layout.placements)] }], { mode: 'arena', goal: 'win', seeds: 1, iterations: 25, shieldWeight: 0, temperature: 6, allowItemChanges: true, startingEquipment: false, seedBase: 1, searchSeed: 3 });
+    const g = optimize(data, s.profile, s.layout, [{ name: 'x', enemy: [opponentOf(s.profile, s.layout)] }], { mode: 'arena', goal: 'win', seeds: 1, iterations: 25, shieldWeight: 0, temperature: 6, allowItemChanges: true, startingEquipment: false, seedBase: 1, searchSeed: 3 });
     let r = g.next();
     while (!r.done) r = g.next();
     for (const c of r.value.candidates) expect(c.placements.some((p) => p.supply)).toBe(false);

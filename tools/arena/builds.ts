@@ -15,7 +15,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ARENA_CODE, decodeEntry } from '../../src/engine/arena/code';
-import { type ArenaEntry, entryIssues, fromArenaBuild, guestRating, leagueRatings, limitsOf, sideOf } from '../../src/engine/arena/league';
+import { type ArenaEntry, arenaRules, entryIssues, fromArenaBuild, guestRating, leagueRatings, limitsOf, sideOf } from '../../src/engine/arena/league';
 import { shownRating } from '../../src/engine/arena/groups';
 import { arenaSeedParts } from '../../src/engine/arena/puzzle';
 import { type Found, anyCoinsWins, arenaFile, describe, leagueBuilds, standings } from '../../src/engine/arena/standings';
@@ -53,7 +53,7 @@ function finish(league: string, extra: number): ArenaBuild[] {
   const state = existsSync(out(league)) ? (JSON.parse(readFileSync(out(league), 'utf8')) as { members: { entry: ArenaEntry }[] }) : { members: [] };
   const here = leagueBuilds(data, league).map((b): Found => ({ entry: fromArenaBuild(b), ...(b.by ? { by: b.by } : {}) }));
   const players = [...here.filter((f) => f.by), ...approved(league)];
-  const found = [...players, ...here.filter((f) => !f.by), ...state.members.map((m): Found => ({ entry: m.entry }))];
+  const found = [...players, ...here.filter((f) => !f.by), ...state.members.map((m): Found => ({ entry: m.entry }))].filter((f) => f.by || arenaRules(data).simulator_pets.every((p) => f.entry.pets.includes(p)));
   const all = standings(data, league, found);
   const entries = all.map(fromArenaBuild);
 
@@ -73,7 +73,7 @@ function finish(league: string, extra: number): ArenaBuild[] {
   for (let k = 1; Date.now() < end; k++) {
     const from = k % 3 ? rich : entries[k % Math.min(4, entries.length)]!;
     const s = sideOf(data, limits, from);
-    const g = optimize(data, s.profile, s.layout, entries.slice(0, 6).map((o, i) => ({ name: `${i}`, enemy: [opponentOf(sideOf(data, limits, o).profile, o.placements)] })), { mode: 'arena', goal: 'win', seeds: Math.ceil(100 / Math.min(6, entries.length)), iterations: 20, shieldWeight: 0, allowItemChanges: true, startingEquipment: false, valueBudget: Infinity, temperature: 6, seedBase: 77 + 100 * k, searchSeed: k });
+    const g = optimize(data, s.profile, s.layout, entries.slice(0, 6).map((o, i) => ({ name: `${i}`, enemy: [opponentOf(sideOf(data, limits, o).profile, sideOf(data, limits, o).layout)] })), { mode: 'arena', goal: 'win', seeds: Math.ceil(100 / Math.min(6, entries.length)), iterations: 20, shieldWeight: 0, allowItemChanges: true, startingEquipment: false, valueBudget: Infinity, temperature: 6, seedBase: 77 + 100 * k, searchSeed: k });
     let r = g.next();
     while (!r.done) r = g.next();
     const e = { ...from, placements: r.value.best.placements.map((p, i) => ({ ...p, id: `p${i + 1}` })) };

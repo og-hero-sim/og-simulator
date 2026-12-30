@@ -125,6 +125,76 @@ describe('Arena puzzle', () => {
     expect(now()).toHaveLength(before);
   });
 
+  it('has a storage: items in it are not in the build and cost nothing; Undo and a reload keep it (owner, 2026-12-30)', () => {
+    const ui = open(SEED);
+    const ptr = (el: Element, type: string, x: number, y: number) => fireEvent(el, new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 }));
+    const saved = () => readArena(SEED, arenaCheck(P))!;
+    const before = saved().now.placements.length;
+    const drag = (from: Element, to: Element) => {
+      ptr(from, 'pointerdown', 5, 5);
+      ptr(to, 'pointermove', 30, 30);
+      ptr(to, 'pointerup', 30, 30);
+    };
+    const box = () => screen.getByRole('region', { name: 'Storage' });
+    drag(document.querySelector('.arena-room .item-cell')!, box());
+    expect(saved().now.placements).toHaveLength(before - 1);
+    expect(saved().stored).toHaveLength(1);
+    expect(entryIssues(data, limitsOf(data, 'diamond')!, saved().now)).toEqual([]);
+    ui.unmount();
+    open(SEED);
+    expect(box().querySelectorAll('.stored-item')).toHaveLength(1);
+    // Let go over another box of the page, it's gone.
+    drag(box().querySelector('.stored-item')!, document.querySelector('.arena-shop .panel')!);
+    expect(saved().stored).toBeUndefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(saved().stored).toHaveLength(1);
+  });
+
+  it("puts the pets' items in the bag to move around, and takes them out with the pet (owner, 2026-12-30)", () => {
+    const own = { ...P.target.entry, pets: ['venomous_spider'], placements: P.target.entry.placements.filter((q, i) => data.gear.has(q.item) || i % 2) };
+    saveArena(SEED, { check: arenaCheck(P), now: own });
+    open(SEED);
+    const sacks = () => readArena(SEED, arenaCheck(P))!.now.placements.filter((p) => data.items.get(p.item)?.kind === 'pet_spawn');
+    expect(sacks().length).toBeGreaterThan(0);
+    expect(document.querySelector('.arena-room .spawn-shadow')).toBeTruthy();
+    fireEvent.pointerDown(document.body); // the test before this one ended on a drag
+    fireEvent.click(within(screen.getByRole('list', { name: 'Pet slots' })).getAllByRole('listitem')[0]!);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove pet' }));
+    expect(sacks()).toHaveLength(0);
+  });
+
+  it("marks the slots Venom's skill works on, and the code carries them (owner, 2026-12-30)", () => {
+    saveArena(SEED, { check: arenaCheck(P), now: { ...P.target.entry, hero: 'venom', links: [], placements: P.target.entry.placements.filter((q) => data.gear.has(q.item)) } });
+    open(SEED);
+    const button = () => screen.getByRole('button', { name: /^Poison Coating/ });
+    expect(button().textContent).toMatch(/0\/2$/);
+    fireEvent.click(button());
+    const cells = () => document.querySelectorAll('.arena-room .bag .cell.on');
+    for (const i of [0, 9, 20]) fireEvent.click(cells()[i]!);
+    // Only as many as the skill has.
+    expect(button().textContent).toMatch(/2\/2$/);
+    const { slots } = readArena(SEED, arenaCheck(P))!.now;
+    expect(slots).toHaveLength(2);
+    const back = decodeArena(data, encodeArena(P, readArena(SEED, arenaCheck(P))!.now));
+    expect(back.ok && back.entry.slots).toEqual(slots);
+  });
+
+  it('shows every battle against a build of the league, and the breakdown of the one picked (owner, 2026-12-30)', async () => {
+    open(SEED);
+    await scored();
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    const list = within(screen.getByRole('dialog')).getAllByRole('option');
+    expect(list).toHaveLength(40);
+    const won = list.filter((b) => b.title.includes('won')).length;
+    expect(screen.getByText(`${won} of 40 won`)).toBeTruthy();
+    fireEvent.click(list[39]!);
+    expect(within(screen.getByRole('dialog')).getByRole('region', { name: 'Battle breakdown' })).toBeTruthy();
+    expect(screen.getAllByRole('option', { selected: true })[0]!.title).toMatch(/^Battle 40/);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+    fireEvent.click(within(screen.getByRole('list', { name: "The league's other builds" })).getAllByRole('listitem')[0]!);
+    expect(within(screen.getByRole('dialog')).getAllByRole('option')).toHaveLength(10);
+  }, 40000);
+
   it('the pet picker has the shop pets too (owner, 2026-12-30: "include econ pets")', () => {
     open(SEED);
     // A new press: the click right after a drag doesn't count (the test before this one ended on a drag).

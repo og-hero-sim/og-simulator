@@ -14,6 +14,7 @@ rules:
   best_target_pct: 50          # [UNVERIFIED] how often the league's best build is the day's target; other days it's one of the others
   builds_max: 16               # [UNVERIFIED] builds in a league; the weakest leave when a player's joins
   builds_simulator: 4          # [UNVERIFIED] of those, how many the simulator's own keep once players' builds need the room
+  simulator_pets: [mimic]      # always among the pets of the simulator's builds (owner, 2026-12-30: "put mimic on every enemy build")
   builds_per_hero: 2           # [UNVERIFIED] the simulator's builds with the same hero (players' don't count)
 leagues:
   - id: master

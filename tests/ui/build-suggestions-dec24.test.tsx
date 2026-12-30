@@ -22,7 +22,7 @@ import { placeAt } from '../../src/ui/components/Dialog';
 import { SlotHost } from '../../src/ui/components/SlotPopout';
 import { browserStore, lastBuild } from '../../src/ui/saves';
 import { DEFAULT_SETTINGS, setSettings } from '../../src/ui/settings';
-import { toggleEnhancedCell } from '../../src/ui/state/bagSizes';
+import { toggleEnhancedCell } from '../../src/engine/enhanced';
 
 const css = readFileSync(join(ROOT, 'src/ui/styles.css'), 'utf8');
 const hadMedia = window.matchMedia;

@@ -2,7 +2,7 @@
  * What an arena puzzle's build brings besides its items: hero, gear, pets and skill links, as the same picture slots and
  * popouts as everywhere. The stars and rarities are the league's, so there's nothing to set but which.
  */
-import { type ArenaEntry, type Limits, gearIds, linkChoices, mythicPieces } from '../../engine/arena/league';
+import { type ArenaEntry, type Limits, gearIds, linkChoices, linkInfo, mythicPieces } from '../../engine/arena/league';
 import type { GameData, Gear, Hero } from '../../engine/loader';
 import { CLASSES } from '../../engine/model';
 import { assetUrl, classIcon, petCostIcon } from '../assets';
@@ -179,26 +179,25 @@ function LinkSlots({ data, limits, entry, onLinks }: { data: GameData; limits: L
   const [open, setOpen] = useOpenSlot();
   const { open: count, skills } = linkChoices(data, limits, entry.hero);
   const me = data.heroes.get(entry.hero)!;
-  const from = (skill: string) => [...data.heroes.values()].find((h) => h.skill_links.some((l) => l.skill === skill));
   const tiles = data.config!.heroes.skill_link_stars.map((stars, i): SlotTile => {
     const key = `link${i}`;
     if (i >= count) return { key, label: `Link slot ${i + 1}: opens at ${stars}★`, empty: true, glyph: 'link', dim: true, locked: true, disabled: true, badge: `${stars}★` };
     const l = entry.links[i];
-    const h = l ? from(l) : undefined;
-    return h ? { key, label: `Link slot ${i + 1}: ${data.skills.get(l!)?.name ?? l}, from ${h.name}`, src: heroPic(h), glyph: 'link' } : { key, label: `Link slot ${i + 1}: empty`, empty: true, glyph: 'link', disabled: i > entry.links.length };
+    const link = l ? linkInfo(data, l) : undefined;
+    return link?.hero ? { key, label: `Link slot ${i + 1}: ${link.name}, from ${link.hero.name} (${link.stars}★)`, src: heroPic(link.hero), glyph: 'link', badge: `${link.stars}★` } : { key, label: `Link slot ${i + 1}: empty`, empty: true, glyph: 'link', disabled: i > entry.links.length };
   });
   const i = open ? Number(open.slice(4)) : -1;
   const now = entry.links[i] ?? null;
   const options = [...data.heroes.values()]
     .filter((h) => h.class === me.class && h.id !== me.id)
     .flatMap((h) => h.skill_links.map((l) => ({ value: l.skill, label: `${data.skills.get(l.skill)?.name ?? l.skill} (${h.name})`, src: heroPic(h), badge: `${l.stars}★`, locked: !skills.includes(l.skill), disabled: l.skill !== now && entry.links.includes(l.skill), title: `${data.skills.get(l.skill)?.name ?? l.skill}, from ${h.name}${skills.includes(l.skill) ? '' : `: needs ${l.stars}★, ${h.name} has ${limits.hero(h.id)}★ here`}` })));
-  const text = now ? from(now)?.skills.find((s) => s.id === now)?.text : undefined;
+  const text = now ? linkInfo(data, now).hero?.skills.find((s) => s.id === now)?.text : undefined;
   return (
     <SlotHost className="link-host" tiles={<SlotTiles label="Link slots" tiles={tiles} open={open} onOpen={setOpen} />} open={!!open} title="Skill link" onClose={() => setOpen(null)}>
       <PicGrid label="Skill links" options={options} value={now} onPick={(v) => onLinks(now ? entry.links.map((l) => (l === now ? v : l)) : [...entry.links, v])} onNone={now ? () => onLinks(entry.links.filter((l) => l !== now)) : undefined} noneLabel="No link" />
       {now && (
         <div className="popout-details small">
-          <b>{data.skills.get(now)?.name ?? now}</b> <span className="muted">from {from(now)?.name}</span>
+          <b>{data.skills.get(now)?.name ?? now}</b> <span className="muted">from {linkInfo(data, now).hero?.name}</span>
           {text && <div className="muted">{text}</div>}
         </div>
       )}

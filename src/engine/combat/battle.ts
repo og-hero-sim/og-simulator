@@ -520,7 +520,8 @@ class Battle implements EffectApi {
     // Bonuses per status stack, worked out at each hit.
     this.perStatus = [];
     this.scaledBonuses = [];
-    for (const it of this.owners(this.sides.player)) {
+    // Both sides: an enemy build's Cobra Whip works like mine (owner's build, 2026-12-30: it did nothing on the enemy side).
+    for (const it of this.order.flatMap((side) => [...this.owners(this.sides[side])])) {
       for (const { effect } of it.effects) {
         if (effect.action !== 'add_stat_pct' || !effect.per_status || (effect.trigger !== 'passive' && effect.trigger !== 'battle_start')) continue;
         for (const t of this.itemTargets(it, effect)) {
@@ -618,14 +619,19 @@ class Battle implements EffectApi {
       }
     }
     const tie = this.cfg.combat.mutual_kill_winner;
-    const winner: Side = tie === 'random' ? (this.rng.chance(50) ? 'player' : 'enemy') : tie;
+    const winner: Side = tie === 'random' ? this.coin() : tie;
     return { winner, why: `HP % and Block equal: ${this.sides[winner].name} wins${tie === 'random' ? ' (coin flip)' : ''}` };
+  }
+
+  /** A seeded coin flip: heads is the side that acts first, so a fight with the sides' order turned round stays its mirror image. */
+  private coin(): Side {
+    return this.order[this.rng.chance(50) ? 0 : 1]!;
   }
 
   private settleDeaths() {
     if (this.dying.size === 0) return;
     const tie = this.cfg.combat.mutual_kill_winner;
-    const winner: Side = this.dying.size === 2 ? (tie === 'random' ? (this.rng.chance(50) ? 'player' : 'enemy') : tie) : other([...this.dying][0]!);
+    const winner: Side = this.dying.size === 2 ? (tie === 'random' ? this.coin() : tie) : other([...this.dying][0]!);
     if (this.dying.size === 2) this.logOn && this.emitLog({ type: 'note', side: winner, detail: `Both fall in the same tick: ${this.sides[winner].name} wins${tie === 'random' ? ' (coin flip)' : ''}` });
     for (const side of this.dying) {
       const c = this.sides[side];
