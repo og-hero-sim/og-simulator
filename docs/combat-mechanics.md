@@ -100,7 +100,8 @@ All start-of-battle and passive actions run in priority order, lower first [conf
 | 30 | Gain Block, heal, lose HP |
 | 35 | Seal |
 | 40 | Remove Block |
-| 50 | Damage, attacks, activations, **gear weapon basic attacks** |
+| 50 | Damage (Red Dragon), attacks and activations by Start of Battle effects |
+| 60 | **Gear weapon basic attacks** (Divine Smite), after every Start of Battle effect of both sides [you, 2026-12-30] |
 
 - Normal items **don't** attack at the start. They begin their first cooldown.
 - The enemy's starting statuses are applied when the fight sets up, before this.

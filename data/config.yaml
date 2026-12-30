@@ -184,7 +184,8 @@ combat:
   skill_damage_gets_attack_dmg: true             # confirmed: Attack DMG Increase applies to gear skills
 
 # Start of battle: lower goes first; ties go in bag order. Torch's Burn (apply_status) lands before
-# anything that hits. gear_basic_attack = gear weapons hit at the start (normal items start on cooldown).
+# anything that hits. gear_basic_attack = gear weapons hit at the start (normal items start on cooldown), after every
+# Start of Battle effect of both sides (the owner, 2026-12-30, about Block, Red Dragon and Outlaw Tactics).
 battle_start_priority:
   add_stat_pct: 10
   add_combatant_stat: 10
@@ -201,7 +202,7 @@ battle_start_priority:
   deal_damage: 50
   attack: 50
   activate_item: 50
-  gear_basic_attack: 50
+  gear_basic_attack: 60
   default: 45
 
 multi_fight:                                     # Gauntlet / Boss Rush

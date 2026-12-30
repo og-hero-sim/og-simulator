@@ -110,3 +110,14 @@ describe('both', () => {
     for (const s of data.skins.keys()) expect(a.skin(s)).toBeLessThanOrEqual(5);
   });
 });
+
+/** The owner, 2026-12-30, about a build that came as a code: "bro your build uses 6 pet slots". */
+describe('pets', () => {
+  it('that need more slots than there are, are refused', () => {
+    // At 5 stars: 2 + 1 + 3, and 2 + 1 + 1 with Mimic.
+    expect(issues({ ...bare('rose'), pets: ['jellyfish_princess', 'ice_reaper', 'hedgehog'] })).toEqual(['The pets need 6 slots; there are 5.']);
+    expect(issues({ ...bare('rose'), pets: ['jellyfish_princess', 'ice_reaper', 'mimic'] })).toEqual([]);
+    // More stars can make a pet cheaper, so it depends on the league.
+    for (const b of data.arena_builds) expect(entryIssues(data, limits(b.league), fromArenaBuild(b)), b.name).toEqual([]);
+  });
+});
