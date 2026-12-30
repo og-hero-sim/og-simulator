@@ -5,8 +5,11 @@
 # [UNVERIFIED] = not given by the owner, picked to have something to play with: change the number, nothing else.
 rules:
   target_weight: 50            # % of the score that beating the target counts for (owner); the rest is the average over the league's other builds
-  target_fights: 40            # fights against the target, half of them from its side
-  other_fights: 10             # fights against each other build, half of them from its side
+  # Fights a score comes from, half of them from the other side. The owner, 2026-12-30: "increase sample size so that having a direct
+  # improvement in the bag does not cause a decrease in performance". With 40 and 10 luck alone moved a score by 5 points; now by about half a point.
+  # An opponent that wins or loses all of the first 100 isn't fought any further.
+  target_fights: 4000          # against the target
+  other_fights: 400            # against each other build
   # The realism score instead of a coin limit (owner, 2026-12-30): how much of the build's value a good player gets out of the shop
   # (config.yaml, `shop`). [UNVERIFIED] full: builds of 90 to 140 coins, the owner's limit from before, came out near 65%.
   realism: { full_pct: 65, none_pct: 40 }

@@ -34,6 +34,8 @@ export interface Job {
   /** Which fights count. The player never sees it. */
   seedBase: number;
   fights: number;
+  /** For an arena entry: how many % of the page's fights. */
+  fightsPct?: number;
   /** Optimize's arrangement when it's known already (as a code): that search is the slow part. */
   optimized?: string | null;
 }
@@ -83,7 +85,7 @@ function runArena(data: GameData, job: Job, code: string): JobResult {
   const read = decodeArena(data, code);
   if (!read.ok) return { ok: false, why: read.why };
   const { puzzle: p, entry } = read;
-  const s = arenaScore(data, p, entry, job.seedBase);
+  const s = arenaScore(data, p, entry, job.seedBase, job.fightsPct);
   const known = [p.target, ...p.others].find((r) => isSameBuild(data, r.entry, entry));
   const seen = (job.seen ?? []).findIndex((c) => {
     const other = decodeEntry(ARENA_CODE.exec(c)?.[0].split('.')[3] ?? '');

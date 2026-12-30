@@ -94,7 +94,7 @@ function specs(data: GameData, limits: Limits, r: Row, all: readonly Row[]): { n
   return [
     { name: 'Hero', value: `${data.heroes.get(b.hero)!.name} ${limits.hero(b.hero)}★`, inline: true },
     { name: 'Rating', value: `${r.rating} of 1000`, inline: true },
-    { name: 'Realism', value: `${Math.round(100 * real.realism)}% (a good player gets ${Math.round(100 * real.share)}% of it on average)`, inline: true },
+    { name: 'Achievable', value: `${Math.round(100 * real.realism)}% (costs ${real.cost} coins, up to ${real.max} is fully achievable)`, inline: true },
     { name: 'Gear', value: [b.gear.weapon, b.gear.shield, ...b.gear.rings, ...b.gear.gloves].map(gear).filter(Boolean).join('\n') },
     { name: 'Pets', value: b.pets.map((p) => `${data.pets.get(p)?.name ?? p} ${limits.pet(p)}★`).join('\n') },
     { name: 'Skill links', value: b.links.map((l) => linkInfo(data, l)).map(({ name, hero, stars }) => `${name}${hero ? ` (${hero.name} ${stars}★)` : ''}`).join('\n') },
@@ -117,7 +117,7 @@ export function buildView(data: GameData, site: string, key: string) {
   const url = puzzleUrl(site, encodeLeagueBuild(r.league, fromArenaBuild(r.b)));
   return {
     content: '',
-    embeds: [{ title: cut(r.name, 200), url, color: COLOR, description: escape(`${r.leagueName}, ${r.place ? `number ${r.place} of ${all.filter((x) => x.league === r.league && x.place).length}` : 'best with any items, realistic or not'}${by(r)}`), fields: specs(data, limitsOf(data, r.league)!, r, all) }],
+    embeds: [{ title: cut(r.name, 200), url, color: COLOR, description: escape(`${r.leagueName}, ${r.place ? `number ${r.place} of ${all.filter((x) => x.league === r.league && x.place).length}` : 'best with any items, achievable or not'}${by(r)}`), fields: specs(data, limitsOf(data, r.league)!, r, all) }],
     components: [{ type: ComponentType.ActionRow, components: [{ type: ComponentType.Button, style: ButtonStyle.Link, label: 'Open this build', url }] }, ...menus(all, r)],
   };
 }

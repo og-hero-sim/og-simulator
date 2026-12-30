@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { decodeArena, decodeEntry, decodeLeagueBuild, encodeArena, encodeEntry, encodeLeagueBuild } from '../../src/engine/arena/code';
 import { type Losses, fieldAverage, groupWeights, ratingsOf } from '../../src/engine/arena/groups';
 import { type ArenaEntry, arenaRules, entryIssues, entryOf, fromArenaBuild, gearIds, isSameBuild, leagueList, leagueRatings, limitsOf, linkChoices, loadoutOf, profileOf, sideOf } from '../../src/engine/arena/league';
-import { arenaBuildsOn, arenaCheck, arenaDailySeed, arenaFight, arenaPuzzle, arenaScore, arenaSeedParts, rivalsOf, scoreOf, winShare } from '../../src/engine/arena/puzzle';
+import { arenaBuildsOn, arenaCheck, arenaDailySeed, arenaFight, arenaPuzzle, arenaScore, arenaSeedParts, isDecided, rivalsOf, scoreOf, winShare } from '../../src/engine/arena/puzzle';
 import { arenaFile, standings, withPlayers } from '../../src/engine/arena/standings';
 import { realismOf, suppliesOf } from '../../src/engine/arena/realism';
 import { shopTrip, shopsOf } from '../../src/engine/arena/shop-run';
@@ -154,9 +154,20 @@ describe('the score', () => {
   });
 
   it('comes out the same twice', () => {
-    const p = arenaPuzzle(data, arenaDailySeed('platinum', '2026-12-30'))!;
+    const less = { ...data, arena: { ...data.arena!, rules: { ...data.arena!.rules, target_fights: 40, other_fights: 10 } } };
+    const p = arenaPuzzle(less, arenaDailySeed('platinum', '2026-12-30'))!;
     const few = { ...p, others: p.others.slice(0, 1) };
-    expect(arenaScore(data, few, p.others[1]!.entry)).toEqual(arenaScore(data, few, p.others[1]!.entry));
+    // The bot's slow server fights a part of them.
+    expect(Number.isInteger(arenaScore(less, few, p.others[1]!.entry, 1, 25).target * 10)).toBe(true);
+    expect(arenaScore(less, few, p.others[1]!.entry)).toEqual(arenaScore(less, few, p.others[1]!.entry));
+  });
+
+  it('comes from enough fights that luck moves it by about half a point (owner, 2026-12-30: "having a direct improvement in the bag does not cause a decrease")', () => {
+    const { target_fights, other_fights } = data.arena!.rules;
+    // The worst case: every fight a coin toss, and only a third of 12 opponents counting.
+    expect(100 * 0.5 * 0.5 * Math.sqrt(1 / target_fights + 1 / (4 * other_fights))).toBeLessThan(0.8);
+    expect(isDecided(0, 100) && isDecided(100, 100)).toBe(true);
+    expect(isDecided(1, 100) || isDecided(99, 100) || isDecided(0, 98)).toBe(false);
   });
 
   it('knows a build that is only a little different', () => {
@@ -368,6 +379,13 @@ describe('realism (owner, 2026-12-30: "no fixed coin limits. We need a realistic
   it('is full for a few cheap items and nothing for a bag no shop gives', () => {
     expect(realismOf(data, limits('platinum'), bag(['rock', 'torch', 'leather_helmet', 'whetstone'])).realism).toBe(1);
     expect(realismOf(data, limits('platinum'), bag([])).realism).toBe(1);
+    // The cost is the items' values; the maximum moves with the build, and a build within it is fully achievable.
+    for (const b of data.arena_builds) {
+      const r = realismOf(data, limits(b.league), fromArenaBuild(b), b.start);
+      expect(r.cost).toBe(b.bag.reduce((a, p) => a + (data.items.get(p.split(' ')[0]!)?.value ?? 0), 0));
+      if (r.realism === 1) expect(r.max, b.name).toBeGreaterThanOrEqual(r.cost);
+      else expect(r.max, b.name).toBeLessThanOrEqual(r.cost);
+    }
     expect(realismOf(data, limits('platinum'), bag(Array<string>(12).fill('dragon_knight'))).realism).toBe(0);
     // The same item many times is harder than as much of everything.
     expect(share(bag(Array<string>(10).fill('torch')))).toBeLessThan(share(bag(['torch', 'spear', 'dragon', 'club', 'dagger', 'whetstone', 'leather_gloves', 'steel_spike', 'blood_stone', 'warrior_flesh'])));

@@ -17,8 +17,9 @@ import { enginePool } from '../../src/ui/workers/pool';
 
 const { data: all } = loadGameDataFromDir(join(__dirname, '../../data'));
 enginePool().setData(readDataDir(join(__dirname, '../../data')));
-/** Three builds per league are enough here: fewer fights. Without the skins whose items come and go with the bag. */
-const data = { ...all, arena_builds: ['master', 'diamond', 'platinum'].flatMap((l) => all.arena_builds.filter((b) => b.league === l && !b.any_coins).slice(0, 3)).map((b) => ({ ...b, skins: b.skins?.filter((s) => !all.skins.get(s)!.spawns.length) })) };
+/** Three builds per league and a few fights are enough here. Without the skins whose items come and go with the bag. */
+const fewFights = (target_fights: number, other_fights: number) => ({ ...all.arena!, rules: { ...all.arena!.rules, target_fights, other_fights } });
+const data = { ...all, arena: fewFights(40, 10), arena_builds: ['master', 'diamond', 'platinum'].flatMap((l) => all.arena_builds.filter((b) => b.league === l && !b.any_coins).slice(0, 3)).map((b) => ({ ...b, skins: b.skins?.filter((s) => !all.skins.get(s)!.spawns.length) })) };
 const SEED = 'arena-diamond-2026-12-30';
 const P = arenaPuzzle(data, SEED)!;
 
@@ -46,6 +47,25 @@ describe('Arena puzzle', () => {
     expect(screen.getByText(`Already in the league: ${P.target.name}`)).toBeTruthy();
     expect(copyButton().disabled).toBe(true);
   }, 40000);
+
+  it('refines the score with more fights than it shows, and only then keeps it as the best (owner, 2026-12-30: "increase sample size")', async () => {
+    const more = { ...data, arena: fewFights(140, 120) };
+    const p = arenaPuzzle(more, SEED)!;
+    const own = { ...p.target.entry, placements: p.target.entry.placements.filter((q, i) => more.gear.has(q.item) || i % 4) };
+    saveArena(SEED, { check: arenaCheck(p), now: own });
+    render(<PuzzlePage data={more} say={(t) => said.push(t)} link={SEED} />);
+    await scored();
+    expect(screen.getByLabelText('My score').className).toContain('part');
+    expect(copyButton().disabled).toBe(true);
+    await waitFor(() => expect(copyButton().disabled).toBe(false), { timeout: 60000 });
+    expect(screen.getByLabelText('My score').className).not.toContain('part');
+    const s = arenaScore(more, p, own);
+    expect(score()).toBe(s.score.toFixed(1));
+    // The picker has the first 100, whatever comes after.
+    fireEvent.click(screen.getByTitle(/^See the target's build/));
+    expect(document.querySelectorAll('.battle-chip')).toHaveLength(100);
+    if (s.target > 0 && s.target < 1) expect(document.querySelector('.battle-chips-head')!.textContent).toBe(`${Math.round(s.target * 100)}% of 140 wonPick one of the first 100`);
+  }, 90000);
 
   it('changing it counts: the code for Discord holds the best build so far', async () => {
     const own = { ...P.target.entry, placements: P.target.entry.placements.filter((q, i) => data.gear.has(q.item) || i % 2) };
@@ -233,7 +253,7 @@ describe('Arena puzzle', () => {
     fireEvent.click(within(screen.getByRole('list', { name: 'Pet slots' })).getAllByRole('listitem')[0]!);
     const shop = [...data.pets.values()].filter((p) => p.role === 'economy' && !p.ignored);
     expect(shop.length).toBeGreaterThan(0);
-    for (const p of shop) expect(document.querySelector(`.slot-popout [title^="${p.name}"][title*="only helps the realism"]`), p.name).toBeTruthy();
+    for (const p of shop) expect(document.querySelector(`.slot-popout [title^="${p.name}"][title*="only helps to afford the bag"]`), p.name).toBeTruthy();
   });
 
   it('multiplies the score by how realistic the build is, and says why (owner, 2026-12-30)', async () => {
@@ -244,8 +264,11 @@ describe('Arena puzzle', () => {
     const r = realismOf(data, P.limits, free);
     expect(r.realism).toBeLessThan(1);
     const shown = document.querySelector<HTMLElement>('.real-button')!;
-    expect(shown.textContent).toContain(`Realism ${Math.round(100 * r.realism)}%`);
-    expect(shown.title).toMatch(/A good player ends up with \d+% of this bag's value .* \d+ coins, starting with/);
+    // The items' own values, whatever it takes to find them.
+    expect(r.cost).toBe(free.placements.reduce((a, q) => a + (data.items.get(q.item)?.value ?? 0), 0));
+    expect(r.max).toBeLessThan(r.cost);
+    expect(shown.textContent).toBe(` ${r.cost} / ${r.max}${Math.round(100 * r.realism)}% achievable`);
+    expect(shown.title).toMatch(/^\d+% achievable: these items cost \d+ coins, and a bag like this can cost up to \d+\. .* as starting equipment, about \d+ rerolls/);
     expect(Number(score())).toBeLessThanOrEqual(100 * r.realism + 0.05);
   }, 40000);
 
@@ -290,9 +313,9 @@ describe('Best builds', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Best builds' }));
     for (const id of ['master', 'diamond', 'platinum']) {
       const b = data.arena_builds.find((x) => x.league === id)!;
-      expect(screen.getByRole('region', { name: limitsOf(all, id)!.name }).querySelector('.real-button')!.textContent).toBe(` Realism ${Math.round(b.realism!)}%`);
+      expect(screen.getByRole('region', { name: limitsOf(all, id)!.name }).querySelector('.real-button')!.textContent).toMatch(new RegExp(`^ \\d+ / \\d+${Math.round(b.realism!)}%$`));
     }
-    expect(screen.getByRole('tab', { name: 'Realistic' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Achievable' }).getAttribute('aria-selected')).toBe('true');
   });
 
   it('remembers which puzzles were open', () => {

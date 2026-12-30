@@ -3,6 +3,11 @@
  * accounts from starting equipment"): how much of a build a good player really gets out of the shop (shop-run.ts), with the best
  * starting equipment for it. 100% from arena_leagues.yaml's `realism.full_pct` of the build's value on, 0% at `none_pct`. A
  * build's score and rating are multiplied by it.
+ *
+ * Players see it as "achievable", beside what the items cost (always their own values) and the most a build like this can cost
+ * (owner, 2026-12-30: "The coin value is a constant thing. Just add a percentage achievability score beside the cost. And make the
+ * maximum cost dynamically change based on the items im getting and the number of rerolls it should take to get there and the average
+ * mimic earnings per reroll"). Both come from the same shopping trips, so a build within its maximum is 100% achievable.
  */
 import { shopOf } from '../economy';
 import type { GameData } from '../loader';
@@ -17,6 +22,10 @@ export interface Realism extends ShopTripResult {
   start: string[];
   /** Coins to begin with, the skins' included. */
   coins: number;
+  /** The items' values together, as their details show them. */
+  cost: number;
+  /** The most these items could cost and still be fully achievable: more when they turn up sooner or merging pays more. */
+  max: number;
 }
 
 /** Sets of starting equipment tried, and shopping trips to tell them apart. */
@@ -95,15 +104,17 @@ export function realismOf(data: GameData, limits: Limits, e: ArenaEntry, start?:
   }
   const trip = items.length ? go(best) : { share: 1, done: 1, rerolls: 0, earned: 0 };
   const { full_pct, none_pct } = arenaRules(data).realism;
-  const out: Realism = { ...trip, realism: Math.max(0, Math.min(1, (100 * trip.share - none_pct) / (full_pct - none_pct))), start: [...best], coins: shop.start_coins + coins };
+  const cost = sum(items.map((id) => data.items.get(id)!.value));
+  const max = items.length ? Math.round((cost * trip.share * 100) / full_pct) : shop.start_coins + coins;
+  const out: Realism = { ...trip, cost, max, realism: Math.max(0, Math.min(1, (100 * trip.share - none_pct) / (full_pct - none_pct))), start: [...best], coins: shop.start_coins + coins };
   if (mine.size > 5000) mine.clear();
   mine.set(key, out);
   return out;
 }
 
-/** In words: how the realism of a build comes about. */
+/** In words: how achievable a build is, and why. */
 export function realismText(data: GameData, r: Realism): string {
   const start = r.start.map((id) => data.items.get(id)?.name ?? id).join(', ');
-  const { full_pct } = arenaRules(data).realism;
-  return `A good player ends up with ${Math.round(100 * r.share)}% of this bag's value on average (${full_pct}% or more is fully realistic): ${r.coins} coins, ${start ? `starting with ${start}, ` : ''}about ${Math.round(r.rerolls)} rerolls${r.earned >= 1 ? `, and ${Math.round(r.earned)} coins from merging` : ''}. The score is multiplied by it.`;
+  const perReroll = r.earned / Math.max(1, r.rerolls);
+  return `${Math.round(100 * r.realism)}% achievable: these items cost ${r.cost} coins, and a bag like this can cost up to ${r.max}. That comes from ${r.coins} coins at the start, ${start ? `${start} as starting equipment, ` : ''}about ${Math.round(r.rerolls)} rerolls${r.earned >= 1 ? ` and ${perReroll.toFixed(1)} coins per reroll from merging` : ''}. The score is multiplied by the ${Math.round(100 * r.realism)}%.`;
 }

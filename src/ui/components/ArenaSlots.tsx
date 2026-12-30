@@ -173,7 +173,7 @@ function PetSlots({ data, limits, entry, onPets }: { data: GameData; limits: Lim
             .filter((p) => p.rarity === r)
             .map((p) => {
               const over = cost(p.id) > left && p.id !== now;
-              return { value: p.id, label: p.name, src: assetUrl(p.icon), color: rarityColor(p.rarity), badge: `${limits.pet(p.id)}★`, disabled: over || (p.id !== now && entry.pets.includes(p.id)), title: `${p.name}, ${cost(p.id)} points${p.role === 'economy' ? ' (only helps the realism)' : ''}${over ? ' (not enough points left)' : ''}` };
+              return { value: p.id, label: p.name, src: assetUrl(p.icon), color: rarityColor(p.rarity), badge: `${limits.pet(p.id)}★`, disabled: over || (p.id !== now && entry.pets.includes(p.id)), title: `${p.name}, ${cost(p.id)} points${p.role === 'economy' ? ' (only helps to afford the bag)' : ''}${over ? ' (not enough points left)' : ''}` };
             }),
         }))}
         onPick={(id) => onPets(now ? entry.pets.map((p) => (p === now ? id : p)) : [...entry.pets, id])}
@@ -304,7 +304,7 @@ function SkinSlots({ data, limits, entry, onSkins }: { data: GameData; limits: L
         className="skin-pics"
         label="Skins"
         value={now}
-        options={skinChoices(data, entry.hero).map((k) => ({ value: k.id, label: k.name, src: assetUrl(k.icon), color: color(k.id), badge: `${limits.skin(k.id)}★`, disabled: k.id !== now && own.includes(k.id), title: `${k.skill!.name} (${k.name})${k.shop_coins ? ', only helps the realism' : k.status === 'shop' ? ', does nothing here' : k.status === 'needs_values' ? ', not simulated' : ''}` }))}
+        options={skinChoices(data, entry.hero).map((k) => ({ value: k.id, label: k.name, src: assetUrl(k.icon), color: color(k.id), badge: `${limits.skin(k.id)}★`, disabled: k.id !== now && own.includes(k.id), title: `${k.skill!.name} (${k.name})${k.shop_coins ? ', only helps to afford the bag' : k.status === 'shop' ? ', does nothing here' : k.status === 'needs_values' ? ', not simulated' : ''}` }))}
         onPick={(id) => onSkins(now ? own.map((x) => (x === now ? id : x)) : [...own, id])}
         onNone={now ? () => onSkins(own.filter((x) => x !== now)) : undefined}
         noneLabel="No skin"

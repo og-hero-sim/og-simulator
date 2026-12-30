@@ -11,7 +11,7 @@ import { isSpawnItem, solidLayout } from '../../engine/combat/setup';
 import { shownRating } from '../../engine/arena/groups';
 import { decodeArena, decodeLeagueBuild, encodeArena } from '../../engine/arena/code';
 import { type ArenaEntry, arenaRules, entryIssues, gearIds, isSameBuild, leagueList, keepSetup, linkChoices, loadoutOf, mythicPieces, profileOf, type Side, sideOf } from '../../engine/arena/league';
-import { type ArenaFight, type ArenaPuzzle, type ArenaRival, arenaCheck, arenaDailySeed, arenaFight, arenaPuzzle, arenaSeedParts, scoreOf } from '../../engine/arena/puzzle';
+import { type ArenaFight, type ArenaPuzzle, type ArenaRival, arenaCheck, arenaDailySeed, arenaFight, LOOK_FIGHTS, arenaPuzzle, arenaSeedParts, isDecided, rivalSeed, scoreOf } from '../../engine/arena/puzzle';
 import { type Realism, realismOf, realismText } from '../../engine/arena/realism';
 import { enhancerOf, toggleEnhancedCell } from '../../engine/enhanced';
 import { buildSynergyReport } from '../../engine/effects/synergy';
@@ -69,6 +69,9 @@ export function arenaOpened(data: GameData, link: string | null): { seed: string
   return read.ok ? { seed: read.puzzle.seed, shown: read.entry } : { seed: now, note: "That build is from another version of the game data, so here is today's puzzle." };
 }
 
+/** How many fights the target and each other build have after every step, up to the league rules' numbers. */
+const STEPS = [[40, 10], [LOOK_FIGHTS, LOOK_FIGHTS], ...Array.from({ length: 100 }, (_, i) => [400 * (i + 1), 100 * (i + 2)])] as [number, number][];
+
 /** `tryOut`: a build from the Best builds page, to change and test in its league. */
 export function ArenaPage({ data, say, link = null, tryOut = null }: { data: GameData; say: Say; link?: string | null; tryOut?: { league: string; entry: ArenaEntry } | null }) {
   const [first] = useState(() => (tryOut ? { seed: arenaDailySeed(tryOut.league, today()), shown: tryOut.entry } : arenaOpened(data, link)) as ReturnType<typeof arenaOpened>);
@@ -120,9 +123,9 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
   const [listed, setListed] = useState<string | null>(null);
   const [pointed, setPointed] = useState<string | null>(null);
   const [seeing, setSeeing] = useState<ArenaRival | null>(null);
-  /** Win shares of the builds fought so far, the target first. */
   const [real, setReal] = useState<{ key: string; r: Realism } | null>(null);
-  const [fought, setFought] = useState<{ key: string; wins: number[]; fights: ArenaFight[][]; side: Side; work?: MonteCarloResult['work'] } | null>(null);
+  /** Win shares of the builds fought so far, the target first, and out of how many fights. `final`: all fights are done. */
+  const [fought, setFought] = useState<{ key: string; wins: number[]; of: number[]; fights: ArenaFight[][]; side: Side; work?: MonteCarloResult['work']; final: boolean } | null>(null);
 
   const side = useMemo(() => sideOf(data, limits, entry), [data, limits, entry]);
   const loadout = useMemo(() => loadoutOf(data, side), [data, side]);
@@ -165,34 +168,46 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Fought a moment after the last change: the target first, then the others a few at a time. The same fights as arenaScore.
+  // Fought a moment after the last change: the target first, then the others. The same fights as arenaScore.
   useEffect(() => {
     if (!legal) return;
     let gone = false;
-    const versus = async (r: ArenaRival, i: number) => {
-      const each = (i ? rules.other_fights : rules.target_fights) / 2;
-      const opts = { mode: 'arena' as const, seed: 1000 + 1000 * i };
+    const tally = rivals.map((): { won: number; of: number; fights: ArenaFight[] } => ({ won: 0, of: 0, fights: [] }));
+    let work: MonteCarloResult['work'] | undefined;
+    /** Fights on against one of them until it has `upTo` fights. */
+    const versus = async (i: number, upTo: number) => {
+      const [r, t] = [rivals[i]!, tally[i]!];
+      const each = (Math.min(upTo, i ? rules.other_fights : rules.target_fights) - t.of) / 2;
+      if (each <= 0 || isDecided(t.won, t.of)) return;
+      const opts = { mode: 'arena' as const, seed: rivalSeed(1000, i) + t.of / 2 };
       const [a, b] = await Promise.all([
         enginePool().monteCarlo(loadout, opponentOf(r.profile, r.layout, r.name), each, opts),
         enginePool().monteCarlo(loadoutOf(data, r), opponentOf(side.profile, side.layout), each, opts),
       ]);
-      const fights = [a, b].flatMap((r, turned) => r.perRun.map((f): ArenaFight => ({ seed: f.seed, turned: !!turned, won: (f.winner === 'player') !== !!turned, duration: f.duration })));
-      return { win: (a.winRate + 1 - b.winRate) / 2, fights, work: a.work };
+      const fights = [a, b].flatMap((x, turned) => x.perRun.map((f): ArenaFight => ({ seed: f.seed, turned: !!turned, won: (f.winner === 'player') !== !!turned, duration: f.duration })));
+      if (!i) work ??= a.work;
+      tally[i] = { won: t.won + fights.filter((f) => f.won).length, of: t.of + fights.length, fights: t.of < LOOK_FIGHTS ? [...t.fights, ...fights] : t.fights };
     };
     const t = setTimeout(async () => {
       try {
         // The shop first: it's quick.
         setReal({ key, r: realismOf(data, limits, entry) });
-        const first = await versus(target, 0);
-        const [wins, fights] = [[first.win], [first.fights]];
-        const show = () => !gone && setFought({ key, wins: [...wins], fights: [...fights], side, work: first.work });
-        show();
-        for (let i = 1; i < rivals.length && !gone; i += 4) {
-          const next = await Promise.all(rivals.slice(i, i + 4).map((r, k) => versus(r, i + k)));
-          wins.push(...next.map((x) => x.win));
-          fights.push(...next.map((x) => x.fights));
+        const show = (final = false) => {
+          const known = tally.filter((x) => x.of);
+          if (!gone) setFought({ key, wins: known.map((x) => x.won / x.of), of: known.map((x) => x.of), fights: known.map((x) => x.fights), side, work, final });
+        };
+        // A quick look at everyone, then more and more fights. Few at a time: the next change shouldn't have to wait for them.
+        for (const [n, upTo] of STEPS.entries()) {
+          if (tally.every((x, i) => x.of >= (i ? rules.other_fights : rules.target_fights) || isDecided(x.won, x.of))) break;
+          const at = n ? 2 : 4;
+          for (let i = 0; i < rivals.length && !gone; i += i ? at : 1) {
+            await Promise.all(rivals.slice(i, i ? i + at : 1).map((_, k) => versus(i + k, i ? upTo[1] : upTo[0])));
+            if (!n) show();
+          }
+          if (gone) return;
           show();
         }
+        show(true);
       } catch (e) {
         if (!gone) say(`Couldn't score this build: ${(e as Error).message}`, true);
       }
@@ -208,12 +223,14 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
   const done = mine.length === rivals.length;
   const realism = legal && real?.key === key ? real.r : null;
   const score = done && realism ? scoreOf(data, puzzle, mine[0]!, mine.slice(1), realism.realism) : null;
+  /** Shown while more fights are coming, but it can't be my best yet. */
+  const final = !!score && !!fought?.final;
   /** A build that's in the league already: it's scored, but it's nobody's discovery. */
   const known = useMemo(() => rivals.find((r) => isSameBuild(data, r.entry, entry)), [data, rivals, entry]);
   useEffect(() => {
-    if (score && !known && score.score > (best?.score ?? -1)) setBest({ score: score.score, target: score.target, entry });
+    if (score && final && !known && score.score > (best?.score ?? -1)) setBest({ score: score.score, target: score.target, entry });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [score?.score, known, key]);
+  }, [score?.score, final, known, key]);
 
   // ---------------------------------------------------------------- hero, gear, pets, links
   /** What the hero can't buy (any more) goes out, and links that aren't for them. */
@@ -374,7 +391,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
   return (
     <>
       {seeing && seeingLoadout && (
-        <Dialog title={`${names.get(seeing) ?? seeing.name}, realism ${pct(realismOf(data, limits, seeing.entry).realism)}`} onCancel={() => setSeeing(null)} actions={[]} cancelLabel="Close" className={`arena-look${battles ? ' fought' : ''}`}>
+        <Dialog title={`${names.get(seeing) ?? seeing.name}, ${pct(realismOf(data, limits, seeing.entry).realism)} achievable`} onCancel={() => setSeeing(null)} actions={[]} cancelLabel="Close" className={`arena-look${battles ? ' fought' : ''}`}>
           <div className="arena-look-in">
             <div>
               <Bag loadout={seeingLoadout} />
@@ -382,7 +399,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
             </div>
             {battles && fought && (
               <div>
-                <BattlePicker key={rivals.indexOf(seeing)} data={data} battles={battles.map((f) => ({ won: f.won, text: `${f.duration.toFixed(1)}s` }))} run={(i) => arenaFight(data, fought.side, seeing, battles[i]!)} enemy={seeing.name} />
+                <BattlePicker key={rivals.indexOf(seeing)} data={data} battles={battles.map((f) => ({ won: f.won, text: `${f.duration.toFixed(1)}s` }))} run={(i) => arenaFight(data, fought.side, seeing, battles[i]!)} enemy={seeing.name} all={{ share: mine[rivals.indexOf(seeing)]!, of: fought.of[rivals.indexOf(seeing)]! }} />
               </div>
             )}
           </div>
@@ -401,7 +418,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
                 <img src={navIcon('puzzle')} alt="" /> Practice
               </button>
             </div>
-            <div className={`puzzle-score${score && score.score >= 90 ? ' beat' : ''}`} aria-label="My score" title={score ? `${rules.target_weight}% the target, ${100 - rules.target_weight}% the average of the others. Strong builds count more. Then times the realism, ${pct(score.realism)}` : undefined}>
+            <div className={`puzzle-score${score && !final ? ' part' : ''}${final && score.score >= 90 ? ' beat' : ''}`} aria-label="My score" title={score ? `${rules.target_weight}% the target, ${100 - rules.target_weight}% the average of the others. Strong builds count more. Then times the ${pct(score.realism)} achievable.${final ? '' : ' Still fighting: it can move a little'}` : undefined}>
               {!legal ? <span className="small">-</span> : score ? score.score.toFixed(1) : '…'}
             </div>
           </div>
@@ -469,8 +486,9 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
           }}
         />
         <div className="arena-line">
-          <button className={`real-button${realism ? ` ${winTone(realism.realism)}` : ''}`} disabled={!realism} title={realism ? realismText(data, realism) : 'How much of this build a good player gets out of the shop. The score is multiplied by it'} onClick={() => realism && say(realismText(data, realism))}>
-            <img src={coinIcon()} alt="" /> Realism {realism ? pct(realism.realism) : legal ? '…' : '-'}
+          <button className={`real-button${realism ? ` ${winTone(realism.realism)}` : ''}`} disabled={!realism} title={realism ? realismText(data, realism) : 'What the items cost, the most a bag like this can cost, and how achievable that makes it. The score is multiplied by it'} onClick={() => realism && say(realismText(data, realism))}>
+            <img src={coinIcon()} alt="Coins" /> {realism ? `${realism.cost} / ${realism.max}` : legal ? '…' : '-'}
+            {realism && <span className="real-share">{pct(realism.realism)}<span className="real-word"> achievable</span></span>}
           </button>
           <span className="arena-brought">
             {brought.map((b) => (

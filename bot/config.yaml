@@ -167,6 +167,9 @@ puzzles:
   timeout_min: 14
   # Arena puzzles (owner, 2026-12-29): the same `/submit`, channels and roles, a leaderboard per league.
   arena:
+    # How many % of the page's fights an entry gets here (data/arena_leagues.yaml: 4000 and 400). All of them would take minutes on
+    # the server's one slow core; with a quarter luck moves a score by about a point.
+    fights_pct: 25
     # An entry of a trainer goes to review from this score (0 to 100): approved builds join their league.
     review_from: 70
     # A build somebody sent in earlier that day (80% the same items) gets a score but doesn't count; false = it counts too.

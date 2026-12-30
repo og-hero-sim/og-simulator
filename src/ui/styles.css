@@ -2034,9 +2034,16 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .arena-line { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; min-height: 32px; }
 .arena-line img { width: 18px; height: 18px; object-fit: contain; image-rendering: pixelated; }
 .arena-brought, .arena-brought > span { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
-/* How realistic a build is: a click says why. As wide with "…" as with "100%", so the line never wraps differently and moves the bag. */
-.real-button { display: inline-flex; min-width: 140px; justify-content: center; align-items: center; gap: 4px; padding: 2px 8px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* What a build costs, the most it can, and how achievable it is: a click says why. As wide with "…" as with all of it, so the line never wraps differently and moves the bag. */
+.real-button { display: inline-flex; min-width: 226px; justify-content: center; align-items: center; gap: 4px; padding: 2px 8px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .real-button img { width: 16px; height: 16px; object-fit: contain; image-rendering: pixelated; }
+/* Best builds: room for the league's name and Try it beside it. */
+.real-button.small { min-width: 0; }
+.real-share { margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--border); }
+@media (max-width: 820px) {
+  .real-button { min-width: 150px; }
+  .real-word { display: none; }
+}
 .real-button.good { color: var(--ok); }
 .real-button.bad { color: var(--error); }
 .arena-brought { gap: 10px; }
