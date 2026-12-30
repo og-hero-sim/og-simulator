@@ -4,12 +4,13 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { decodeArena, decodeEntry, decodeLeagueBuild, encodeArena, encodeEntry, encodeLeagueBuild } from '../../src/engine/arena/code';
 import { type Losses, fieldAverage, groupWeights, ratingsOf } from '../../src/engine/arena/groups';
-import { type ArenaEntry, arenaRules, entryIssues, entryOf, fromArenaBuild, gearIds, isSameBuild, leagueList, leagueRatings, limitsOf, linkChoices, loadoutOf, profileOf, shopping, sideOf } from '../../src/engine/arena/league';
+import { type ArenaEntry, arenaRules, entryIssues, entryOf, fromArenaBuild, gearIds, isSameBuild, leagueList, leagueRatings, limitsOf, linkChoices, loadoutOf, profileOf, sideOf } from '../../src/engine/arena/league';
 import { arenaBuildsOn, arenaCheck, arenaDailySeed, arenaPuzzle, arenaScore, arenaSeedParts, rivalsOf, scoreOf, winShare } from '../../src/engine/arena/puzzle';
 import { arenaFile, standings, withPlayers } from '../../src/engine/arena/standings';
-import { startPlanner } from '../../src/engine/arena/start';
+import { realismOf, suppliesOf } from '../../src/engine/arena/realism';
+import { shopTrip, shopsOf } from '../../src/engine/arena/shop-run';
 import { runBattle } from '../../src/engine/combat/battle';
-import { coinsPerReroll, longestWait, sellPrice, shopPrice, slotChances } from '../../src/engine/economy';
+import { sellPrice } from '../../src/engine/economy';
 import { loadGameData } from '../../src/engine/loader';
 import { loadGameDataFromDir, readDataDir } from '../../src/engine/loader-node';
 import { optimize } from '../../src/engine/optimize';
@@ -56,7 +57,6 @@ describe('the leagues', () => {
     const says = (x: Partial<ArenaEntry>) => entryIssues(data, lim, { ...e, ...x }).join(' ');
     expect(says({ mythic: [e.gear.weapon!] })).toMatch(/No Mythic gear in Platinum/);
     expect(entryIssues(data, limits('diamond'), { ...first('diamond'), mythic: gearIds(first('diamond').gear) }).join()).toMatch(/Only 2 pieces can be Mythic/);
-    expect(entryIssues(data, { ...lim, coins: 5 }, e).join()).toMatch(/\d+ coins too many: \d+ for items, \d+ rerolls/);
     expect(says({ placements: e.placements.map((p) => ({ ...p, supply: !data.gear.has(p.item) })) })).toMatch(/can't be starting equipment/);
     expect(says({ links: ['not_a_skill'] })).toMatch(/link is still locked/);
     const other = [...data.gear.values()].find((g) => g.slot === 'weapon' && g.id !== e.gear.weapon)!.id;
@@ -66,7 +66,7 @@ describe('the leagues', () => {
   });
 
   it('allow the same ring or glove twice, and count both when they are Mythic', () => {
-    const limits = { ...limitsOf(data, 'diamond')!, coins: Infinity };
+    const limits = limitsOf(data, 'diamond')!;
     const e = fromArenaBuild(data.arena_builds.find((b) => b.league === 'diamond')!);
     const ring = e.gear.rings[0]!;
     const twice = { ...e, gear: { ...e.gear, rings: [ring, ring] }, placements: e.placements.map((p) => (p.item === e.gear.rings[1] ? { ...p, item: ring } : p)) };
@@ -85,7 +85,7 @@ describe('data/arena_builds.yaml', () => {
   it('loads, and every build fits its league', () => {
     expect(issues.filter((i) => /arena/.test(i.file ?? ''))).toEqual([]);
     for (const b of data.arena_builds) {
-      const lim = b.any_coins ? { ...limits(b.league), coins: Infinity } : limits(b.league);
+      const lim = limits(b.league);
       expect(entryIssues(data, lim, fromArenaBuild(b)), `${b.league} ${b.hero} ${b.name}`).toEqual([]);
     }
   });
@@ -96,16 +96,20 @@ describe('data/arena_builds.yaml', () => {
       expect(all.length, l).toBeGreaterThanOrEqual(8);
       const entries = all.map(fromArenaBuild);
       entries.forEach((a, i) => entries.slice(i + 1).forEach((b) => expect(isSameBuild(data, a, b)).toBe(false)));
-      const average = all.map((b, i) => b.wins!.filter((_, k) => k !== i).reduce((x, y) => x + y, 0));
-      expect(average[0]).toBe(Math.max(...average));
+      const at = leagueRatings(all);
+      expect(at[0]).toBe(Math.max(...at));
       for (const b of all) expect(b.wins).toHaveLength(all.length);
     }
   });
 
-  it('the starting equipment fits the Supply Ability', () => {
+  it('says how realistic each build is, with starting equipment that fits the Supply Ability', () => {
     for (const b of data.arena_builds.filter((x) => x.start)) {
-      const p = startPlanner(data, limits(b.league), fromArenaBuild(b)).plan(b.start!);
-      expect(p.used, b.name).toBeLessThanOrEqual(p.ability);
+      const e = fromArenaBuild(b);
+      const { ability, cost } = suppliesOf(data, limits(b.league), e);
+      expect(b.start!.reduce((a, s) => a + cost.get(s)!, 0), b.name).toBeLessThanOrEqual(ability);
+      const r = realismOf(data, limits(b.league), e);
+      expect(b.realism, b.name).toBeCloseTo(100 * r.realism, 1);
+      expect(b.start).toEqual(r.start);
     }
   }, 60_000);
 });
@@ -130,11 +134,12 @@ describe('the puzzle', () => {
 });
 
 describe('the score', () => {
-  it('is half the target and half the average of the others', () => {
+  it('is half the target and half the average of the others, times the realism', () => {
     expect(arenaRules(data).target_weight).toBe(50);
     const two = { others: arenaPuzzle(data, 'arena-master-2026-12-30')!.others.slice(0, 2).map((o) => ({ ...o, losses: {}, rating: 1 })) };
-    expect(scoreOf(data, two, 1, [0.5, 0.7]).score).toBe(80);
-    expect(scoreOf(data, two, 0, [1, 1]).score).toBe(50);
+    expect(scoreOf(data, two, 1, [0.5, 0.7], 1).score).toBe(80);
+    expect(scoreOf(data, two, 0, [1, 1], 1).score).toBe(50);
+    expect(scoreOf(data, two, 1, [0.5, 0.7], 0.5).score).toBe(40);
   });
 
   it('a copy wins half of the time: both sides are fought from', () => {
@@ -227,7 +232,7 @@ describe('builds with the same weakness share their weight (owner)', () => {
     const p = arenaPuzzle(data, 'arena-master-2026-12-30')!;
     const won = p.others.map((_, i) => (i % 2 ? 1 : 0.2));
     expect(p.others.some((o) => Object.keys(o.losses).length > 0)).toBe(true);
-    expect(scoreOf(data, p, 0, won).field).toBeCloseTo(fieldAverage(won, p.others.map((o) => o.losses), p.others.map((o) => o.rating)));
+    expect(scoreOf(data, p, 0, won, 1).field).toBeCloseTo(fieldAverage(won, p.others.map((o) => o.losses), p.others.map((o) => o.rating)));
   });
 });
 
@@ -264,7 +269,7 @@ describe('ratings (owner: "a dynamic elo system like what I think osu has")', ()
 });
 
 describe('a link to a build in its league', () => {
-  it('opens every build there is, also those over the coin limit, and nothing else', () => {
+  it('opens every build there is, also the ones with any items, and nothing else', () => {
     for (const b of data.arena_builds) {
       const e = fromArenaBuild(b);
       const code = encodeLeagueBuild(b.league, e);
@@ -304,7 +309,7 @@ describe("players' builds in a league", () => {
   });
 
   it('a nearly known build, or one that breaks the limits, stays out', { timeout: 60_000 }, () => {
-    const rules = { ...data, arena: { ...data.arena!, leagues: data.arena!.leagues.map((l) => ({ ...l, coins: 5 })) } };
+    const rules = { ...data, arena: { ...data.arena!, leagues: data.arena!.leagues.map((l) => ({ ...l, hero_stars: { rare: 0, epic: 0, legendary: 0 } })) } };
     expect(withPlayers(data, 'platinum', [{ by: 'copy', entry: own }], 2).some((b) => b.by)).toBe(false);
     expect(standings(rules, 'platinum', [player], { fights: 2 })).toEqual([]);
   });
@@ -317,75 +322,75 @@ describe("players' builds in a league", () => {
   });
 });
 
-describe('coins in the shop', () => {
-  it('sell merged items at half price, rounded up (owner)', () => {
-    expect([shopPrice(data, 'wooden_shield'), shopPrice(data, 'plate_helmet'), shopPrice(data, 'buckler')]).toEqual([3, 2, 3]);
+describe('realism (owner, 2026-12-30: "no fixed coin limits. We need a realisticness score")', () => {
+  const bag = (items: readonly string[], pets: string[] = [], hero = 'rose'): ArenaEntry => ({ hero, gear: { weapon: null, shield: null, rings: [], gloves: [] }, mythic: [], pets, links: [], placements: items.map((item, i) => ({ id: `p${i}`, item, x: 0, y: 0, rotation: 0, supply: false })) });
+  const wear = ['mithril_shield', 'mithril_helmet', 'mithril_helmet', 'mithril_gloves', 'spiked_shield', 'plate_helmet', 'greatsword', 'lance', 'steak'];
+  const share = (e: ArenaEntry, league = 'master', start?: string[]) => realismOf(data, limits(league), e, start).share;
+
+  it('merged items sell for half, rounded up; two small ones make a Wooden Shield and a Large HP Potion (owner)', () => {
+    expect([sellPrice(data, 'wooden_shield'), sellPrice(data, 'plate_helmet'), sellPrice(data, 'pile_of_gold')]).toEqual([3, 2, 4]);
     for (const [big, small] of [['wooden_shield', 'buckler'], ['large_hp_potion', 'hp_potion']]) expect(data.items.get(big!)!.components).toEqual([small, small]);
   });
 
-  it('count the rerolls too: the same item many times costs far more than its price', () => {
-    const one = shopping(data, 'rose', ['plate_helmet']);
-    const many = shopping(data, 'rose', Array<string>(17).fill('plate_helmet'));
-    expect(many.items).toBe(17 * one.items);
-    expect(many.rerolls).toBeGreaterThan(10 * one.rerolls);
-    expect(many.total).toBeGreaterThan(300);
-    const mixed = ['gladius', 'torch', 'whetstone', 'leather_helmet', 'plate_helmet', 'rock', 'dagger'];
-    expect(shopping(data, 'rose', mixed).total).toBeLessThan(160);
-    expect(shopping(data, 'rose', []).total).toBe(0);
+  it("shows what the owner said: a fifth of the slots merged and on sale, no Legendary, and about 9% of the others on sale", () => {
+    const slots = shopsOf(data, 'rose').regular.flat(2);
+    const merged = slots.filter((s) => data.items.get(s.id)!.components.length);
+    expect(merged.length / slots.length).toBeCloseTo(0.2, 1);
+    expect(merged.every((s) => s.sale)).toBe(true);
+    const by = (r: string) => merged.filter((s) => data.items.get(s.id)!.rarity === r).length / merged.length;
+    expect([by('uncommon'), by('rare'), by('epic')].every((x) => Math.abs(x - 1 / 3) < 0.03)).toBe(true);
+    expect(by('legendary')).toBe(0);
+    const plain = slots.filter((s) => !data.items.get(s.id)!.components.length);
+    expect(plain.filter((s) => s.sale).length / plain.length).toBeCloseTo(0.09, 1);
+  });
+
+  it('is full for a few cheap items and nothing for a bag no shop gives', () => {
+    expect(realismOf(data, limits('platinum'), bag(['rock', 'torch', 'leather_helmet', 'whetstone'])).realism).toBe(1);
+    expect(realismOf(data, limits('platinum'), bag([])).realism).toBe(1);
+    expect(realismOf(data, limits('platinum'), bag(Array<string>(12).fill('dragon_knight'))).realism).toBe(0);
+    // The same item many times is harder than as much of everything.
+    expect(share(bag(Array<string>(10).fill('torch')))).toBeLessThan(share(bag(['torch', 'spear', 'dragon', 'club', 'dagger', 'whetstone', 'leather_gloves', 'steel_spike', 'blood_stone', 'warrior_flesh'])));
+  });
+
+  it('rises with Mimic and Geezer among the pets, more at more stars', () => {
+    const [none, mimic, both] = [share(bag(wear)), share(bag(wear, ['mimic'])), share(bag(wear, ['mimic', 'geezer']))];
+    expect(mimic).toBeGreaterThan(none);
+    expect(both).toBeGreaterThan(mimic);
+    const at = (stars: number, id: string) => shopTrip(data, { hero: 'rose', items: wear, pets: [{ id, stars }], runs: 200 });
+    expect(at(5, 'mimic').earned).toBeGreaterThan(1.5 * at(4, 'mimic').earned);
+    expect(at(4, 'geezer').share).toBeGreaterThan(at(1, 'geezer').share);
+    // The other pets change nothing.
+    expect(share(bag(wear, ['white_wolf_captain']))).toBe(none);
+  });
+
+  it('counts the starting equipment (owner), the best that fits the Supply Ability', () => {
+    const best = realismOf(data, limits('master'), bag(wear));
+    expect(best.share).toBeGreaterThan(share(bag(wear), 'master', []) + 0.05);
+    const { ability, cost } = suppliesOf(data, limits('master'), bag(wear));
+    expect(best.start.reduce((a, s) => a + cost.get(s)!, 0)).toBeLessThanOrEqual(ability);
+  });
+
+  it('a build nobody can put together is worth little in the ratings, and so is beating it', () => {
+    const t = [[0.5, 0.6, 0.6], [0.4, 0.5, 0.5], [0.4, 0.5, 0.5]];
+    const [plain, real] = [ratingsOf(t), ratingsOf(t, [0.2, 1, 1])];
+    expect(plain[0]).toBeGreaterThan(plain[1]!);
+    expect(real[0]).toBeLessThan(real[1]!);
   });
 
   it('keep Optimize to a rule for all items together', () => {
     const e = first('master');
     const lim = limits('master');
     const me = sideOf(data, lim, e);
-    const most = shopping(data, e.hero, e.placements.map((p) => p.item).filter((i) => data.items.has(i))).total;
+    const most = (items: readonly string[]) => items.length <= e.placements.filter((p) => data.items.has(p.item)).length;
     const asked: string[][] = [];
     const g = optimize(data, me.profile, me.layout, [{ name: 'x', enemy: [opponentOf(me.profile, me.layout.placements)] }], {
       mode: 'arena', goal: 'win', seeds: 1, iterations: 12, shieldWeight: 0, allowItemChanges: true, startingEquipment: false, valueBudget: Infinity, temperature: 6, seedBase: 1, searchSeed: 3,
-      itemsAllowed: (items) => (asked.push(items), shopping(data, e.hero, items).total <= most),
+      itemsAllowed: (items) => (asked.push(items), most(items)),
     });
     let r = g.next();
     while (!r.done) r = g.next();
     expect(asked.length).toBeGreaterThan(0);
-    for (const c of r.value.candidates) expect(shopping(data, e.hero, c.placements.map((p) => p.item).filter((i) => data.items.has(i))).total).toBeLessThanOrEqual(most);
-  });
-
-  it("shows each slot by the owner's odds: 20% per rarity, 20% merged", () => {
-    const c = slotChances(data, 'warrior');
-    const sum = (f: (id: string) => boolean) => [...c].filter(([id]) => f(id)).reduce((a, [, n]) => a + n, 0);
-    const merged = (id: string) => data.items.get(id)!.components.length > 0;
-    expect(sum(merged)).toBeCloseTo(0.2);
-    for (const r of ['common', 'uncommon', 'rare', 'epic']) expect(sum((id) => !merged(id) && data.items.get(id)!.rarity === r)).toBeCloseTo(0.2);
-    expect(sellPrice(data, 'pile_of_gold')).toBe(4);
-  });
-
-  it('pays more with Mimic 5★, and with an Anvil and a Hammer on Warriors', () => {
-    const per = (petStars: number, start: string[] = []) => coinsPerReroll(data, { heroClass: 'warrior', petStars, start, rerolls: 1500 }).perReroll;
-    const [none, four, five, tools] = [per(3), per(4), per(5), per(5, ['anvil', 'combat_hammer'])];
-    expect(four).toBeGreaterThan(none);
-    expect(five).toBeGreaterThan(four);
-    expect(tools).toBeGreaterThan(1.5 * five);
-  });
-});
-
-describe('starting equipment', () => {
-  it('waits longest for the rarest thing', () => {
-    expect(longestWait([{ rate: 0.1, n: 1 }])).toBeCloseTo(10, 0);
-    expect(longestWait([{ rate: 0.1, n: 2 }])).toBeCloseTo(20, 0);
-    expect(longestWait([{ rate: 0.1, n: 1 }, { rate: 0.1, n: 1 }])).toBeCloseTo(15, 0);
-    expect(longestWait([])).toBe(0);
-  });
-
-  it('is never worse than none, fits, and picks the Anvil for a Warrior in armor; the Hammer helps too', () => {
-    const wear = ['mithril_shield', 'mithril_helmet', 'mithril_helmet', 'mithril_gloves', 'spiked_shield', 'plate_helmet'];
-    const e: ArenaEntry = { hero: 'rose', gear: { weapon: null, shield: null, rings: [], gloves: [] }, mythic: [], pets: [], links: [], placements: wear.map((item, i) => ({ id: `p${i}`, item, x: 0, y: 0, rotation: 0, supply: false })) };
-    const planner = startPlanner(data, limits('master'), e);
-    const [none, best] = [planner.plan([]), planner.best()];
-    expect(best.total).toBeLessThan(none.total);
-    expect(best.used).toBeLessThanOrEqual(best.ability);
-    expect(best.items).toContain('anvil');
-    expect(planner.plan(['anvil', 'combat_hammer']).total).toBeLessThan(planner.plan(['anvil']).total);
-    expect(best.coinsPerReroll).toBeGreaterThan(none.coinsPerReroll);
+    for (const c of r.value.candidates) expect(most(c.placements.map((p) => p.item).filter((i) => data.items.has(i)))).toBe(true);
   });
 });
 

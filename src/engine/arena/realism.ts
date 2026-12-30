@@ -1,0 +1,105 @@
+/**
+ * The realism score (owner, 2026-12-30: "no fixed coin limits. We need a realisticness score"; "make sure the realism score
+ * accounts from starting equipment"): how much of a build a good player really gets out of the shop (shop-run.ts), with the best
+ * starting equipment for it. 100% from arena_leagues.yaml's `realism.full_pct` of the build's value on, 0% at `none_pct`. A
+ * build's score and rating are multiplied by it.
+ */
+import { shopOf } from '../economy';
+import type { GameData } from '../loader';
+import { availableSupplies, supplySummary } from '../validate';
+import { type ArenaEntry, type Limits, arenaRules, loadoutOf, sideOf } from './league';
+import { type ShopTripResult, shopTrip } from './shop-run';
+
+export interface Realism extends ShopTripResult {
+  /** 0 to 1: what the score is multiplied by. */
+  realism: number;
+  /** The starting equipment it's worked out with: the best for this build. */
+  start: string[];
+}
+
+/** Sets of starting equipment tried, and shopping trips to tell them apart. */
+const SETS = 8;
+const QUICK_RUNS = 30;
+const known = new WeakMap<GameData, Map<string, Realism>>();
+const itemsOf = (data: GameData, e: Pick<ArenaEntry, 'placements'>) => e.placements.map((p) => p.item).filter((id) => data.items.get(id)?.kind === 'item');
+
+/** Starting equipment a hero may bring in a league, with its price in Supply Ability. */
+export function suppliesOf(data: GameData, limits: Limits, e: ArenaEntry): { ability: number; cost: Map<string, number> } {
+  const s = sideOf(data, limits, { ...e, placements: [] });
+  const lo = loadoutOf(data, s);
+  return { ability: supplySummary(lo)?.capacity ?? 0, cost: new Map(availableSupplies(lo).map((x) => [x.item.id, x.cost])) };
+}
+
+/** Sets within the Supply Ability that are all of use to the build, the most valuable first. */
+function startSets(data: GameData, limits: Limits, e: ArenaEntry, items: readonly string[]): string[][] {
+  const { ability, cost } = suppliesOf(data, limits, e);
+  const tools = shopOf(data).kept_in_merges;
+  const deep = (id: string): string[] => [id, ...(data.items.get(id)?.components ?? []).flatMap(deep)];
+  const all = items.flatMap(deep);
+  const value = (id: string) => data.items.get(id)!.value;
+  const choices = [...new Set(all)].filter((id) => cost.has(id) && cost.get(id)! <= ability).sort((a, b) => value(b) / cost.get(b)! - value(a) / cost.get(a)! || a.localeCompare(b));
+  // Two pieces for the same place in the build: only as many as it has places.
+  const covers = (set: readonly string[]) => {
+    const open = [...items];
+    return [...set].sort((a, b) => value(b) - value(a)).every((id) => {
+      if (tools[id]) return true;
+      const at = open.findIndex((x) => x === id);
+      if (at >= 0) return open.splice(at, 1);
+      const into = open.findIndex((x) => deep(x).includes(id));
+      if (into < 0) return false;
+      const rest = [...(data.items.get(open[into]!)!.components ?? [])];
+      const own = rest.findIndex((x) => deep(x).includes(id));
+      rest.splice(own, 1, ...(rest[own] === id ? [] : (data.items.get(rest[own]!)!.components ?? []).filter((x, i, xs) => i !== xs.indexOf(id))));
+      open.splice(into, 1, ...rest);
+      return true;
+    });
+  };
+  const sets: { set: string[]; worth: number }[] = [];
+  const grow = (from: number, set: string[], left: number, worth: number) => {
+    sets.push({ set, worth });
+    if (set.length < 5) for (let i = from; i < choices.length; i++) if (cost.get(choices[i]!)! <= left) grow(i + 1, [...set, choices[i]!], left - cost.get(choices[i]!)!, worth + value(choices[i]!));
+  };
+  grow(0, [], ability, 0);
+  sets.sort((a, b) => b.worth - a.worth);
+  const out: string[][] = [];
+  for (const { set } of sets) {
+    if (covers(set)) out.push(set);
+    if (out.length === SETS) break;
+  }
+  return out;
+}
+
+/** How realistic a build is. The starting equipment is picked for it, or `start`. */
+export function realismOf(data: GameData, limits: Limits, e: ArenaEntry, start?: readonly string[]): Realism {
+  const items = itemsOf(data, e).sort();
+  const shop = shopOf(data);
+  const pets = [shop.merge_coins.pet, shop.merged_shop.pet].filter((id) => e.pets.includes(id)).map((id) => ({ id, stars: limits.pet(id) }));
+  if (!known.has(data)) known.set(data, new Map());
+  const mine = known.get(data)!;
+  // The gear, links and other pets don't change what the shop does.
+  const key = JSON.stringify([limits.id, limits.hero(e.hero), e.hero, items, pets, start ?? null]);
+  const old = mine.get(key);
+  if (old) return old;
+  const go = (s: readonly string[], runs?: number) => shopTrip(data, { hero: e.hero, items, pets, start: s, runs });
+  let best = start ?? [];
+  if (!start && items.length) {
+    let most = -1;
+    for (const s of startSets(data, limits, e, items)) {
+      const { share } = go(s, QUICK_RUNS);
+      if (share > most) [best, most] = [s, share];
+    }
+  }
+  const trip = items.length ? go(best) : { share: 1, done: 1, rerolls: 0, earned: 0 };
+  const { full_pct, none_pct } = arenaRules(data).realism;
+  const out: Realism = { ...trip, realism: Math.max(0, Math.min(1, (100 * trip.share - none_pct) / (full_pct - none_pct))), start: [...best] };
+  if (mine.size > 5000) mine.clear();
+  mine.set(key, out);
+  return out;
+}
+
+/** In words: how the realism of a build comes about. */
+export function realismText(data: GameData, r: Realism): string {
+  const start = r.start.map((id) => data.items.get(id)?.name ?? id).join(', ');
+  const { full_pct } = arenaRules(data).realism;
+  return `A good player ends up with ${Math.round(100 * r.share)}% of this bag's value on average (${full_pct}% or more is fully realistic): ${shopOf(data).start_coins} coins, ${start ? `starting with ${start}, ` : ''}about ${Math.round(r.rerolls)} rerolls${r.earned >= 1 ? `, and ${Math.round(r.earned)} coins from merging` : ''}. The score is multiplied by it.`;
+}

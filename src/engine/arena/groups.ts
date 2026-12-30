@@ -49,9 +49,10 @@ export function fieldAverage(won: readonly number[], losses: readonly Losses[], 
  * what I think osu has. Like each build you beat gives some score based on how strong it is against the rest of the meta. And then
  * when an old build gets worse because we plug in its counters, the builds that beat it get worse too"). A build's rating is what it
  * wins on average, each opponent counting by its own rating; that goes round until nothing changes. Nothing is remembered from
- * before, so a new build in the table moves everyone it should. (Real Elo wouldn't: when everyone has fought everyone, it only counts wins.)
+ * before, so a new build in the table moves everyone it should. `real` (0 to 1, realism.ts): what each rating is multiplied by, so a
+ * build nobody can put together is worth little, and so is beating it. (Real Elo wouldn't: when everyone has fought everyone, it only counts wins.)
  */
-export function ratingsOf(table: readonly (readonly number[])[]): number[] {
+export function ratingsOf(table: readonly (readonly number[])[], real: readonly number[] = []): number[] {
   const n = table.length;
   const others = table.map((_, i) => table.map((_, j) => j).filter((j) => j !== i));
   const won = others.map((js, i) => js.map((j) => table[i]![j]!));
@@ -61,7 +62,7 @@ export function ratingsOf(table: readonly (readonly number[])[]): number[] {
     const next = others.map((js, i) => {
       const w = js.map((j, k) => kin[i]![k]! * Math.max(LEAST, at[j]!));
       const total = w.reduce((a, b) => a + b, 0);
-      return total ? won[i]!.reduce((a, x, k) => a + x * w[k]!, 0) / total : 0;
+      return total ? ((real[i] ?? 1) * won[i]!.reduce((a, x, k) => a + x * w[k]!, 0)) / total : 0;
     });
     const moved = Math.max(0, ...next.map((x, i) => Math.abs(x - at[i]!)));
     // Halfway each time: three builds that beat each other in a circle would go round for ever.

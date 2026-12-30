@@ -9,7 +9,8 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
-import { type ArenaEntry, type Limits, type Placement, coinsOf, entryIssues, fromArenaBuild, gearIds, limitsOf, linkChoices, loadoutOf, profileOf, sameShare, shopping, sideOf } from '../../src/engine/arena/league';
+import { type ArenaEntry, type Limits, type Placement, entryIssues, fromArenaBuild, gearIds, limitsOf, linkChoices, loadoutOf, mythicPieces, profileOf, sameShare, sideOf } from '../../src/engine/arena/league';
+import { realismOf } from '../../src/engine/arena/realism';
 import { ratingsOf } from '../../src/engine/arena/groups';
 import { winShare } from '../../src/engine/arena/puzzle';
 import type { Gear } from '../../src/engine/loader';
@@ -28,6 +29,8 @@ const fileOf = (l: string) => join(out, `${l}.json`);
 /** Builds in the group, and how many of them may play the same hero. */
 const GROUP = 16;
 const PER_HERO = 3;
+/** Builds less realistic than this aren't worth a try. */
+const LEAST_REAL = 0.6;
 /** Fights per pair in the group: hundreds for every build, against all of it. */
 const FIGHTS = 20;
 /** Fights every change to a build is judged by, over all its opponents (the owner, 2026-12-30: "make it 100", so Optimize doesn't fit a build to a few lucky fights). */
@@ -50,22 +53,22 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const side = (e: ArenaEntry) => sideOf(data, limits, e);
 const share = (a: ArenaEntry, b: ArenaEntry, fights = FIGHTS, base = 5000) => winShare(data, loadoutOf(data, side(a)), side(a), side(b), fights, base);
 
-/** Refits an entry to this league: fewer Mythic pieces, locked links and pets over the points out, items sold until it's within the coins. */
+/** Refits an entry to this league: fewer Mythic pieces, locked links and pets over the points out, items sold until it isn't pure fantasy. */
 function refit(e: ArenaEntry, l: Limits = limits): ArenaEntry | null {
   const links = linkChoices(data, l, e.hero);
-  const cur: ArenaEntry = { ...e, mythic: e.mythic.filter((g) => gearIds(e.gear).includes(g)).slice(0, l.mythic ?? 0), links: e.links.filter((x) => links.skills.includes(x)).slice(0, links.open), pets: [...e.pets] };
-  const rest = gearIds(cur.gear).filter((g) => !cur.mythic.includes(g));
-  while (cur.mythic.length < Math.min(l.mythic ?? 0, gearIds(cur.gear).length) && rest.length) cur.mythic.push(rest.splice(rng.int(rest.length), 1)[0]!);
+  const cur: ArenaEntry = { ...e, mythic: [], links: e.links.filter((x) => links.skills.includes(x)).slice(0, links.open), pets: [...e.pets] };
+  const worn = [...new Set(gearIds(cur.gear))];
+  // The same piece twice takes two places.
+  for (const g of [...e.mythic.filter((x) => worn.includes(x)), ...rng.sample(worn, worn.length)]) if (!cur.mythic.includes(g) && mythicPieces({ ...cur, mythic: [...cur.mythic, g] }) <= (l.mythic ?? 0)) cur.mythic.push(g);
   const points = () => sum(cur.pets.map((id) => petCost(l, id)));
   while (points() > data.config!.pets.activation_points) cur.pets.splice(rng.int(cur.pets.length), 1);
   const shop = new Set(shopItemsFor(data, loadoutOf(data, sideOf(data, l, { ...cur, placements: [] }))).map((i) => i.id));
   const gear = gearIds(cur.gear);
   const items = cur.placements.filter((p) => !data.gear.has(p.item) && shop.has(p.item));
-  const cost = () => shopping(data, cur.hero, items.map((p) => p.item)).total;
-  while (cost() > l.coins) items.splice(rng.int(items.length), 1);
+  while (items.length && realismOf(data, l, { ...cur, placements: items }).realism < LEAST_REAL) items.splice(rng.int(items.length), 1);
   // Where it is if that still fits, else shaken up again (Optimize sorts it out).
   const kept = cur.placements.filter((p) => gear.includes(p.item) || items.includes(p));
-  const missing = gear.filter((g) => !kept.some((p) => p.item === g));
+  const missing = gear.filter((g, i) => kept.filter((p) => p.item === g).length < gear.slice(0, i + 1).filter((x) => x === g).length);
   cur.placements = kept.map((p, i) => ({ ...p, id: `p${i + 1}` }));
   if (!missing.length && !entryIssues(data, l, cur).length) return cur;
   const profile = profileOf(data, l, cur);
@@ -85,21 +88,31 @@ const petCost = (l: Limits, id: string) => {
   const p = data.pets.get(id)!;
   return Math.max(0, p.activation_cost + sum(p.star_effects.filter((s) => s.stars <= l.pet(id)).map((s) => s.activation_cost_delta ?? 0)));
 };
-const fighters = [...data.pets.values()].filter((p) => p.role !== 'economy' && !p.ignored);
+/** Shop pets that do something for a build's realism. */
+const shopPets = [data.config!.shop!.merge_coins.pet, data.config!.shop!.merged_shop.pet];
+const fighters = [...data.pets.values()].filter((p) => p.role !== 'economy' && !p.ignored).map((p) => p.id);
 const gearOf = (slot: Gear['slot']) => [...data.gear.values()].filter((g) => g.slot === slot && g.shape);
 /** S-rank pieces three times out of four. */
 const drawGear = (slot: Gear['slot'], not: string[] = []) => {
-  const all = gearOf(slot).filter((g) => !not.includes(g.id));
+  // Now and then the same ring or glove twice.
+  const twice = (slot === 'ring' || slot === 'glove') && rng.next() < 0.15;
+  const all = gearOf(slot).filter((g) => twice || !not.includes(g.id));
   const s = all.filter((g) => g.s_rank);
   return rng.pick(s.length && rng.next() < 0.75 ? s : all)!.id;
+};
+/** With shop pets in place of some of its own, whatever the points allow. */
+const withShopPets = (own: readonly string[], keep: number): string[] => {
+  const got = [...shopPets.filter((p) => !own.includes(p)).slice(0, 3 - keep), ...own.filter((p) => shopPets.includes(p)), ...rng.sample(own.filter((p) => !shopPets.includes(p)), keep)].slice(0, 3);
+  while (sum(got.map((p) => petCost(limits, p))) > data.config!.pets.activation_points) got.pop();
+  return got;
 };
 function drawPets(): string[] {
   const got: string[] = [];
   let points = data.config!.pets.activation_points;
-  for (const p of rng.sample(fighters, fighters.length)) {
-    const c = petCost(limits, p.id);
+  for (const p of [...rng.sample(shopPets, rng.int(3)), ...rng.sample(fighters, fighters.length)]) {
+    const c = petCost(limits, p);
     if (c <= points && got.length < 3) {
-      got.push(p.id);
+      got.push(p);
       points -= c;
     }
   }
@@ -145,7 +158,7 @@ function changed(from: ArenaEntry): ArenaEntry | null {
       const to = drawGear(what, list);
       swap(list[k] ?? null, to);
       list[k] = to;
-    } else if (what === 'pets') e.pets = drawPets();
+    } else if (what === 'pets') e.pets = rng.next() < 0.4 ? withShopPets(e.pets, 1 + rng.int(2)) : drawPets();
     else if (what === 'links') e.links = drawLinks(e.hero);
     else e.mythic = [];
   }
@@ -158,7 +171,7 @@ function changed(from: ArenaEntry): ArenaEntry | null {
 /** Each member's rating, the same as in the league (src/engine/arena/groups.ts). */
 function strengths(s: State): Map<number, number> {
   const ids = s.members.map((m) => m.id);
-  const at = ratingsOf(ids.map((a) => ids.map((b) => (a === b ? 0.5 : s.wins[`${a}|${b}`]!))));
+  const at = ratingsOf(ids.map((a) => ids.map((b) => (a === b ? 0.5 : s.wins[`${a}|${b}`]!))), s.members.map((m) => realismOf(data, limits, m.entry).realism));
   return new Map(ids.map((id, i) => [id, at[i]!]));
 }
 
@@ -198,8 +211,10 @@ function improve(e: ArenaEntry, s: State, iterations: number): { entry: ArenaEnt
   const [first, ...rest] = s.members;
   const foes = [first!, ...rng.sample(rest, Math.min(4, rest.length))];
   const me = side(e);
+  // How far it may stray from what the shop gives: the ratings decide later whether that paid off.
+  const floor = Math.min(realismOf(data, limits, e).realism, rng.pick([1, 1, 0.85, 0.7])!);
   const g = optimize(data, me.profile, me.layout, foes.map((m, i) => ({ name: `${m.id}`, weight: i ? 1 : 2, enemy: [opponentOf(profileOf(data, limits, m.entry), m.entry.placements)] })), {
-    mode: 'arena', goal: 'win', seeds: Math.ceil(CHANGE_FIGHTS / foes.length), iterations, shieldWeight: 0, allowItemChanges: true, startingEquipment: false, valueBudget: Infinity, itemsAllowed: (items) => shopping(data, e.hero, items).total <= limits.coins, temperature: 6, seedBase: 1 + rng.int(1e6), searchSeed: rng.int(1e9),
+    mode: 'arena', goal: 'win', seeds: Math.ceil(CHANGE_FIGHTS / foes.length), iterations, shieldWeight: 0, allowItemChanges: true, startingEquipment: false, valueBudget: Infinity, itemsAllowed: (items) => realismOf(data, limits, { ...e, placements: items.map((item) => ({ id: item, item, x: 0, y: 0, rotation: 0, supply: false })) }).realism >= floor, temperature: 6, seedBase: 1 + rng.int(1e6), searchSeed: rng.int(1e9),
   });
   let r = g.next();
   while (!r.done) r = g.next();
@@ -223,6 +238,15 @@ if (!state) {
     if (fit) add(state, fit);
   }
 }
+// Every build once more with shop pets and one or two of its own: worth less in a fight, but more of the build gets finished.
+for (const m of [...state.members].slice(0, 10)) {
+  const own = m.entry.pets.filter((p) => !shopPets.includes(p));
+  for (const pets of [...own.map((p) => [...shopPets, p]), ...shopPets.flatMap((s) => own.map((p) => [s, ...own.filter((x) => x !== p)]))]) {
+    const e: ArenaEntry = { ...structuredClone(m.entry), pets };
+    if (pets.length <= 3 && !entryIssues(data, limits, e).length) add(state, e);
+  }
+}
+save(state);
 const end = Date.now() + minutes * 60_000;
 const started = Date.now();
 let kept = 0;
@@ -252,6 +276,5 @@ save(state);
 const at = strengths(state);
 console.log(`${league}: ${state.tried} builds tried, ${kept} kept in ${Math.round((Date.now() - started) / 60000)} min`);
 for (const m of state.members) {
-  const lo = loadoutOf(data, side(m.entry));
-  console.log(`  ${(100 * at.get(m.id)!).toFixed(0)}%  ${m.entry.hero}  ${coinsOf(lo)} coins  ${gearIds(m.entry.gear).join(' ')}  | ${m.entry.pets.join(' ')} | ${m.entry.links.join(' ')}`);
+  console.log(`  ${(100 * at.get(m.id)!).toFixed(0)}%  ${m.entry.hero}  real ${(100 * realismOf(data, limits, m.entry).realism).toFixed(0)}%  ${gearIds(m.entry.gear).join(' ')}  | ${m.entry.pets.join(' ')} | ${m.entry.links.join(' ')}`);
 }

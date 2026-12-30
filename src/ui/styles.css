@@ -2032,10 +2032,12 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .arena-slots { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: flex-start; --slot: 46px; }
 .arena-line { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; min-height: 32px; }
 .arena-line img { width: 18px; height: 18px; object-fit: contain; image-rendering: pixelated; }
-.arena-coins, .arena-brought, .arena-brought > span { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
-.arena-coins { font-weight: 700; }
-.arena-coins.over { color: var(--error); }
-.arena-coins small { font-weight: 400; white-space: nowrap; }
+.arena-brought, .arena-brought > span { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+/* How realistic a build is: a click says why. */
+.real-button { display: inline-flex; min-width: 126px; align-items: center; gap: 4px; padding: 2px 8px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.real-button img { width: 16px; height: 16px; object-fit: contain; image-rendering: pixelated; }
+.real-button.good { color: var(--ok); }
+.real-button.bad { color: var(--error); }
 .arena-brought { gap: 10px; }
 .arena-brought img { width: 22px; height: 22px; }
 .arena-problem { flex: 1 1 160px; min-width: 0; min-height: 32px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
@@ -2065,8 +2067,6 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .best-league header { display: flex; align-items: center; gap: 10px; }
 .best-league h2 { margin: 0; color: color-mix(in srgb, var(--rc) 60%, var(--text)); }
 .best-league header button { margin-left: auto; }
-.best-coins-used, .best-shop > span { display: inline-flex; align-items: center; gap: 4px; }
-.best-coins-used img, .best-shop img { width: 16px; height: 16px; object-fit: contain; image-rendering: pixelated; }
 .best-name { display: flex; align-items: center; gap: 10px; }
 .best-name > img { width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; }
 .best-name > span:nth-child(2) { min-width: 0; }
@@ -2074,12 +2074,8 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .best-average { margin-left: auto; font-size: calc(26px * var(--fs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
 .best-average small { display: block; margin-top: 2px; text-align: right; font-size: calc(12px * var(--fs, 1)); font-weight: 400; line-height: 1; color: var(--muted); }
 .best-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 8px; --slot: 38px; }
-.best-row:has(.best-shop) { display: flex; flex-wrap: wrap; gap: 4px 8px; }
-.best-row:has(.best-shop) > :first-child { flex: 0 0 64px; }
 .best-pics { display: flex; flex-wrap: wrap; gap: 4px; }
-.best-shop { display: flex; flex-wrap: wrap; column-gap: 8px; flex: 1 1 76px; min-width: 0; }
 .best-bag { flex: 1 1 0; min-height: 130px; display: grid; place-content: center; overflow: hidden; }
-.best-shop > span { white-space: nowrap; }
 .arena-look { width: min(560px, calc(100vw - 24px)); }
 .arena-look .best-bag { flex: none; height: min(390px, 45vh); margin-bottom: 10px; }
 .arena-look .best-row { margin-bottom: 8px; }

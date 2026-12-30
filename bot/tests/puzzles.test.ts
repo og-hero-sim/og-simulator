@@ -115,7 +115,7 @@ function world(o: { can?: bigint[] } = {}) {
       if (end === 'illegal') return { ok: false, why: 'does_not_fit' };
       const league = at.split('-')[1]!;
       const twin = (job.seen ?? []).findIndex((c) => c.split('.').at(-1)!.split('-')[0] === end.split('-')[0]);
-      const arena: ArenaResult = { seed: at, league, leagueName: league === 'master' ? 'Master' : 'Diamond', target: 'Spark: Burn', won: 0.9, others: 0.5, same: w.same[end] ?? (twin >= 0 ? { seen: twin } : null) };
+      const arena: ArenaResult = { seed: at, league, leagueName: league === 'master' ? 'Master' : 'Diamond', target: 'Spark: Burn', won: 0.9, others: 0.5, realism: 1, same: w.same[end] ?? (twin >= 0 ? { seen: twin } : null) };
       return { ok: true, puzzle: { seed: at, goal: 'arena', hero: 'Rose', opponent: 'Spark: Burn' }, score: w.scores[end] ?? 50, code: job.code!, optimized: null, arena };
     }
     const seed = job.seed ?? job.code!.split('.')[1]!;

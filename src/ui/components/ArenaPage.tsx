@@ -10,8 +10,9 @@ import type { MonteCarloResult } from '../../engine/combat/montecarlo';
 import { solidLayout } from '../../engine/combat/setup';
 import { shownRating } from '../../engine/arena/groups';
 import { decodeArena, decodeLeagueBuild, encodeArena } from '../../engine/arena/code';
-import { type ArenaEntry, arenaRules, coinsOf, entryIssues, entryOf, gearIds, isSameBuild, leagueList, linkChoices, loadoutOf, mythicPieces, profileOf, shoppingOf, sideOf } from '../../engine/arena/league';
+import { type ArenaEntry, arenaRules, entryIssues, entryOf, gearIds, isSameBuild, leagueList, linkChoices, loadoutOf, mythicPieces, profileOf, sideOf } from '../../engine/arena/league';
 import { type ArenaPuzzle, type ArenaRival, arenaCheck, arenaDailySeed, arenaPuzzle, arenaSeedParts, scoreOf } from '../../engine/arena/puzzle';
+import { type Realism, realismOf, realismText } from '../../engine/arena/realism';
 import { buildSynergyReport } from '../../engine/effects/synergy';
 import type { GameData } from '../../engine/loader';
 import type { EnemyBuild } from '../../engine/model';
@@ -113,14 +114,14 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
   const [pointed, setPointed] = useState<string | null>(null);
   const [seeing, setSeeing] = useState<ArenaRival | null>(null);
   /** Win shares of the builds fought so far, the target first. */
+  const [real, setReal] = useState<{ key: string; r: Realism } | null>(null);
   const [fought, setFought] = useState<{ key: string; wins: number[]; work?: MonteCarloResult['work'] } | null>(null);
 
   const side = useMemo(() => sideOf(data, limits, entry), [data, limits, entry]);
   const loadout = useMemo(() => loadoutOf(data, side), [data, side]);
   const issues = useMemo(() => entryIssues(data, limits, entry), [data, limits, entry]);
   const bagIssues = useMemo(() => validateLoadout(loadout, null).filter((i) => i.level === 'error'), [loadout]);
-  /** Too many coins still gets a score to look at (the best builds without a coin limit), but it isn't saved or sent. */
-  const legal = useMemo(() => entry.placements.length > 0 && !entryIssues(data, { ...limits, coins: Infinity }, entry).length, [data, limits, entry]);
+  const legal = entry.placements.length > 0 && !issues.length;
   const build = useMemo(() => ({ profile: side.profile, placements: entry.placements }) as unknown as EnemyBuild, [side, entry]);
   const outside = useMemo(() => gearOutside(data, build), [data, build]);
   const key = useMemo(() => JSON.stringify([entry.hero, entry.gear, entry.mythic, entry.pets, entry.links, entry.placements.map((p) => [p.item, p.x, p.y, p.rotation])]), [entry]);
@@ -169,6 +170,8 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
     };
     const t = setTimeout(async () => {
       try {
+        // The shop first: it's quick.
+        setReal({ key, r: realismOf(data, limits, entry) });
         const first = await versus(target, 0);
         const wins = [first.win];
         if (!gone) setFought({ key, wins: [...wins], work: first.work });
@@ -189,11 +192,12 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
 
   const mine = legal && fought?.key === key ? fought.wins : [];
   const done = mine.length === rivals.length;
-  const score = done ? scoreOf(data, puzzle, mine[0]!, mine.slice(1)) : null;
+  const realism = legal && real?.key === key ? real.r : null;
+  const score = done && realism ? scoreOf(data, puzzle, mine[0]!, mine.slice(1), realism.realism) : null;
   /** A build that's in the league already: it's scored, but it's nobody's discovery. */
   const known = useMemo(() => rivals.find((r) => isSameBuild(data, r.entry, entry)), [data, rivals, entry]);
   useEffect(() => {
-    if (score && !issues.length && !known && score.score > (best?.score ?? -1)) setBest({ score: score.score, target: score.target, entry });
+    if (score && !known && score.score > (best?.score ?? -1)) setBest({ score: score.score, target: score.target, entry });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [score?.score, known, key]);
 
@@ -312,7 +316,6 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
   const shopData = useMemo<GameData>(() => ({ ...data, items: new Map([...data.items].filter(([id]) => shop.has(id))) }), [data, shop]);
   const heroClass = data.heroes.get(entry.hero)!.class;
 
-  const cost = useMemo(() => shoppingOf(loadout), [loadout]);
   const targetLoadout = useMemo(() => loadoutOf(data, target), [data, target]);
   const seeingLoadout = useMemo(() => (seeing ? loadoutOf(data, seeing) : null), [data, seeing]);
   const names = useMemo(() => new Map(rivals.map((r) => [r, r.by ? `${r.name}, by ${r.by}` : r.name])), [rivals]);
@@ -332,7 +335,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
   return (
     <>
       {seeing && seeingLoadout && (
-        <Dialog title={`${names.get(seeing) ?? seeing.name}, ${coinsOf(seeingLoadout)} coins`} onCancel={() => setSeeing(null)} actions={[]} cancelLabel="Close" className="arena-look">
+        <Dialog title={`${names.get(seeing) ?? seeing.name}, realism ${pct(realismOf(data, limits, seeing.entry).realism)}`} onCancel={() => setSeeing(null)} actions={[]} cancelLabel="Close" className="arena-look">
           <Bag loadout={seeingLoadout} />
           <BuildPics data={data} limits={limits} entry={seeing.entry} />
         </Dialog>
@@ -350,7 +353,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
                 <img src={navIcon('puzzle')} alt="" /> Practice
               </button>
             </div>
-            <div className={`puzzle-score${score && score.score >= 90 ? ' beat' : ''}`} aria-label="My score" title={score ? `${rules.target_weight}% the target, ${100 - rules.target_weight}% the average of the others. Strong builds count more` : undefined}>
+            <div className={`puzzle-score${score && score.score >= 90 ? ' beat' : ''}`} aria-label="My score" title={score ? `${rules.target_weight}% the target, ${100 - rules.target_weight}% the average of the others. Strong builds count more. Then times the realism, ${pct(score.realism)}` : undefined}>
               {!legal ? <span className="small">-</span> : score ? score.score.toFixed(1) : '…'}
             </div>
           </div>
@@ -416,10 +419,9 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
           }}
         />
         <div className="arena-line">
-          <span className={`arena-coins${cost.total > limits.coins ? ' over' : ''}`} title={`${cost.items} coins for the items, the rest for about ${cost.rerolls} rerolls until all of them have turned up. The same item many times takes many rerolls.`}>
-            <img src={coinIcon()} alt="Coins" /> {cost.total} / {limits.coins}
-            <small className="muted">{cost.rerolls} rerolls</small>
-          </span>
+          <button className={`real-button${realism ? ` ${winTone(realism.realism)}` : ''}`} disabled={!realism} title={realism ? realismText(data, realism) : 'How much of this build a good player gets out of the shop. The score is multiplied by it'} onClick={() => realism && say(realismText(data, realism))}>
+            <img src={coinIcon()} alt="" /> Realism {realism ? pct(realism.realism) : legal ? '…' : '-'}
+          </button>
           <span className="arena-brought">
             {brought.map((b) => (
               <span key={b.id} title={`${b.name} ${b.stars}★: the same for everyone in ${limits.name}`}>

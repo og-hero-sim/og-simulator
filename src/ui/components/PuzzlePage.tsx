@@ -111,7 +111,7 @@ export function PuzzlePage({ data, say, link = null }: { data: GameData; say: (t
       </div>
       {kind === 'placement' && <PlacementPuzzle data={data} say={say} link={forThis} />}
       {kind === 'arena' && <ArenaPage key={tryOut?.n ?? 0} data={data} say={say} link={tryOut ? null : forThis} tryOut={tryOut} />}
-      {kind === 'best' && <BestBuilds data={data} onTry={(league, entry) => (setTryOut({ league, entry, n: (tryOut?.n ?? 0) + 1 }), show('arena'))} />}
+      {kind === 'best' && <BestBuilds data={data} say={say} onTry={(league, entry) => (setTryOut({ league, entry, n: (tryOut?.n ?? 0) + 1 }), show('arena'))} />}
     </div>
   );
 }

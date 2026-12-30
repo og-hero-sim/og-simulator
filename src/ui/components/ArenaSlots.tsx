@@ -164,7 +164,7 @@ function PetSlots({ data, limits, entry, onPets }: { data: GameData; limits: Lim
             .filter((p) => p.rarity === r)
             .map((p) => {
               const over = cost(p.id) > left && p.id !== now;
-              return { value: p.id, label: p.name, src: assetUrl(p.icon), color: rarityColor(p.rarity), badge: `${limits.pet(p.id)}★`, disabled: over || (p.id !== now && entry.pets.includes(p.id)), title: `${p.name}, ${cost(p.id)} points${p.role === 'economy' ? ' (only helps in the shop)' : ''}${over ? ' (not enough points left)' : ''}` };
+              return { value: p.id, label: p.name, src: assetUrl(p.icon), color: rarityColor(p.rarity), badge: `${limits.pet(p.id)}★`, disabled: over || (p.id !== now && entry.pets.includes(p.id)), title: `${p.name}, ${cost(p.id)} points${p.role === 'economy' ? ' (only helps the realism)' : ''}${over ? ' (not enough points left)' : ''}` };
             }),
         }))}
         onPick={(id) => onPets(now ? entry.pets.map((p) => (p === now ? id : p)) : [...entry.pets, id])}

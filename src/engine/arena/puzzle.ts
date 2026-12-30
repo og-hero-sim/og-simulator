@@ -2,7 +2,7 @@
  * Arena puzzles (the owner's and players' idea, 2026-12-29): beat a target build of a league with any build that fits the
  * league, without losing to everyone else. The score is half the win rate against the target and half the average win rate
  * against the league's other builds, where a strong build counts more and builds with the same weakness share their weight (groups.ts). Every pair fights from both sides, because the side that acts first in a tick has
- * a small edge.
+ * a small edge. All of it is multiplied by how realistic the build is (realism.ts).
  */
 import { runBattle } from '../combat/battle';
 import type { ArenaDay, GameData } from '../loader';
@@ -11,6 +11,7 @@ import type { ArenaBuild } from '../model';
 import { opponentOf } from '../placement/score';
 import { Rng } from '../rng';
 import { type Losses, fieldAverage } from './groups';
+import { realismOf } from './realism';
 import { type ArenaEntry, type Limits, RANDOM, type Side, arenaRules, entryIssues, fromArenaBuild, leagueRatings, limitsOf, lossesIn, loadoutOf, sideOf } from './league';
 
 export interface ArenaRival extends Side {
@@ -32,6 +33,8 @@ export interface ArenaPuzzle {
   target: ArenaRival;
   /** The league's other builds. */
   others: ArenaRival[];
+  /** What the realism of a build depends on: the shop's rules. */
+  shop: unknown;
 }
 
 const SEED = /^arena-([a-z]+)-([a-z0-9-]{1,24})$/;
@@ -81,12 +84,12 @@ export function arenaPuzzle(data: GameData, seed: string): ArenaPuzzle | null {
   // Random has every league's builds: some of them are enough.
   const others = pool.filter((_, i) => i !== pick);
   const some = at.league === RANDOM && others.length > 11 ? rng.sample(others, 11) : others;
-  return { seed, league: at.league, limits, target: pool[pick]!, others: some };
+  return { seed, league: at.league, limits, target: pool[pick]!, others: some, shop: [data.config?.shop, arenaRules(data).realism] };
 }
 
 /** Changes when anything that decides the score does: a code made with other data is refused instead of scored wrong. */
 export const arenaCheck = (p: ArenaPuzzle): string =>
-  Math.floor(new Rng(JSON.stringify([p.seed, p.limits.coins, p.limits.mythic, [p.target, ...p.others].map((r) => [r.profile, r.layout, r.losses, r.rating.toFixed(3)])])).next() * 2 ** 32).toString(36);
+  Math.floor(new Rng(JSON.stringify([p.seed, p.limits.mythic, p.shop, [p.target, ...p.others].map((r) => [r.profile, r.layout, r.losses, r.rating.toFixed(3)])])).next() * 2 ** 32).toString(36);
 
 /** Share of fights won, half of them from each side. */
 export function winShare(data: GameData, me: Loadout, mine: Side, foe: Side, fights: number, seedBase: number): number {
@@ -108,13 +111,15 @@ export interface ArenaScore {
   others: number[];
   /** Their average, by rating and kind (groups.ts). */
   field: number;
+  /** 0 to 1: what the score was multiplied by (realism.ts). */
+  realism: number;
 }
 
 /** `others` in the puzzle's order. */
-export function scoreOf(data: GameData, p: Pick<ArenaPuzzle, 'others'>, target: number, others: readonly number[]): ArenaScore {
+export function scoreOf(data: GameData, p: Pick<ArenaPuzzle, 'others'>, target: number, others: readonly number[], realism: number): ArenaScore {
   const w = arenaRules(data).target_weight / 100;
   const field = fieldAverage(others, p.others.map((o) => o.losses), p.others.map((o) => o.rating));
-  return { score: Math.round(1000 * (w * target + (1 - w) * field)) / 10, target, others: [...others], field };
+  return { score: Math.round(1000 * realism * (w * target + (1 - w) * field)) / 10, target, others: [...others], field, realism };
 }
 
 /** An entry's score, fought right here (the Discord bot and the tools; the page uses its workers). */
@@ -122,5 +127,5 @@ export function arenaScore(data: GameData, p: ArenaPuzzle, entry: ArenaEntry, se
   const rules = arenaRules(data);
   const mine = sideOf(data, p.limits, entry);
   const me = loadoutOf(data, mine);
-  return scoreOf(data, p, winShare(data, me, mine, p.target, rules.target_fights, seedBase), p.others.map((o, i) => winShare(data, me, mine, o, rules.other_fights, seedBase + 1000 * (i + 1))));
+  return scoreOf(data, p, winShare(data, me, mine, p.target, rules.target_fights, seedBase), p.others.map((o, i) => winShare(data, me, mine, o, rules.other_fights, seedBase + 1000 * (i + 1))), realismOf(data, p.limits, entry).realism);
 }

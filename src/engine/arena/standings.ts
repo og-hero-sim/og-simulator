@@ -11,7 +11,7 @@ import { opponentOf } from '../placement/score';
 import { ratingsOf } from './groups';
 import { type ArenaEntry, type Limits, arenaRules, bagLines, entryIssues, fromArenaBuild, gearIds, limitsOf, loadoutOf, sameShare, sideOf } from './league';
 import { winShare } from './puzzle';
-import { startPlanner } from './start';
+import { realismOf } from './realism';
 
 /** Two builds of the simulator's with this much in common count as one. */
 const ALIKE = 0.7;
@@ -76,13 +76,17 @@ export function standings(data: GameData, league: string, all: readonly Found[],
   const same = arenaRules(data).same_build_pct / 100;
   let found = all.filter((f, i) => !entryIssues(data, limits, f.entry).length && !all.slice(0, i).some((o) => sameShare(o.entry, f.entry) >= (f.by ? same : ALIKE)));
   let w = table(data, limits, found, opts.fights ?? PAIR_FIGHTS, opts.keepWins ? leagueBuilds(data, league) : []);
+  /** Rounded like in the file, so the order is the same when it's read back. */
+  const realism = (f: Found) => Math.round(1000 * realismOf(data, limits, f.entry).realism) / 1000;
+  let real = found.map(realism);
   for (;;) {
-    const go = leaves(data, found, ratingsOf(w));
+    const go = leaves(data, found, ratingsOf(w, real));
     if (go === undefined) break;
     found = found.filter((_, i) => i !== go);
+    real = real.filter((_, i) => i !== go);
     w = w.filter((_, i) => i !== go).map((row) => row.filter((_, j) => j !== go));
   }
-  const at = ratingsOf(w);
+  const at = ratingsOf(w, real);
   const order = found.map((_, i) => i).sort((a, b) => at[b]! - at[a]!);
   const entries = order.map((i) => found[i]!.entry);
   const names = new Set<string>();
@@ -104,15 +108,14 @@ export function describe(data: GameData, league: string, limits: Limits, f: Foun
     for (let n = 2; taken(name) && n < 5; n++) name = short(n);
   }
   names?.add(`${entry.hero}|${name}`);
-  const start = f.old?.start ?? startPlanner(data, limits, entry).best().items;
-  return { league, name, hero: entry.hero, gear: entry.gear, mythic: entry.mythic.filter((g) => gearIds(entry.gear).includes(g)), pets: entry.pets, links: entry.links, bag: bagLines(entry.placements), ...(f.by ? { by: f.by } : {}), start, wins };
+  const real = realismOf(data, limits, entry);
+  return { league, name, hero: entry.hero, gear: entry.gear, mythic: entry.mythic.filter((g) => gearIds(entry.gear).includes(g)), pets: entry.pets, links: entry.links, bag: bagLines(entry.placements), ...(f.by ? { by: f.by } : {}), realism: Math.round(1000 * real.realism) / 10, start: real.start, wins };
 }
 
-/** How a build does against each of the league's, in the file's form. Its own coins are free (`any_coins`). */
+/** How a build does against each of the league's, in the file's form. */
 export function anyCoinsWins(data: GameData, league: string, e: ArenaEntry, foes: readonly ArenaEntry[], fights = QUICK_FIGHTS): number[] {
   const limits = limitsOf(data, league)!;
-  const free: Limits = { ...limits, coins: Infinity };
-  const mine = sideOf(data, free, e);
+  const mine = sideOf(data, limits, e);
   const me = loadoutOf(data, mine);
   return inFile(foes.map((o) => winShare(data, me, mine, sideOf(data, limits, o), fights, 950_000)));
 }
@@ -146,6 +149,7 @@ function lines(b: ArenaBuild): string {
     ...(b.was !== undefined ? [`    was: ${b.was}`] : []),
     ...(b.was_wins ? [`    was_wins: ${list(b.was_wins.map(String))}`] : []),
     ...(b.gone ? ['    gone: true'] : []),
+    ...(b.realism !== undefined ? [`    realism: ${b.realism}`] : []),
     ...(b.start && !b.gone ? [`    start: ${list(b.start)}`] : []),
     ...(b.wins && !b.gone ? [`    wins: ${list(b.wins.map(String))}`] : []),
     '    bag:',

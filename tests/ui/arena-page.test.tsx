@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeArena, encodeArena } from '../../src/engine/arena/code';
 import { entryIssues, fromArenaBuild, limitsOf, loadoutOf, mythicPieces, sideOf } from '../../src/engine/arena/league';
+import { realismOf } from '../../src/engine/arena/realism';
 import { arenaCheck, arenaPuzzle, arenaScore } from '../../src/engine/arena/puzzle';
 import { loadGameDataFromDir, readDataDir } from '../../src/engine/loader-node';
 import { twoRows } from '../../src/ui/components/ArenaPics';
@@ -99,7 +100,7 @@ describe('Arena puzzle', () => {
     expect(now().placements.some((p) => p.item === second)).toBe(false);
     const limits = limitsOf(data, 'diamond')!;
     expect(mythicPieces(now())).toBeLessThanOrEqual(limits.mythic!);
-    expect(entryIssues(data, { ...limits, coins: Infinity }, now())).toEqual([]);
+    expect(entryIssues(data, limits, now())).toEqual([]);
     // One of them can go again.
     pick(second);
     expect(now().gear[kind]).toEqual([first, second]);
@@ -131,16 +132,20 @@ describe('Arena puzzle', () => {
     fireEvent.click(within(screen.getByRole('list', { name: 'Pet slots' })).getAllByRole('listitem')[0]!);
     const shop = [...data.pets.values()].filter((p) => p.role === 'economy' && !p.ignored);
     expect(shop.length).toBeGreaterThan(0);
-    for (const p of shop) expect(document.querySelector(`.slot-popout [title^="${p.name}"][title*="only helps in the shop"]`), p.name).toBeTruthy();
+    for (const p of shop) expect(document.querySelector(`.slot-popout [title^="${p.name}"][title*="only helps the realism"]`), p.name).toBeTruthy();
   });
 
-  it('a build over the coin limit gets a score to look at, but it can\'t be sent', async () => {
+  it('multiplies the score by how realistic the build is, and says why (owner, 2026-12-30)', async () => {
     const free = fromArenaBuild(all.arena_builds.find((b) => b.league === P.limits.id && b.any_coins)!);
     saveArena(SEED, { check: arenaCheck(P), now: free });
     open(SEED);
     await scored();
-    expect(document.querySelector('.arena-problem.bad')!.textContent).toMatch(/coins too many/);
-    expect(copyButton().disabled).toBe(true);
+    const r = realismOf(data, P.limits, free);
+    expect(r.realism).toBeLessThan(0.5);
+    const shown = document.querySelector<HTMLElement>('.real-button')!;
+    expect(shown.textContent).toContain(`Realism ${Math.round(100 * r.realism)}%`);
+    expect(shown.title).toMatch(/A good player ends up with \d+% of this bag's value .* 52 coins, starting with/);
+    expect(Number(score())).toBeLessThanOrEqual(100 * r.realism);
   }, 40000);
 
   it('says what breaks the league\'s rules instead of a score', () => {
@@ -169,7 +174,7 @@ describe('Best builds', () => {
       const box = within(screen.getByRole('region', { name: l }));
       expect(box.getByText(data.heroes.get(b.hero)!.name)).toBeTruthy();
       for (const id of b.start!) expect(box.getAllByAltText(data.items.get(id)!.name).length).toBeGreaterThan(0);
-      expect(box.getByText(/rerolls$/)).toBeTruthy();
+      expect(box.getByText('Start with')).toBeTruthy();
     }
     const platinum = within(screen.getByRole('region', { name: 'Platinum' }));
     fireEvent.click(within(platinum.getByRole('list', { name: 'Platinum builds' })).getAllByRole('listitem')[1]!);
@@ -179,14 +184,14 @@ describe('Best builds', () => {
     expect(screen.getByRole('listitem', { name: new RegExp(`^Hero: ${data.heroes.get(second.hero)!.name}`) })).toBeTruthy();
   }, 40000);
 
-  it("shows every league's own coin limit, not one for all", () => {
+  it('says how realistic each best build is', () => {
     open(null);
     fireEvent.click(screen.getByRole('tab', { name: 'Best builds' }));
     for (const id of ['master', 'diamond', 'platinum']) {
-      const l = limitsOf(all, id)!;
-      expect(screen.getByRole('region', { name: l.name }).querySelector('.best-coins-used')!.textContent).toMatch(new RegExp(`^ ?\\d+ / ${l.coins}$`));
+      const b = data.arena_builds.find((x) => x.league === id)!;
+      expect(screen.getByRole('region', { name: limitsOf(all, id)!.name }).querySelector('.real-button')!.textContent).toBe(` Realism ${Math.round(b.realism!)}%`);
     }
-    expect(screen.getByRole('tab', { name: 'Coin limit' }).textContent).not.toMatch(/\d/);
+    expect(screen.getByRole('tab', { name: 'Realistic' }).getAttribute('aria-selected')).toBe('true');
   });
 
   it('remembers which puzzles were open', () => {

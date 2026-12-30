@@ -59,18 +59,18 @@ export const LEAGUE_BUILD_CODE = /^OGL1\.[a-z0-9]{1,20}\.[a-z0-9-]+$/;
 /** A build to look at in its league, without a puzzle: OGL1.<league>.<build>. It keeps working when the league's builds change. */
 export const encodeLeagueBuild = (league: string, e: ArenaEntry): string => [BUILD_HEAD, league, encodeEntry(e)].join('.');
 
-/** Coins don't count here: the best builds without a coin limit have links too. */
+/** How realistic it is doesn't matter here: the best builds with any items have links too. */
 export function decodeLeagueBuild(data: GameData, code: string): { league: string; entry: ArenaEntry } | null {
   if (!LEAGUE_BUILD_CODE.test(code)) return null;
   const [, league, build] = code.split('.') as [string, string, string];
   const limits = league === RANDOM ? null : limitsOf(data, league);
   const entry = decodeEntry(build);
-  return limits && entry && !entryIssues(data, { ...limits, coins: Infinity }, entry).length ? { league, entry } : null;
+  return limits && entry && !entryIssues(data, limits, entry).length ? { league, entry } : null;
 }
 
 export type ReadArena = { ok: true; puzzle: ArenaPuzzle; entry: ArenaEntry } | { ok: false; why: 'unreadable' | 'changed' | 'does_not_fit'; issues?: string[] };
 
-/** Reads a code and checks the build against the league: nothing in a code can give it more stars, coins or Mythic gear. */
+/** Reads a code and checks the build against the league: nothing in a code can give it more stars or Mythic gear. */
 export function decodeArena(data: GameData, code: string): ReadArena {
   const [head, seed, check, build] = (ARENA_CODE.exec(code.trim().toLowerCase().replace(/^.*?oga1\./s, 'OGA1.'))?.[0] ?? '').split('.');
   if (head !== HEAD || !seed || !check || !build) return { ok: false, why: 'unreadable' };

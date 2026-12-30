@@ -4,8 +4,9 @@
  */
 import { ButtonStyle, ComponentType } from 'discord.js';
 import { encodeLeagueBuild } from '../../src/engine/arena/code';
-import { type Limits, RANDOM, fromArenaBuild, guestRating, leagueList, leagueRatings, limitsOf, loadoutOf, shoppingOf, sideOf } from '../../src/engine/arena/league';
+import { type Limits, RANDOM, fromArenaBuild, guestRating, leagueList, leagueRatings, limitsOf, } from '../../src/engine/arena/league';
 import { shownRating } from '../../src/engine/arena/groups';
+import { realismOf } from '../../src/engine/arena/realism';
 import { buildName } from '../../src/engine/arena/puzzle';
 import type { GameData } from '../../src/engine/loader';
 import type { ArenaBuild } from '../../src/engine/model';
@@ -25,7 +26,7 @@ interface Row {
   league: string;
   leagueName: string;
   b: ArenaBuild;
-  /** Its place in the league from 1; 0 = the build without a coin limit. */
+  /** Its place in the league from 1; 0 = the one that doesn't have to be realistic. */
   place: number;
   name: string;
   rating: number;
@@ -47,7 +48,7 @@ function rows(data: GameData): Row[] {
 }
 
 const by = (r: Row) => (r.b.by ? `, by ${r.b.by}` : '');
-const place = (r: Row) => (r.place ? `${r.place}. ` : 'No coin limit: ');
+const place = (r: Row) => (r.place ? `${r.place}. ` : 'Any items: ');
 
 /** One list per league to pick a build from. */
 const menus = (all: readonly Row[], shown?: Row) =>
@@ -80,7 +81,7 @@ const count = (names: readonly string[]) => [...new Set(names)].map((n) => ({ n,
 function specs(data: GameData, limits: Limits, r: Row, all: readonly Row[]): { name: string; value: string; inline?: boolean }[] {
   const { b } = r;
   const entry = fromArenaBuild(b);
-  const cost = shoppingOf(loadoutOf(data, sideOf(data, limits, entry)));
+  const real = realismOf(data, limits, entry, b.start);
   const gear = (id: string | null) => {
     const g = id && data.gear.get(id);
     if (!g) return null;
@@ -94,7 +95,7 @@ function specs(data: GameData, limits: Limits, r: Row, all: readonly Row[]): { n
   return [
     { name: 'Hero', value: `${data.heroes.get(b.hero)!.name} ${limits.hero(b.hero)}★`, inline: true },
     { name: 'Rating', value: `${r.rating} of 1000`, inline: true },
-    { name: 'Coins', value: `${b.any_coins ? cost.total : `${cost.total} / ${limits.coins}`} (items ${cost.items}, about ${cost.rerolls} rerolls)`, inline: true },
+    { name: 'Realism', value: `${Math.round(100 * real.realism)}% (a good player gets ${Math.round(100 * real.share)}% of it on average)`, inline: true },
     { name: 'Gear', value: [b.gear.weapon, b.gear.shield, ...b.gear.rings, ...b.gear.gloves].map(gear).filter(Boolean).join('\n') },
     { name: 'Pets', value: b.pets.map((p) => `${data.pets.get(p)?.name ?? p} ${limits.pet(p)}★`).join('\n') },
     { name: 'Skill links', value: b.links.map((l) => `${data.skills.get(l)?.name ?? l}${from(l) ? ` (${from(l)})` : ''}`).join('\n') },
@@ -115,7 +116,7 @@ export function buildView(data: GameData, site: string, key: string) {
   const url = puzzleUrl(site, encodeLeagueBuild(r.league, fromArenaBuild(r.b)));
   return {
     content: '',
-    embeds: [{ title: cut(r.name, 200), url, color: COLOR, description: escape(`${r.leagueName}, ${r.place ? `number ${r.place} of ${all.filter((x) => x.league === r.league && x.place).length}` : 'best without a coin limit'}${by(r)}`), fields: specs(data, limitsOf(data, r.league)!, r, all) }],
+    embeds: [{ title: cut(r.name, 200), url, color: COLOR, description: escape(`${r.leagueName}, ${r.place ? `number ${r.place} of ${all.filter((x) => x.league === r.league && x.place).length}` : 'best with any items, realistic or not'}${by(r)}`), fields: specs(data, limitsOf(data, r.league)!, r, all) }],
     components: [{ type: ComponentType.ActionRow, components: [{ type: ComponentType.Button, style: ButtonStyle.Link, label: 'Open this build', url }] }, ...menus(all, r)],
   };
 }

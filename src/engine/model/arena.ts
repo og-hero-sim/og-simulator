@@ -19,8 +19,6 @@ export const ArenaLeagueSchema = z
     auras: z.record(Id, stars),
     /** How many gear pieces may be Mythic; the rest is Legendary. */
     mythic_gear: stars,
-    /** What the items may cost together. */
-    coins: z.number().int().positive(),
   })
   .strict();
 export type ArenaLeague = z.infer<typeof ArenaLeagueSchema>;
@@ -32,6 +30,8 @@ export const ArenaLeaguesFileSchema = z
         target_weight: z.number().min(0).max(100),
         target_fights: z.number().int().positive().multipleOf(2),
         other_fights: z.number().int().positive().multipleOf(2),
+        /** How much of a build's value a good player gets (arena/realism.ts): from full_pct on it's fully realistic, at none_pct not at all. */
+        realism: z.object({ full_pct: z.number().min(1).max(100), none_pct: z.number().min(0).max(99) }).strict().refine((r) => r.full_pct > r.none_pct),
         same_build_pct: z.number().min(0).max(100),
         best_target_pct: z.number().min(0).max(100),
         builds_max: z.number().int().positive(),
@@ -50,7 +50,6 @@ export const ArenaLeaguesFileSchema = z
         aura_stars: z.record(Id, range),
         /** How often a gear piece has each rarity. */
         gear_rarity: z.object({ epic: z.number().min(0), legendary: z.number().min(0), mythic: z.number().min(0) }).strict(),
-        coins: z.number().int().positive(),
       })
       .strict(),
   })
@@ -77,9 +76,11 @@ export const ArenaBuildSchema = z
     was_wins: z.array(z.number().min(0).max(100)).optional(),
     /** It left: only here for the days before `from`. */
     gone: z.literal(true).optional(),
-    /** Over the league's coin limit, to show what coins buy: never an opponent. */
+    /** The best one when realism doesn't matter: never an opponent. */
     any_coins: z.literal(true).optional(),
-    /** The starting equipment that saves the most coins on the way to it (arena/start.ts). */
+    /** How realistic it is, % (arena/realism.ts): its rating is multiplied by it. Left out: 100. */
+    realism: z.number().min(0).max(100).optional(),
+    /** The best starting equipment on the way to it (arena/realism.ts). */
     start: z.array(Id).optional(),
     /** % won against the league's builds, in the file's order (its own place: 50). */
     wins: z.array(z.number().min(0).max(100)).optional(),

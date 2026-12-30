@@ -345,3 +345,9 @@ No numbers or texts were taken. The wiki's picture is called "Giantization", our
 | Source | Extracted | Data files |
 |---|---|---|
 | The owner's recording, read frame by frame | The item the wiki calls Pile of Gold is called **Pile of Coins** in the game | `data/items.yaml` |
+
+- 32 shops, 128 slots: 28 merged items (22%, fits the owner's 20%); 9 of the other 100 on sale, so `shop.other_sale_pct: 9` (4 to 16 is possible). All prices fit our data.
+- Mimic 5★ pays 2 coins per merge and could be used again every time; the Hammer stays after making a Pile of Coins; the pile sells for 4.
+- Geezer: 4 merged items, the first free, the others half price, 3 free rerolls. With Geezer's, 44 merged items: 8 uncommon, 22 rare, 14 epic, none Legendary, so `shop.merged_rarities` leaves Legendary out. The owner: assume the same chance for each rarity.
+- The owner the same day: an arena bag starts with 52 coins (`shop.start_coins`).
+- Changed: `data/config.yaml` (`shop`), `data/arena_leagues.yaml` (`realism` instead of `coins`), `data/arena_builds.yaml`.

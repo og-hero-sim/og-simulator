@@ -3,7 +3,6 @@
  * auras, HP and ATK), so only the build decides. A build is a hero, gear, pets, skill links and a bag; its stars and
  * rarities always come from the league, never from the player.
  */
-import { rerollPrice, rerollsFor, shopPrice } from '../economy';
 import type { GameData, Gear, Item } from '../loader';
 import { type Loadout, buildLoadout } from '../loadout';
 import type { ArenaBuild, LayoutData, Profile, Rarity } from '../model';
@@ -34,7 +33,6 @@ export interface Limits {
   pet: (id: string) => number;
   artifact: (weapon: string) => number;
   auras: { id: string; stars: number }[];
-  coins: number;
   /** How many pieces may be Mythic, or null: the day decides every piece's rarity (`rarity`). */
   mythic: number | null;
   rarity: (gear: string) => Rarity;
@@ -68,7 +66,6 @@ export function limitsOf(data: GameData, id: string, seed = ''): Limits | null {
       pet: (p) => between(r.pet_stars[data.pets.get(p)?.rarity ?? 'rare'], `pet|${p}`),
       artifact: (w) => between(r.artifact_stars, `artifact|${w}`),
       auras: Object.entries(r.aura_stars).map(([a, range]) => ({ id: a, stars: between(range, `aura|${a}`) })),
-      coins: r.coins,
       mythic: null,
       rarity: (g) => {
         const odds = Object.entries(r.gear_rarity) as [Rarity, number][];
@@ -87,7 +84,6 @@ export function limitsOf(data: GameData, id: string, seed = ''): Limits | null {
     pet: () => l.pet_stars,
     artifact: () => l.artifact_stars,
     auras: Object.entries(l.auras).map(([a, stars]) => ({ id: a, stars })),
-    coins: l.coins,
     mythic: l.mythic_gear,
     rarity: () => 'legendary',
   };
@@ -146,9 +142,9 @@ export function fromArenaBuild(b: ArenaBuild): ArenaEntry {
 }
 
 /** The ratings (0 to 1, groups.ts) of a league's builds, in the file's order. */
-export const leagueRatings = (builds: readonly ArenaBuild[]): number[] => ratingsOf(builds.map((b, i) => builds.map((_, j) => (i === j ? 0.5 : (b.wins?.[j] ?? 50) / 100))));
+export const leagueRatings = (builds: readonly ArenaBuild[]): number[] => ratingsOf(builds.map((b, i) => builds.map((_, j) => (i === j ? 0.5 : (b.wins?.[j] ?? 50) / 100))), builds.map((b) => (b.realism ?? 100) / 100));
 
-/** The rating of a build that isn't one of the league's: the one without a coin limit. */
+/** The rating of a build that isn't one of the league's: the one that doesn't have to be realistic. */
 export const guestRating = (builds: readonly ArenaBuild[], wins: readonly number[]): number =>
   fieldAverage(builds.map((_, i) => (wins[i] ?? 50) / 100), builds.map((b, i) => lossesIn(b, i)), leagueRatings(builds));
 
@@ -173,18 +169,6 @@ export function linkChoices(data: GameData, limits: Limits, hero: string): { ope
   };
 }
 
-/** What a hero pays for these items: their prices, and the rerolls until all of them have turned up (the same item often = many). */
-export function shopping(data: GameData, hero: string, items: readonly string[]): { items: number; rerolls: number; total: number } {
-  const price = items.reduce((a, id) => a + shopPrice(data, id), 0);
-  const rerolls = rerollsFor(data, data.heroes.get(hero)!.class, hero, items);
-  return { items: price, rerolls: Math.round(rerolls), total: Math.round(price + rerollPrice(data, rerolls)) };
-}
-export const shoppingOf = (lo: Loadout) =>
-  shopping(lo.data, lo.heroId!, [...lo.entries.values()].filter((e) => e.kind === 'item' && !e.supply && (e.def as Item).kind === 'item').map((e) => e.def.id));
-
-/** Coins the build takes, rerolls included. */
-export const coinsOf = (lo: Loadout): number => shoppingOf(lo).total;
-
 /** Why a build can't be played in a league; none = it can. */
 export function entryIssues(data: GameData, limits: Limits, e: ArenaEntry): string[] {
   const out: string[] = [];
@@ -208,9 +192,6 @@ export function entryIssues(data: GameData, limits: Limits, e: ArenaEntry): stri
   if (new Set(e.pets).size < e.pets.length) out.push('The same pet twice.');
   const links = linkChoices(data, limits, e.hero);
   if (e.links.length > links.open || new Set(e.links).size < e.links.length || e.links.some((l) => !links.skills.includes(l))) out.push('A skill link is still locked in this league.');
-  // An item no shop shows was named above, and has no price here.
-  const cost = shopping(data, e.hero, e.placements.map((p) => p.item).filter((id) => shop.has(id)));
-  if (cost.total > limits.coins) out.push(`${cost.total - limits.coins} coins too many: ${cost.items} for items, ${cost.rerolls} rerolls.`);
   out.push(...validateLoadout(lo, null).filter((i) => i.level === 'error').map((i) => i.message));
   return [...new Set(out)];
 }
