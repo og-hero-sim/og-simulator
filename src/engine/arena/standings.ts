@@ -76,17 +76,13 @@ export function standings(data: GameData, league: string, all: readonly Found[],
   const same = arenaRules(data).same_build_pct / 100;
   let found = all.filter((f, i) => !entryIssues(data, limits, f.entry).length && !all.slice(0, i).some((o) => sameShare(data, o.entry, f.entry) >= (f.by ? same : ALIKE)));
   let w = table(data, limits, found, opts.fights ?? PAIR_FIGHTS, opts.keepWins ? leagueBuilds(data, league) : []);
-  /** Rounded like in the file, so the order is the same when it's read back. */
-  const realism = (f: Found) => Math.round(1000 * realismOf(data, limits, f.entry).realism) / 1000;
-  let real = found.map(realism);
   for (;;) {
-    const go = leaves(data, found, ratingsOf(w, real));
+    const go = leaves(data, found, ratingsOf(w));
     if (go === undefined) break;
     found = found.filter((_, i) => i !== go);
-    real = real.filter((_, i) => i !== go);
     w = w.filter((_, i) => i !== go).map((row) => row.filter((_, j) => j !== go));
   }
-  const at = ratingsOf(w, real);
+  const at = ratingsOf(w);
   const order = found.map((_, i) => i).sort((a, b) => at[b]! - at[a]!);
   const entries = order.map((i) => found[i]!.entry);
   const names = new Set<string>();
@@ -112,22 +108,12 @@ export function describe(data: GameData, league: string, limits: Limits, f: Foun
   return { league, name, hero: entry.hero, gear: entry.gear, mythic: entry.mythic.filter((g) => gearIds(entry.gear).includes(g)), pets: entry.pets, links: entry.links, ...(entry.blessings?.length ? { blessings: entry.blessings } : {}), ...(entry.skins?.length ? { skins: entry.skins } : {}), bag: bagLines(entry.placements), ...(entry.slots?.length ? { slots: entry.slots.map((c) => `${c.x} ${c.y}`) } : {}), ...(f.by ? { by: f.by } : {}), realism: Math.round(1000 * real.realism) / 10, start: real.start, wins };
 }
 
-/** How a build does against each of the league's, in the file's form. */
-export function anyCoinsWins(data: GameData, league: string, e: ArenaEntry, foes: readonly ArenaEntry[], fights = QUICK_FIGHTS): number[] {
-  const limits = limitsOf(data, league)!;
-  const mine = sideOf(data, limits, e);
-  const me = loadoutOf(data, mine);
-  return inFile(foes.map((o) => winShare(data, me, mine, sideOf(data, limits, o), fights, 950_000)));
-}
-
-export const leagueBuilds = (data: GameData, league: string) => data.arena_builds.filter((b) => b.league === league && !b.any_coins);
+export const leagueBuilds = (data: GameData, league: string) => data.arena_builds.filter((b) => b.league === league);
 export const asFound = (b: ArenaBuild): Found => ({ entry: fromArenaBuild(b), ...(b.by ? { by: b.by } : {}), old: b });
 
 /** A league with players' builds added. The fights there are already aren't fought again: only the new builds'. */
 export function withPlayers(data: GameData, league: string, players: readonly { entry: ArenaEntry; by: string }[], fights = QUICK_FIGHTS): ArenaBuild[] {
-  const builds = standings(data, league, [...leagueBuilds(data, league).map(asFound), ...players], { fights, keepWins: true });
-  const rich = data.arena_builds.find((b) => b.league === league && b.any_coins);
-  return rich ? [...builds, { ...rich, wins: anyCoinsWins(data, league, fromArenaBuild(rich), builds.map(fromArenaBuild), fights) }] : builds;
+  return standings(data, league, [...leagueBuilds(data, league).map(asFound), ...players], { fights, keepWins: true });
 }
 
 // ------------------------------------------------------------------ the file
@@ -147,7 +133,6 @@ function lines(b: ArenaBuild): string {
     ...(b.blessings?.length ? [`    blessings: ${list(b.blessings)}`] : []),
     ...(b.skins?.length ? [`    skins: ${list(b.skins)}`] : []),
     ...(b.by ? [`    by: ${JSON.stringify(b.by)}`] : []),
-    ...(b.any_coins ? ['    any_coins: true'] : []),
     ...(b.was !== undefined ? [`    was: ${b.was}`] : []),
     ...(b.was_wins ? [`    was_wins: ${list(b.was_wins.map(String))}`] : []),
     ...(b.gone ? ['    gone: true'] : []),
@@ -172,7 +157,7 @@ export function arenaFile(text: string, builds: readonly ArenaBuild[], change?: 
   if (!change) return `${head}\nbuilds:\n${plain.map(lines).join('\n')}\n`;
   const old = new Map(change.before.map((b, i) => [key(b), i]));
   const stays = plain.map((b) => {
-    const i = b.any_coins ? undefined : old.get(key(b));
+    const i = old.get(key(b));
     return i === undefined ? b : { ...b, was: i, was_wins: change.before[i]!.wins };
   });
   const there = new Set(stays.map((b) => b.was));

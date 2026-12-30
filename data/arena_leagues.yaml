@@ -11,7 +11,7 @@ rules:
   target_fights: 4000          # against the target
   other_fights: 400            # against each other build
   # The realism score instead of a coin limit (owner, 2026-12-30): how much of the build's value a good player gets out of the shop
-  # (config.yaml, `shop`). [UNVERIFIED] full: builds of 90 to 140 coins, the owner's limit from before, came out near 65%.
+  # (config.yaml, `shop`). Only shown beside the cost: it changes neither scores nor ratings (owner, same day). [UNVERIFIED] full: builds of 90 to 140 coins, the owner's limit from before, came out near 65%.
   realism: { full_pct: 65, none_pct: 40 }
   blessing_roll_pct: 50        # [UNVERIFIED] everyone's blessings sit in the middle of what their rarity can roll
   same_build_pct: 80           # [UNVERIFIED] this much of two bags the same = the same build: credit stays with whoever had it first

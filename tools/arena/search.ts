@@ -30,8 +30,8 @@ const fileOf = (l: string) => join(out, `${l}.json`);
 /** Builds in the group, and how many of them may play the same hero. */
 const GROUP = 16;
 const PER_HERO = 3;
-/** Builds less realistic than this aren't worth a try. */
-const LEAST_REAL = 0.6;
+/** Any build that can be got with enough tries is fine (src/engine/arena/realism.ts); below this it's out of reach. */
+const LEAST_REAL = 0.1;
 /** Fights per pair in the group: hundreds for every build, against all of it. */
 const FIGHTS = 20;
 /** Fights every change to a build is judged by, over all its opponents (the owner, 2026-12-30: "make it 100", so Optimize doesn't fit a build to a few lucky fights). */
@@ -206,7 +206,7 @@ function changed(from: ArenaEntry): ArenaEntry | null {
 /** Each member's rating, the same as in the league (src/engine/arena/groups.ts). */
 function strengths(s: State): Map<number, number> {
   const ids = s.members.map((m) => m.id);
-  const at = ratingsOf(ids.map((a) => ids.map((b) => (a === b ? 0.5 : s.wins[`${a}|${b}`]!))), s.members.map((m) => realismOf(data, limits, m.entry).realism));
+  const at = ratingsOf(ids.map((a) => ids.map((b) => (a === b ? 0.5 : s.wins[`${a}|${b}`]!))));
   return new Map(ids.map((id, i) => [id, at[i]!]));
 }
 
@@ -241,9 +241,9 @@ function trim(s: State): void {
   }
 }
 
-/** How a build does against a few others, the first counting double, times its realism; -1 when it can't be played. */
+/** How a build does against a few others, the first counting double; -1 when it can't be played. */
 const rate = (x: ArenaEntry, foes: readonly Member[], fights = SETUP_FIGHTS) =>
-  entryIssues(data, limits, x).length ? -1 : sum(foes.map((m, i) => (i ? 1 : 2) * share(x, m.entry, 2 * Math.ceil(fights / foes.length / 2), 7000))) * realismOf(data, limits, x).realism;
+  entryIssues(data, limits, x).length ? -1 : sum(foes.map((m, i) => (i ? 1 : 2) * share(x, m.entry, 2 * Math.ceil(fights / foes.length / 2), 7000)));
 
 /** Other blessings and skins, one or two at a time. */
 function swapSetups(e: ArenaEntry, foes: readonly Member[]): ArenaEntry {
@@ -279,8 +279,7 @@ function improve(e: ArenaEntry, s: State, iterations: number): { entry: ArenaEnt
   const [first, ...rest] = s.members;
   const foes = [first!, ...rng.sample(rest, Math.min(4, rest.length))];
   const me = side(e);
-  // How far it may stray from what the shop gives: the ratings decide later whether that paid off.
-  const floor = Math.min(realismOf(data, limits, e).realism, rng.pick([1, 1, 0.85, 0.7])!);
+  const floor = Math.min(realismOf(data, limits, e).realism, LEAST_REAL);
   const g = optimize(data, me.profile, me.layout, foes.map((m, i) => ({ name: `${m.id}`, weight: i ? 1 : 2, enemy: [opponentOf(profileOf(data, limits, m.entry), side(m.entry).layout)] })), {
     mode: 'arena', goal: 'win', seeds: Math.ceil(CHANGE_FIGHTS / foes.length), iterations, shieldWeight: 0, allowItemChanges: true, startingEquipment: false, valueBudget: Infinity, itemsAllowed: (items) => realismOf(data, limits, { ...e, placements: items.map((item) => ({ id: item, item, x: 0, y: 0, rotation: 0, supply: false })) }).realism >= floor, temperature: 6, seedBase: 1 + rng.int(1e6), searchSeed: rng.int(1e9),
   });
@@ -301,7 +300,7 @@ const save = (s: State) => {
   renameSync(`${fileOf(league)}.tmp`, fileOf(league));
 };
 
-const known = data.arena_builds.filter((b) => b.league === league && !b.any_coins).map(fromArenaBuild);
+const known = data.arena_builds.filter((b) => b.league === league).map(fromArenaBuild);
 let state = read(league);
 // A group from before a rule changed starts again from its own builds.
 const before = state && state.members.some((m) => ALWAYS.some((p) => !m.entry.pets.includes(p))) ? state.members.map((m) => m.entry) : [];
@@ -320,14 +319,6 @@ for (const m of [...state.members]) {
     const foes = [...state.members].filter((o) => o !== m).slice(0, 5);
     add(state, { ...bestSetup(m.entry, foes) });
     save(state);
-  }
-}
-// Every build once more with shop pets and one or two of its own: worth less in a fight, but more of the build gets finished.
-for (const m of [...state.members].slice(0, 4)) {
-  const own = m.entry.pets.filter((p) => !shopPets.includes(p));
-  for (const pets of [...own.map((p) => [...shopPets, p]), ...shopPets.flatMap((s) => own.map((p) => [s, ...own.filter((x) => x !== p)]))]) {
-    const e: ArenaEntry = { ...structuredClone(m.entry), pets };
-    if (pets.length <= 3 && ALWAYS.every((p) => pets.includes(p)) && !entryIssues(data, limits, e).length) add(state, e);
   }
 }
 save(state);

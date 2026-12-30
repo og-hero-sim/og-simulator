@@ -7,7 +7,7 @@ import { type Losses, fieldAverage, groupWeights, ratingsOf } from '../../src/en
 import { type ArenaEntry, arenaRules, entryIssues, entryOf, fromArenaBuild, gearIds, isSameBuild, leagueList, leagueRatings, limitsOf, linkChoices, loadoutOf, profileOf, sideOf } from '../../src/engine/arena/league';
 import { arenaBuildsOn, arenaCheck, arenaDailySeed, arenaFight, arenaPuzzle, arenaScore, arenaSeedParts, isDecided, rivalsOf, scoreOf, winShare } from '../../src/engine/arena/puzzle';
 import { arenaFile, standings, withPlayers } from '../../src/engine/arena/standings';
-import { realismOf, suppliesOf } from '../../src/engine/arena/realism';
+import { realismOf, realismText, suppliesOf } from '../../src/engine/arena/realism';
 import { shopTrip, shopsOf } from '../../src/engine/arena/shop-run';
 import { runBattle } from '../../src/engine/combat/battle';
 import { sellPrice } from '../../src/engine/economy';
@@ -92,12 +92,12 @@ describe('data/arena_builds.yaml', () => {
 
   it("always has Mimic among the pets of the simulator's builds (owner, 2026-12-30)", () => {
     expect(arenaRules(data).simulator_pets).toContain('mimic');
-    for (const b of data.arena_builds) if (!b.by && !b.any_coins) expect(b.pets, `${b.league} ${b.name}`).toEqual(expect.arrayContaining(arenaRules(data).simulator_pets));
+    for (const b of data.arena_builds) if (!b.by) expect(b.pets, `${b.league} ${b.name}`).toEqual(expect.arrayContaining(arenaRules(data).simulator_pets));
   });
 
   it('has enough builds per league, no two alike, best first', () => {
     for (const l of LEAGUES) {
-      const all = data.arena_builds.filter((b) => b.league === l && !b.any_coins);
+      const all = data.arena_builds.filter((b) => b.league === l);
       expect(all.length, l).toBeGreaterThanOrEqual(8);
       const entries = all.map(fromArenaBuild);
       entries.forEach((a, i) => entries.slice(i + 1).forEach((b) => expect(isSameBuild(data, a, b)).toBe(false)));
@@ -139,12 +139,11 @@ describe('the puzzle', () => {
 });
 
 describe('the score', () => {
-  it('is half the target and half the average of the others, times the realism', () => {
+  it('is half the target and half the average of the others', () => {
     expect(arenaRules(data).target_weight).toBe(50);
     const two = { others: arenaPuzzle(data, 'arena-master-2026-12-30')!.others.slice(0, 2).map((o) => ({ ...o, losses: {}, rating: 1 })) };
-    expect(scoreOf(data, two, 1, [0.5, 0.7], 1).score).toBe(80);
-    expect(scoreOf(data, two, 0, [1, 1], 1).score).toBe(50);
-    expect(scoreOf(data, two, 1, [0.5, 0.7], 0.5).score).toBe(40);
+    expect(scoreOf(data, two, 1, [0.5, 0.7]).score).toBe(80);
+    expect(scoreOf(data, two, 0, [1, 1]).score).toBe(50);
   });
 
   it('a copy wins half of the time: both sides are fought from', () => {
@@ -241,14 +240,14 @@ describe('builds with the same weakness share their weight (owner)', () => {
 
   it("the league's order, the puzzle's score and the page's average all use it", () => {
     for (const l of LEAGUES) {
-      const builds = data.arena_builds.filter((b) => b.league === l && !b.any_coins);
+      const builds = data.arena_builds.filter((b) => b.league === l);
       const at = leagueRatings(builds);
       expect(at, l).toEqual([...at].sort((a, b) => b - a));
     }
     const p = arenaPuzzle(data, 'arena-master-2026-12-30')!;
     const won = p.others.map((_, i) => (i % 2 ? 1 : 0.2));
     expect(p.others.some((o) => Object.keys(o.losses).length > 0)).toBe(true);
-    expect(scoreOf(data, p, 0, won, 1).field).toBeCloseTo(fieldAverage(won, p.others.map((o) => o.losses), p.others.map((o) => o.rating)));
+    expect(scoreOf(data, p, 0, won).field).toBeCloseTo(fieldAverage(won, p.others.map((o) => o.losses), p.others.map((o) => o.rating)));
   });
 });
 
@@ -285,7 +284,7 @@ describe('ratings (owner: "a dynamic elo system like what I think osu has")', ()
 });
 
 describe('a link to a build in its league', () => {
-  it('opens every build there is, also the ones with any items, and nothing else', () => {
+  it('opens every build there is, and nothing else', () => {
     for (const b of data.arena_builds) {
       const e = fromArenaBuild(b);
       const code = encodeLeagueBuild(b.league, e);
@@ -349,7 +348,7 @@ describe("players' builds in a league", () => {
   it("take the simulator's places first when the league is full", { timeout: 120_000 }, () => {
     const tight = { ...data, arena: { ...data.arena!, rules: { ...data.arena!.rules, builds_max: 3, builds_simulator: 1 } } };
     const now = withPlayers(tight, 'platinum', [player], 2);
-    expect(now.filter((b) => !b.any_coins)).toHaveLength(3);
+    expect(now).toHaveLength(3);
     expect(now.some((b) => b.by)).toBe(true);
   });
 });
@@ -409,11 +408,25 @@ describe('realism (owner, 2026-12-30: "no fixed coin limits. We need a realistic
     expect(best.start.reduce((a, s) => a + cost.get(s)!, 0)).toBeLessThanOrEqual(ability);
   });
 
-  it('a build nobody can put together is worth little in the ratings, and so is beating it', () => {
-    const t = [[0.5, 0.6, 0.6], [0.4, 0.5, 0.5], [0.4, 0.5, 0.5]];
-    const [plain, real] = [ratingsOf(t), ratingsOf(t, [0.2, 1, 1])];
-    expect(plain[0]).toBeGreaterThan(plain[1]!);
-    expect(real[0]).toBeLessThan(real[1]!);
+  it('only tells: names, wins and order of a league stay the same however achievable its builds are (owner, 2026-12-30: "dont give score multiplied by achievability")', { timeout: 60_000 }, () => {
+    const found = data.arena_builds.filter((b) => b.league === 'platinum').slice(0, 5).map((b) => ({ entry: fromArenaBuild(b) }));
+    // Nearly everything out of reach, and nearly everything fully achievable.
+    const [hard, easy] = [{ full_pct: 100, none_pct: 99 }, { full_pct: 1, none_pct: 0 }].map((realism) => standings({ ...data, arena: { ...data.arena!, rules: { ...data.arena!.rules, realism } } }, 'platinum', found, { fights: 4 }));
+    expect(hard!.length).toBeGreaterThan(1);
+    expect(hard!.map((b) => b.realism)).not.toEqual(easy!.map((b) => b.realism));
+    expect(hard!.map((b) => [b.name, b.bag, b.wins])).toEqual(easy!.map((b) => [b.name, b.bag, b.wins]));
+  });
+
+  it('says that a low percentage only takes more tries, and nothing like that at 100%', () => {
+    const say = (items: readonly string[]) => {
+      const r = realismOf(data, limits('platinum'), bag(items));
+      return { r, text: realismText(data, r) };
+    };
+    const [easy, hard] = [say(['rock', 'torch', 'leather_helmet', 'whetstone']), say(Array<string>(12).fill('dragon_knight'))];
+    expect([easy.r.realism, hard.r.realism]).toEqual([1, 0]);
+    expect(hard.text).toMatch(/only means it takes more tries to get: the score stays the same\.$/);
+    expect(easy.text).not.toMatch(/tries/);
+    for (const { text } of [easy, hard]) expect(text).not.toMatch(/multiplied/);
   });
 
   it('keep Optimize to a rule for all items together', () => {

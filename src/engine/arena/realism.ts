@@ -1,8 +1,10 @@
 /**
  * The realism score (owner, 2026-12-30: "no fixed coin limits. We need a realisticness score"; "make sure the realism score
  * accounts from starting equipment"): how much of a build a good player really gets out of the shop (shop-run.ts), with the best
- * starting equipment for it. 100% from arena_leagues.yaml's `realism.full_pct` of the build's value on, 0% at `none_pct`. A
- * build's score and rating are multiplied by it.
+ * starting equipment for it. 100% from arena_leagues.yaml's `realism.full_pct` of the build's value on, 0% at `none_pct`.
+ * Only information: the score, the ratings and who's in a league don't look at it (owner, 2026-12-30: "dont give score multiplied by
+ * achievability. you set a build once and then it can stay forever until you choose to change it. a low score doesnt make a build worse,
+ * it just means you should try longer until you get it").
  *
  * Players see it as "achievable", beside what the items cost (always their own values) and the most a build like this can cost
  * (owner, 2026-12-30: "The coin value is a constant thing. Just add a percentage achievability score beside the cost. And make the
@@ -16,7 +18,7 @@ import { type ArenaEntry, type Limits, arenaRules, loadoutOf, sideOf } from './l
 import { type ShopTripResult, shopTrip } from './shop-run';
 
 export interface Realism extends ShopTripResult {
-  /** 0 to 1: what the score is multiplied by. */
+  /** 0 to 1: how achievable it is. */
   realism: number;
   /** The starting equipment it's worked out with: the best for this build. */
   start: string[];
@@ -116,5 +118,5 @@ export function realismOf(data: GameData, limits: Limits, e: ArenaEntry, start?:
 export function realismText(data: GameData, r: Realism): string {
   const start = r.start.map((id) => data.items.get(id)?.name ?? id).join(', ');
   const perReroll = r.earned / Math.max(1, r.rerolls);
-  return `${Math.round(100 * r.realism)}% achievable: these items cost ${r.cost} coins, and a bag like this can cost up to ${r.max}. That comes from ${r.coins} coins at the start, ${start ? `${start} as starting equipment, ` : ''}about ${Math.round(r.rerolls)} rerolls${r.earned >= 1 ? ` and ${perReroll.toFixed(1)} coins per reroll from merging` : ''}. The score is multiplied by the ${Math.round(100 * r.realism)}%.`;
+  return `${Math.round(100 * r.realism)}% achievable: these items cost ${r.cost} coins, and a bag like this can cost up to ${r.max}. That comes from ${r.coins} coins at the start, ${start ? `${start} as starting equipment, ` : ''}about ${Math.round(r.rerolls)} rerolls${r.earned >= 1 ? ` and ${perReroll.toFixed(1)} coins per reroll from merging` : ''}.${r.realism < 1 ? ' A lower percentage only means it takes more tries to get: the score stays the same.' : ''}`;
 }

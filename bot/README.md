@@ -126,8 +126,8 @@ In Discord and on the site this one is called the **daily random puzzle** (owner
   `npm run train-placement` teaches them to Optimize.
 - **Arena puzzles** use the same `/submit`, channels and roles: a code that starts with `OGA1` is a whole build. Every day the
   bot posts one puzzle per league (in #daily-arena-puzzle, or in #daily-random-puzzle until `/puzzles setup` has made that channel), and keeps a second message in #puzzle-leaderboard with a
-  board per league and the month. The score is half the target, half the league's other builds, in secret fights, times how
-  achievable the build is in the shop. Codes carry where the pets' items lie and Venom's or Cecilia's enhanced slots.
+  board per league and the month. The score is half the target, half the league's other builds, in secret fights; how
+  achievable the build is in the shop doesn't change it. Codes carry where the pets' items lie and Venom's or Cecilia's enhanced slots.
   - A build that's in the league already, or that somebody else sent in earlier that day (80% the same items), gets a score
     but doesn't count (`arena.first_finder_only`).
   - **Top builds become opponents**: after each day the 3 best players' builds of every league (`arena.join_per_day`, with

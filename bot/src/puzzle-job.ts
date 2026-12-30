@@ -61,8 +61,6 @@ export interface ArenaResult extends ArenaFacts {
   /** Fights won, 0 to 1: against the target, and on average against the league's other builds. */
   won: number;
   others: number;
-  /** 0 to 1: how realistic the build is. The score is multiplied by it. */
-  realism: number;
   /** The same build as one of the league's (its name), or as one of `seen` (its place in there). */
   same: { league: string } | { seen: number } | null;
 }
@@ -91,7 +89,7 @@ function runArena(data: GameData, job: Job, code: string): JobResult {
     const other = decodeEntry(ARENA_CODE.exec(c)?.[0].split('.')[3] ?? '');
     return !!other && isSameBuild(data, other, entry);
   });
-  const arena: ArenaResult = { ...arenaFacts(p), won: s.target, others: s.field, realism: s.realism, same: known ? { league: known.name } : seen >= 0 ? { seen } : null };
+  const arena: ArenaResult = { ...arenaFacts(p), won: s.target, others: s.field, same: known ? { league: known.name } : seen >= 0 ? { seen } : null };
   return { ok: true, puzzle: { seed: p.seed, goal: 'arena', hero: data.heroes.get(entry.hero)?.name ?? entry.hero, opponent: p.target.name }, score: s.score, code: encodeArena(p, entry), optimized: null, arena };
 }
 
@@ -113,7 +111,7 @@ function joinArena(data: GameData, job: Job, add: NonNullable<Job['arenaJoin']>)
     before,
     after: arenaFile(before, builds, { from: add.from, before: arenaBuildsOn(data, add.today) }),
     builds: leagues.flatMap(({ id, name }) => {
-      const mine = builds.filter((b) => b.league === id && !b.any_coins);
+      const mine = builds.filter((b) => b.league === id);
       const ratings = leagueRatings(mine);
       return mine.flatMap((b, i) => (b.by && !had.has(b.bag.join()) ? [{ by: b.by, league: name, name: buildName(data, b), rating: shownRating(ratings[i]!) }] : []));
     }),

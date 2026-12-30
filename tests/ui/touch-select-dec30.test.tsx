@@ -11,7 +11,7 @@ import { enginePool } from '../../src/ui/workers/pool';
 
 const { data: all } = loadGameDataFromDir(join(__dirname, '../../data'));
 enginePool().setData(readDataDir(join(__dirname, '../../data')));
-const data = { ...all, arena_builds: ['master', 'diamond', 'platinum'].flatMap((l) => all.arena_builds.filter((b) => b.league === l && !b.any_coins).slice(0, 3)) };
+const data = { ...all, arena_builds: ['master', 'diamond', 'platinum'].flatMap((l) => all.arena_builds.filter((b) => b.league === l).slice(0, 3)) };
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);

@@ -212,11 +212,7 @@ export function fromArenaBuild(b: ArenaBuild): ArenaEntry {
 }
 
 /** The ratings (0 to 1, groups.ts) of a league's builds, in the file's order. */
-export const leagueRatings = (builds: readonly ArenaBuild[]): number[] => ratingsOf(builds.map((b, i) => builds.map((_, j) => (i === j ? 0.5 : (b.wins?.[j] ?? 50) / 100))), builds.map((b) => (b.realism ?? 100) / 100));
-
-/** The rating of a build that isn't one of the league's: the one that doesn't have to be realistic. */
-export const guestRating = (builds: readonly ArenaBuild[], wins: readonly number[]): number =>
-  fieldAverage(builds.map((_, i) => (wins[i] ?? 50) / 100), builds.map((b, i) => lossesIn(b, i)), leagueRatings(builds));
+export const leagueRatings = (builds: readonly ArenaBuild[]): number[] => ratingsOf(builds.map((b, i) => builds.map((_, j) => (i === j ? 0.5 : (b.wins?.[j] ?? 50) / 100))));
 
 /** What a build of the data file loses to, by place in its league. */
 export const lossesIn = (b: Pick<ArenaBuild, 'wins'>, own: number): Losses =>

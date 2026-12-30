@@ -179,5 +179,5 @@ export function arenaBoardView(store: Store, day: string, leagues: readonly Aren
 }
 
 const share = (x: number) => `${Math.round(x * 100)}%`;
-export const arenaScoreLine = (score: number, a: ArenaResult) => `You scored **${num(score)}** in ${a.leagueName}: ${share(a.won)} of the fights against ${a.target}, ${share(a.others)} on average against the league, ${share(a.realism)} achievable.`;
+export const arenaScoreLine = (score: number, a: ArenaResult) => `You scored **${num(score)}** in ${a.leagueName}: ${share(a.won)} of the fights against ${a.target}, ${share(a.others)} on average against the league.`;
 export const arenaResultLine = (userId: string, score: number, a: ArenaFacts, place: number) => `<@${userId}> scored **${num(score)}** in the ${a.leagueName} arena puzzle (${PLACE(place)} so far).`;

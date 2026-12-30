@@ -4,7 +4,7 @@
  */
 import { ButtonStyle, ComponentType } from 'discord.js';
 import { encodeLeagueBuild } from '../../src/engine/arena/code';
-import { blessingText, type Limits, RANDOM, fromArenaBuild, guestRating, leagueList, leagueRatings, limitsOf, linkInfo } from '../../src/engine/arena/league';
+import { blessingText, type Limits, RANDOM, fromArenaBuild, leagueList, leagueRatings, limitsOf, linkInfo } from '../../src/engine/arena/league';
 import { shownRating } from '../../src/engine/arena/groups';
 import { realismOf } from '../../src/engine/arena/realism';
 import { buildName } from '../../src/engine/arena/puzzle';
@@ -26,7 +26,7 @@ interface Row {
   league: string;
   leagueName: string;
   b: ArenaBuild;
-  /** Its place in the league from 1; 0 = the one that doesn't have to be realistic. */
+  /** Its place in the league from 1. */
   place: number;
   name: string;
   rating: number;
@@ -37,18 +37,16 @@ function rows(data: GameData): Row[] {
     .filter((l) => l.id !== RANDOM)
     .flatMap((l) => {
       const all = data.arena_builds.filter((b) => b.league === l.id);
-      const inLeague = all.filter((b) => !b.any_coins);
-      const ratings = leagueRatings(inLeague);
-      return [...inLeague, ...all.filter((b) => b.any_coins)].map((b): Row => {
-        const at = inLeague.indexOf(b);
+      const ratings = leagueRatings(all);
+      return all.map((b, at): Row => {
         // Not its place: that changes when a build joins, and a menu in an old message must not open another build.
-        return { key: cut([l.id, b.any_coins ? 'free' : 'coins', b.hero, b.name].join('|')), league: l.id, leagueName: l.name, b, place: at + 1, name: buildName(data, b), rating: shownRating(at < 0 ? guestRating(inLeague, b.wins ?? []) : ratings[at]!) };
+        return { key: cut([l.id, 'coins', b.hero, b.name].join('|')), league: l.id, leagueName: l.name, b, place: at + 1, name: buildName(data, b), rating: shownRating(ratings[at]!) };
       });
     });
 }
 
 const by = (r: Row) => (r.b.by ? `, by ${r.b.by}` : '');
-const place = (r: Row) => (r.place ? `${r.place}. ` : 'Any items: ');
+const place = (r: Row) => `${r.place}. `;
 
 /** One list per league to pick a build from. */
 const menus = (all: readonly Row[], shown?: Row) =>
@@ -90,7 +88,7 @@ function specs(data: GameData, limits: Limits, r: Row, all: readonly Row[]): { n
     return `${g.name} (${cap(rarity)}${stars ? `, artifact ${stars}★` : ''})`;
   };
   const item = (id: string) => data.items.get(id)?.name ?? id;
-  const foes = all.filter((x) => x.league === r.league && x.place);
+  const foes = all.filter((x) => x.league === r.league);
   return [
     { name: 'Hero', value: `${data.heroes.get(b.hero)!.name} ${limits.hero(b.hero)}★`, inline: true },
     { name: 'Rating', value: `${r.rating} of 1000`, inline: true },
@@ -117,7 +115,7 @@ export function buildView(data: GameData, site: string, key: string) {
   const url = puzzleUrl(site, encodeLeagueBuild(r.league, fromArenaBuild(r.b)));
   return {
     content: '',
-    embeds: [{ title: cut(r.name, 200), url, color: COLOR, description: escape(`${r.leagueName}, ${r.place ? `number ${r.place} of ${all.filter((x) => x.league === r.league && x.place).length}` : 'best with any items, achievable or not'}${by(r)}`), fields: specs(data, limitsOf(data, r.league)!, r, all) }],
+    embeds: [{ title: cut(r.name, 200), url, color: COLOR, description: escape(`${r.leagueName}, number ${r.place} of ${all.filter((x) => x.league === r.league).length}${by(r)}`), fields: specs(data, limitsOf(data, r.league)!, r, all) }],
     components: [{ type: ComponentType.ActionRow, components: [{ type: ComponentType.Button, style: ButtonStyle.Link, label: 'Open this build', url }] }, ...menus(all, r)],
   };
 }
