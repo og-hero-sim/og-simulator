@@ -176,7 +176,7 @@ describe('real game data', () => {
     const files = readDataDir(join(ROOT, 'data')).map((f) => f.path);
     expect(files.filter((f) => f.includes('/'))).toEqual([]);
     expect(files.sort()).toEqual(
-      ['auras', 'blessings', 'chapter_monsters', 'config', 'enemies', 'enemy_traits', 'gear', 'heroes', 'items', 'pets', 'placement_table', 'relics', 'skins', 'stats', 'statuses', 'strong_builds', 'training'].map((n) => `${n}.yaml`),
+      ['arena_builds', 'arena_leagues', 'auras', 'blessings', 'chapter_monsters', 'config', 'enemies', 'enemy_traits', 'gear', 'heroes', 'items', 'pets', 'placement_table', 'relics', 'skins', 'stats', 'statuses', 'strong_builds', 'training'].map((n) => `${n}.yaml`),
     );
   });
 

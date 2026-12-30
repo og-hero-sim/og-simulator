@@ -72,11 +72,19 @@ export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
 export const SUBMIT = {
   type: ApplicationCommandType.ChatInput,
   name: 'submit',
-  description: 'Send your arrangement of a placement puzzle',
+  description: 'Send your best from the Puzzle page: an arena build or a placement',
   options: [
-    { type: Type.String, name: 'code', description: 'Copy it with "Copy my best for Discord" on the Puzzle page', required: true, max_length: 300 },
+    { type: Type.String, name: 'code', description: 'Copy it with "Copy my best for Discord" on the Puzzle page', required: true, max_length: 600 },
     { type: Type.String, name: 'wrong', description: "Only if the simulator scores it wrong: what does the game do differently?", max_length: 300 },
   ],
+} as RESTPostAPIChatInputApplicationCommandsJSONBody;
+
+/** For players too, in every channel: the leagues' builds (arena-builds.ts). */
+export const BUILDS = {
+  type: ApplicationCommandType.ChatInput,
+  name: 'builds',
+  description: 'Every arena league build: pick one for its full setup and a link that opens it',
+  options: [{ type: Type.String, name: 'build', description: 'Type a hero, league or player. Leave out for the whole list', autocomplete: true, max_length: 100 }],
 } as RESTPostAPIChatInputApplicationCommandsJSONBody;
 
 /** `/help`, made from the list above so the two can't differ. */
@@ -86,6 +94,9 @@ export const HELP = [
     const subs = (c.options ?? []).filter((o) => o.type === Type.Subcommand);
     return subs.length ? subs.map((s) => `\`/${c.name} ${s.name}\`: ${s.description}`) : [`\`/${c.name}\`: ${c.description}`];
   }),
+  '',
+  '**For everyone, in any channel**',
+  ...[SUBMIT, BUILDS].map((c) => `\`/${c.name}\`: ${c.description}`),
 ].join('\n');
 
 /** One line of Discord's suggestion list. */

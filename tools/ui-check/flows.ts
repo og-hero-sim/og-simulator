@@ -654,6 +654,52 @@ export async function puzzle(page: Page, screen: Screen, take: Take) {
   }
 }
 
+/** The arena puzzles and the best builds: every popout of the build, the item's details, a target's build, the Random league. */
+export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
+  await page.waitForSelector('.bag', { state: 'attached' });
+  const locked = screen.width >= 1100;
+  await page.evaluate(() => (location.hash = '#puzzle=arena-diamond-2026-12-31'));
+  await page.reload();
+  const scored = () => page.waitForFunction(() => /^[\d.]+$/.test(document.querySelector('.puzzle-score')?.textContent?.trim() ?? ''), undefined, { timeout: 90000 });
+  await scored();
+  // Where it is on the page: tapping an item further down scrolls a phone.
+  const place = async () => ({ ...(await box(page, '.arena-room .bag')), scrolled: await page.evaluate(() => window.scrollY) });
+  const bag = await place();
+  const same = async (what: string): Promise<Problem[]> => {
+    const now = await place();
+    const moved = Math.max(Math.abs(now.x - bag.x), Math.abs(now.y + now.scrolled - bag.y - bag.scrolled), Math.abs(now.width - bag.width));
+    return moved > 1 ? [{ rule: 'bag-moves', what, detail: `the bag moved ${Math.round(moved)}px` }] : [];
+  };
+  await take('arena', { locked });
+  for (const [name, label] of [['hero', 'Hero slot'], ['gear', 'Gear slots'], ['pets', 'Pet slots'], ['links', 'Link slots']] as const) {
+    await page.getByRole('list', { name: label }).getByRole('listitem').first().click();
+    await page.locator('.slot-popout').first().waitFor();
+    await take(`arena-${name}`, { extra: await same(`opening ${name}`) });
+    await page.keyboard.press('Escape');
+    await page.locator('.slot-popout').first().waitFor({ state: 'detached' });
+  }
+  await page.locator('.arena-room .item-cell').first().click();
+  await take('arena-item', { locked, extra: await same('selecting an item') });
+  // One item out: there's room again, and the score is worked out anew.
+  await page.getByRole('button', { name: 'Remove' }).click();
+  await take('arena-changed', { locked, extra: await same('taking an item out') });
+  await page.locator('button.puzzle-foe').click();
+  await take('arena-target');
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('tab', { name: 'Random' }).click();
+  await scored();
+  await take('arena-random', { locked });
+  await page.getByRole('tab', { name: 'Best builds' }).click();
+  await page.locator('.best-league').nth(2).waitFor();
+  await take('best-builds', { locked });
+  await page.getByRole('tab', { name: 'No coin limit' }).click();
+  await page.getByRole('list', { name: 'Platinum builds' }).getByRole('listitem').last().click();
+  await take('best-builds-other', { locked });
+  await page.getByRole('button', { name: 'Try it' }).first().click();
+  await scored();
+  await take('arena-tried', { locked });
+}
+
 /** Someone who has never been here: the welcome box is open and the account is empty. */
 export async function firstVisit(page: Page, screen: Screen, take: Take) {
   await page.waitForSelector('.bag', { state: 'attached' });

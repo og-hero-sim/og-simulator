@@ -338,7 +338,7 @@
   value: 6
   value_unknown: false
   merges_into: [steel_shield, spiked_shield, magic_shield, alchemy_magic_ice_shield]
-  components: [buckler]
+  components: [buckler, buckler]
   effects:
     - {text: "On Attacked: 50% chance to reduce DMG taken by 20%.", trigger: before_attacked, chance_pct: 50, target: player, action: reduce_hit_damage, pct: 20}
   effects_status: complete
@@ -347,7 +347,9 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
-  notes: Effects batch 3 (awaiting review).
+  notes: Effects batch 3 (awaiting review). Takes two Bucklers (owner, 2026-12-29).
+  corrections:
+    - {field: components, wiki: [buckler], source: observed, verified: true}
 
 - id: leather_helmet
   name: Leather Helmet
@@ -462,7 +464,7 @@
   value: 6
   value_unknown: false
   merges_into: []
-  components: [hp_potion]
+  components: [hp_potion, hp_potion]
   stats: {cooldown: 5.5}
   effects:
     - {text: Every 5.5s Heal 0.24x Max HP., trigger: on_activation, target: player, action: heal, value: {ratio: 0.24, scales_with: hp}}
@@ -473,7 +475,9 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
-  notes: Effects batch 2 (awaiting review). "Every 5.5s" treated as a cooldown.
+  notes: Effects batch 2 (awaiting review). "Every 5.5s" treated as a cooldown. Takes two HP Potions (owner, 2026-12-29).
+  corrections:
+    - {field: components, wiki: [hp_potion], source: observed, verified: true}
 
 - id: absorbing_necklace
   name: Absorbing Necklace

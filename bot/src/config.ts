@@ -93,6 +93,7 @@ export const ConfigSchema = z.object({
     review_from: z.number().positive(),
     show: z.number().int().positive(),
     timeout_min: z.number().positive(),
+    arena: z.object({ review_from: z.number().positive(), first_finder_only: z.boolean(), show: z.number().int().positive(), join_per_day: z.number().int().min(0), join_from: z.number().min(0) }),
   }),
 });
 export type BotConfig = z.infer<typeof ConfigSchema>;

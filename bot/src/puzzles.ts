@@ -1,7 +1,7 @@
 /** Placement puzzles: what the bot writes, and what `/puzzles setup` makes. The Discord side is in puzzles-discord.ts. */
 import type { BotConfig } from './config';
 import { escape, rankedLines } from './leaderboard';
-import type { PuzzleFacts } from './puzzle-job';
+import type { ArenaFacts, ArenaResult, PuzzleFacts } from './puzzle-job';
 import type { PuzzleEntry, Store } from './store';
 
 export const CHANNELS = ['daily', 'results', 'leaderboard', 'review'] as const;
@@ -50,7 +50,7 @@ const press = (label: string, style: number, custom_id: string) => ({ type: 2, s
 export const setupButtons = (userId: string, officialRoleId: string | null) =>
   row(press('Create', 3, `${ID.create}:${userId}:${officialRoleId ?? 'new'}`), press('Cancel', 2, `${ID.cancel}:${userId}:-`));
 
-export const goalText = (p: PuzzleFacts) => (p.goal === 'win' ? `Beat **${p.opponent}**` : 'Deal the most damage in 30 seconds');
+export const goalText = (p: PuzzleFacts) => (p.goal !== 'damage' ? `Beat **${p.opponent}**` : 'Deal the most damage in 30 seconds');
 export const puzzleUrl = (site: string, what: string) => `${site}#puzzle=${what}`;
 
 export function dailyPost(site: string, day: string, p: PuzzleFacts, winners: string[]) {
@@ -114,7 +114,7 @@ export function underDay(line: string, day: string, under: string): string {
 export function reviewView(e: PuzzleEntry, p: PuzzleFacts, site: string) {
   return {
     content: [
-      `**Entry #${e.id}** by <@${e.user_id}>: **${num(e.score)}** (Optimize is 100)`,
+      `**Entry #${e.id}** by <@${e.user_id}>: **${num(e.score)}** ${e.league ? `in ${escape(e.league[0]!.toUpperCase() + e.league.slice(1))}` : '(Optimize is 100)'}`,
       `**${p.hero}**: ${goalText(p)}`,
       ...(e.note ? [`They say the simulator is wrong: ${escape(e.note)}`] : []),
     ].join('\n'),
@@ -133,3 +133,47 @@ export const WHY = {
   changed: 'That puzzle has changed since you opened the page. Reload the page and arrange it again.',
   does_not_fit: "Those items don't fit in the bag like that. Copy the code from the Puzzle page again.",
 } as const;
+
+// ------------------------------------------------------------------ arena puzzles
+
+export function arenaPost(site: string, day: string, leagues: readonly ArenaFacts[], winners: ReadonlyMap<string, string>) {
+  return {
+    content: [
+      `# ⚔️ Arena puzzles, ${day}`,
+      'Everyone has the same account in a league. Draft any build that beats the target, without losing to the rest of the league: each is half of your score.',
+      ...leagues.map((l) => `**${l.leagueName}**: beat **${l.target}**`),
+      'Press **Copy my best for Discord**, then send it with `/submit`. The first to find a build gets the credit.',
+      ...(winners.size ? ['', "**Yesterday's best**", ...leagues.flatMap((l) => (winners.has(l.league) ? [`${l.leagueName}: ${winners.get(l.league)}`] : []))] : []),
+    ].join('\n').slice(0, 2000),
+    // Discord fits five buttons in a row.
+    components: row(...leagues.slice(0, 5).map((l) => link(l.leagueName, puzzleUrl(site, l.seed)))),
+  };
+}
+
+export const arenaDayBoard = (store: Store, day: string, league: string) => store.puzzleBests(day, day, league).map((r) => ({ userId: r.user_id, value: num(r.score) }));
+
+/** Each player's best score of every day and league of the month, added up. */
+export function arenaMonthBoard(store: Store, day: string, leagues: readonly ArenaFacts[]): { userId: string; value: number }[] {
+  const sum = new Map<string, number>();
+  for (const l of leagues) for (const r of store.puzzleBests(`${day.slice(0, 7)}-01`, `${day.slice(0, 7)}-31`, l.league)) sum.set(r.user_id, (sum.get(r.user_id) ?? 0) + r.score);
+  return [...sum].map(([userId, value]) => ({ userId, value: num(value) })).sort((a, b) => b.value - a.value);
+}
+
+export function arenaBoardView(store: Store, day: string, leagues: readonly ArenaFacts[], names: ReadonlyMap<string, string>, show: number, now: number): string {
+  const month = rankedLines(arenaMonthBoard(store, day, leagues), names, show);
+  return [
+    '# ⚔️ Arena leaderboard',
+    ...leagues.flatMap((l) => {
+      const lines = rankedLines(arenaDayBoard(store, day, l.league), names, show);
+      return [`**${l.leagueName}, ${day}**`, ...(lines.length ? lines : ['Nobody yet.']), ''];
+    }),
+    '**This month** (best score of each day and league, added up)',
+    ...(month.length ? month : ['Nobody yet.']),
+    '',
+    `Updated <t:${Math.round(now / 1000)}:R>`,
+  ].join('\n').slice(0, 2000);
+}
+
+const share = (x: number) => `${Math.round(x * 100)}%`;
+export const arenaScoreLine = (score: number, a: ArenaResult) => `You scored **${num(score)}** in ${a.leagueName}: ${share(a.won)} of the fights against ${a.target}, ${share(a.others)} on average against the league.`;
+export const arenaResultLine = (userId: string, score: number, a: ArenaFacts, place: number) => `<@${userId}> scored **${num(score)}** in the ${a.leagueName} arena puzzle (${PLACE(place)} so far).`;

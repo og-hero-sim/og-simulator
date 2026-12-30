@@ -4,7 +4,8 @@
 
 A backpack and battle simulator for *Overgeared Hero: Merge RPG*. Enter your account once (stats, heroes,
 blessings, pets, skins, auras), pick a mode in the sidebar, build bags on its Build page, and test them on its Battle page against
-monsters or your other builds before you spend coins in the game. The Tutorial button walks you through every part.
+monsters or your other builds before you spend coins in the game. The Puzzle page has a daily arena puzzle per league, placement puzzles,
+and the best build found for every league. The Tutorial button walks you through every part.
 
 ## Your saves
 

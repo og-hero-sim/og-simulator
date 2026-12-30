@@ -153,6 +153,8 @@ export class Store {
     if (!cols.has('review')) this.db.exec("ALTER TABLE monsters ADD COLUMN review TEXT NOT NULL DEFAULT 'pending'");
     if (!cols.has('reviewer')) this.db.exec('ALTER TABLE monsters ADD COLUMN reviewer TEXT');
     if (!cols.has('pr')) this.db.exec('ALTER TABLE monsters ADD COLUMN pr INTEGER');
+    const puzzle = new Set((this.db.prepare('PRAGMA table_info(puzzle_entries)').all() as { name: string }[]).map((c) => c.name));
+    if (!puzzle.has('league')) this.db.exec('ALTER TABLE puzzle_entries ADD COLUMN league TEXT');
   }
 
   close() {
@@ -414,10 +416,10 @@ export class Store {
   // ------------------------------------------------------------------ placement puzzles
 
   /** `day` only for today's puzzle on its own day: that's what counts on the leaderboard. */
-  addPuzzleEntry(e: Pick<PuzzleEntry, 'user_id' | 'seed' | 'day' | 'code' | 'goal' | 'score' | 'note' | 'review'>): number {
+  addPuzzleEntry(e: Pick<PuzzleEntry, 'user_id' | 'seed' | 'day' | 'code' | 'goal' | 'score' | 'note' | 'review'> & { league?: string | null }): number {
     const r = this.db
-      .prepare('INSERT INTO puzzle_entries (user_id, seed, day, code, goal, score, note, review, created_at) VALUES (@user_id, @seed, @day, @code, @goal, @score, @note, @review, @at)')
-      .run({ ...e, at: this.now() });
+      .prepare('INSERT INTO puzzle_entries (user_id, seed, day, code, goal, score, note, review, league, created_at) VALUES (@user_id, @seed, @day, @code, @goal, @score, @note, @review, @league, @at)')
+      .run({ league: null, ...e, at: this.now() });
     return Number(r.lastInsertRowid);
   }
 
@@ -436,12 +438,29 @@ export class Store {
 
   /** Codes officials approved, for tools/placement/entries.txt. */
   approvedPuzzles(): string[] {
-    return (this.db.prepare("SELECT code FROM puzzle_entries WHERE review = 'approved' GROUP BY code ORDER BY MIN(id)").all() as { code: string }[]).map((r) => r.code);
+    return (this.db.prepare("SELECT code FROM puzzle_entries WHERE review = 'approved' AND league IS NULL GROUP BY code ORDER BY MIN(id)").all() as { code: string }[]).map((r) => r.code);
+  }
+
+  /** Arena builds officials approved, with who sent each in first, for tools/arena/entries.txt. */
+  approvedArena(): { user_id: string; code: string }[] {
+    return this.db.prepare("SELECT user_id, code FROM puzzle_entries WHERE id IN (SELECT MIN(id) FROM puzzle_entries WHERE review = 'approved' AND league IS NOT NULL GROUP BY code) ORDER BY id").all() as { user_id: string; code: string }[];
+  }
+
+  /** Builds of a day's arena puzzle that count, by everyone but this player, first one first. */
+  arenaSeen(seed: string, day: string, notBy: string): { user_id: string; code: string }[] {
+    return this.db.prepare('SELECT user_id, code FROM puzzle_entries WHERE seed = ? AND day = ? AND user_id <> ? AND league IS NOT NULL ORDER BY id').all(seed, day, notBy) as { user_id: string; code: string }[];
+  }
+
+  /** The best build of each of the day's top players in an arena league, best first. */
+  arenaTop(day: string, league: string, from: number, count: number): { user_id: string; code: string; score: number }[] {
+    const rows = this.db.prepare('SELECT user_id, code, score FROM puzzle_entries WHERE day = ? AND league = ? AND score >= ? ORDER BY score DESC, id').all(day, league, from) as { user_id: string; code: string; score: number }[];
+    const seen = new Set<string>();
+    return rows.filter((r) => !seen.has(r.user_id) && seen.add(r.user_id)).slice(0, count);
   }
 
   /** Each player's best score per daily puzzle from one day to another, both included; whoever had a score first comes first. */
-  puzzleBests(from: string, to: string): { user_id: string; day: string; score: number }[] {
-    const rows = this.db.prepare('SELECT user_id, day, score FROM puzzle_entries WHERE day BETWEEN ? AND ? ORDER BY score DESC, id').all(from, to) as { user_id: string; day: string; score: number }[];
+  puzzleBests(from: string, to: string, league: string | null = null): { user_id: string; day: string; score: number }[] {
+    const rows = this.db.prepare('SELECT user_id, day, score FROM puzzle_entries WHERE day BETWEEN ? AND ? AND league IS ? ORDER BY score DESC, id').all(from, to, league) as { user_id: string; day: string; score: number }[];
     const seen = new Set<string>();
     return rows.filter((r) => !seen.has(`${r.day}|${r.user_id}`) && seen.add(`${r.day}|${r.user_id}`));
   }
@@ -462,6 +481,8 @@ export interface PuzzleEntry {
   day: string | null;
   code: string;
   goal: string;
+  /** The arena league, or null for a placement puzzle. */
+  league: string | null;
   score: number;
   /** Why the player thinks the simulator scores it wrong. */
   note: string | null;

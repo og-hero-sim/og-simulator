@@ -17,6 +17,7 @@ import { PUZZLE_FIGHTS, optimizePuzzle, puzzleEnemy, puzzleMode, puzzleScore, re
 import { freshSeed } from '../../engine/rng';
 import { aggregateStats } from '../../engine/stats';
 import { validateLoadout } from '../../engine/validate';
+import type { ArenaEntry } from '../../engine/arena/league';
 import { assetUrl, classIcon, copyIcon, navIcon } from '../assets';
 import { type DragItem, useDragLook } from '../drag';
 import { dropInBag, keyOnSelected, landing, lookOf } from '../state/bagEdit';
@@ -28,7 +29,9 @@ import { useMedia } from '../useMedia';
 import { driveOptimizer } from '../workers/drive';
 import { enginePool } from '../workers/pool';
 import { BASE_SIZE, BIG_SIZE, BagGrid, marginFor, setCellSize, useCellSize } from './BagGrid';
+import { ArenaPage } from './ArenaPage';
 import { BagPreview } from './BagPreview';
+import { BestBuilds } from './BestBuilds';
 import { BuildPreview } from './BuildPreview';
 import { copyText } from './CodeDialogs';
 import { BattleBreakdown } from './BattleBreakdown';
@@ -65,7 +68,54 @@ function opened(data: GameData, link: string | null): { seed: string; shown?: Pl
   return read.ok ? { seed: read.puzzle.seed, shown: read.placements } : { seed: now, note: 'That arrangement is from another version of the game data, so here is today\'s puzzle.' };
 }
 
+/** Which puzzles the page shows; a link picks it ("arena", "best", a seed or a code). */
+type Kind = 'placement' | 'arena' | 'best';
+const KIND_KEY = 'og-sim/puzzle-kind';
+const KINDS: { id: Kind; name: string; title: string }[] = [
+  { id: 'arena', name: 'Arena', title: 'Draft a build that beats the target and the rest of its league' },
+  { id: 'placement', name: 'Placement', title: 'Put the items you get in the bag as well as you can' },
+  { id: 'best', name: 'Best builds', title: 'The best build of every arena league' },
+];
+function firstKind(link: string | null): Kind {
+  if (link) return link === 'best' ? 'best' : /^(arena|og[al]1\.)/i.test(link) ? 'arena' : 'placement';
+  try {
+    const k = localStorage.getItem(KIND_KEY);
+    return KINDS.find((x) => x.id === k)?.id ?? 'arena';
+  } catch {
+    return 'arena';
+  }
+}
+
 export function PuzzlePage({ data, say, link = null }: { data: GameData; say: (text: string, error?: boolean) => void; link?: string | null }) {
+  const [kind, setKind] = useState<Kind>(() => firstKind(link));
+  /** A build opened from Best builds, and how many were (each opens fresh). */
+  const [tryOut, setTryOut] = useState<{ league: string; entry: ArenaEntry; n: number } | null>(null);
+  const show = (k: Kind) => {
+    setKind(k);
+    try {
+      localStorage.setItem(KIND_KEY, k);
+    } catch {
+      /* a convenience only */
+    }
+  };
+  const forThis = firstKind(link) === kind ? link : null;
+  return (
+    <div className="main puzzle fit-page">
+      <div className="tabs puzzle-kinds" role="tablist" aria-label="Puzzles">
+        {KINDS.map((k) => (
+          <button key={k.id} role="tab" aria-selected={k.id === kind} className={k.id === kind ? 'active' : ''} title={k.title} onClick={() => (setTryOut(null), show(k.id))}>
+            {k.name}
+          </button>
+        ))}
+      </div>
+      {kind === 'placement' && <PlacementPuzzle data={data} say={say} link={forThis} />}
+      {kind === 'arena' && <ArenaPage key={tryOut?.n ?? 0} data={data} say={say} link={tryOut ? null : forThis} tryOut={tryOut} />}
+      {kind === 'best' && <BestBuilds data={data} onTry={(league, entry) => (setTryOut({ league, entry, n: (tryOut?.n ?? 0) + 1 }), show('arena'))} />}
+    </div>
+  );
+}
+
+function PlacementPuzzle({ data, say, link = null }: { data: GameData; say: (text: string, error?: boolean) => void; link?: string | null }) {
   const [first] = useState(() => opened(data, link));
   const [seed, setSeed] = useState(first.seed);
   useEffect(() => {
@@ -319,7 +369,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
   };
 
   return (
-    <div className="main puzzle fit-page">
+    <>
       {showOpponent && opponent && puzzle.opponent && (
         <Dialog title={puzzle.opponent.name} onCancel={() => setShowOpponent(false)} actions={[]} cancelLabel="Close" className="build-preview-dialog">
           <BuildPreview loadout={opponent} />
@@ -479,6 +529,6 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
           </div>
         )}
       </div>
-    </div>
+    </>
   );
 }

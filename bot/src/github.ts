@@ -67,6 +67,10 @@ export class GitHub {
     await this.call('PATCH', `/pulls/${n}`, { body });
   }
 
+  async closePull(n: number) {
+    await this.call('PATCH', `/pulls/${n}`, { state: 'closed' });
+  }
+
   async assign(n: number, who: string) {
     await this.call('POST', `/issues/${n}/assignees`, { assignees: [who] });
   }

@@ -58,6 +58,7 @@ async function main() {
         },
       })
     : null;
+  const github = env.githubToken ? new GitHub({ token: env.githubToken, repo: cfg.export.repo, base: cfg.export.base }) : null;
   const puzzles: Puzzles = new Puzzles({
     cfg: cfg.puzzles,
     site: cfg.site,
@@ -65,6 +66,8 @@ async function main() {
     store,
     run: puzzleRunner(env.gameDataDir, cfg.puzzles.timeout_min * 60_000),
     problem: (where, e) => bot.error(where, e),
+    github: github && { gh: github, base: cfg.export.base },
+    tell: (text) => bot.mod(text),
   });
   const bot: Bot = new Bot({
     videos,
@@ -79,7 +82,7 @@ async function main() {
     modChannelId: env.modChannelId,
     log,
     suggestionsForum: env.suggestionsForumId ? discordForum(client, env.suggestionsForumId, cfg.suggestions.done_emoji, store) : null,
-    github: env.githubToken ? new GitHub({ token: env.githubToken, repo: cfg.export.repo, base: cfg.export.base }) : null,
+    github,
     fetchBytes: async (url) => {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`Download failed (${res.status}).`);
@@ -90,7 +93,7 @@ async function main() {
   const requests = new Requests(join(env.dataDir, 'requests'), {
     suggestions: (say) => bot.copySuggestions(say),
     entries: async (say) => {
-      const r = puzzles.entries();
+      const r = await puzzles.entries();
       await say({ content: r.content, files: r.files?.map((f) => ({ name: f.name, data: f.attachment })) });
     },
   });
@@ -121,7 +124,7 @@ async function main() {
     setInterval(() => void bot.exportIfDue().catch((e) => bot.error('making the data PR', e)), 60 * 60_000);
   });
   client.on(Events.InteractionCreate, (i) => {
-    const work = i.isButton() ? bot.onButton(i) : i.isStringSelectMenu() ? bot.onClear(i) : i.isModalSubmit() ? bot.onModal(i) : i.isChatInputCommand() ? bot.onCommand(i) : i.isAutocomplete() ? bot.onAutocomplete(i) : null;
+    const work = i.isButton() ? bot.onButton(i) : i.isStringSelectMenu() ? bot.onSelect(i) : i.isModalSubmit() ? bot.onModal(i) : i.isChatInputCommand() ? bot.onCommand(i) : i.isAutocomplete() ? bot.onAutocomplete(i) : null;
     work?.catch((e) => bot.error('handling a button, popup or command', e));
   });
   client.on(Events.ThreadDelete, (t) => bot.onThreadDelete(t));

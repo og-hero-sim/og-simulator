@@ -1,0 +1,126 @@
+/**
+ * Arena puzzles (the owner's and players' idea, 2026-12-29): beat a target build of a league with any build that fits the
+ * league, without losing to everyone else. The score is half the win rate against the target and half the average win rate
+ * against the league's other builds, where a strong build counts more and builds with the same weakness share their weight (groups.ts). Every pair fights from both sides, because the side that acts first in a tick has
+ * a small edge.
+ */
+import { runBattle } from '../combat/battle';
+import type { ArenaDay, GameData } from '../loader';
+import type { Loadout } from '../loadout';
+import type { ArenaBuild } from '../model';
+import { opponentOf } from '../placement/score';
+import { Rng } from '../rng';
+import { type Losses, fieldAverage } from './groups';
+import { type ArenaEntry, type Limits, RANDOM, type Side, arenaRules, entryIssues, fromArenaBuild, leagueRatings, limitsOf, lossesIn, loadoutOf, sideOf } from './league';
+
+export interface ArenaRival extends Side {
+  /** "Rebecca: Vamp". */
+  name: string;
+  entry: ArenaEntry;
+  /** Whose build it is, when a player made it. */
+  by?: string;
+  /** The builds of its league it loses to (groups.ts), known from the data file. */
+  losses: Losses;
+  /** How strong it is against its league, 0 to 1: beating it counts by that much. */
+  rating: number;
+}
+
+export interface ArenaPuzzle {
+  seed: string;
+  league: string;
+  limits: Limits;
+  target: ArenaRival;
+  /** The league's other builds. */
+  others: ArenaRival[];
+}
+
+const SEED = /^arena-([a-z]+)-([a-z0-9-]{1,24})$/;
+/** Everyone's puzzle of a day in a league. */
+export const arenaDailySeed = (league: string, day: string) => `arena-${league}-${day}`;
+export const arenaSeedParts = (seed: string): { league: string; day: string | null } | null => {
+  const m = SEED.exec(seed);
+  return m ? { league: m[1]!, day: /^\d{4}-\d{2}-\d{2}$/.test(m[2]!) ? m[2]! : null } : null;
+};
+
+export const buildName = (data: GameData, b: Pick<ArenaBuild, 'hero' | 'name'>) => `${data.heroes.get(b.hero)?.name ?? b.hero}: ${b.name}`;
+
+/** The builds that play on a day; null = as they are now. */
+export const arenaBuildsOn = (data: GameData, day: string | null): ArenaDay =>
+  day && data.arena_before && day < data.arena_before.from ? data.arena_before.builds : data.arena_builds.filter((b) => !b.any_coins);
+
+/** A league's builds, best first. Random plays every league's, at the stars and rarities rolled for the day. */
+export function rivalsOf(data: GameData, limits: Limits, day: string | null = null): ArenaRival[] {
+  const all = arenaBuildsOn(data, day);
+  const leagues = new Map([...new Set(all.map((b) => b.league))].map((l) => [l, all.filter((b) => b.league === l)] as const));
+  const ratings = new Map([...leagues].flatMap(([, builds]) => leagueRatings(builds).map((r, i) => [builds[i]!, r] as const)));
+  // By league and place: Random mixes the leagues.
+  const losses = (b: ArenaBuild): Losses => Object.fromEntries(Object.entries(lossesIn(b, leagues.get(b.league)!.indexOf(b))).map(([k, x]) => [`${b.league} ${k}`, x]));
+  return all
+    .filter((b) => limits.id === RANDOM || b.league === limits.id)
+    .flatMap((b) => {
+      const entry = fromArenaBuild(b);
+      if (limits.id === RANDOM) {
+        // Links the rolled stars don't open are left out; so is a build that doesn't fit any more.
+        entry.links = entry.links.filter((l, i) => entryIssues(data, limits, { ...entry, links: [...entry.links.slice(0, i), l] }).length === 0);
+        if (entryIssues(data, limits, entry).length) return [];
+      }
+      return [{ name: buildName(data, b), entry, ...sideOf(data, limits, entry), ...(b.by ? { by: b.by } : {}), losses: losses(b), rating: ratings.get(b)! }];
+    });
+}
+
+/** The puzzle of a seed ("arena-master-2026-12-30"), or null when there's none (no such league, or fewer than two builds in it). */
+export function arenaPuzzle(data: GameData, seed: string): ArenaPuzzle | null {
+  const at = arenaSeedParts(seed);
+  const limits = at && limitsOf(data, at.league, seed);
+  if (!limits) return null;
+  const pool = rivalsOf(data, limits, at.day);
+  if (pool.length < 2) return null;
+  const rng = new Rng(`${seed}|target`);
+  const best = at.league !== RANDOM && rng.next() * 100 < arenaRules(data).best_target_pct;
+  const pick = best ? 0 : at.league === RANDOM ? rng.int(pool.length) : 1 + rng.int(pool.length - 1);
+  // Random has every league's builds: some of them are enough.
+  const others = pool.filter((_, i) => i !== pick);
+  const some = at.league === RANDOM && others.length > 11 ? rng.sample(others, 11) : others;
+  return { seed, league: at.league, limits, target: pool[pick]!, others: some };
+}
+
+/** Changes when anything that decides the score does: a code made with other data is refused instead of scored wrong. */
+export const arenaCheck = (p: ArenaPuzzle): string =>
+  Math.floor(new Rng(JSON.stringify([p.seed, p.limits.coins, p.limits.mythic, [p.target, ...p.others].map((r) => [r.profile, r.layout, r.losses, r.rating.toFixed(3)])])).next() * 2 ** 32).toString(36);
+
+/** Share of fights won, half of them from each side. */
+export function winShare(data: GameData, me: Loadout, mine: Side, foe: Side, fights: number, seedBase: number): number {
+  const each = fights / 2;
+  const them = loadoutOf(data, foe);
+  let won = 0;
+  for (let i = 0; i < each; i++) {
+    if (runBattle(me, [opponentOf(foe.profile, foe.layout.placements)], { mode: 'arena', seed: seedBase + i, trace: false }).winner === 'player') won++;
+    if (runBattle(them, [opponentOf(mine.profile, mine.layout.placements)], { mode: 'arena', seed: seedBase + i, trace: false }).winner === 'enemy') won++;
+  }
+  return won / (2 * each);
+}
+
+export interface ArenaScore {
+  /** 0 to 100. */
+  score: number;
+  /** Share won, 0 to 1. */
+  target: number;
+  others: number[];
+  /** Their average, by rating and kind (groups.ts). */
+  field: number;
+}
+
+/** `others` in the puzzle's order. */
+export function scoreOf(data: GameData, p: Pick<ArenaPuzzle, 'others'>, target: number, others: readonly number[]): ArenaScore {
+  const w = arenaRules(data).target_weight / 100;
+  const field = fieldAverage(others, p.others.map((o) => o.losses), p.others.map((o) => o.rating));
+  return { score: Math.round(1000 * (w * target + (1 - w) * field)) / 10, target, others: [...others], field };
+}
+
+/** An entry's score, fought right here (the Discord bot and the tools; the page uses its workers). */
+export function arenaScore(data: GameData, p: ArenaPuzzle, entry: ArenaEntry, seedBase = 1000): ArenaScore {
+  const rules = arenaRules(data);
+  const mine = sideOf(data, p.limits, entry);
+  const me = loadoutOf(data, mine);
+  return scoreOf(data, p, winShare(data, me, mine, p.target, rules.target_fights, seedBase), p.others.map((o, i) => winShare(data, me, mine, o, rules.other_fights, seedBase + 1000 * (i + 1))));
+}

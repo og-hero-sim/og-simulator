@@ -1,7 +1,7 @@
 # Overgeared Hero Simulator bot
 
 One Discord bot for everything around the simulator: chapter monsters from screenshots, the suggestions forum, video
-submissions, and the [placement puzzles](#placement-puzzles).
+submissions, and the [placement and arena puzzles](#placement-puzzles).
 
 **Chapter monsters.** Players send screenshots of the monsters they fight; the bot sorts and crops them, asks Claude to read them, builds
 a monster code with a test link (Developer → Monster builder), and keeps a list of the chapters still missing.
@@ -109,7 +109,7 @@ bot finds it by name, there is nothing to set up on the server). For every new p
 ## Placement puzzles
 
 Players arrange the same items in a bag on the site's Puzzle page, press **Copy my best for Discord** and send the code with
-`/submit` (the only command everyone can use, in any channel). The bot uses no Claude tokens for this.
+`/submit` (everyone can use it, in any channel; so is `/builds`, below). The bot uses no Claude tokens for this.
 
 - `/puzzles setup` makes the category, four channels and two roles in `config.yaml` (`puzzles`), and gives the bot its name.
   It shows the full list first and makes nothing before **Create**. It only adds. It needs **Manage Channels** and
@@ -124,6 +124,20 @@ Players arrange the same items in a bag on the site's Puzzle page, press **Copy 
   when the player fills in `wrong` (the simulator scores it wrong). Whoever sees that channel can approve.
 - `/puzzles entries` gives the approved codes as a file. They go into `tools/placement/entries.txt`, and
   `npm run train-placement` teaches them to Optimize.
+- **Arena puzzles** use the same `/submit`, channels and roles: a code that starts with `OGA1` is a whole build. Every day the
+  bot posts one puzzle per league (a second post in #daily-puzzle), and keeps a second message in #puzzle-leaderboard with a
+  board per league and the month. The score is half the target, half the league's other builds, in secret fights.
+  - A build that's in the league already, or that somebody else sent in earlier that day (80% the same items), gets a score
+    but doesn't count (`arena.first_finder_only`).
+  - **Top builds become opponents**: after each day the 3 best players' builds of every league (`arena.join_per_day`, with
+    `arena.join_from` or more; Random is left out) join it with the player's Discord name. The bot opens one pull request to
+    `data/arena_builds.yaml`, tells #mod-channel, and adds the next days' builds to it until it's merged. Closing it drops the
+    builds in it. They count from the day after, so a running puzzle never changes. Needs `GITHUB_TOKEN`.
+  - Trainers' builds also go to #puzzle-review from `arena.review_from`. `/puzzles entries` gives the approved ones as
+    `arena-entries.txt`, to add by hand: put its lines in `tools/arena/entries.txt` and run `npm run arena-builds 0`.
+  - `/builds` lists every league's builds, for everyone and in any channel. Picking one (or typing a hero, league or player)
+    shows its rating, coins, gear, pets, links, auras, starting equipment, items and what it wins against, with a link that
+    opens it on the site. Only whoever typed it sees the answer. It shows the builds in the data, not entries still waiting.
 - Deleting one of the channels switches the puzzles off until `/puzzles setup` runs again.
 
 ## Asking the bot from the server

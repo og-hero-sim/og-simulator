@@ -1,6 +1,6 @@
 /** Slash commands with suggestions while typing (owner, 2026-12-28), instead of the old `!` commands. */
 import { afterEach, describe, expect, it } from 'vitest';
-import { COMMANDS, SUBMIT, suggest } from '../src/commands';
+import { BUILDS, COMMANDS, SUBMIT, suggest } from '../src/commands';
 import { loadConfig } from '../src/config';
 import { Bot } from '../src/discord';
 import { newTicket } from '../src/session';
@@ -50,16 +50,16 @@ describe('what Discord is told', () => {
       expect(required).toEqual([...required].sort((a, b) => Number(b) - Number(a)));
       options.forEach(check);
     };
-    [...COMMANDS, SUBMIT].forEach((c) => check(c as never));
-    // Players need this one.
-    expect(SUBMIT.default_member_permissions).toBeUndefined();
+    [...COMMANDS, SUBMIT, BUILDS].forEach((c) => check(c as never));
+    // Players need these.
+    expect([SUBMIT, BUILDS].map((c) => c.default_member_permissions)).toEqual([undefined, undefined]);
     expect(COMMANDS.every((c) => c.default_member_permissions === String(1n << 34n))).toBe(true); // Manage Threads
   });
 
   it('registers them on the server at the start, and says so in #mod-channel when Discord refuses', async () => {
     const s = setup();
     await s.bot.registerCommands();
-    expect(s.registered).toEqual([[[...COMMANDS, SUBMIT], 'guild']]);
+    expect(s.registered).toEqual([[[...COMMANDS, SUBMIT, BUILDS], 'guild']]);
     s.world.refuse = Object.assign(new Error('Missing Access'), { code: 50001 });
     await s.bot.registerCommands();
     expect(s.sent.at(-1)!.content).toMatch(/setting up the slash commands: Discord refused\. Add me to the server again/);
