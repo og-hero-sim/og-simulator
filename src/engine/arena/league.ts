@@ -18,7 +18,7 @@ export type Placement = LayoutData['placements'][number];
 export interface ArenaEntry {
   hero: string;
   gear: ArenaBuild['gear'];
-  /** Gear that's Mythic (leagues with a fixed number of Mythic pieces). */
+  /** Gear that's Mythic (leagues with a fixed number of Mythic pieces). The same piece twice: both are, and both count. */
   mythic: string[];
   pets: string[];
   links: string[];
@@ -92,6 +92,9 @@ export function limitsOf(data: GameData, id: string, seed = ''): Limits | null {
     rarity: () => 'legendary',
   };
 }
+
+/** How many pieces are Mythic. */
+export const mythicPieces = (e: Pick<ArenaEntry, 'gear' | 'mythic'>): number => gearIds(e.gear).filter((g) => e.mythic.includes(g)).length;
 
 export const gearIds = (g: ArenaEntry['gear']): string[] => [g.weapon, g.shield, ...g.rings, ...g.gloves].filter((x): x is string => !!x);
 
@@ -190,7 +193,7 @@ export function entryIssues(data: GameData, limits: Limits, e: ArenaEntry): stri
   const lo = loadoutOf(data, sideOf(data, limits, e));
   const slot = (id: string | null, s: Gear['slot']) => id === null || data.gear.get(id)?.slot === s;
   if (!slot(e.gear.weapon, 'weapon') || !slot(e.gear.shield, 'shield') || !e.gear.rings.every((r) => slot(r, 'ring')) || !e.gear.gloves.every((r) => slot(r, 'glove'))) out.push('A gear piece is in the wrong slot.');
-  const mythic = gearIds(e.gear).filter((g) => e.mythic.includes(g)).length;
+  const mythic = mythicPieces(e);
   if (limits.mythic !== null && mythic > limits.mythic) out.push(limits.mythic ? `Only ${limits.mythic} pieces can be Mythic in ${limits.name}, this has ${mythic}.` : `No Mythic gear in ${limits.name}.`);
   const shop = new Set(shopItemsFor(data, lo).map((i) => i.id));
   const equipped = gearIds(e.gear);

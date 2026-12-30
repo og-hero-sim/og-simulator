@@ -25,11 +25,11 @@ import { type CodeParts, decodeBuildCode, encodeBuildCode, mergeCodeParts } from
 import { PHONE, useMedia } from './useMedia';
 import { TestStats, TestStatsChip, type StatTotals } from './components/TestStats';
 import { BASE_SIZE, BIG_SIZE, BagGrid, marginFor, rarityColor, setCellSize, spriteOf, useCellSize } from './components/BagGrid';
+import { RemoveOverlay, useDragOff } from './components/DragOff';
 import { TrashIcon } from './components/BuildPicker';
-import { useDragState } from './drag';
 import { ANCHORS, MESSAGE_PLACES, ITEM_CLICKS, type ItemClick, otherClicks, COMPACT_FIT, COMPACT_MAX, COMPACT_MIN, DEFAULT_SETTINGS, DEFAULT_WARN_COLORS, luminance, DEFAULT_THEME_COLORS, DEFAULT_LINK_COLOR, FONT_AREAS, FONT_MAX, FONT_MIN, type FontScale, RARITY_LOOKS, type RarityLook, type Settings, getSettings, setSettings, useSettings } from './settings';
 import { FIXED_SHORTCUTS, KEY_ACTIONS, comboOf, conflicts, keysFor, matches, rebindKeys, showCombo, typing } from './keybinds';
-import { type DragItem, DragLayer, beginDrag, dragJustEnded, dragUnder, nearestBox, useDragLook, useDropElsewhere, useDropTarget } from './drag';
+import { type DragItem, DragLayer, beginDrag, dragJustEnded, useDragLook, useDropTarget } from './drag';
 import { type Landing, dropInBag, dropInBin, gearLanding, groupLanding, keyOnGroup, keyOnSelected, landing, lookOf, missingGear, stashedIds, turnedCells } from './state/bagEdit';
 import { ColumnDrag } from './components/ColumnDrag';
 import { Bin, Storage, type StoredView, storedView } from './components/Storage';
@@ -747,10 +747,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   // Inside the Bag box (or nearest to it), off the bag and the storage: it goes back.
   const bagBoxRef = useRef<HTMLDivElement>(null);
   useDropTarget(bagBoxRef, { accepts: (d) => d.kind !== 'item' && d.scope === 'build', drop: () => {} });
-  useDropElsewhere('build', (d, x, y, under) => {
-    const box = removeBoxAt(x, y, under);
-    if (box && !box.classList.contains('bag-box')) onTrashRef.current(d);
-  });
+  useDragOff('build', (d) => onTrashRef.current(d));
   const onTrashRef = useRef<(d: DragItem) => void>(() => {});
   /** An item on its own (in the storage box, or a row of the item list): its numbers without neighbours, cached per item and turn. */
   const statProfile = !editingEnemy && playerLoadout !== ownLoadout ? playerLoadout!.profile : bagProfile;
@@ -2279,7 +2276,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
           <div className="build-strip" style={placeOf('build') ?? showIf(['hero', 'gear', 'pets', 'skins', 'items'])}>
             {buildPanel}
           </div>
-          <RemoveOverlay />
+          <RemoveOverlay scope="build" />
           <div className="stack build-items" style={mobile ? { display: 'none' } : (placeOf('items') ?? showIf(['items']))}>
             <div className="items-box">
             {!mobile && itemsPanel}
@@ -2841,32 +2838,6 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       </div>
     </div>
     </StoreContext.Provider>
-  );
-}
-
-/**
- * The Build tab's boxes a held item can be dropped in: the Bag box keeps it, any other removes it. Each box is a
- * panel (the Bag box counts as one, with what's in it).
- */
-function removeBoxAt(x: number, y: number, under: Element | null): Element | null {
-  const page = document.querySelector('.main.build');
-  if (!page) return null;
-  const boxes = [...page.querySelectorAll('.bag-box, .panel')].filter((b) => b.classList.contains('bag-box') || !b.closest('.bag-box'));
-  return nearestBox(boxes, x, y, under);
-}
-
-/** While a bag's item is held over a box other than the Bag box (or the gap nearest it): dropping it there removes it. */
-function RemoveOverlay() {
-  const d = useDragState();
-  if (!d || d.kind === 'item' || d.scope !== 'build') return null;
-  const box = removeBoxAt(d.x, d.y, dragUnder());
-  if (!box || box.classList.contains('bag-box')) return null;
-  const r = box.getBoundingClientRect();
-  return (
-    <div className="remove-overlay" aria-hidden="true" style={{ left: r.left, top: r.top, width: r.width, height: r.height }}>
-      <TrashIcon />
-      <span>Remove item</span>
-    </div>
   );
 }
 

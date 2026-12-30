@@ -65,6 +65,15 @@ describe('the leagues', () => {
     expect(says({ placements: [{ id: 'p1', item: foreign.id, x: 0, y: 0, rotation: 0, supply: false }] })).toMatch(/can't buy/);
   });
 
+  it('allow the same ring or glove twice, and count both when they are Mythic', () => {
+    const limits = { ...limitsOf(data, 'diamond')!, coins: Infinity };
+    const e = fromArenaBuild(data.arena_builds.find((b) => b.league === 'diamond')!);
+    const ring = e.gear.rings[0]!;
+    const twice = { ...e, gear: { ...e.gear, rings: [ring, ring] }, placements: e.placements.map((p) => (p.item === e.gear.rings[1] ? { ...p, item: ring } : p)) };
+    expect(entryIssues(data, limits, { ...twice, mythic: [ring] })).toEqual([]);
+    expect(entryIssues(data, limits, { ...twice, mythic: [ring, e.gear.weapon!] }).join()).toMatch(/Only 2 pieces can be Mythic in Diamond, this has 3/);
+  });
+
   it('only open the links their stars open', () => {
     const [top, low] = [linkChoices(data, limits('master'), 'spark'), linkChoices(data, limits('platinum'), 'spark')];
     expect(top.open).toBeGreaterThanOrEqual(low.open);

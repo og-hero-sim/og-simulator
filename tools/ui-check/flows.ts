@@ -683,6 +683,20 @@ export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
   // One item out: there's room again, and the score is worked out anew.
   await page.getByRole('button', { name: 'Remove' }).click();
   await take('arena-changed', { locked, extra: await same('taking an item out') });
+  // Dragged off the bag onto the page's first box: out too.
+  const items = () => page.evaluate(() => new Set([...document.querySelectorAll('.arena-room .item-cell')].map((e) => e.getAttribute('title') ?? e.className)).size + document.querySelectorAll('.arena-room .item-cell').length);
+  const had = await items();
+  await page.evaluate(() => window.scrollTo(0, 200));
+  const held = await box(page, '.arena-room .item-cell');
+  const off = await box(page, '.puzzle-side .panel');
+  await page.mouse.move(held.x + 5, held.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(off.x + 40, off.y + off.height - 20, { steps: 8 });
+  await take('arena-drag-off');
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+  if ((await items()) >= had) await take('arena-dragged-off', { extra: [{ rule: 'puzzle', what: 'dragging an item off the bag', detail: 'it is still in the bag' }] });
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.locator('button.puzzle-foe').click();
   await take('arena-target');
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();

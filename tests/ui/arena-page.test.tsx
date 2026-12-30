@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeArena, encodeArena } from '../../src/engine/arena/code';
-import { fromArenaBuild, limitsOf, loadoutOf, sideOf } from '../../src/engine/arena/league';
+import { entryIssues, fromArenaBuild, limitsOf, loadoutOf, mythicPieces, sideOf } from '../../src/engine/arena/league';
 import { arenaCheck, arenaPuzzle, arenaScore } from '../../src/engine/arena/puzzle';
 import { loadGameDataFromDir, readDataDir } from '../../src/engine/loader-node';
 import { twoRows } from '../../src/ui/components/ArenaPics';
@@ -84,6 +84,54 @@ describe('Arena puzzle', () => {
     expect(now.gear.shield).toBe(to.id);
     expect(now.placements.some((p) => p.item === before.gear.shield)).toBe(false);
     expect(now.mythic.length).toBe(before.mythic.length);
+  });
+
+  it.each([['rings', 3], ['gloves', 5]] as const)('takes two of the same: %s (owner, 2026-12-30), and both count as Mythic', (kind, slotAt) => {
+    open(SEED);
+    const now = () => readArena(SEED, arenaCheck(P))!.now;
+    const slot = (i: number) => fireEvent.click(within(screen.getByRole('list', { name: 'Gear slots' })).getAllByRole('listitem')[i]!);
+    const pick = (id: string) => fireEvent.click(screen.getByRole('option', { name: new RegExp(`^${data.gear.get(id)!.name.replace(/'/g, '.')}`) }));
+    const [first, second] = now().gear[kind] as [string, string];
+    slot(slotAt);
+    pick(first);
+    expect(now().gear[kind]).toEqual([first, first]);
+    expect(now().placements.filter((p) => p.item === first)).toHaveLength(2);
+    expect(now().placements.some((p) => p.item === second)).toBe(false);
+    const limits = limitsOf(data, 'diamond')!;
+    expect(mythicPieces(now())).toBeLessThanOrEqual(limits.mythic!);
+    expect(entryIssues(data, { ...limits, coins: Infinity }, now())).toEqual([]);
+    // One of them can go again.
+    pick(second);
+    expect(now().gear[kind]).toEqual([first, second]);
+  });
+
+  it('an item dragged off the bag to another box is out, inside the bag\'s box it goes back (owner, 2026-12-30)', () => {
+    open(SEED);
+    const ptr = (el: Element, type: string, x: number, y: number) => fireEvent(el, new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 }));
+    const now = () => readArena(SEED, arenaCheck(P))!.now.placements;
+    const before = now().length;
+    const dragTo = (to: Element, held = () => {}) => {
+      ptr(document.querySelector('.arena-room .item-cell')!, 'pointerdown', 5, 5);
+      ptr(to, 'pointermove', 30, 30);
+      held();
+      ptr(to, 'pointerup', 30, 30);
+    };
+    dragTo(document.querySelector('.arena-line')!);
+    expect(now()).toHaveLength(before);
+    dragTo(document.querySelector('.arena-shop .panel')!, () => expect(document.querySelector('.remove-overlay')?.textContent).toBe('Remove item'));
+    expect(now()).toHaveLength(before - 1);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(now()).toHaveLength(before);
+  });
+
+  it('the pet picker has the shop pets too (owner, 2026-12-30: "include econ pets")', () => {
+    open(SEED);
+    // A new press: the click right after a drag doesn't count (the test before this one ended on a drag).
+    fireEvent.pointerDown(document.body);
+    fireEvent.click(within(screen.getByRole('list', { name: 'Pet slots' })).getAllByRole('listitem')[0]!);
+    const shop = [...data.pets.values()].filter((p) => p.role === 'economy' && !p.ignored);
+    expect(shop.length).toBeGreaterThan(0);
+    for (const p of shop) expect(document.querySelector(`.slot-popout [title^="${p.name}"][title*="only helps in the shop"]`), p.name).toBeTruthy();
   });
 
   it('a build over the coin limit gets a score to look at, but it can\'t be sent', async () => {
