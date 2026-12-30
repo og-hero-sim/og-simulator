@@ -1,6 +1,7 @@
 /** data/arena_leagues.yaml and data/arena_builds.yaml — the arena puzzles: what everyone's account is like in a league, and the builds played there. */
 import { z } from 'zod';
 import { Id, Rarity } from './common';
+import { BasicStatsSchema } from './profile';
 
 const stars = z.number().int().min(0);
 const range = z.tuple([stars, stars]);
@@ -35,6 +36,8 @@ export const ArenaLeaguesFileSchema = z
         other_fights: z.number().int().positive().multipleOf(2),
         /** How much of a build's value a good player gets (arena/realism.ts): from full_pct on it's fully realistic, at none_pct not at all. */
         realism: z.object({ full_pct: z.number().min(1).max(100), none_pct: z.number().min(0).max(99) }).strict().refine((r) => r.full_pct > r.none_pct),
+        /** Everyone's HP, ATK and Initial Block, before the HP blessings a build picks. */
+        stats: BasicStatsSchema,
         /** Where in its rarity's range everyone's blessing is: 0 the lowest, 100 the highest. */
         blessing_roll_pct: z.number().min(0).max(100),
         same_build_pct: z.number().min(0).max(100),
