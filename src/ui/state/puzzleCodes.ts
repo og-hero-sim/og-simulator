@@ -7,8 +7,10 @@ import { isSpawnItem } from '../../engine/combat/setup';
 import type { GameData } from '../../engine/loader';
 import { applySetup, setupFromProfile } from '../../engine/layoutSetup';
 import type { LayoutData, Profile } from '../../engine/model';
-import { accountOf, encodeOwnBuild, limitsOfAccount, nearestLeague } from '../../engine/arena/account';
-import { type ArenaEntry, type Limits, entryOf, gearIds, keepSetup, linkChoices, loadoutOf, mythicPieces, sideOf } from '../../engine/arena/league';
+import { type OwnBuild, accountOf, decodeOwnBuild, encodeOwnBuild, limitsOfAccount, nearestLeague, withPlus } from '../../engine/arena/account';
+import { ARENA_CODE, decodeEntry, encodeLeagueBuild } from '../../engine/arena/code';
+import { arenaSeedParts } from '../../engine/arena/puzzle';
+import { type ArenaEntry, type Limits, RANDOM, entryIssues, entryOf, gearIds, keepSetup, limitsOf, linkChoices, loadoutOf, mythicPieces, sideOf } from '../../engine/arena/league';
 import { shopItemsFor } from '../../engine/optimize';
 import type { Slot } from '../../engine/enhanced';
 import { type CodeParts, decodeBuildCode, encodeBuildCode, mergeCodeParts } from '../../engine/saves/buildCode';
@@ -106,4 +108,44 @@ export function arrangementFromCode(data: GameData, dealt: readonly Placement[],
   }
   if (rest.length === dealt.length) throw new Error('none of its items are in this puzzle');
   return { placements, ...(read.enhanced_cells?.length ? { slots: read.enhanced_cells } : {}), others };
+}
+
+export type ReadBuild = { ok: true; league: string; code: string; /** What the hero can't have, left out. */ left: string[] } | { ok: false; why: string };
+
+/** The same build always written the same way, so it can't join twice: the pets' items where the battle would put them. `plus`: with its weapon at that +x. */
+function oneWay(data: GameData, b: OwnBuild, plus: number | null): string | null {
+  const account = plus === null ? b.account : withPlus(data, b.account, b.entry, plus);
+  return account && encodeOwnBuild(data, account, tidyWork(data, b.limits, { entry: b.entry, stored: [] }).entry);
+}
+
+/** One code: a link or code of the Puzzle page (with its league's stars and gear), or a normal build code with its profile (with that profile's own). */
+export function readBuildCode(data: GameData, text: string, plus: number | null = null): ReadBuild {
+  const done = (code: string, left: string[] = []): ReadBuild => {
+    const b = decodeOwnBuild(data, code);
+    if (!b) return { ok: false, why: "the hero can't have this build" };
+    const one = oneWay(data, b, plus);
+    if (!one) return { ok: false, why: `its weapon can't be +${plus}` };
+    const read = decodeOwnBuild(data, one);
+    return read ? { ok: true, league: read.league, code: one, left } : { ok: false, why: "it can't be written as a code" };
+  };
+  const league = (id: string, entry: ArenaEntry | null): ReadBuild => {
+    if (!entry) return { ok: false, why: 'part of the code is missing' };
+    const limits = id === RANDOM ? null : limitsOf(data, id);
+    if (!limits) return { ok: false, why: 'it is from the random league, which changes every day' };
+    const issues = entryIssues(data, limits, entry);
+    return issues.length ? { ok: false, why: issues.slice(0, 3).join(' ') } : done(encodeLeagueBuild(id, entry));
+  };
+  const own = /OGC1\.[a-z0-9.-]+/i.exec(text);
+  if (own) return done(`OGC1${own[0].slice(4).toLowerCase()}`);
+  const known = /OGL1\.([a-z0-9]{1,20})\.([a-z0-9-]+)/i.exec(text);
+  if (known) return league(known[1]!.toLowerCase(), decodeEntry(known[2]!.toLowerCase()));
+  const puzzle = ARENA_CODE.exec(text.toLowerCase().replace('oga1.', 'OGA1.'))?.[0].split('.');
+  if (puzzle) return league(arenaSeedParts(puzzle[1]!)?.league ?? RANDOM, decodeEntry(puzzle[3]!));
+  try {
+    const { code, left, bare } = ownFromCode(data, text);
+    if (bare) return { ok: false, why: 'a normal build code needs its profile in it, or its stars, skill links and blessings are missing. Tick the profile when you export' };
+    return done(code, left);
+  } catch (e) {
+    return { ok: false, why: `it can't be read (${String((e as Error)?.message ?? e).slice(0, 120)})` };
+  }
 }

@@ -6,7 +6,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
-import { copiesNeeded, mythicNeeds } from '../../src/engine/arena/account';
+import { encodeLeagueBuild } from '../../src/engine/arena/code';
+import { fromArenaBuild } from '../../src/engine/arena/league';
+import { askFirst, realismOf, tooDear } from '../../src/engine/arena/realism';
+import { type OwnBuild, copiesNeeded, decodeOwnBuild, mythicNeeds, statRange } from '../../src/engine/arena/account';
 import { ladderBuilds } from '../../src/engine/arena/ladder';
 import { METRICS, NO_SEARCH, canMake, loadLadderSearch, searchLadder } from '../../src/ui/state/ladderSearch';
 import { PuzzlePage } from '../../src/ui/components/PuzzlePage';
@@ -35,7 +38,7 @@ describe('Build ladder', () => {
     const first = cards()[0]!;
     expect(first.querySelector('.bag-preview')).toBeTruthy();
     expect(first.querySelectorAll('.ladder-pics .slot-tile').length).toBeGreaterThan(8);
-    expect(within(first).getByText(/% *$/, { selector: '.ladder-cost .muted' })).toBeTruthy();
+    expect(within(first).getByText(/% *$/, { selector: '.ladder-cost' })).toBeTruthy();
     expect(screen.getByText(/2 new builds still fighting · 17 matchups left/)).toBeTruthy();
   });
 
@@ -123,6 +126,41 @@ describe('Build ladder', () => {
     fireEvent.click(within(cards()[at]!).getByRole('button', { name: 'Export' }));
     expect(screen.getByRole('dialog', { name: /^Export / })).toBeTruthy();
   });
+
+  it('enters a build with the HP and ATK picked for its gear, and gives the command that adds it', async () => {
+    const copied: string[] = [];
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText: async (t: string) => void copied.push(t) } }));
+    open();
+    await waitFor(() => cards());
+    fireEvent.click(screen.getByRole('button', { name: 'Enter a build' }));
+    const box = within(screen.getByRole('dialog', { name: 'Enter a build' }));
+    const copy = () => box.getByRole('button', { name: /^Cop/ }) as HTMLButtonElement;
+    expect(copy().disabled).toBe(true);
+    fireEvent.change(box.getByLabelText('Paste a build code'), { target: { value: 'nonsense' } });
+    expect(box.getByText(/That code doesn't work/)).toBeTruthy();
+    const first = sampleLadder(data).builds[0]!.code;
+    fireEvent.change(box.getByLabelText('Paste a build code'), { target: { value: first } });
+    fireEvent.change(box.getByRole('slider', { name: 'HP' }), { target: { value: '100' } });
+    fireEvent.change(box.getByRole('slider', { name: 'ATK' }), { target: { value: '0' } });
+    await act(async () => void fireEvent.click(copy()));
+    const made = decodeOwnBuild(data, copied[0]!.replace('/ladder add codes:', ''))!;
+    const range = statRange(data, made.entry.gear, made.account.gear);
+    expect(made.limits.stats).toMatchObject({ hp: Math.round(range.hp[1]), atk: Math.round(range.atk[0]) });
+    expect(box.getByText(/% achievable/)).toBeTruthy();
+    // The realistic score is always there; one no run can pay for can't be copied, one hardly any run gets asks first.
+    const at = (want: (b: OwnBuild) => boolean) => data.arena_builds.filter((x) => !x.gone).map((x) => encodeLeagueBuild(x.league, fromArenaBuild(x))).find((c) => want(decodeOwnBuild(data, c)!))!;
+    const enter = (code: string) => fireEvent.change(box.getByLabelText('Paste a build code'), { target: { value: code } });
+    enter(at((x) => !!tooDear(data, x.limits, x.entry)));
+    expect(box.getByText(/This can't join the ladder: it costs \d+ coins/)).toBeTruthy();
+    expect(copy().disabled).toBe(true);
+    enter(at((x) => !tooDear(data, x.limits, x.entry) && askFirst(data, realismOf(data, x.limits, x.entry))));
+    expect(box.getByText(/of 100 runs get at least 75% of it/)).toBeTruthy();
+    copied.length = 0;
+    fireEvent.click(copy());
+    expect(copied).toEqual([]);
+    await act(async () => void fireEvent.click(box.getByRole('button', { name: 'Yes, copy it anyway' })));
+    expect(copied[0]).toMatch(/ sure:yes$/);
+  }, 20_000);
 
   it('gets new results by itself, and keeps the old ones when the server does not answer', async () => {
     vi.useFakeTimers();

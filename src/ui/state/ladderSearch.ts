@@ -12,7 +12,7 @@ import { nameMatches } from './browser';
 export interface Metric {
   id: string;
   name: string;
-  unit?: '%' | '★' | '+';
+  unit?: '%' | '★' | '+' | 'K';
   title: string;
   /** Null: this build has none, or it isn't known yet. */
   of: (b: ShownBuild) => number | null;
@@ -32,6 +32,8 @@ export const METRICS: readonly Metric[] = [
   { id: 'achievable', name: 'Achievable', unit: '%', title: 'How much of the bag a good player gets from the shop', of: (b) => b.achievable ?? null },
   { id: 'mythics', name: 'Mythic pieces', title: 'Gear pieces that are Mythic', of: (b) => b.account.gear.filter((g) => g.rarity === 'mythic').length },
   { id: 'plus', name: 'Weapon level', unit: '+', title: "The weapon's +x", of: (b) => (b.entry.gear.weapon ? b.account.gear[0]!.tier : 0) },
+  { id: 'hp', name: 'HP', unit: 'K', title: 'Its HP before its HP blessings, from its gear and gear levels', of: (b) => b.limits.stats!.hp / 1000 },
+  { id: 'atk', name: 'ATK', unit: 'K', title: 'Its ATK, from its gear and gear levels', of: (b) => b.limits.stats!.atk / 1000 },
   { id: 'hero', name: 'Hero stars', unit: '★', title: "The hero's stars", of: (b) => b.account.hero },
   { id: 'pets', name: 'Pet stars', unit: '★', title: 'The stars of its highest pet', of: (b) => most(Object.values(b.account.pets)) },
   { id: 'skins', name: 'Skin stars', unit: '★', title: 'The stars of its highest skin', of: (b) => most(Object.values(b.account.skins)) },

@@ -9,6 +9,7 @@ import { mythicNeeds } from '../../engine/arena/account';
 import { type ArenaEntry, loadoutOf, sideOf } from '../../engine/arena/league';
 import { suggestedCoins } from '../../engine/arena/realism';
 import type { GameData } from '../../engine/loader';
+import { formatShown } from '../../engine/numbers';
 import { coinIcon } from '../assets';
 import { LADDER_EVERY_MS, ago, fetchLadder } from '../state/ladder';
 import { loadLadderSearch, metricOf, metricText, saveLadderSearch, searchLadder } from '../state/ladderSearch';
@@ -17,6 +18,7 @@ import { BuildPics, winTone } from './ArenaPics';
 import { heroPic } from './ArenaSlots';
 import { BagPreview } from './BagPreview';
 import { ExportCodeDialog } from './CodeDialogs';
+import { LadderEntryDialog } from './LadderEntry';
 import { LadderTools } from './LadderTools';
 
 type Try = (league: string, entry: ArenaEntry) => void;
@@ -31,6 +33,7 @@ export function BuildLadder({ data, onTry }: { data: GameData; onTry: Try }) {
   // Another search starts at the top of its list.
   const cards = useRef<HTMLDivElement>(null);
   useEffect(() => void (cards.current && (cards.current.scrollTop = 0)), [search]);
+  const [entering, setEntering] = useState(false);
   const [exporting, setExporting] = useState<ShownBuild | null>(null);
   useEffect(() => {
     let gone = false;
@@ -69,8 +72,8 @@ export function BuildLadder({ data, onTry }: { data: GameData; onTry: Try }) {
   return (
     <section className="panel ladder" aria-label="Build ladder">
       <header>
-        <LadderTools data={data} search={search} onSearch={setSearch} shown={found.length} all={builds.length} />
-        <span className="small muted ladder-news" title={`Every build fights every other one up to ${file.fights} times, half from each side, all with the same HP, ATK and Block`}>
+        <LadderTools data={data} search={search} onSearch={setSearch} shown={found.length} all={builds.length} onEnter={() => setEntering(true)} />
+        <span className="small muted ladder-news" title={`Every build fights every other one up to ${file.fights} times, half from each side`}>
           {[`Updated ${ago(file.updated)}`, ...news].join(' · ')}
         </span>
       </header>
@@ -83,6 +86,7 @@ export function BuildLadder({ data, onTry }: { data: GameData; onTry: Try }) {
       ) : (
         <p className="muted">No build fits this search.</p>
       )}
+      {entering && <LadderEntryDialog data={data} onClose={() => setEntering(false)} />}
       {exporting && <Export data={data} b={exporting} onClose={() => setExporting(null)} />}
     </section>
   );
@@ -114,7 +118,7 @@ const Card = memo(function Card({ data, b, builds, won, against, picked, sort, o
         <img src={heroPic(hero)} alt="" />
         <span className="ladder-name">
           <b>{hero.name}</b> <span className="muted">{b.account.hero}★</span>{' '}
-          <span className="small ladder-gearup">{[mythics ? `${mythics} Mythic` : 'No Mythic', ...(plus ? [`weapon +${plus}`] : [])].join(', ')}</span>
+          <span className="small ladder-gearup">{[mythics ? `${mythics} Mythic` : 'No Mythic', ...(plus ? [`weapon +${plus}`] : []), ...(b.account.levels ? [`${formatShown(b.limits.stats!.hp)} HP`, `${formatShown(b.limits.stats!.atk)} ATK`] : [])].join(', ')}</span>
           <span className="small muted">{b.by ? `${b.name}, by ${b.by}` : b.name}</span>
         </span>
         {won !== null && (
