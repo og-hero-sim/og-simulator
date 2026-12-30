@@ -12,7 +12,7 @@ import { makePuzzle } from '../../src/engine/placement/puzzle';
 import { loadConfig } from '../src/config';
 import { Bot } from '../src/discord';
 import { type ArenaFacts, type ArenaResult, type Job, type JobResult, runJob } from '../src/puzzle-job';
-import { underDay } from '../src/puzzles';
+import { arenaScoreLine, underDay } from '../src/puzzles';
 import { Puzzles } from '../src/puzzles-discord';
 import { Requests } from '../src/requests';
 import { Store } from '../src/store';
@@ -115,7 +115,7 @@ function world(o: { can?: bigint[] } = {}) {
       if (end === 'illegal') return { ok: false, why: 'does_not_fit' };
       const league = at.split('-')[1]!;
       const twin = (job.seen ?? []).findIndex((c) => c.split('.').at(-1)!.split('-')[0] === end.split('-')[0]);
-      const arena: ArenaResult = { seed: at, league, leagueName: league === 'master' ? 'Master' : 'Diamond', target: 'Spark: Burn', won: 0.9, others: 0.5, realism: 1, same: w.same[end] ?? (twin >= 0 ? { seen: twin } : null) };
+      const arena: ArenaResult = { seed: at, league, leagueName: league === 'master' ? 'Master' : 'Diamond', target: 'Spark: Burn', won: 0.9, others: 0.5, same: w.same[end] ?? (twin >= 0 ? { seen: twin } : null) };
       return { ok: true, puzzle: { seed: at, goal: 'arena', hero: 'Rose', opponent: 'Spark: Burn' }, score: w.scores[end] ?? 50, code: job.code!, optimized: null, arena };
     }
     const seed = job.seed ?? job.code!.split('.')[1]!;
@@ -156,6 +156,12 @@ const ready = async () => {
   return s;
 };
 const chan = (s: ReturnType<typeof world>, name: string) => s.channels.find((c) => c.name === name)!;
+
+it("an arena score's line has the wins and nothing about how achievable the build is (owner, 2026-12-30)", () => {
+  const line = arenaScoreLine(70, { seed: 'arena-master-2026-12-30', league: 'master', leagueName: 'Master', target: 'Spark: Burn', won: 0.9, others: 0.5, same: null });
+  expect(line).toBe('You scored **70** in Master: 90% of the fights against Spark: Burn, 50% on average against the league.');
+  expect(line).not.toMatch(/achievable/);
+});
 
 describe('/puzzles setup', () => {
   it('shows the whole list first and makes nothing before Create', async () => {

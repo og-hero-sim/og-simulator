@@ -3,7 +3,7 @@
  * its bag, gear, pets and links, how it does against the league's other builds, and the starting equipment to make it with.
  */
 import { type CSSProperties, useMemo, useState } from 'react';
-import { type ArenaEntry, type Limits, RANDOM, fromArenaBuild, guestRating, leagueList, leagueRatings, limitsOf, loadoutOf, sideOf } from '../../engine/arena/league';
+import { type ArenaEntry, type Limits, RANDOM, fromArenaBuild, leagueList, leagueRatings, limitsOf, loadoutOf, sideOf } from '../../engine/arena/league';
 import { shownRating } from '../../engine/arena/groups';
 import { realismOf, realismText } from '../../engine/arena/realism';
 import type { GameData } from '../../engine/loader';
@@ -16,33 +16,21 @@ import { imageUrl } from '../staticData';
 
 export function BestBuilds({ data, say, onTry }: { data: GameData; say: (text: string) => void; onTry: (league: string, entry: ArenaEntry) => void }) {
   const leagues = leagueList(data).filter((l) => l.id !== RANDOM);
-  const [rich, setRich] = useState(false);
   return (
-    <>
-      <div className="tabs best-coins" role="tablist" aria-label="Coins">
-        <button role="tab" aria-selected={!rich} className={rich ? '' : 'active'} title="The best builds a good player can really get out of the shop" onClick={() => setRich(false)}>
-          <img src={coinIcon()} alt="" /> Achievable
-        </button>
-        <button role="tab" aria-selected={rich} className={rich ? 'active' : ''} title="The best build when it doesn't matter if the shop ever shows it" onClick={() => setRich(true)}>
-          <img src={coinIcon()} alt="" /> Any items
-        </button>
-      </div>
-      <div className="best-builds">
-        {leagues.map((l) => (
-          <League key={`${l.id}${rich}`} data={data} id={l.id} color={rarityColor(l.color)} rich={rich} say={say} onTry={onTry} />
-        ))}
-      </div>
-    </>
+    <div className="best-builds">
+      {leagues.map((l) => (
+        <League key={l.id} data={data} id={l.id} color={rarityColor(l.color)} say={say} onTry={onTry} />
+      ))}
+    </div>
   );
 }
 
-function League({ data, id, color, rich, say, onTry }: { say: (text: string) => void; data: GameData; id: string; color: string; rich: boolean; onTry: (league: string, entry: ArenaEntry) => void }) {
+function League({ data, id, color, say, onTry }: { say: (text: string) => void; data: GameData; id: string; color: string; onTry: (league: string, entry: ArenaEntry) => void }) {
   const limits = useMemo(() => limitsOf(data, id)!, [data, id]);
-  const builds = useMemo(() => data.arena_builds.filter((b) => b.league === id && !b.any_coins), [data, id]);
-  const free = useMemo(() => data.arena_builds.find((b) => b.league === id && b.any_coins), [data, id]);
-  /** Which build of the league is shown; -1 = the one that doesn't have to be realistic. */
-  const [at, setAt] = useState(rich && free ? -1 : 0);
-  const b = at < 0 ? free : builds[at];
+  const builds = useMemo(() => data.arena_builds.filter((b) => b.league === id), [data, id]);
+  /** Which build of the league is shown. */
+  const [at, setAt] = useState(0);
+  const b = builds[at];
   if (!b)
     return (
       <section className="panel best-league" aria-label={limits.name}>
@@ -50,15 +38,15 @@ function League({ data, id, color, rich, say, onTry }: { say: (text: string) => 
         <p className="small muted">No build yet.</p>
       </section>
     );
-  return <Card data={data} say={say} limits={limits} color={color} b={b} at={at} builds={builds} free={rich ? free : undefined} noFree={rich && !free} onShow={setAt} onTry={() => onTry(id, fromArenaBuild(b))} />;
+  return <Card data={data} say={say} limits={limits} color={color} b={b} at={at} builds={builds} onShow={setAt} onTry={() => onTry(id, fromArenaBuild(b))} />;
 }
 
-function Card({ data, limits, color, b, at, builds, free, noFree, say, onShow, onTry }: { say: (text: string) => void; data: GameData; limits: Limits; color: string; b: ArenaBuild; at: number; builds: ArenaBuild[]; free?: ArenaBuild; noFree: boolean; onShow: (i: number) => void; onTry: () => void }) {
+function Card({ data, limits, color, b, at, builds, say, onShow, onTry }: { say: (text: string) => void; data: GameData; limits: Limits; color: string; b: ArenaBuild; at: number; builds: ArenaBuild[]; onShow: (i: number) => void; onTry: () => void }) {
   const entry = useMemo(() => fromArenaBuild(b), [b]);
   const loadout = useMemo(() => loadoutOf(data, sideOf(data, limits, entry)), [data, limits, entry]);
   const real = useMemo(() => realismOf(data, limits, entry, b.start), [data, limits, entry, b]);
   const hero = data.heroes.get(b.hero)!;
-  const rating = useMemo(() => (b.any_coins ? guestRating(builds, b.wins ?? []) : leagueRatings(builds)[at]!), [builds, b, at]);
+  const rating = useMemo(() => leagueRatings(builds)[at]!, [builds, at]);
   const start = (b.start ?? []).map((id): Shown => {
     const i = data.items.get(id)!;
     return { key: id, label: i.name, src: i.image ? imageUrl(i.image) : undefined, color: rarityColor(i.rarity) };
@@ -89,16 +77,8 @@ function Card({ data, limits, color, b, at, builds, free, noFree, say, onShow, o
       <Bag loadout={loadout} />
       <BuildPics data={data} limits={limits} entry={entry} />
       <PicRow label="Start with" pics={start} />
-      <div className="small muted best-against">{noFree ? `Nothing beats the achievable one here. Wins against` : 'Wins against'}</div>
-      <div className="arena-others" style={twoRows(builds.length + (free ? 1 : 0))} role="list" aria-label={`${limits.name} builds`}>
-        {free && (
-          <button role="listitem" className={`arena-other free${at < 0 ? ' shown' : ''}`} title="The best build with any items, achievable or not" onClick={() => onShow(-1)}>
-            <img src={heroPic(data.heroes.get(free.hero)!)} alt="Any items" />
-            <span>
-              <img src={coinIcon()} alt="" />
-            </span>
-          </button>
-        )}
+      <div className="small muted best-against">Wins against</div>
+      <div className="arena-others" style={twoRows(builds.length)} role="list" aria-label={`${limits.name} builds`}>
         {builds.map((o, i) => {
           const h = data.heroes.get(o.hero)!;
           const w = (b.wins?.[i] ?? 50) / 100;

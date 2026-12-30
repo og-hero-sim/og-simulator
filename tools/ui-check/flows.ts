@@ -779,7 +779,6 @@ export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
   await page.getByRole('tab', { name: 'Best builds' }).click();
   await page.locator('.best-league').nth(2).waitFor();
   await take('best-builds', { locked });
-  await page.getByRole('tab', { name: 'Any items' }).click();
   await page.getByRole('list', { name: 'Platinum builds' }).getByRole('listitem').last().click();
   await take('best-builds-other', { locked });
   await page.getByRole('button', { name: 'Try it' }).first().click();

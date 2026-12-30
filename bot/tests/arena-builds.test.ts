@@ -14,7 +14,7 @@ const cfg = loadConfig();
 const SITE = cfg.site;
 type Menu = { custom_id: string; options: { label: string; value: string; description: string; default: boolean }[] };
 const menusOf = (v: { components: { components: unknown[] }[] }) => v.components.flatMap((c) => c.components as Menu[]).filter((c) => c.custom_id);
-const master = data.arena_builds.filter((b) => b.league === 'master' && !b.any_coins);
+const master = data.arena_builds.filter((b) => b.league === 'master');
 const letters = (v: object) => JSON.stringify(v).length;
 
 describe('/builds', () => {

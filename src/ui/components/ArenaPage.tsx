@@ -222,7 +222,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
   const mine = legal && fought?.key === key ? fought.wins : [];
   const done = mine.length === rivals.length;
   const realism = legal && real?.key === key ? real.r : null;
-  const score = done && realism ? scoreOf(data, puzzle, mine[0]!, mine.slice(1), realism.realism) : null;
+  const score = done ? scoreOf(data, puzzle, mine[0]!, mine.slice(1)) : null;
   /** Shown while more fights are coming, but it can't be my best yet. */
   const final = !!score && !!fought?.final;
   /** A build that's in the league already: it's scored, but it's nobody's discovery. */
@@ -418,7 +418,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
                 <img src={navIcon('puzzle')} alt="" /> Practice
               </button>
             </div>
-            <div className={`puzzle-score${score && !final ? ' part' : ''}${final && score.score >= 90 ? ' beat' : ''}`} aria-label="My score" title={score ? `${rules.target_weight}% the target, ${100 - rules.target_weight}% the average of the others. Strong builds count more. Then times the ${pct(score.realism)} achievable.${final ? '' : ' Still fighting: it can move a little'}` : undefined}>
+            <div className={`puzzle-score${score && !final ? ' part' : ''}${final && score.score >= 90 ? ' beat' : ''}`} aria-label="My score" title={score ? `${rules.target_weight}% the target, ${100 - rules.target_weight}% the average of the others. Strong builds count more.${final ? '' : ' Still fighting: it can move a little'}` : undefined}>
               {!legal ? <span className="small">-</span> : score ? score.score.toFixed(1) : '…'}
             </div>
           </div>
@@ -486,7 +486,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
           }}
         />
         <div className="arena-line">
-          <button className={`real-button${realism ? ` ${winTone(realism.realism)}` : ''}`} disabled={!realism} title={realism ? realismText(data, realism) : 'What the items cost, the most a bag like this can cost, and how achievable that makes it. The score is multiplied by it'} onClick={() => realism && say(realismText(data, realism))}>
+          <button className={`real-button${realism ? ` ${winTone(realism.realism)}` : ''}`} disabled={!realism} title={realism ? realismText(data, realism) : 'What the items cost, the most a bag like this can cost, and how achievable that makes it'} onClick={() => realism && say(realismText(data, realism))}>
             <img src={coinIcon()} alt="Coins" /> {realism ? `${realism.cost} / ${realism.max}` : legal ? '…' : '-'}
             {realism && <span className="real-share">{pct(realism.realism)}<span className="real-word"> achievable</span></span>}
           </button>

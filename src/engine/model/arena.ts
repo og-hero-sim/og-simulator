@@ -91,9 +91,7 @@ export const ArenaBuildSchema = z
     was_wins: z.array(z.number().min(0).max(100)).optional(),
     /** It left: only here for the days before `from`. */
     gone: z.literal(true).optional(),
-    /** The best one when realism doesn't matter: never an opponent. */
-    any_coins: z.literal(true).optional(),
-    /** How realistic it is, % (arena/realism.ts): its rating is multiplied by it. Left out: 100. */
+    /** How realistic it is, % (arena/realism.ts): only for information. Left out: 100. */
     realism: z.number().min(0).max(100).optional(),
     /** The best starting equipment on the way to it (arena/realism.ts). */
     start: z.array(Id).optional(),

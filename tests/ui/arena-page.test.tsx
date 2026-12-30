@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeArena, encodeArena } from '../../src/engine/arena/code';
 import { entryIssues, fromArenaBuild, limitsOf, loadoutOf, mythicPieces, sideOf } from '../../src/engine/arena/league';
 import { realismOf } from '../../src/engine/arena/realism';
-import { arenaCheck, arenaPuzzle, arenaScore } from '../../src/engine/arena/puzzle';
+import { arenaCheck, arenaPuzzle, arenaScore, scoreOf } from '../../src/engine/arena/puzzle';
 import { loadGameDataFromDir, readDataDir } from '../../src/engine/loader-node';
 import { dragonGem } from '../../src/ui/assets';
 import { twoRows } from '../../src/ui/components/ArenaPics';
@@ -19,7 +19,7 @@ const { data: all } = loadGameDataFromDir(join(__dirname, '../../data'));
 enginePool().setData(readDataDir(join(__dirname, '../../data')));
 /** Three builds per league and a few fights are enough here. Without the skins whose items come and go with the bag. */
 const fewFights = (target_fights: number, other_fights: number) => ({ ...all.arena!, rules: { ...all.arena!.rules, target_fights, other_fights } });
-const data = { ...all, arena: fewFights(40, 10), arena_builds: ['master', 'diamond', 'platinum'].flatMap((l) => all.arena_builds.filter((b) => b.league === l && !b.any_coins).slice(0, 3)).map((b) => ({ ...b, skins: b.skins?.filter((s) => !all.skins.get(s)!.spawns.length) })) };
+const data = { ...all, arena: fewFights(40, 10), arena_builds: ['master', 'diamond', 'platinum'].flatMap((l) => all.arena_builds.filter((b) => b.league === l).slice(0, 3)).map((b) => ({ ...b, skins: b.skins?.filter((s) => !all.skins.get(s)!.spawns.length) })) };
 const SEED = 'arena-diamond-2026-12-30';
 const P = arenaPuzzle(data, SEED)!;
 
@@ -51,7 +51,7 @@ describe('Arena puzzle', () => {
   it('refines the score with more fights than it shows, and only then keeps it as the best (owner, 2026-12-30: "increase sample size")', async () => {
     const more = { ...data, arena: fewFights(140, 120) };
     const p = arenaPuzzle(more, SEED)!;
-    const own = { ...p.target.entry, placements: p.target.entry.placements.filter((q, i) => more.gear.has(q.item) || i % 4) };
+    const own = { ...p.target.entry, placements: p.target.entry.placements.filter((q, i) => more.gear.has(q.item) || i % 2) };
     saveArena(SEED, { check: arenaCheck(p), now: own });
     render(<PuzzlePage data={more} say={(t) => said.push(t)} link={SEED} />);
     await scored();
@@ -256,20 +256,38 @@ describe('Arena puzzle', () => {
     for (const p of shop) expect(document.querySelector(`.slot-popout [title^="${p.name}"][title*="only helps to afford the bag"]`), p.name).toBeTruthy();
   });
 
-  it('multiplies the score by how realistic the build is, and says why (owner, 2026-12-30)', async () => {
-    const free = fromArenaBuild(all.arena_builds.find((b) => b.league === P.limits.id && b.any_coins)!);
-    saveArena(SEED, { check: arenaCheck(P), now: free });
+  it('shows how achievable the build is, and leaves the score alone (owner, 2026-12-30: "a low score doesnt make a build worse, it just means you should try longer")', async () => {
+    // The target without its shop pets, items swapped for the priciest of the same shape until it isn't fully achievable any more.
+    const e = P.target.entry;
+    let hard = { ...e, pets: e.pets.filter((id) => data.pets.get(id)!.role !== 'economy') };
+    const items = [...data.items.values()].filter((i) => i.kind === 'item' && i.shape).sort((a, b) => b.value - a.value);
+    hard.placements.forEach((q, at) => {
+      if (realismOf(data, P.limits, hard).realism < 1) return;
+      const own = data.items.get(q.item);
+      for (const i of own ? items.filter((x) => x.value > own.value && JSON.stringify(x.shape) === JSON.stringify(own.shape)) : []) {
+        const next = { ...hard, placements: hard.placements.map((x, k) => (k === at ? { ...x, item: i.id } : x)) };
+        if (entryIssues(data, P.limits, next).length) continue;
+        hard = next;
+        break;
+      }
+    });
+    expect(entryIssues(data, P.limits, hard)).toEqual([]);
+    const r = realismOf(data, P.limits, hard);
+    expect(r.realism).toBeLessThan(1);
+    saveArena(SEED, { check: arenaCheck(P), now: hard });
     open(SEED);
     await scored();
-    const r = realismOf(data, P.limits, free);
-    expect(r.realism).toBeLessThan(1);
+    const s = arenaScore(data, P, hard);
+    expect(s.score).toBeGreaterThan(0);
+    expect(s.score).toBe(scoreOf(data, P, s.target, s.others).score);
+    expect(score()).toBe(s.score.toFixed(1));
+    expect(screen.getByLabelText('My score').title).not.toMatch(/achievable/);
     const shown = document.querySelector<HTMLElement>('.real-button')!;
     // The items' own values, whatever it takes to find them.
-    expect(r.cost).toBe(free.placements.reduce((a, q) => a + (data.items.get(q.item)?.value ?? 0), 0));
+    expect(r.cost).toBe(hard.placements.reduce((a, q) => a + (data.items.get(q.item)?.value ?? 0), 0));
     expect(r.max).toBeLessThan(r.cost);
     expect(shown.textContent).toBe(` ${r.cost} / ${r.max}${Math.round(100 * r.realism)}% achievable`);
-    expect(shown.title).toMatch(/^\d+% achievable: these items cost \d+ coins, and a bag like this can cost up to \d+\. .* as starting equipment, about \d+ rerolls/);
-    expect(Number(score())).toBeLessThanOrEqual(100 * r.realism + 0.05);
+    expect(shown.title).toMatch(/^\d+% achievable: these items cost \d+ coins, and a bag like this can cost up to \d+\. .*about \d+ rerolls.*only means it takes more tries to get: the score stays the same\.$/);
   }, 40000);
 
   it('says what breaks the league\'s rules instead of a score', () => {
@@ -315,7 +333,8 @@ describe('Best builds', () => {
       const b = data.arena_builds.find((x) => x.league === id)!;
       expect(screen.getByRole('region', { name: limitsOf(all, id)!.name }).querySelector('.real-button')!.textContent).toMatch(new RegExp(`^ \\d+ / \\d+${Math.round(b.realism!)}%$`));
     }
-    expect(screen.getByRole('tab', { name: 'Achievable' }).getAttribute('aria-selected')).toBe('true');
+    // One list: a build that's hard to get is as good as any other.
+    for (const name of ['Achievable', 'Any items']) expect(screen.queryByRole('tab', { name })).toBeNull();
   });
 
   it('remembers which puzzles were open', () => {

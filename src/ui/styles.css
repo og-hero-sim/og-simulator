@@ -2070,9 +2070,6 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 @media (min-width: 821px) and (max-height: 719px) { .main.puzzle:has(> .arena-shop) .puzzle-work.tiles { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; } .main.puzzle:has(> .arena-shop) .puzzle-work.tiles li { height: 42px; padding: 2px; gap: 1px; } }
 /* The best builds: a league beside the other. */
 .best-builds { grid-column: 1 / -1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-/* In the top row, at the right of which puzzles. */
-.main.puzzle:has(> .best-coins) > .puzzle-kinds { grid-row: 1; }
-.best-coins { grid-row: 1; grid-column: 1 / -1; justify-self: end; }
 .best-league { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .best-league header { display: flex; align-items: center; gap: 10px; }
 .best-league h2 { margin: 0; color: color-mix(in srgb, var(--rc) 60%, var(--text)); }
@@ -2116,8 +2113,6 @@ button.chip-switch { color: var(--text); font-family: inherit; }
   .arena-tools { width: 100%; }
   .arena-tools button { flex: 1; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
   .best-builds { grid-template-columns: minmax(0, 1fr); overflow: visible; }
-  .main.puzzle:has(> .best-coins) > .puzzle-kinds { grid-row: auto; }
-  .best-coins { grid-row: auto; justify-self: start; }
   .best-bag { flex: none; height: 220px; }
 }
 

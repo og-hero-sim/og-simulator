@@ -2,7 +2,7 @@
  * Arena puzzles (the owner's and players' idea, 2026-12-29): beat a target build of a league with any build that fits the
  * league, without losing to everyone else. The score is half the win rate against the target and half the average win rate
  * against the league's other builds, where a strong build counts more and builds with the same weakness share their weight (groups.ts). Every pair fights from both sides, because the side that acts first in a tick has
- * a small edge. All of it is multiplied by how realistic the build is (realism.ts).
+ * a small edge. How achievable the build is (realism.ts) doesn't change it.
  */
 import { runBattle } from '../combat/battle';
 import type { BattleResult } from '../combat/types';
@@ -35,7 +35,7 @@ export interface ArenaPuzzle {
   /** The league's other builds. */
   others: ArenaRival[];
   /** What else a score depends on: the shop's rules, and how many fights it comes from (scores of fewer fights were luckier). */
-  shop: unknown;
+  fights: unknown;
 }
 
 const SEED = /^arena-([a-z]+)-([a-z0-9-]{1,24})$/;
@@ -50,7 +50,7 @@ export const buildName = (data: GameData, b: Pick<ArenaBuild, 'hero' | 'name'>) 
 
 /** The builds that play on a day; null = as they are now. */
 export const arenaBuildsOn = (data: GameData, day: string | null): ArenaDay =>
-  day && data.arena_before && day < data.arena_before.from ? data.arena_before.builds : data.arena_builds.filter((b) => !b.any_coins);
+  day && data.arena_before && day < data.arena_before.from ? data.arena_before.builds : data.arena_builds;
 
 /** A league's builds, best first. Random plays every league's, at the stars and rarities rolled for the day. */
 export function rivalsOf(data: GameData, limits: Limits, day: string | null = null): ArenaRival[] {
@@ -88,12 +88,12 @@ export function arenaPuzzle(data: GameData, seed: string): ArenaPuzzle | null {
   // Random has every league's builds: some of them are enough.
   const others = pool.filter((_, i) => i !== pick);
   const some = at.league === RANDOM && others.length > 11 ? rng.sample(others, 11) : others;
-  return { seed, league: at.league, limits, target: pool[pick]!, others: some, shop: [data.config?.shop, arenaRules(data).realism, arenaRules(data).target_fights, arenaRules(data).other_fights] };
+  return { seed, league: at.league, limits, target: pool[pick]!, others: some, fights: [arenaRules(data).target_fights, arenaRules(data).other_fights] };
 }
 
 /** Changes when anything that decides the score does: a code made with other data is refused instead of scored wrong. */
 export const arenaCheck = (p: ArenaPuzzle): string =>
-  Math.floor(new Rng(JSON.stringify([p.seed, p.limits.mythic, p.shop, [p.target, ...p.others].map((r) => [r.profile, r.layout, r.losses, r.rating.toFixed(3)])])).next() * 2 ** 32).toString(36);
+  Math.floor(new Rng(JSON.stringify([p.seed, p.limits.mythic, p.fights, [p.target, ...p.others].map((r) => [r.profile, r.layout, r.losses, r.rating.toFixed(3)])])).next() * 2 ** 32).toString(36);
 
 /** One of the battles a score comes from. `turned`: fought from the opponent's side. */
 export interface ArenaFight {
@@ -145,15 +145,13 @@ export interface ArenaScore {
   others: number[];
   /** Their average, by rating and kind (groups.ts). */
   field: number;
-  /** 0 to 1: what the score was multiplied by (realism.ts). */
-  realism: number;
 }
 
 /** `others` in the puzzle's order. */
-export function scoreOf(data: GameData, p: Pick<ArenaPuzzle, 'others'>, target: number, others: readonly number[], realism: number): ArenaScore {
+export function scoreOf(data: GameData, p: Pick<ArenaPuzzle, 'others'>, target: number, others: readonly number[]): ArenaScore {
   const w = arenaRules(data).target_weight / 100;
   const field = fieldAverage(others, p.others.map((o) => o.losses), p.others.map((o) => o.rating));
-  return { score: Math.round(1000 * realism * (w * target + (1 - w) * field)) / 10, target, others: [...others], field, realism };
+  return { score: Math.round(1000 * (w * target + (1 - w) * field)) / 10, target, others: [...others], field };
 }
 
 /** An entry's score, fought right here (the Discord bot and the tools; the page uses its workers). `pct`: of the league rules' fights, on a slow computer. */
@@ -162,5 +160,5 @@ export function arenaScore(data: GameData, p: ArenaPuzzle, entry: ArenaEntry, se
   const [vsTarget, vsOther] = [target_fights, other_fights].map((n) => Math.max(2, 2 * Math.round((n * pct) / 200))) as [number, number];
   const mine = sideOf(data, p.limits, entry);
   const me = loadoutOf(data, mine);
-  return scoreOf(data, p, scoreShare(data, me, mine, p.target, vsTarget, rivalSeed(seedBase, 0)), p.others.map((o, i) => scoreShare(data, me, mine, o, vsOther, rivalSeed(seedBase, i + 1))), realismOf(data, p.limits, entry).realism);
+  return scoreOf(data, p, scoreShare(data, me, mine, p.target, vsTarget, rivalSeed(seedBase, 0)), p.others.map((o, i) => scoreShare(data, me, mine, o, vsOther, rivalSeed(seedBase, i + 1))));
 }
