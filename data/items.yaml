@@ -590,7 +590,7 @@
     - {field: effect_text, wiki: "When entering Shop: Gain 1 Coin.", source: observed, verified: true}
 
 - id: pile_of_gold
-  name: Pile of Gold
+  name: Pile of Coins
   kind: item
   rarity: rare
   tags: [tool]
@@ -607,6 +607,8 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
+  corrections:
+    - {field: name, wiki: Pile of Gold, source: observed, verified: true}
 
 - id: reroll_sale_card
   name: Reroll Sale Card
