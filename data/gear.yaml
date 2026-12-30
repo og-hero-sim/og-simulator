@@ -1253,7 +1253,7 @@
       status: divine_grace
       stacks: 3
       gear_max_rarity: legendary
-    - text: "Divine Protection Gain 3x (skill: 3 → 9)"
+    - text: "Divine Protection Gain 3x: the skill gives 9 stacks instead of 3."
       trigger: on_skill_activation
       target: player
       action: apply_status
@@ -1268,7 +1268,7 @@
       status: divine_grace
       stacks: 1
       gear_max_rarity: legendary
-    - text: "Divine Protection Gain 3x (Block: 1 → 3)"
+    - text: "Divine Protection Gain 3x: every 1.0x Block gained gives 3 stacks instead of 1."
       trigger: on_block_gained
       every: {ratio: 1, scales_with: hp}
       target: player

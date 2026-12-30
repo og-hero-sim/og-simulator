@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeArena, encodeArena } from '../../src/engine/arena/code';
-import { type ArenaEntry, entryIssues, fromArenaBuild, isSameBuild, limitsOf, loadoutOf, mythicPieces, sideOf } from '../../src/engine/arena/league';
+import { entryIssues, fromArenaBuild, isSameBuild, limitsOf, loadoutOf, mythicPieces, sideOf } from '../../src/engine/arena/league';
 import { realismOf } from '../../src/engine/arena/realism';
 import { arenaCheck, arenaPuzzle, arenaScore, scoreOf } from '../../src/engine/arena/puzzle';
 import { loadGameDataFromDir, readDataDir } from '../../src/engine/loader-node';
@@ -70,14 +70,16 @@ describe('Arena puzzle', () => {
   }, 60000);
 
   it('refines the score with more fights than it shows, and only then keeps it as the best (owner, 2026-12-30: "increase sample size")', async () => {
-    const more = { ...data, arena: fewFights(200, 200) };
+    const more = { ...data, arena: fewFights(800, 400) };
     const p = arenaPuzzle(more, SEED)!;
-    // A build of the league with just enough taken out to be another one: one that still wins some and loses some, so it isn't decided after 100.
-    const rivals = [p.target, ...p.others];
-    const less = (e: ArenaEntry, n: number) => ({ ...e, placements: e.placements.filter((q, i, all) => more.gear.has(q.item) || all.slice(0, i).filter((o) => !more.gear.has(o.item)).length >= n) });
-    const own = rivals
-      .map((r) => less(r.entry, [1, 2, 3, 4, 5, 6, 7, 8].find((n) => !rivals.some((o) => isSameBuild(more, o.entry, less(r.entry, n))))!))
-      .find((e) => arenaScore(more, p, e, 1000, 10).others.some((w) => w > 0.2 && w < 0.8))!;
+    // A bag of the league with another hero is another build. One that wins some and loses some, so that it isn't decided after 100.
+    const own = [p.target, ...p.others]
+      .flatMap((r) => [...more.heroes.keys()].map((hero) => ({ ...r.entry, hero, links: [], blessings: [], skins: [], slots: undefined })))
+      .filter((e) => !entryIssues(more, p.limits, e).length && ![p.target, ...p.others].some((o) => isSameBuild(more, o.entry, e)))
+      .find((e) => {
+        const { target, others } = arenaScore(more, p, e, 1000, 10);
+        return [target, ...others].some((w) => w > 0.2 && w < 0.8);
+      })!;
     expect(own).toBeTruthy();
     saveArena(SEED, { check: arenaCheck(p), now: own });
     render(<PuzzlePage data={more} say={(t) => said.push(t)} link={SEED} />);
@@ -91,7 +93,7 @@ describe('Arena puzzle', () => {
     // The picker has the first 100, whatever comes after.
     fireEvent.click(screen.getByTitle(/^See the target's build/));
     expect(document.querySelectorAll('.battle-chip')).toHaveLength(100);
-    if (s.target > 0 && s.target < 1) expect(document.querySelector('.battle-chips-head')!.textContent).toBe(`${Math.round(s.target * 100)}% of 200 wonPick one of the first 100`);
+    if (s.target > 0 && s.target < 1) expect(document.querySelector('.battle-chips-head')!.textContent).toBe(`${Math.round(s.target * 100)}% of 800 wonPick one of the first 100`);
   }, 90000);
 
   it('changing it counts: the code for Discord holds the best build so far', async () => {

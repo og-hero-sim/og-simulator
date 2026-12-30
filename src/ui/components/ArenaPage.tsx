@@ -29,6 +29,7 @@ import { dropInBag, firstSpot, keyOnSelected, landing, lookOf, removeItem } from
 import { readArena, saveArena } from '../state/arenas';
 import { type KeyAction, type Stored, type UiLayout, addPlacement, addStored, toStorage, updateStored, withIds } from '../state/layoutOps';
 import { type Work, hasOwnItems, tidyWork } from '../state/puzzleBag';
+import { arenaFromCode, puzzleBuildCode } from '../state/puzzleCodes';
 import { gearOutside, placeAllGear, swapGear } from '../state/opponentEdit';
 import { today } from '../state/puzzles';
 import { itemLook, itemWorth } from '../state/worth';
@@ -40,7 +41,7 @@ import { ArenaSlots, heroPic } from './ArenaSlots';
 import { BASE_SIZE, BIG_SIZE, BagGrid, marginFor, rarityColor, setCellSize, useCellSize } from './BagGrid';
 import { BattlePicker } from './BattlePicker';
 import { BagPreview } from './BagPreview';
-import { copyText } from './CodeDialogs';
+import { ExportCodeDialog, ImportCodeDialog, copyText } from './CodeDialogs';
 import { Dialog } from './Dialog';
 import { ItemBrowser, CostToggle } from './ItemBrowser';
 import { ItemDrawer } from './ItemDrawer';
@@ -124,6 +125,9 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
   const [listed, setListed] = useState<string | null>(null);
   const [pointed, setPointed] = useState<string | null>(null);
   const [seeing, setSeeing] = useState<ArenaRival | null>(null);
+  /** The build being exported (mine or a rival's), and whether Import is open. */
+  const [exporting, setExporting] = useState<{ name: string; side: Side } | null>(null);
+  const [importing, setImporting] = useState(false);
   const [real, setReal] = useState<{ key: string; r: Realism } | null>(null);
   /** Win shares of the builds fought so far, the target first, and out of how many fights. `final`: all fights are done. */
   const [fought, setFought] = useState<{ key: string; wins: number[]; of: number[]; fights: ArenaFight[][]; side: Side; work?: MonteCarloResult['work']; final: boolean } | null>(null);
@@ -155,6 +159,18 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
     [data, limits, work],
   );
   const setLayout = (l: UiLayout) => change({ ...entry, placements: l.placements }, l.storage ?? []);
+  const importCode = (code: string) => {
+    try {
+      const { work: next, left, bare } = arenaFromCode(data, limits, code, work);
+      setPast((p) => [...p.slice(-99), work]);
+      setWork(next);
+      setImporting(false);
+      pick(null);
+      say(`Opened the build at ${limits.name}'s stars and rarities.${left.length ? ` Not possible here, so left out: ${left.join(', ')}.` : ''}${bare ? ' The code has no profile, so check the skill links and blessings.' : ''}`);
+    } catch (e) {
+      say(`Couldn't import the code: ${(e as Error).message}`, true);
+    }
+  };
   const undo = () => {
     const last = past.at(-1);
     if (!last) return;
@@ -409,6 +425,9 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
             <div>
               <Bag loadout={seeingLoadout} />
               <BuildPics data={data} limits={limits} entry={seeing.entry} />
+              <button className="small" onClick={() => (setExporting({ name: seeing.name, side: seeing }), setSeeing(null))} title="This build as a code for the Build and Battle pages">
+                Export
+              </button>
             </div>
             {battles && fought && (
               <div>
@@ -418,6 +437,16 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
           </div>
         </Dialog>
       )}
+      {exporting && (
+        <ExportCodeDialog
+          title={`Export ${exporting.name}`}
+          puzzle
+          allowAccount
+          makeCode={(parts, withAccount) => puzzleBuildCode(exporting.name, exporting.side.profile, exporting.side.layout, parts, withAccount)}
+          onClose={() => setExporting(null)}
+        />
+      )}
+      {importing && <ImportCodeDialog title="Import a build code" allowAccount={false} note={`It gets ${limits.name}'s stars and rarities. Undo brings this build back.`} onImport={importCode} onClose={() => setImporting(false)} />}
       <RemoveOverlay scope="arena" />
       <div className="puzzle-side" ref={left}>
         <section className="panel" aria-label="Arena puzzle">
@@ -523,6 +552,12 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
             {enhancer && <SlotsButton enhancer={enhancer} marked={entry.slots?.length ?? 0} on={marking} onToggle={() => (pick(null), setMarking(!marking))} />}
             <button disabled={!past.length} onClick={undo} title="Undo the last change (Ctrl+Z)">
               Undo
+            </button>
+            <button onClick={() => setImporting(true)} title="Open a build code from the Build page here">
+              Import
+            </button>
+            <button disabled={!filled} onClick={() => setExporting({ name: `${limits.name} ${data.heroes.get(entry.hero)!.name}`, side: { ...side, layout: { ...side.layout, ...(stored.length ? { storage: stored } : {}) } } })} title="This build as a code for the Build and Battle pages">
+              Export
             </button>
             <button onClick={() => change(structuredClone(target.entry), [])} title="Start from the target's own build">
               Copy target
