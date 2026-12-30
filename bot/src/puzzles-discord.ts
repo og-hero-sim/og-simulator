@@ -13,7 +13,7 @@ import { rankedLines } from './leaderboard';
 import { showLeaderboard } from './leaderboard-discord';
 import type { ArenaFacts, JobResult } from './puzzle-job';
 import type { RunPuzzle } from './puzzle-runner';
-import { CHANNELS, ID, type Part, type PuzzleChannel, WHY, arenaBoardView, arenaDayBoard, arenaMonthBoard, arenaPost, arenaResultLine, arenaScoreLine, boardView, dailyPost, dayBoard, monthBoard, parseReview, partKey, puzzleUrl, resultLine, reviewRow, reviewView, setupButtons, setupList } from './puzzles';
+import { CHANNELS, ID, type Part, type PuzzleChannel, WHY, arenaBoardView, arenaDayBoard, arenaMonthBoard, arenaPost, arenaResultLine, arenaScoreLine, boardView, dailyPost, dayBoard, monthBoard, parseReview, partKey, puzzleUrl, resultLine, reviewRow, reviewView, setupButtons, setupList, underDay } from './puzzles';
 import type { Store } from './store';
 
 export interface PuzzleDeps {
@@ -41,10 +41,18 @@ const NEEDS: [bigint, string][] = [
 /** What I need in the new channels. A bot can only hand out permissions it has itself. */
 const MINE = [P.ViewChannel, P.SendMessages, P.EmbedLinks, P.ReadMessageHistory];
 
+/** A code's puzzle: its seed and check. */
+function puzzleOf(code: string): string | null {
+  const m = /ogp1\.([a-z0-9-]{1,40})\.([a-z0-9]{1,8})\./i.exec(code);
+  return m && `${m[1]}.${m[2]}`.toLowerCase();
+}
+
 export class Puzzles {
   /** Players whose entry is being scored. */
   private busy = new Set<string>();
   private posting = false;
+  /** Optimize's search for the day's puzzle, while it runs. */
+  private warming: Promise<void> = Promise.resolve();
 
   constructor(private d: PuzzleDeps) {}
 
@@ -100,10 +108,11 @@ export class Puzzles {
     if (/oga1\./i.test(code)) return this.submitArena(user, trainer, code, note);
     const { store, cfg, site } = this.d;
     const at = this.today();
-    const typed = /ogp1\.([a-z0-9-]{1,40})\.([a-z0-9]{1,8})\./i.exec(code);
-    if (!typed) return WHY.unreadable;
-    const puzzle = `${typed[1]}.${typed[2]}`.toLowerCase();
+    const puzzle = puzzleOf(code);
+    if (!puzzle) return WHY.unreadable;
     const key = `puzzle:optimized:${puzzle}`;
+    // Its search is running already: don't start a second one.
+    if (puzzle.startsWith(`${dailySeed(at)}.`)) await this.warming;
     const r: JobResult = await this.d.run({ code, seedBase: this.seedBase(puzzle), fights: cfg.fights, optimized: store.get(key) });
     if (!r.ok) return WHY[r.why];
     store.set(key, r.optimized!);
@@ -120,7 +129,7 @@ export class Puzzles {
       const better = !before || score > before.value;
       const place = board.findIndex((x) => x.value === board.find((b) => b.userId === user)!.value) + 1;
       lines.push(better ? `That's your best today, and number ${place} so far.` : `Your best today stays ${before.value}.`);
-      if (better) await this.quietly('posting a puzzle result', async () => void (await (await this.channel('results'))?.send({ content: resultLine(user, score, day, place), allowedMentions: { parse: [] } })));
+      if (better) await this.quietly('posting a puzzle result', () => this.postResult(day, resultLine(user, score, place)));
       await this.quietly('updating the puzzle leaderboard', () => this.updateBoard());
     } else lines.push(dayOf(r.puzzle.seed) ? "That daily puzzle's day is over, so it doesn't count on the leaderboard." : "Only today's puzzle counts on the leaderboard.");
     if (review) {
@@ -156,7 +165,7 @@ export class Puzzles {
       const better = !before || score > before.value;
       const place = board.findIndex((x) => x.value === board.find((b) => b.userId === user)!.value) + 1;
       lines.push(better ? `That's your best in ${a.leagueName} today, and number ${place} so far.` : `Your best in ${a.leagueName} today stays ${before.value}.`);
-      if (better) await this.quietly('posting an arena result', async () => void (await (await this.channel('results'))?.send({ content: arenaResultLine(user, score, day, a, place), allowedMentions: { parse: [] } })));
+      if (better) await this.quietly('posting an arena result', () => this.postResult(day, arenaResultLine(user, score, a, place)));
       await this.quietly('updating the arena leaderboard', () => this.updateArenaBoard());
     } else lines.push(parts.day ? "That puzzle's day is over, so it doesn't count on the leaderboard." : "Only today's puzzles count on the leaderboard.");
     if (review) {
@@ -165,6 +174,15 @@ export class Puzzles {
       lines.push('The officials will look at it. If they approve it, it joins the league.');
     } else if (note && !trainer) lines.push('Only players with the trainer role can report a wrong score here. Please post it in the suggestions forum.');
     return lines.join('\n');
+  }
+
+  /** A line in the results channel, under a heading for its day. */
+  private async postResult(day: string, line: string): Promise<void> {
+    const key = 'puzzle:results-day';
+    const under = this.d.store.get(key) ?? '';
+    const content = underDay(line, day, under);
+    if (day > under) this.d.store.set(key, day);
+    await (await this.channel('results'))?.send({ content, allowedMentions: { parse: [] } });
   }
 
   /** A failed post must not cost the player their score. */
@@ -360,14 +378,15 @@ export class Puzzles {
   async tick(): Promise<void> {
     if (this.posting || !this.ready()) return;
     const day = this.today();
-    await this.placementTick();
+    const posted = await this.placementTick();
     if (!this.ready() || this.d.store.get('puzzle:posted') !== day || this.posting) return;
     this.posting = true;
-    try {
-      await this.arenaTick(day);
-    } catch (e) {
-      await this.d.problem('posting the arena puzzles', e);
-    }
+    // The arena puzzles first: the search takes minutes, and only one job runs at a time. Entries wait their turn meanwhile.
+    this.warming = (async () => {
+      await this.arenaTick(day).catch((e) => this.d.problem('posting the arena puzzles', e));
+      if (posted) await this.quietly("working out Optimize's arrangement of the daily puzzle", () => this.search(day));
+    })();
+    await this.warming;
     try {
       await this.joinTick(day);
     } catch (e) {
@@ -377,10 +396,19 @@ export class Puzzles {
     }
   }
 
-  private async placementTick(): Promise<void> {
+  /** The slow part of scoring, done before the first entry comes in. */
+  private async search(day: string): Promise<void> {
+    const o = await this.d.run({ seed: dailySeed(day), seedBase: 0, fights: 0, search: true });
+    const of = o.ok && o.optimized ? puzzleOf(o.optimized) : null;
+    if (o.ok && of) this.d.store.set(`puzzle:optimized:${of}`, o.optimized!);
+  }
+
+  /** True when it posted a new day's puzzle just now. */
+  private async placementTick(): Promise<boolean> {
     const { store, cfg, site } = this.d;
     const day = this.today();
-    if (this.posting || !this.ready() || store.get('puzzle:posted') === day) return;
+    let posted = false;
+    if (this.posting || !this.ready() || store.get('puzzle:posted') === day) return posted;
     this.posting = true;
     try {
       const r = await this.d.run({ seed: dailySeed(day), seedBase: 0, fights: 0 });
@@ -391,6 +419,7 @@ export class Puzzles {
       await (await this.channel('daily'))!.send({ ...dailyPost(site, day, r.puzzle, winners), allowedMentions: { parse: [] } } as never);
       store.set('puzzle:posted', day);
       await this.updateBoard();
+      posted = true;
     } catch (e) {
       if ((e as { code?: number }).code === 10003) {
         // Somebody deleted a puzzle channel: that switches the puzzles off until setup runs again.
@@ -400,5 +429,6 @@ export class Puzzles {
     } finally {
       this.posting = false;
     }
+    return posted;
   }
 }

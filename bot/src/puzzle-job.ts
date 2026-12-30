@@ -28,6 +28,8 @@ export interface Job {
   arenaJoin?: { today: string; from: string; players: { code: string; by: string }[] };
   /** Arena: other players' builds of the same puzzle, first one first (their codes). */
   seen?: string[];
+  /** With a seed: also work out Optimize's arrangement, so the first entry doesn't wait for it. */
+  search?: boolean;
   /** Which fights count. The player never sees it. */
   seedBase: number;
   fights: number;
@@ -125,18 +127,21 @@ export function runJob(data: GameData, job: Job): JobResult {
     return { ok: true, puzzle: { seed: job.arenaDay, goal: 'arena', hero: '', opponent: null }, score: null, code: null, optimized: null, leagues };
   }
   if (job.code !== undefined && /oga1\./i.test(job.code)) return runArena(data, job, job.code);
-  if (job.code === undefined) return { ok: true, puzzle: facts(makePuzzle(data, job.seed!)), score: null, code: null, optimized: null };
+  const search = (p: Puzzle) => {
+    const g = optimizePuzzle(data, p);
+    let r = g.next();
+    while (!r.done) r = g.next();
+    return r.value.best.placements;
+  };
+  if (job.code === undefined) {
+    const p = makePuzzle(data, job.seed!);
+    return { ok: true, puzzle: facts(p), score: null, code: null, optimized: job.search ? encodePuzzle(data, p, search(p)) : null };
+  }
   const read = decodePuzzle(data, job.code);
   if (!read.ok) return read;
   const { puzzle, placements } = read;
   const known = job.optimized ? decodePuzzle(data, job.optimized) : null;
-  let best = known?.ok && known.puzzle.seed === puzzle.seed ? known.placements : null;
-  if (!best) {
-    const g = optimizePuzzle(data, puzzle);
-    let r = g.next();
-    while (!r.done) r = g.next();
-    best = r.value.best.placements;
-  }
+  const best = known?.ok && known.puzzle.seed === puzzle.seed ? known.placements : search(puzzle);
   // The same fights for both, so luck doesn't decide.
   const fights = { fights: job.fights, seedBase: job.seedBase };
   const score = puzzleScore(puzzle, puzzleResult(data, puzzle, placements, fights), puzzleResult(data, puzzle, best, fights));

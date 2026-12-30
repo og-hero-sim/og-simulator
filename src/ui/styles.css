@@ -1970,7 +1970,11 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .puzzle-hero > img { width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; }
 .puzzle-brought { display: flex; gap: 4px; }
 .puzzle-brought img { width: 32px; height: 32px; object-fit: contain; }
-.puzzle-score { margin-left: auto; font-size: calc(30px * var(--fs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Two lines high from the start, so filling the bag moves nothing. */
+.puzzle-result { margin-left: auto; min-height: 50px; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; line-height: 1.1; }
+.puzzle-score { font-size: calc(30px * var(--fs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
+.puzzle-score.part { color: var(--muted); }
+.puzzle-bar.now.part > * { background: var(--muted); }
 .puzzle-score.beat { color: var(--ok); }
 .puzzle-bar { display: block; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
 .puzzle-bar.now { margin: 8px 0 10px; }
@@ -2018,7 +2022,7 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .main.puzzle .arena-leagues button { justify-content: center; padding-left: 4px; padding-right: 4px; color: color-mix(in srgb, var(--rc) 60%, var(--text)); }
 .arena-others-head { display: flex; justify-content: space-between; margin: 2px 0 4px; }
 .arena-others-head b { font-variant-numeric: tabular-nums; color: var(--text); }
-.arena-others { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.arena-others { display: grid; grid-template-columns: repeat(var(--per, 6), minmax(0, 1fr)); gap: 3px; }
 .arena-other { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 0 2px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); font-size: calc(12px * var(--fs, 1)); font-variant-numeric: tabular-nums; }
 .arena-other img { width: 30px; height: 30px; object-fit: contain; image-rendering: pixelated; }
 .arena-other span img { display: block; width: 16px; height: 16px; }
@@ -2057,7 +2061,6 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 /* In the top row, at the right of which puzzles. */
 .main.puzzle:has(> .best-coins) > .puzzle-kinds { grid-row: 1; }
 .best-coins { grid-row: 1; grid-column: 1 / -1; justify-self: end; }
-.arena-others.seven { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .best-league { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .best-league header { display: flex; align-items: center; gap: 10px; }
 .best-league h2 { margin: 0; color: color-mix(in srgb, var(--rc) 60%, var(--text)); }
@@ -2069,6 +2072,7 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .best-name > span:nth-child(2) { min-width: 0; }
 .best-name .small { display: block; }
 .best-average { margin-left: auto; font-size: calc(26px * var(--fs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
+.best-average small { display: block; margin-top: 2px; text-align: right; font-size: calc(12px * var(--fs, 1)); font-weight: 400; line-height: 1; color: var(--muted); }
 .best-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 8px; --slot: 38px; }
 .best-row:has(.best-shop) { display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .best-row:has(.best-shop) > :first-child { flex: 0 0 64px; }

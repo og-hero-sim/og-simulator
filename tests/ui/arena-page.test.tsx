@@ -7,6 +7,7 @@ import { decodeArena, encodeArena } from '../../src/engine/arena/code';
 import { fromArenaBuild, limitsOf, loadoutOf, sideOf } from '../../src/engine/arena/league';
 import { arenaCheck, arenaPuzzle, arenaScore } from '../../src/engine/arena/puzzle';
 import { loadGameDataFromDir, readDataDir } from '../../src/engine/loader-node';
+import { twoRows } from '../../src/ui/components/ArenaPics';
 import { tileText, workRows } from '../../src/ui/components/PuzzleBreakdown';
 import { PuzzlePage } from '../../src/ui/components/PuzzlePage';
 import { readArena, saveArena } from '../../src/ui/state/arenas';
@@ -151,6 +152,10 @@ describe('Best builds', () => {
 });
 
 describe('the breakdown of what each item did', () => {
+  it('keeps its room: a full league takes two rows of faces, not three', () => {
+    expect([3, 12, 13, 15, 16].map((n) => (twoRows(n) as Record<string, number>)['--per'])).toEqual([6, 6, 7, 8, 8]);
+  });
+
   it('keeps the numbers on the tiles short, so they are not cut off', () => {
     expect(['45.1M', '1.68M', '8.01M', '950K', '26.4M', '3 items', '0.2', '14'].map(tileText)).toEqual(['45M', '1.7M', '8M', '950K', '26M', '3', '0.2', '14']);
   });

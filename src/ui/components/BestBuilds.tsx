@@ -11,7 +11,7 @@ import type { ArenaBuild } from '../../engine/model';
 import { coinIcon, navIcon } from '../assets';
 import { heroPic } from './ArenaSlots';
 import { rarityColor } from './BagGrid';
-import { Bag, BuildPics, PicRow, type Shown, winTone } from './ArenaPics';
+import { Bag, BuildPics, PicRow, type Shown, twoRows, winTone } from './ArenaPics';
 import { imageUrl } from '../staticData';
 
 export function BestBuilds({ data, onTry }: { data: GameData; onTry: (league: string, entry: ArenaEntry) => void }) {
@@ -83,6 +83,7 @@ function Card({ data, limits, color, b, at, builds, free, noFree, onShow, onTry 
         </span>
         <span className="best-average" title="Rating, up to 1000: how much it wins against its league. Beating a strong build counts more than beating a weak one, and builds that lose to the same thing share their weight">
           {shownRating(rating)}
+          <small>rating</small>
         </span>
       </div>
       <Bag loadout={loadout} />
@@ -101,7 +102,7 @@ function Card({ data, limits, color, b, at, builds, free, noFree, onShow, onTry 
         </span>
       </PicRow>
       <div className="small muted best-against">{noFree ? `More coins don't help this one. Wins against` : 'Wins against'}</div>
-      <div className={`arena-others${free ? ' seven' : ''}`} role="list" aria-label={`${limits.name} builds`}>
+      <div className="arena-others" style={twoRows(builds.length + (free ? 1 : 0))} role="list" aria-label={`${limits.name} builds`}>
         {free && (
           <button role="listitem" className={`arena-other free${at < 0 ? ' shown' : ''}`} title="The build without a coin limit" onClick={() => onShow(-1)}>
             <img src={heroPic(data.heroes.get(free.hero)!)} alt="No coin limit" />

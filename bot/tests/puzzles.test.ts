@@ -12,6 +12,7 @@ import { makePuzzle } from '../../src/engine/placement/puzzle';
 import { loadConfig } from '../src/config';
 import { Bot } from '../src/discord';
 import { type ArenaFacts, type ArenaResult, type Job, type JobResult, runJob } from '../src/puzzle-job';
+import { underDay } from '../src/puzzles';
 import { Puzzles } from '../src/puzzles-discord';
 import { Requests } from '../src/requests';
 import { Store } from '../src/store';
@@ -36,6 +37,7 @@ function world(o: { can?: bigint[] } = {}) {
     problems: [] as string[],
     username: 'Monster Bot',
     leagues: [] as ArenaFacts[],
+    order: [] as string[],
     same: {} as Record<string, ArenaResult['same']>,
     joins: [] as NonNullable<Job['arenaJoin']>[],
     /** The league file on main, and the bot's pull requests with what they'd make of it. */
@@ -99,6 +101,7 @@ function world(o: { can?: bigint[] } = {}) {
   };
   const store = new Store(':memory:', () => w.now);
   const run = async (job: Omit<Job, 'gameDataDir'>): Promise<JobResult> => {
+    w.order.push(job.arenaJoin ? 'join' : job.arenaDay ? 'arena' : job.search ? 'search' : job.code ? 'entry' : 'puzzle');
     if (job.arenaJoin) {
       w.joins.push(job.arenaJoin);
       const { players, from } = job.arenaJoin;
@@ -116,7 +119,7 @@ function world(o: { can?: bigint[] } = {}) {
     }
     const seed = job.seed ?? job.code!.split('.')[1]!;
     const puzzle = { seed, goal: 'win' as const, hero: 'Venom', opponent: 'Rebecca: Spike' };
-    if (!job.code) return { ok: true, puzzle, score: null, code: null, optimized: null };
+    if (!job.code) return { ok: true, puzzle, score: null, code: null, optimized: job.search ? `OGP1.${seed}.abc.best` : null };
     const last = job.code.split('.').at(-1)!;
     if (last === 'old') return { ok: false, why: 'changed' };
     return { ok: true, puzzle, score: w.scores[last] ?? 50, code: job.code, optimized: 'OGP1.best' };
@@ -224,7 +227,7 @@ describe('/submit', () => {
     const r = await s.submit('ana', 'mine');
     expect(r.hidden).toBe(true);
     expect(r.text).toContain('You scored **90.5**');
-    expect(s.sent['puzzle-results']!.map((m) => m.content)).toEqual(['<@ana> scored **90.5** on the puzzle of 2026-12-29 (1st so far).']);
+    expect(s.sent['puzzle-results']!.map((m) => m.content)).toEqual(['## 🧩 Puzzle of December 29\n<@ana> scored **90.5** (1st so far).']);
     expect(s.sent['puzzle-results']![0]!.allowedMentions).toEqual({ parse: [] });
     expect(s.sent['puzzle-review']).toEqual([]);
   });
@@ -235,8 +238,20 @@ describe('/submit', () => {
     await s.submit('ben', 'b');
     const [one, two] = s.w.jobs.filter((j) => j.code);
     expect([one!.seedBase, two!.seedBase]).toEqual([777, 777]);
-    expect([one!.optimized, two!.optimized]).toEqual([null, 'OGP1.best']);
+    expect([one!.optimized, two!.optimized]).toEqual([`OGP1.${TODAY}.abc.best`, 'OGP1.best']);
     expect(JSON.stringify([...Object.values(s.sent)])).not.toContain('777');
+  });
+
+  it('sets the days apart in the results: a heading over the first result of each day (owner, 2026-12-30)', async () => {
+    const s = await ready();
+    await s.submit('ana', 'a');
+    await s.submit('ben', 'b');
+    s.w.now += 86_400_000;
+    await s.submit('ana', 'a', { seed: 'daily-2026-12-30' });
+    const heads = s.sent['puzzle-results']!.map((m) => /^## .*/.exec(m.content)?.[0]);
+    expect(heads).toEqual(['## 🧩 Puzzle of December 29', undefined, '## 🧩 Puzzle of December 30']);
+    // Scored after the next day's first result: it says which day it's for.
+    expect(underDay('x', '2026-12-29', '2026-12-30')).toBe('x\n-# Puzzle of December 29');
   });
 
   it("keeps each player's best on the leaderboard, for today and the month", async () => {
@@ -318,6 +333,16 @@ describe('the daily puzzle', () => {
     expect(posts[1]!.content).toMatch(/Yesterday's best\*\*\n🥇 \*\*Name ana\*\*: 50/);
   });
 
+  it("works out Optimize's arrangement right after posting, once, and the first entry uses it", async () => {
+    const s = await ready();
+    const day = `OGP1.daily-2026-12-29.abc`;
+    expect(s.w.jobs.filter((j) => j.search).map((j) => j.seed)).toEqual(['daily-2026-12-29']);
+    await s.puzzles.tick();
+    expect(s.w.jobs.filter((j) => j.search)).toHaveLength(1);
+    await s.submit('ana', 'a');
+    expect(s.w.jobs.at(-1)).toMatchObject({ code: `${day}.a`, optimized: `${day}.best` });
+  });
+
   it('stops when somebody deletes a puzzle channel, and says how to get it back', async () => {
     const s = await ready();
     s.live.delete(chan(s, 'daily-puzzle').id);
@@ -346,6 +371,8 @@ describe('arena puzzles', () => {
     expect(posts()).toHaveLength(1);
     expect(posts()[0]!.content).toMatch(/\*\*Master\*\*: beat \*\*Spark: Burn\*\*\n\*\*Diamond\*\*: beat \*\*Kai: Frost\*\*/);
     expect(posts()[0]!.components![0]!.components.map((c) => c.url)).toEqual(['master', 'diamond'].map((l) => `${cfg.site}#puzzle=arena-${l}-2026-12-29`));
+    // Not behind the placement puzzle's search, which takes minutes.
+    expect(s.w.order).toEqual(['puzzle', 'arena', 'search']);
     await s.send('ana', 'a');
     await s.puzzles.tick();
     expect(posts()).toHaveLength(1);
@@ -363,7 +390,7 @@ describe('arena puzzles', () => {
     await s.submit('ana', 'p');
     expect(board(s)).toMatch(/Master, 2026-12-29\*\*\n🥇 \*\*Name ana\*\*: 70\n\n\*\*Diamond, 2026-12-29\*\*\n🥇 \*\*Name ben\*\*: 85/);
     expect(s.sent['puzzle-leaderboard']!.find((m) => m.content.includes('Puzzle leaderboard'))!.content).toMatch(/Today, 2026-12-29\*\*\n🥇 \*\*Name ana\*\*: 99\n\n/);
-    expect(s.sent['puzzle-results']!.map((m) => m.content)).toContain('<@ana> scored **70** in the Master arena puzzle of 2026-12-29 (1st so far).');
+    expect(s.sent['puzzle-results']!.map((m) => m.content)).toContain('## 🧩 Puzzle of December 29\n<@ana> scored **70** in the Master arena puzzle (1st so far).');
   });
 
   it('makes the day\'s top builds opponents: one pull request, kept up to date until it\'s merged', async () => {

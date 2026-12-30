@@ -30,7 +30,7 @@ import { today } from '../state/puzzles';
 import { itemLook, itemWorth } from '../state/worth';
 import { useMedia } from '../useMedia';
 import { enginePool } from '../workers/pool';
-import { Bag, BuildPics, winTone } from './ArenaPics';
+import { Bag, BuildPics, winTone, twoRows } from './ArenaPics';
 import { ArenaSlots, heroPic } from './ArenaSlots';
 import { BASE_SIZE, BIG_SIZE, BagGrid, marginFor, rarityColor, setCellSize } from './BagGrid';
 import { BagPreview } from './BagPreview';
@@ -362,7 +362,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
             <span>Without losing to these</span>
             <b>{score && others.length ? pct(score.field) : ''}</b>
           </div>
-          <div className="arena-others" role="list" aria-label="The league's other builds">
+          <div className="arena-others" style={twoRows(others.length)} role="list" aria-label="The league's other builds">
             {others.map((r, i) => {
               const w = mine[i + 1];
               const hero = data.heroes.get(r.entry.hero)!;

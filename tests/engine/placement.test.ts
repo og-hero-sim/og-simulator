@@ -251,6 +251,12 @@ describe('Optimize with the table', () => {
   });
 });
 
+it("Optimize's search has 100 fights an arrangement (owner, 2026-12-30), except in daily puzzles that were live before", () => {
+  const seeds = (seed: string) => puzzleOptimize(makePuzzle(data, seed)).seeds;
+  expect(['daily-2026-12-31', 'r-1'].map(seeds)).toEqual([100, 100]);
+  expect(['daily-2026-12-29', 'daily-2026-12-30'].map(seeds)).toEqual([8, 8]);
+});
+
 it('a score of 100 is as good as Optimize', () => {
   expect(puzzleScore({ goal: 'damage' }, 500, 500)).toBe(100);
   expect(puzzleScore({ goal: 'damage' }, 612.34, 500)).toBe(122.5);

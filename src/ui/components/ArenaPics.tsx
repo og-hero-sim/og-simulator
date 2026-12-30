@@ -8,6 +8,9 @@ import { gearPic, heroPic } from './ArenaSlots';
 import { rarityColor } from './BagGrid';
 import { BagPreview } from './BagPreview';
 
+/** The league's builds as faces, six in a row or more: they never take a third row, which the breakdown under them needs. */
+export const twoRows = (n: number) => ({ '--per': Math.max(6, Math.ceil(n / 2)) }) as CSSProperties;
+
 /** Green for a sure win, red for a sure loss. */
 export const winTone = (x: number) => (x >= 0.6 ? 'good' : x > 0.4 ? 'even' : 'bad');
 

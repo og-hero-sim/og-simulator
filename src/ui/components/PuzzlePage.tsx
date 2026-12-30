@@ -140,7 +140,9 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
   const placements = useMemo(() => dealt.flatMap((d) => layout.placements.find((p) => p.id === d.id) ?? []), [dealt, layout]);
   const [past, setPast] = useState<UiLayout[]>([]);
   const [best, setBest] = useState<Result | null>(saved?.best ?? null);
-  const [par, setPar] = useState<Result | null>(saved?.par ?? null);
+  // Results from another number of fights don't compare: my best is fought again, Optimize searches again.
+  const [redo, setRedo] = useState(saved && saved.fights !== PUZZLE_FIGHTS ? (saved.best?.placements ?? null) : null);
+  const [par, setPar] = useState<Result | null>(saved?.fights === PUZZLE_FIGHTS ? (saved.par ?? null) : null);
   const [progress, setProgress] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -163,7 +165,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
   const enemy = useMemo(() => puzzleEnemy(data, puzzle), [data, puzzle]);
   const opponent = useMemo(() => (puzzle.opponent ? buildLoadout(data, puzzle.opponent.profile, puzzle.opponent.layout) : null), [data, puzzle]);
 
-  useEffect(() => savePuzzle(puzzle.seed, { check, now: placements, stored, best: best ?? undefined, par: par ?? undefined }), [puzzle, check, placements, stored, best, par]);
+  useEffect(() => savePuzzle(puzzle.seed, { check, now: placements, stored, fights: redo ? undefined : PUZZLE_FIGHTS, best: best ?? undefined, par: par ?? undefined }), [puzzle, check, placements, stored, best, par, redo]);
 
   const fight = useCallback(
     async (ps: Placed): Promise<Fought & { r: MonteCarloResult }> => {
@@ -197,6 +199,19 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [puzzle]);
 
+  useEffect(() => {
+    if (!redo) return;
+    let gone = false;
+    void fight(redo).then(({ result, wins }) => {
+      if (gone) return;
+      setBest({ result, wins, placements: redo });
+      setRedo(null);
+    }, () => {});
+    return () => {
+      gone = true;
+    };
+  }, [redo, fight]);
+
   // Every arrangement is fought a moment after the last change.
   const key = shape(placements);
   const mine = fought.get(key);
@@ -212,8 +227,8 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
   // Only what I made counts as my best: not somebody's shared one or Optimize's.
   const notMine = useMemo(() => new Set([...(shown ? [shape(shown)] : []), ...(par ? [shape(par.placements)] : [])]), [shown, par]);
   useEffect(() => {
-    if (fits && mine !== undefined && par && !notMine.has(shape(placements)) && mine.result > (best?.result ?? -Infinity)) setBest({ ...mine, placements });
-  }, [fits, mine, par, placements, best, notMine]);
+    if (fits && !redo && mine !== undefined && par && !notMine.has(shape(placements)) && mine.result > (best?.result ?? -Infinity)) setBest({ ...mine, placements });
+  }, [fits, mine, par, placements, best, redo, notMine]);
 
   const change = (next: UiLayout) => {
     if (JSON.stringify(next) === JSON.stringify(layout)) return;
@@ -335,7 +350,8 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
   ].flatMap((b) => (b.name && b.icon ? [{ name: b.name, icon: b.icon, title: `${b.name} ${b.stars}★${b.text}` }] : []));
   const names = useMemo(() => ({ status: (id: string) => data.statuses.get(id)?.name ?? id, stat: (id: string) => data.stats.get(id)?.name ?? id }), [data]);
   const score = (d: Fought | undefined | null) => (!d || !par ? null : puzzleScore(puzzle, d.result, par.result));
-  const now = fits ? score(mine) : null;
+  // Also while items are still missing (owner, 2026-12-30), but only a full bag can be my best or go to Discord.
+  const now = legal ? score(mine) : null;
   const rows: { label: string; at: Fought | undefined | null; tone: string; go?: () => void; title?: string }[] = [
     { label: 'Optimize', at: par, tone: 'par', ...(day || !par ? {} : { go: () => change(layoutOf(par.placements)), title: "Show Optimize's arrangement" }) },
     { label: 'My best', at: best, tone: 'best', ...(best ? { go: () => change(layoutOf(best.placements)), title: 'Back to my best arrangement' } : {}) },
@@ -387,11 +403,18 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
                 ))}
               </div>
             )}
-            <div className={`puzzle-score${now !== null && now >= 100 ? ' beat' : ''}`} aria-label="My score" title={mine && inWords(mine)}>
-              {stored.length ? <span className="small">{stored.length} left</span> : !fits ? <span className="small">Doesn't fit</span> : now === null ? '…' : now.toFixed(1)}
+            <div className="puzzle-result">
+              <div className={`puzzle-score${stored.length ? ' part' : now !== null && now >= 100 ? ' beat' : ''}`} aria-label="My score" title={mine && legal ? inWords(mine) : undefined}>
+                {!placements.length ? '-' : !legal ? <span className="small">Doesn't fit</span> : now === null ? '…' : now.toFixed(1)}
+              </div>
+              {stored.length > 0 && (
+                <div className="small muted puzzle-left" title="Only a full bag counts as my best">
+                  {stored.length} left
+                </div>
+              )}
             </div>
           </div>
-          <div className="puzzle-bar now" aria-hidden="true">
+          <div className={`puzzle-bar now${stored.length ? ' part' : ''}`} aria-hidden="true">
             <div style={bar(now)} />
           </div>
           <div className="puzzle-goal">
@@ -401,7 +424,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
                 <span>
                   <span className="small muted">Beat</span>
                   <b>{puzzle.opponent.name}</b>
-                  <span className="small muted">{mine && fits ? `Wins ${Math.round(mine.wins * 100)}%` : '…'}</span>
+                  <span className="small muted">{mine && legal ? `Wins ${Math.round(mine.wins * 100)}%${seen?.key === key ? ` · ${formatShown(seen.r.damage.mean)} damage` : ''}` : '…'}</span>
                 </span>
               </button>
             ) : (
@@ -410,7 +433,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
                 <span>
                   <span className="small muted">Most damage to the</span>
                   <b>Target dummy</b>
-                  <span className="small muted">{mine && fits ? `${formatShown(mine.result)} in 30 s` : '…'}</span>
+                  <span className="small muted">{mine && legal ? `${formatShown(mine.result)} in 30 s` : '…'}</span>
                 </span>
               </div>
             )}

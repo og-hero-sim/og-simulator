@@ -9,7 +9,7 @@ import { type Puzzle, makePuzzle, scatter } from '../../src/engine/placement/puz
 import { Rng } from '../../src/engine/rng';
 import { buildLoadout } from '../../src/engine/loadout';
 import { combineMonteCarlo, runMonteCarlo, runMonteCarloPart } from '../../src/engine/combat/montecarlo';
-import { puzzleEnemy } from '../../src/engine/placement/score';
+import { PUZZLE_FIGHTS, puzzleEnemy } from '../../src/engine/placement/score';
 import { workRows } from '../../src/ui/components/PuzzleBreakdown';
 import { PuzzlePage } from '../../src/ui/components/PuzzlePage';
 import { enginePool } from '../../src/ui/workers/pool';
@@ -34,34 +34,40 @@ afterEach(cleanup);
 
 /** Optimize's result is saved already, so the test doesn't wait for its search. */
 const open = (p: Puzzle, link = p.seed, par = 1e6) => {
-  savePuzzle(p.seed, { check: puzzleCheck(data, p), now: p.layout.placements, par: { result: par, wins: 0.5, placements: p.layout.placements.map((q) => ({ ...q, x: q.x + 1 })) } });
+  savePuzzle(p.seed, { check: puzzleCheck(data, p), now: p.layout.placements, fights: PUZZLE_FIGHTS, par: { result: par, wins: 0.5, placements: p.layout.placements.map((q) => ({ ...q, x: q.x + 1 })) } });
   return render(<PuzzlePage data={data} say={(t) => said.push(t)} link={link} />);
 };
 const score = () => screen.getByLabelText('My score').textContent!;
+const left = () => document.querySelector('.puzzle-left')?.textContent;
 const tile = (name: string) => within(screen.getByRole('list', { name: 'Scores' })).getByRole('button', { name: new RegExp(`^${name}`) }) as HTMLButtonElement;
 
 describe('Puzzle page', () => {
-  it('starts with every item in the storage: no score and nothing to send until all are in the bag', async () => {
+  it('starts with every item in the storage: no score, and nothing to send', async () => {
     savePuzzle(DAMAGE.seed, { check: 'old', now: [] });
     render(<PuzzlePage data={data} say={(t) => said.push(t)} link={DAMAGE.seed} />);
     const n = DAMAGE.layout.placements.length;
     expect(within(screen.getByRole('region', { name: 'Storage' })).getAllByTitle(/in storage/)).toHaveLength(n);
     expect(document.querySelectorAll('.puzzle-bag .item-cell')).toHaveLength(0);
-    expect(score()).toBe(`${n} left`);
+    expect([score(), left()]).toEqual(['-', `${n} left`]);
     expect(screen.getByText(new RegExp(`${DAMAGE.layout.bag?.mask.filter(Boolean).length ?? 48} slots`))).toBeTruthy();
     expect((screen.getByRole('button', { name: /Copy my best/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('scores the bag once everything is in it; Delete takes an item out, and it goes to a free spot of the storage', async () => {
+  it('scores the bag, also with items missing (owner, 2026-12-30), but only a full one is my best; Delete puts an item in a free spot of the storage', async () => {
     open(DAMAGE);
     expect(screen.getByText('Target dummy')).toBeTruthy();
     await waitFor(() => expect(score()).toMatch(/^\d+\.\d$/), { timeout: 20000 });
     expect(tile('Optimize').textContent).toContain('100.0');
     fireEvent.click(document.querySelector('.puzzle-bag .item-cell')!);
     fireEvent.keyDown(document.querySelector('.puzzle-bag .bag')!, { key: 'Delete' });
-    expect(score()).toBe('1 left');
+    expect(left()).toBe('1 left');
+    await waitFor(() => expect(score()).toMatch(/^\d+\.\d$/), { timeout: 20000 });
+    expect(screen.getByText(/ in 30 s$/)).toBeTruthy();
     const saved = readPuzzle(DAMAGE.seed, puzzleCheck(data, DAMAGE))!;
     expect([saved.now.length, saved.stored!.length]).toEqual([DAMAGE.layout.placements.length - 1, 1]);
+    // The dealt bag was full, so it's my best; the one with an item missing isn't.
+    expect(saved.best!.placements).toHaveLength(DAMAGE.layout.placements.length);
+    expect(readPuzzle(DAMAGE.seed, puzzleCheck(data, DAMAGE))!.best!.placements).toHaveLength(DAMAGE.layout.placements.length);
   }, 30000);
 
   it('breaks down what each item did (owner, 2026-12-29), also while items are still missing', async () => {
@@ -75,7 +81,7 @@ describe('Puzzle page', () => {
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
     fireEvent.click(document.querySelector('.puzzle-bag .item-cell')!);
     fireEvent.keyDown(document.querySelector('.puzzle-bag .bag')!, { key: 'Delete' });
-    expect(score()).toBe('1 left');
+    expect(left()).toBe('1 left');
     await waitFor(() => expect(document.querySelector('.puzzle-breakdown:not(.old)')).toBeTruthy(), { timeout: 20000 });
     fireEvent.click(screen.getByRole('button', { name: 'Empty the bag' }));
     expect(screen.queryByRole('list', { name: 'What each item did' })).toBeNull();
@@ -94,7 +100,7 @@ describe('Puzzle page', () => {
 
   it('copies my best as a code the bot reads', async () => {
     const mine = another(DAMAGE);
-    savePuzzle(DAMAGE.seed, { check: puzzleCheck(data, DAMAGE), now: mine, best: { result: 2e6, wins: 0, placements: mine }, par: { result: 1e6, wins: 0, placements: DAMAGE.layout.placements } });
+    savePuzzle(DAMAGE.seed, { check: puzzleCheck(data, DAMAGE), now: mine, fights: PUZZLE_FIGHTS, best: { result: 2e6, wins: 0, placements: mine }, par: { result: 1e6, wins: 0, placements: DAMAGE.layout.placements } });
     render(<PuzzlePage data={data} say={(t) => said.push(t)} link={DAMAGE.seed} />);
     expect(tile('My best').textContent).toContain('200.0');
     fireEvent.click(screen.getByRole('button', { name: /Copy my best/ }));
@@ -103,9 +109,20 @@ describe('Puzzle page', () => {
     expect(said.at(-1)).toMatch(/\/submit/);
   });
 
+  it('fights my best again when it was saved with another number of fights', async () => {
+    const mine = another(DAMAGE);
+    savePuzzle(DAMAGE.seed, { check: puzzleCheck(data, DAMAGE), now: [], best: { result: 1, wins: 0, placements: mine } });
+    const view = render(<PuzzlePage data={data} say={(t) => said.push(t)} link={DAMAGE.seed} />);
+    await waitFor(() => expect(readPuzzle(DAMAGE.seed, puzzleCheck(data, DAMAGE))).toMatchObject({ fights: PUZZLE_FIGHTS, best: { placements: mine } }), { timeout: 20000 });
+    expect(readPuzzle(DAMAGE.seed, puzzleCheck(data, DAMAGE))!.best!.result).toBeGreaterThan(1000);
+    view.unmount();
+  }, 30000);
+
   it("shows the opponent's build", async () => {
     open(WIN, WIN.seed, 0);
     const foe = screen.getByRole('button', { name: new RegExp(WIN.opponent!.name) });
+    // Not only wins: with a few items in the bag that's always 0%.
+    await waitFor(() => expect(foe.textContent).toMatch(/Wins \d+% · [\d.]+[KMB]? damage/), { timeout: 20000 });
     fireEvent.click(foe);
     expect(await screen.findByRole('dialog', { name: WIN.opponent!.name })).toBeTruthy();
   });
