@@ -10,7 +10,7 @@ import type { MonteCarloResult } from '../../engine/combat/montecarlo';
 import { solidLayout } from '../../engine/combat/setup';
 import { shownRating } from '../../engine/arena/groups';
 import { decodeArena, decodeLeagueBuild, encodeArena } from '../../engine/arena/code';
-import { type ArenaEntry, arenaRules, coinsOf, entryIssues, entryOf, gearIds, isSameBuild, leagueList, linkChoices, loadoutOf, profileOf, shoppingOf, sideOf } from '../../engine/arena/league';
+import { type ArenaEntry, arenaRules, coinsOf, entryIssues, entryOf, gearIds, isSameBuild, leagueList, linkChoices, loadoutOf, mythicPieces, profileOf, shoppingOf, sideOf } from '../../engine/arena/league';
 import { type ArenaPuzzle, type ArenaRival, arenaCheck, arenaDailySeed, arenaPuzzle, arenaSeedParts, scoreOf } from '../../engine/arena/puzzle';
 import { buildSynergyReport } from '../../engine/effects/synergy';
 import type { GameData } from '../../engine/loader';
@@ -21,10 +21,11 @@ import { freshSeed } from '../../engine/rng';
 import { aggregateStats } from '../../engine/stats';
 import { validateLoadout } from '../../engine/validate';
 import { assetUrl, coinIcon, copyIcon, navIcon } from '../assets';
+import { RemoveOverlay, useDragOff } from './DragOff';
 import { type DragItem, useDragLook } from '../drag';
 import { dropInBag, keyOnSelected, landing, lookOf } from '../state/bagEdit';
 import { readArena, saveArena } from '../state/arenas';
-import { type KeyAction, type UiLayout, addPlacement, withIds } from '../state/layoutOps';
+import { type KeyAction, type UiLayout, addPlacement, removePlacement, withIds } from '../state/layoutOps';
 import { gearOutside, placeAllGear, swapGear } from '../state/opponentEdit';
 import { today } from '../state/puzzles';
 import { itemLook, itemWorth } from '../state/worth';
@@ -217,9 +218,11 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
     }
     if (from === to) return;
     const worn = gearIds(gear);
-    const mythic = entry.mythic.map((g) => (g === from && to ? to : g)).filter((g) => worn.includes(g));
-    if (limits.mythic !== null && limits.mythic >= 6) mythic.splice(0, mythic.length, ...worn);
+    // The new piece is Mythic when the old one was. A second copy of a Mythic piece needs room for both.
+    const kept = entry.mythic.flatMap((g) => [...(worn.includes(g) ? [g] : []), ...(g === from && to ? [to] : [])]);
+    const mythic = [...new Set(limits.mythic !== null && limits.mythic >= 6 ? worn : kept)];
     const e: ArenaEntry = { ...entry, gear, mythic };
+    if (limits.mythic !== null && mythicPieces(e) > limits.mythic) e.mythic = mythic.filter((g) => g !== to);
     const b = swapGear(data, { ...build, profile: profileOf(data, limits, e) }, from, to);
     change({ ...e, placements: b.placements as ArenaEntry['placements'] });
   };
@@ -249,6 +252,11 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
     pick(r.selected, true);
     setLayout(r.layout);
   };
+  // Gear taken out of the bag stays equipped: "Place all gear" brings it back.
+  useDragOff('arena', (d) => {
+    pick(null);
+    setLayout(removePlacement(layout, d.id));
+  });
   const buy = (item: string) => {
     const fp = footprintOf(data.items.get(item)!);
     const at = fp && findFirstFit(solidLayout(data, loadout.layout), fp, 0);
@@ -329,6 +337,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
           <BuildPics data={data} limits={limits} entry={seeing.entry} />
         </Dialog>
       )}
+      <RemoveOverlay scope="arena" />
       <div className="puzzle-side" ref={left}>
         <section className="panel" aria-label="Arena puzzle">
           <LeagueTabs data={data} league={league} onPick={(l) => onSeed(day ? arenaDailySeed(l, today()) : practiceSeed(l))} />
@@ -436,7 +445,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
             <button disabled={!selected} onClick={() => onKey('rotate')} title="Turn the selected item (Space)">
               Rotate
             </button>
-            <button disabled={!selected} onClick={() => onKey('remove')} title="Take the selected item out (Delete)">
+            <button disabled={!selected} onClick={() => onKey('remove')} title="Take the selected item out (Delete), or drag it off the bag to another box">
               Remove
             </button>
             <button disabled={!entry.placements.some((p) => !data.gear.has(p.item))} onClick={() => (setSelected(null), change({ ...entry, placements: entry.placements.filter((p) => data.gear.has(p.item)) }))} title="Take every item out; the gear stays">

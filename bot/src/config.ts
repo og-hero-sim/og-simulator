@@ -9,7 +9,7 @@ const ToBottom = z.tuple([z.number(), z.union([z.number(), z.literal('bottom')])
 const Region = z.object({ x: Range, y: ToBottom });
 export type Region = z.infer<typeof Region>;
 
-const ChannelText = z.object({ name: z.string().regex(/^[a-z0-9-]{1,100}$/), topic: z.string().max(1024) });
+const ChannelText = z.object({ name: z.string().regex(/^[a-z0-9-]{1,100}$/), topic: z.string().max(1024), was: z.string().optional() });
 
 export const ConfigSchema = z.object({
   chapters: z.object({
@@ -86,7 +86,7 @@ export const ConfigSchema = z.object({
   puzzles: z.object({
     bot_name: z.string().min(2).max(32),
     category: z.string().min(1).max(100),
-    channels: z.object({ daily: ChannelText, results: ChannelText, leaderboard: ChannelText, review: ChannelText }),
+    channels: z.object({ daily: ChannelText, arena: ChannelText, results: ChannelText, leaderboard: ChannelText, review: ChannelText }),
     trainer_role: z.string().min(1).max(100),
     official_role: z.string().min(1).max(100),
     fights: z.number().int().positive(),

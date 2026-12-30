@@ -19,6 +19,7 @@ import { aggregateStats } from '../../engine/stats';
 import { validateLoadout } from '../../engine/validate';
 import type { ArenaEntry } from '../../engine/arena/league';
 import { assetUrl, classIcon, copyIcon, navIcon } from '../assets';
+import { RemoveOverlay, useDragOff } from './DragOff';
 import { type DragItem, useDragLook } from '../drag';
 import { dropInBag, keyOnSelected, landing, lookOf } from '../state/bagEdit';
 import { type KeyAction, type UiLayout, toStorage, updateStored } from '../state/layoutOps';
@@ -72,8 +73,8 @@ function opened(data: GameData, link: string | null): { seed: string; shown?: Pl
 type Kind = 'placement' | 'arena' | 'best';
 const KIND_KEY = 'og-sim/puzzle-kind';
 const KINDS: { id: Kind; name: string; title: string }[] = [
-  { id: 'arena', name: 'Arena', title: 'Draft a build that beats the target and the rest of its league' },
-  { id: 'placement', name: 'Placement', title: 'Put the items you get in the bag as well as you can' },
+  { id: 'arena', name: 'Arena puzzle', title: 'Draft a build that beats the target and the rest of its league' },
+  { id: 'placement', name: 'Random puzzle', title: 'Put the items you get in the bag as well as you can' },
   { id: 'best', name: 'Best builds', title: 'The best build of every arena league' },
 ];
 function firstKind(link: string | null): Kind {
@@ -260,16 +261,18 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
     setHovered(id);
     if (putDown?.over && id !== putDown.id) setPutDown({ ...putDown, over: false });
   };
+  const putBack = (id: string) => {
+    const placed = placements.find((p) => p.id === id);
+    if (!placed) return;
+    const to = freeSpot(data, stored, start.rows, placed.item, placed.rotation);
+    pick(id, true);
+    change(toStorage(layout, id, to.x, to.y));
+  };
+  useDragOff('puzzle', (d) => putBack(d.id));
   const onKey = (action: KeyAction) => {
     if (!selected) return;
-    const placed = placements.find((p) => p.id === selected);
     // Every item stays in the puzzle: Delete only takes one out of the bag.
-    if (action === 'remove') {
-      if (!placed) return;
-      const to = freeSpot(data, stored, start.rows, placed.item, placed.rotation);
-      pick(selected, true);
-      return change(toStorage(layout, selected, to.x, to.y));
-    }
+    if (action === 'remove') return putBack(selected);
     const r = keyOnSelected(layout, loadout, selected, action);
     if (!r) return;
     setSelected(r.selected);
@@ -380,14 +383,15 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
           <BattleBreakdown single={seen.r.sample} names={names} data={data} enemyTitle={`⚔ ${puzzle.opponent?.name ?? 'Target dummy'}`} />
         </Dialog>
       )}
+      <RemoveOverlay scope="puzzle" text="Back to the storage" />
       <div className="puzzle-side" ref={side}>
-        <Panel title="Placement puzzle">
+        <Panel title="Random puzzle">
           <div className="tabs" role="tablist" aria-label="Which puzzle">
             <button role="tab" aria-selected={day === today()} className={day === today() ? 'active' : ''} onClick={() => onSeed(dailySeed(today()))}>
               Today's
             </button>
-            <button role="tab" aria-selected={!day} className={day ? '' : 'active'} title="A new random puzzle" onClick={() => onSeed(randomSeed())}>
-              <img src={navIcon('puzzle')} alt="" /> Random
+            <button role="tab" aria-selected={!day} className={day ? '' : 'active'} title="Another one, to practice" onClick={() => onSeed(randomSeed())}>
+              <img src={navIcon('puzzle')} alt="" /> Practice
             </button>
           </div>
           <div className="puzzle-hero">

@@ -4,7 +4,9 @@ import { escape, rankedLines } from './leaderboard';
 import type { ArenaFacts, ArenaResult, PuzzleFacts } from './puzzle-job';
 import type { PuzzleEntry, Store } from './store';
 
-export const CHANNELS = ['daily', 'results', 'leaderboard', 'review'] as const;
+export const CHANNELS = ['daily', 'arena', 'results', 'leaderboard', 'review'] as const;
+/** Without these the puzzles are off. The arena posts in the other daily channel until it has its own. */
+export const NEEDED = CHANNELS.filter((c) => c !== 'arena');
 export type PuzzleChannel = (typeof CHANNELS)[number];
 /** Everything setup makes, by the name it's remembered under in the store ("puzzle:id:<part>"). */
 export type Part = 'category' | 'trainer' | 'official' | PuzzleChannel;
@@ -14,18 +16,20 @@ type Cfg = BotConfig['puzzles'];
 
 const WHO: Record<PuzzleChannel, string> = {
   daily: 'everyone reads, only I post',
+  arena: 'everyone reads, only I post',
   results: 'everyone reads and writes',
   leaderboard: 'everyone reads, only I post',
   review: 'only officials see it',
 };
 
 /** What setup still has to make, as the list the owner reads before pressing Create. */
-export function setupList(cfg: Cfg, missing: ReadonlySet<Part>, officialRoleId: string | null, rename: boolean): string[] {
+export function setupList(cfg: Cfg, missing: ReadonlySet<Part>, officialRoleId: string | null, rename: boolean, renamed: readonly PuzzleChannel[] = []): string[] {
   return [
     ...(rename ? [`- My name becomes **${cfg.bot_name}**`] : []),
     ...(missing.has('trainer') ? [`- Role **${cfg.trainer_role}** (no permissions): entries of players with it can train Optimize`] : []),
     ...(officialRoleId ? [`- <@&${officialRoleId}> may see the review channel and approve entries`] : missing.has('official') ? [`- Role **${cfg.official_role}** (no permissions): sees the review channel and approves entries`] : []),
     ...(missing.has('category') ? [`- Category **${cfg.category}**`] : []),
+    ...renamed.map((c) => `- Channel **#${cfg.channels[c].was}** becomes **#${cfg.channels[c].name}**`),
     ...CHANNELS.filter((c) => missing.has(c)).map((c) => `- Channel **#${cfg.channels[c].name}**: ${WHO[c]}`),
   ];
 }
@@ -56,7 +60,7 @@ export const puzzleUrl = (site: string, what: string) => `${site}#puzzle=${what}
 export function dailyPost(site: string, day: string, p: PuzzleFacts, winners: string[]) {
   return {
     content: [
-      `# 🧩 Daily puzzle, ${day}`,
+      `# 🧩 Daily random puzzle, ${day}`,
       `**${p.hero}**: ${goalText(p)}`,
       'Put every item in the bag, press **Copy my best for Discord**, then send it with `/submit`. 100 = as good as Optimize.',
       ...(winners.length ? ['', "**Yesterday's best**", ...winners] : []),
@@ -81,7 +85,7 @@ export function boardView(store: Store, day: string, names: ReadonlyMap<string, 
   const today = rankedLines(dayBoard(store, day), names, show);
   const month = rankedLines(monthBoard(store, day), names, show);
   return [
-    '# 🏆 Puzzle leaderboard',
+    '# 🧩 Daily random puzzle leaderboard',
     `**Today, ${day}**`,
     ...(today.length ? today : ['Nobody yet.']),
     '',
@@ -95,7 +99,7 @@ export function boardView(store: Store, day: string, names: ReadonlyMap<string, 
 const PLACE = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 
 /** The line in the results channel: never the code, or everyone could copy the arrangement. */
-export const resultLine = (userId: string, score: number, place: number) => `<@${userId}> scored **${num(score)}** (${PLACE(place)} so far).`;
+export const resultLine = (userId: string, score: number, place: number) => `<@${userId}> scored **${num(score)}** in the random puzzle (${PLACE(place)} so far).`;
 
 /** "December 30". */
 const dayName = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
@@ -139,7 +143,7 @@ export const WHY = {
 export function arenaPost(site: string, day: string, leagues: readonly ArenaFacts[], winners: ReadonlyMap<string, string>) {
   return {
     content: [
-      `# ⚔️ Arena puzzles, ${day}`,
+      `# ⚔️ Daily arena puzzle, ${day}`,
       'Everyone has the same account in a league. Draft any build that beats the target, without losing to the rest of the league: each is half of your score.',
       ...leagues.map((l) => `**${l.leagueName}**: beat **${l.target}**`),
       'Press **Copy my best for Discord**, then send it with `/submit`. The first to find a build gets the credit.',
@@ -162,7 +166,7 @@ export function arenaMonthBoard(store: Store, day: string, leagues: readonly Are
 export function arenaBoardView(store: Store, day: string, leagues: readonly ArenaFacts[], names: ReadonlyMap<string, string>, show: number, now: number): string {
   const month = rankedLines(arenaMonthBoard(store, day, leagues), names, show);
   return [
-    '# ⚔️ Arena leaderboard',
+    '# ⚔️ Daily arena puzzle leaderboard',
     ...leagues.flatMap((l) => {
       const lines = rankedLines(arenaDayBoard(store, day, l.league), names, show);
       return [`**${l.leagueName}, ${day}**`, ...(lines.length ? lines : ['Nobody yet.']), ''];

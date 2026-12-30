@@ -2,7 +2,7 @@
  * What an arena puzzle's build brings besides its items: hero, gear, pets and skill links, as the same picture slots and
  * popouts as everywhere. The stars and rarities are the league's, so there's nothing to set but which.
  */
-import { type ArenaEntry, type Limits, gearIds, linkChoices } from '../../engine/arena/league';
+import { type ArenaEntry, type Limits, gearIds, linkChoices, mythicPieces } from '../../engine/arena/league';
 import type { GameData, Gear, Hero } from '../../engine/loader';
 import { CLASSES } from '../../engine/model';
 import { assetUrl, classIcon, petCostIcon } from '../assets';
@@ -71,7 +71,7 @@ function HeroSlot({ data, limits, entry, onHero }: { data: GameData; limits: Lim
 function GearSlots({ data, limits, entry, edit }: { data: GameData; limits: Limits; entry: ArenaEntry; edit: ArenaEdits }) {
   const [open, setOpen] = useOpenSlot();
   const all = gearIds(entry.gear).length;
-  const free = limits.mythic === null ? 0 : limits.mythic - entry.mythic.length;
+  const free = limits.mythic === null ? 0 : limits.mythic - mythicPieces(entry);
   const rarity = (id: string) => (limits.mythic !== null && entry.mythic.includes(id) ? 'mythic' : limits.rarity(id));
   const tiles = SLOTS.map(({ slot, index, name }): SlotTile => {
     const id = inSlot(entry, slot, index);
@@ -80,7 +80,8 @@ function GearSlots({ data, limits, entry, edit }: { data: GameData; limits: Limi
   });
   const at = SLOTS.find((s) => `${s.slot}${s.index}` === open);
   const now = at ? inSlot(entry, at.slot, at.index) : null;
-  const other = at && (at.slot === 'ring' || at.slot === 'glove') ? inSlot(entry, at.slot, 1 - at.index) : null;
+  /** Two of the same ring or glove are fine, and share their rarity. */
+  const copies = gearIds(entry.gear).filter((g) => g === now).length;
   const options = at ? [...data.gear.values()].filter((g) => g.slot === at.slot && g.shape).sort((a, b) => Number(b.s_rank) - Number(a.s_rank)) : [];
   return (
     <SlotHost className="arena-gear" tiles={<SlotTiles label="Gear slots" tiles={tiles} open={open} onOpen={setOpen} />} open={!!at} title={at?.name ?? ''} onClose={() => setOpen(null)}>
@@ -89,7 +90,7 @@ function GearSlots({ data, limits, entry, edit }: { data: GameData; limits: Limi
           <PicGrid
             label={at.name}
             value={now}
-            options={options.map((g) => ({ value: g.id, label: g.name, src: gearPic(g), color: rarityColor(limits.mythic === null ? limits.rarity(g.id) : g.id === now ? rarity(g.id) : 'legendary'), corner: g.s_rank ? 'S' : undefined, disabled: g.id === other, title: limits.mythic === null ? `${g.name}, ${cap(limits.rarity(g.id))}` : g.name }))}
+            options={options.map((g) => ({ value: g.id, label: g.name, src: gearPic(g), color: rarityColor(limits.mythic === null ? limits.rarity(g.id) : g.id === now ? rarity(g.id) : 'legendary'), corner: g.s_rank ? 'S' : undefined, title: limits.mythic === null ? `${g.name}, ${cap(limits.rarity(g.id))}` : g.name }))}
             onPick={(id) => edit.onGear(at.slot, at.index, id)}
             onNone={now ? () => edit.onGear(at.slot, at.index, null) : undefined}
             noneLabel="No gear here"
@@ -105,12 +106,12 @@ function GearSlots({ data, limits, entry, edit }: { data: GameData; limits: Limi
                       value={rarity(now)}
                       options={[
                         { value: 'legendary', label: 'Legendary', color: rarityColor('legendary') },
-                        { value: 'mythic', label: 'Mythic', color: rarityColor('mythic'), disabled: rarity(now) !== 'mythic' && free < 1, title: free < 1 ? `Only ${limits.mythic} pieces can be Mythic: make another one Legendary first` : undefined },
+                        { value: 'mythic', label: 'Mythic', color: rarityColor('mythic'), disabled: rarity(now) !== 'mythic' && free < copies, title: free < copies ? `Only ${limits.mythic} pieces can be Mythic: make another one Legendary first` : undefined },
                       ]}
                       onPick={(r) => edit.onMythic(now, r === 'mythic')}
                     />
                     <span className="muted">
-                      {entry.mythic.length} / {Math.min(limits.mythic, all)} Mythic
+                      {mythicPieces(entry)} / {Math.min(limits.mythic, all)} Mythic
                     </span>
                   </>
                 )}
@@ -134,8 +135,8 @@ function PetSlots({ data, limits, entry, onPets }: { data: GameData; limits: Lim
     const p = entry.pets[k] ? data.pets.get(entry.pets[k]!) : undefined;
     return p ? { key: `pet${k}`, label: `Pet ${k + 1}: ${p.name} ${limits.pet(p.id)}★`, src: assetUrl(p.icon), color: rarityColor(p.rarity), badge: `${limits.pet(p.id)}★`, cost: cost(p.id) } : { key: `pet${k}`, label: 'Add a pet', empty: true, glyph: 'pet', disabled: k > entry.pets.length };
   });
-  // Pets that only do something in the shop don't fight.
-  const fighters = sortPets([...data.pets.values()]).filter((p) => p.role !== 'economy' && !p.ignored);
+  // Shop pets too (owner, 2026-12-30: "include econ pets"): they do nothing in the fights, and say so.
+  const pets = sortPets([...data.pets.values()]).filter((p) => !p.ignored);
   const left = cfg.activation_points - used + (now ? cost(now) : 0);
   return (
     <SlotHost
@@ -156,14 +157,14 @@ function PetSlots({ data, limits, entry, onPets }: { data: GameData; limits: Lim
       <PicGroups
         label="Pets"
         value={now}
-        groups={[...new Set(fighters.map((p) => p.rarity))].map((r) => ({
+        groups={[...new Set(pets.map((p) => p.rarity))].map((r) => ({
           name: cap(r),
           color: rarityColor(r),
-          options: fighters
+          options: pets
             .filter((p) => p.rarity === r)
             .map((p) => {
               const over = cost(p.id) > left && p.id !== now;
-              return { value: p.id, label: p.name, src: assetUrl(p.icon), color: rarityColor(p.rarity), badge: `${limits.pet(p.id)}★`, disabled: over || (p.id !== now && entry.pets.includes(p.id)), title: `${p.name}, ${cost(p.id)} points${over ? ' (not enough points left)' : ''}` };
+              return { value: p.id, label: p.name, src: assetUrl(p.icon), color: rarityColor(p.rarity), badge: `${limits.pet(p.id)}★`, disabled: over || (p.id !== now && entry.pets.includes(p.id)), title: `${p.name}, ${cost(p.id)} points${p.role === 'economy' ? ' (only helps in the shop)' : ''}${over ? ' (not enough points left)' : ''}` };
             }),
         }))}
         onPick={(id) => onPets(now ? entry.pets.map((p) => (p === now ? id : p)) : [...entry.pets, id])}

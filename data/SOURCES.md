@@ -339,3 +339,9 @@ No numbers or texts were taken. The wiki's picture is called "Giantization", our
 - From the owner (no web fetch): each slot shows common, uncommon, rare, epic and merged items 20% each; merged ones are of any rarity evenly and always on sale; the leagues' stars (`data/arena_leagues.yaml`).
 - Not known: how often other items are on sale, whether Mimic 5★ pays 2 coins per merge, whether a Hammer stays after making a Pile of Gold. Marked [UNVERIFIED].
 - Answered by the owner later that day: merged items cost half their value rounded up (the same as they sell for); Large HP Potion takes two HP Potions and Wooden Shield two Bucklers (the wiki lists one; changed in `data/items.yaml` with a correction); an arena bag starts with 50 coins, skins and auras can add some, and 90 to 140 in all is about the limit with a 5★ Mimic (`data/arena_leagues.yaml`).
+
+## 2026-12-30: the owner's video of an arena shop (no web fetch)
+
+| Source | Extracted | Data files |
+|---|---|---|
+| The owner's recording, read frame by frame | The item the wiki calls Pile of Gold is called **Pile of Coins** in the game | `data/items.yaml` |

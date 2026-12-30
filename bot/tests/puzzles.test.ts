@@ -68,6 +68,7 @@ function world(o: { can?: bigint[] } = {}) {
   const channels = new Collection<string, Made>();
   const sent: Record<string, Sent[]> = {};
   const live = new Map<string, object>();
+  const edits: { id: string; name: string }[] = [];
   const open = (id: string, name: string) => {
     sent[name] = [];
     const ch = {
@@ -91,7 +92,7 @@ function world(o: { can?: bigint[] } = {}) {
   };
   const guild = {
     roles: { everyone: { id: 'everyone' }, fetch: async () => roles, create: make(roles) },
-    channels: { fetch: async () => channels, create: make(channels) },
+    channels: { fetch: async () => channels, create: make(channels), edit: async (id: string, x: { name: string }) => (edits.push({ id, name: x.name }), Object.assign(channels.get(id)!, { name: x.name })) },
     members: { fetchMe: async () => ({ permissions: { has: (b: bigint) => w.can.has(b) } }), fetch: async (id: string) => ({ displayName: `Name ${id}` }) },
   };
   const mod = open('mod', 'mod');
@@ -146,7 +147,7 @@ function world(o: { can?: bigint[] } = {}) {
     } as never);
     return { text: out.at(-1)!, hidden };
   };
-  return { w, store, bot, puzzles, sent, roles, channels, live, press, setup, submit };
+  return { w, edits, store, bot, puzzles, sent, roles, channels, live, press, setup, submit };
 }
 
 const ready = async () => {
@@ -160,7 +161,7 @@ describe('/puzzles setup', () => {
   it('shows the whole list first and makes nothing before Create', async () => {
     const s = world();
     const m = await s.setup();
-    for (const t of ['Overgeared Hero Simulator Bot', 'Puzzle Trainer', 'Puzzle Official', 'Placement puzzles', '#daily-puzzle', '#puzzle-results', '#puzzle-leaderboard', '#puzzle-review']) expect(m.content).toContain(t);
+    for (const t of ['Overgeared Hero Simulator Bot', 'Puzzle Trainer', 'Puzzle Official', 'Placement puzzles', '#daily-random-puzzle', '#daily-arena-puzzle', '#puzzle-results', '#puzzle-leaderboard', '#puzzle-review']) expect(m.content).toContain(t);
     expect(s.channels.size + s.roles.size).toBe(1);
     expect(await s.press('mod', m, 'Create', 'someone')).toEqual(['Only the person who typed the command can answer.']);
     await s.press('mod', m, 'Cancel');
@@ -181,7 +182,7 @@ describe('/puzzles setup', () => {
     const review = chan(s, 'puzzle-review').permissionOverwrites!;
     expect(review).toContainEqual({ id: 'everyone', deny: [P.ViewChannel] });
     expect(review).toContainEqual({ id: official, allow: [P.ViewChannel] });
-    expect(chan(s, 'daily-puzzle').permissionOverwrites).toContainEqual({ id: 'everyone', deny: [P.SendMessages] });
+    expect(chan(s, 'daily-random-puzzle').permissionOverwrites).toContainEqual({ id: 'everyone', deny: [P.SendMessages] });
     expect(chan(s, 'puzzle-results').permissionOverwrites!.some((x) => x.id === 'everyone')).toBe(false);
     const category = chan(s, 'Placement puzzles');
     expect(category.type).toBe(ChannelType.GuildCategory);
@@ -210,9 +211,51 @@ describe('/puzzles setup', () => {
     const before = s.channels.size;
     s.w.failAt = null;
     const again = await s.setup();
-    expect(again.content).not.toContain('#daily-puzzle');
+    expect(again.content).not.toContain('#daily-random-puzzle');
     await s.press('mod', again, 'Create');
     expect(s.channels.size).toBe(before + 1);
+  });
+});
+
+describe('the owner\'s names: daily random puzzle and daily arena puzzle (2026-12-30)', () => {
+  const league = { seed: '', league: 'master', leagueName: 'Master', target: 'Spark: Burn' };
+  /** A server that was set up before. */
+  const old = async () => {
+    const s = await ready();
+    chan(s, 'daily-random-puzzle').name = 'daily-puzzle';
+    s.channels.delete(chan(s, 'daily-arena-puzzle').id);
+    s.live.delete(s.store.get('puzzle:id:arena')!);
+    s.store.set('puzzle:id:arena', '');
+    return s;
+  };
+
+  it('renames the channel there is and makes the new one, after showing both', async () => {
+    const s = await old();
+    const id = chan(s, 'daily-puzzle').id;
+    const m = await s.setup();
+    expect(m.content).toContain('- Channel **#daily-puzzle** becomes **#daily-random-puzzle**');
+    expect(m.content).toContain('- Channel **#daily-arena-puzzle**: everyone reads, only I post');
+    expect(m.content).not.toContain('#puzzle-results');
+    expect(s.edits).toEqual([]);
+    await s.press('mod', m, 'Create');
+    expect(s.edits).toEqual([{ id, name: 'daily-random-puzzle' }]);
+    expect(chan(s, 'daily-arena-puzzle').permissionOverwrites).toContainEqual({ id: 'everyone', deny: [P.SendMessages] });
+    expect((await s.setup()).content).toMatch(/Everything is there already/);
+  });
+
+  it('leaves a channel the owner gave another name', async () => {
+    const s = await old();
+    chan(s, 'daily-puzzle').name = 'my-puzzles';
+    await s.press('mod', await s.setup(), 'Create');
+    expect(s.edits).toEqual([]);
+  });
+
+  it('keeps both puzzles going in the old channel until setup has run again', async () => {
+    const s = await old();
+    s.w.leagues = [league];
+    s.w.now += 86_400_000;
+    await s.puzzles.tick();
+    expect(s.sent['daily-random-puzzle']!.slice(-2).map((m) => m.content.split('\n')[0])).toEqual(['# 🧩 Daily random puzzle, 2026-12-30', '# ⚔️ Daily arena puzzle, 2026-12-30']);
   });
 });
 
@@ -227,7 +270,7 @@ describe('/submit', () => {
     const r = await s.submit('ana', 'mine');
     expect(r.hidden).toBe(true);
     expect(r.text).toContain('You scored **90.5**');
-    expect(s.sent['puzzle-results']!.map((m) => m.content)).toEqual(['## 🧩 Puzzle of December 29\n<@ana> scored **90.5** (1st so far).']);
+    expect(s.sent['puzzle-results']!.map((m) => m.content)).toEqual(['## 🧩 Puzzle of December 29\n<@ana> scored **90.5** in the random puzzle (1st so far).']);
     expect(s.sent['puzzle-results']![0]!.allowedMentions).toEqual({ parse: [] });
     expect(s.sent['puzzle-review']).toEqual([]);
   });
@@ -320,9 +363,9 @@ describe('review by officials', () => {
 describe('the daily puzzle', () => {
   it("is posted once a day, with yesterday's best and a link", async () => {
     const s = await ready();
-    const posts = s.sent['daily-puzzle']!;
+    const posts = s.sent['daily-random-puzzle']!;
     expect(posts).toHaveLength(1);
-    expect(posts[0]!.content).toMatch(/Daily puzzle, 2026-12-29\n\*\*Venom\*\*: Beat \*\*Rebecca: Spike\*\*/);
+    expect(posts[0]!.content).toMatch(/Daily random puzzle, 2026-12-29\n\*\*Venom\*\*: Beat \*\*Rebecca: Spike\*\*/);
     expect(posts[0]!.components![0]!.components[0]!.url).toBe(`${cfg.site}#puzzle=daily`);
     await s.submit('ana', 'a');
     await s.puzzles.tick();
@@ -345,13 +388,13 @@ describe('the daily puzzle', () => {
 
   it('stops when somebody deletes a puzzle channel, and says how to get it back', async () => {
     const s = await ready();
-    s.live.delete(chan(s, 'daily-puzzle').id);
-    s.channels.delete(chan(s, 'daily-puzzle').id);
+    s.live.delete(chan(s, 'daily-random-puzzle').id);
+    s.channels.delete(chan(s, 'daily-random-puzzle').id);
     s.w.now += 86_400_000;
     await s.puzzles.tick();
     await s.puzzles.tick();
     expect(s.w.problems).toEqual([expect.stringMatching(/channel was deleted, so the puzzles are off/)]);
-    expect((await s.setup()).content).toMatch(/- Channel \*\*#daily-puzzle\*\*/);
+    expect((await s.setup()).content).toMatch(/- Channel \*\*#daily-random-puzzle\*\*/);
   });
 });
 
@@ -363,11 +406,11 @@ describe('arena puzzles', () => {
     const send = (user: string, end: string, x: { league?: string; day?: string; trainer?: boolean; wrong?: string } = {}) => s.submit(user, '', { ...x, code: `OGA1.arena-${x.league ?? 'master'}-${x.day ?? '2026-12-29'}.abc.${end}` });
     return { ...s, send };
   };
-  const board = (s: Awaited<ReturnType<typeof arenaReady>>) => s.sent['puzzle-leaderboard']!.find((m) => m.content.includes('Arena leaderboard'))!.content;
+  const board = (s: Awaited<ReturnType<typeof arenaReady>>) => s.sent['puzzle-leaderboard']!.find((m) => m.content.includes('Daily arena puzzle leaderboard'))!.content;
 
   it('posts every league once a day, each with its own link', async () => {
     const s = await arenaReady();
-    const posts = () => s.sent['daily-puzzle']!.filter((m) => m.content.includes('Arena puzzles'));
+    const posts = () => s.sent['daily-arena-puzzle']!;
     expect(posts()).toHaveLength(1);
     expect(posts()[0]!.content).toMatch(/\*\*Master\*\*: beat \*\*Spark: Burn\*\*\n\*\*Diamond\*\*: beat \*\*Kai: Frost\*\*/);
     expect(posts()[0]!.components![0]!.components.map((c) => c.url)).toEqual(['master', 'diamond'].map((l) => `${cfg.site}#puzzle=arena-${l}-2026-12-29`));
@@ -389,7 +432,7 @@ describe('arena puzzles', () => {
     expect((await s.send('ana', 'c')).text).toContain('Your best in Master today stays 70.');
     await s.submit('ana', 'p');
     expect(board(s)).toMatch(/Master, 2026-12-29\*\*\n🥇 \*\*Name ana\*\*: 70\n\n\*\*Diamond, 2026-12-29\*\*\n🥇 \*\*Name ben\*\*: 85/);
-    expect(s.sent['puzzle-leaderboard']!.find((m) => m.content.includes('Puzzle leaderboard'))!.content).toMatch(/Today, 2026-12-29\*\*\n🥇 \*\*Name ana\*\*: 99\n\n/);
+    expect(s.sent['puzzle-leaderboard']!.find((m) => m.content.includes('Daily random puzzle leaderboard'))!.content).toMatch(/Today, 2026-12-29\*\*\n🥇 \*\*Name ana\*\*: 99\n\n/);
     expect(s.sent['puzzle-results']!.map((m) => m.content)).toContain('## 🧩 Puzzle of December 29\n<@ana> scored **70** in the Master arena puzzle (1st so far).');
   });
 

@@ -108,11 +108,11 @@ bot finds it by name, there is nothing to set up on the server). For every new p
 
 ## Placement puzzles
 
-Players arrange the same items in a bag on the site's Puzzle page, press **Copy my best for Discord** and send the code with
+In Discord and on the site this one is called the **daily random puzzle** (owner, 2026-12-30). Players arrange the same items in a bag on the site's Puzzle page, press **Copy my best for Discord** and send the code with
 `/submit` (everyone can use it, in any channel; so is `/builds`, below). The bot uses no Claude tokens for this.
 
-- `/puzzles setup` makes the category, four channels and two roles in `config.yaml` (`puzzles`), and gives the bot its name.
-  It shows the full list first and makes nothing before **Create**. It only adds. It needs **Manage Channels** and
+- `/puzzles setup` makes the category, five channels and two roles in `config.yaml` (`puzzles`), and gives the bot its name.
+  It shows the full list first and makes nothing before **Create**. It only adds, and renames a channel that still has its old name (`was`). It needs **Manage Channels** and
   **Manage Roles**. Stopped halfway, or a channel deleted? Run it again: it makes what's missing.
 - **Score**: the bot fights the entry itself, against Optimize's own arrangement in the same secret fights
   (`bot/src/puzzle-job.ts`, a program of its own so the bot keeps answering). 100 = as good as Optimize. Only the player sees
@@ -125,7 +125,7 @@ Players arrange the same items in a bag on the site's Puzzle page, press **Copy 
 - `/puzzles entries` gives the approved codes as a file. They go into `tools/placement/entries.txt`, and
   `npm run train-placement` teaches them to Optimize.
 - **Arena puzzles** use the same `/submit`, channels and roles: a code that starts with `OGA1` is a whole build. Every day the
-  bot posts one puzzle per league (a second post in #daily-puzzle), and keeps a second message in #puzzle-leaderboard with a
+  bot posts one puzzle per league (in #daily-arena-puzzle, or in #daily-random-puzzle until `/puzzles setup` has made that channel), and keeps a second message in #puzzle-leaderboard with a
   board per league and the month. The score is half the target, half the league's other builds, in secret fights.
   - A build that's in the league already, or that somebody else sent in earlier that day (80% the same items), gets a score
     but doesn't count (`arena.first_finder_only`).
