@@ -1987,7 +1987,10 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .puzzle-row:disabled { opacity: 1; cursor: default; color: inherit; }
 .puzzle-row b { font-size: calc(16px * var(--fs, 1)); font-variant-numeric: tabular-nums; }
 .puzzle-row .puzzle-bar { height: 4px; }
-.puzzle-check { width: 100%; margin-top: 8px; }
+/* How far the score is, and the button that tests the bag. */
+.puzzle-test { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.puzzle-test .puzzle-bar { flex: 1; margin: 0; }
+.puzzle-check { flex: none; min-width: 122px; }
 .puzzle-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .puzzle-actions button { flex: 1 1 40%; }
 .puzzle-actions .primary { flex: 1 1 100%; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }

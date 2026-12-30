@@ -471,10 +471,12 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
               )}
             </div>
           </div>
-          <div className={`puzzle-bar now${missing ? ' part' : ''}`} aria-hidden="true">
-            <div style={bar(points)} />
+          <div className="puzzle-test">
+            <div className={`puzzle-bar now${missing ? ' part' : ''}`} aria-hidden="true">
+              <div style={bar(points)} />
+            </div>
+            <CheckButton can={legal} asked={legal && (checking || seen?.key === key)} part={seen?.key === key ? 1 : 0} title={`Fights with the bag as it is now, ${PUZZLE_FIGHTS} times`} onCheck={() => setAsked(key)} />
           </div>
-          <CheckButton can={legal} asked={legal && (checking || seen?.key === key)} part={seen?.key === key ? 1 : 0} title={`Fights with the bag as it is now, ${PUZZLE_FIGHTS} times`} onCheck={() => setAsked(key)} />
           <div className="puzzle-goal">
             {opponent && puzzle.opponent ? (
               <button className="puzzle-foe" title="See the opponent's build" onClick={() => setShowOpponent(true)}>

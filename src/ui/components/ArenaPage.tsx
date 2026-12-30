@@ -464,10 +464,12 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
               {score ? score.score.toFixed(1) : checking ? '…' : <span className="small">-</span>}
             </div>
           </div>
-          <div className="puzzle-bar now" aria-hidden="true">
-            <div style={{ width: `${score?.score ?? 0}%` }} />
+          <div className="puzzle-test">
+            <div className="puzzle-bar now" aria-hidden="true">
+              <div style={{ width: `${score?.score ?? 0}%` }} />
+            </div>
+            <CheckButton can={legal} asked={checking} part={share} title={`Fights every build: at least ${LOOK_FIGHTS} battles each before there's a score, then up to ${rules.target_fights} against the target and ${rules.other_fights} against each other build`} onCheck={() => setAsked(key)} />
           </div>
-          <CheckButton can={legal} asked={checking} part={share} title={`Fights every build: at least ${LOOK_FIGHTS} battles each before there's a score, then up to ${rules.target_fights} against the target and ${rules.other_fights} against each other build`} onCheck={() => setAsked(key)} />
           <div className="puzzle-goal">
             <button className="puzzle-foe" title="See the target's build and my battles against it" onClick={() => setSeeing(target)}>
               <BagPreview loadout={targetLoadout} cell={11} />
