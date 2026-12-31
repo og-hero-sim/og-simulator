@@ -101,6 +101,7 @@ export const ConfigSchema = z.object({
       fights_min: z.number().int().positive().multipleOf(2),
       fights: z.number().int().positive().multipleOf(2),
       cpu_pct: z.number().positive().max(100),
+      stuck_s: z.number().positive(),
       publish_min: z.number().positive(),
       max_builds: z.number().int().min(2),
       draw_from: z.number().min(0).max(24),

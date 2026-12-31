@@ -596,7 +596,7 @@ export class Bot {
   }
 
   /** Posts in #mod-channel. Never throws; a failure goes to the server log with the reason (it used to vanish). */
-  async mod(text: string, components: unknown[] = []): Promise<boolean> {
+  async mod(text: string, components: unknown[] = [], ping: string[] = []): Promise<boolean> {
     if (!this.ctx.modChannelId) {
       this.ctx.log(`(no MOD_CHANNEL_ID) ${text}`);
       return false;
@@ -604,7 +604,7 @@ export class Bot {
     try {
       const ch = (await this.ctx.client.channels.fetch(this.ctx.modChannelId)) as TextChannel | null;
       if (!ch || typeof ch.send !== 'function') throw new Error('not a text channel the bot can see');
-      await ch.send({ content: text.slice(0, 2000), components, allowedMentions: { parse: [] } } as never);
+      await ch.send({ content: text.slice(0, 2000), components, allowedMentions: { parse: [], ...(ping.length ? { users: ping } : {}) } } as never);
       return true;
     } catch (e) {
       this.ctx.log(`Can't post in MOD_CHANNEL_ID ${this.ctx.modChannelId}: ${(e as Error).message ?? e}. Check the id and that the bot can View Channel + Send Messages there.`);

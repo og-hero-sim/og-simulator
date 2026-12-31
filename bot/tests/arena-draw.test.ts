@@ -23,10 +23,11 @@ const codes = data.arena_builds.filter((b) => b.league === 'master').slice(0, 8)
 const at = (t: string) => Date.parse(`2027-01-04T${t}:00Z`);
 const DAY = '2027-01-05';
 
-function setup(o: { store?: Store; builds?: number; github?: boolean; fail?: boolean } = {}) {
+function setup(o: { store?: Store; builds?: number; github?: boolean; fail?: boolean; glitch?: string } = {}) {
   const store = o.store ?? new Store();
   const jobs: LadderJob[] = [];
   const files: LadderFile[] = [];
+  const told: string[] = [];
   const clock = { now: at('09:00') };
   const ladder = new Ladder({
     cfg: { ...loadConfig().ladder, fights_min: 2, fights: 4 }, data, store, rules: { fights: 'r', prices: 'p' },
@@ -35,18 +36,20 @@ function setup(o: { store?: Store; builds?: number; github?: boolean; fail?: boo
       run: async (job) => {
         jobs.push(job);
         if (job.kind === 'facts') return { facts: { damage: ['Spike'], cost: 1, max: 1, achievable: 1 } };
+        if (job.kind === 'check') return { fine: true };
+        if (job.league && o.glitch && [job.a, job.b].includes(o.glitch)) return { glitch: { code: o.glitch, items: ['Frost Spirit'] } };
         return o.fail && job.league ? { error: 'no' } : { won: codes.indexOf(job.a) < codes.indexOf(job.b) ? 3 : 1, fights: 4 };
       },
     },
     github: o.github === false ? null : { publishFile: async (_b, _p, text) => void files.push(readLadder(JSON.parse(text))!) },
-    tell: async () => {},
+    tell: async (t) => void told.push(t),
     problem: () => {},
     now: () => clock.now,
   });
   if (!o.store) ladder.add(codes.slice(0, o.builds ?? 8).map((code) => ({ league: 'master', code })), 'boss');
   const drawing = () => jobs.filter((j) => j.kind === 'pair' && j.league);
   const run = async (t: string) => ((clock.now = at(t)), await ladder.work(), await ladder.publish());
-  return { ladder, store, files, drawing, run };
+  return { ladder, store, files, drawing, run, told };
 }
 
 describe("the draw of tomorrow's arena puzzles", () => {
@@ -87,6 +90,19 @@ describe("the draw of tomorrow's arena puzzles", () => {
     await bad.run('10:00');
     await bad.run('21:00');
     expect(bad.files.at(-1)!.days![DAY]!.master!.every((b) => b.wins.every((w) => w === 50))).toBe(true);
+  });
+
+  it("a build that glitches with the league's account is left out of the puzzle, and stays on the ladder", async () => {
+    const s = setup({ glitch: codes[2]! });
+    await s.run('10:00');
+    await s.run('21:00');
+    const day = s.files.at(-1)!.days![DAY]!.master!;
+    expect(day).toHaveLength(7);
+    expect(day.map((b) => b.code)).not.toContain(codes[2]);
+    // The other matchups keep their own results: the stronger one won 3 of 4.
+    for (const [i, a] of day.entries()) for (const [j, b] of day.entries()) expect(a.wins[j]).toBe(i === j ? 50 : codes.indexOf(a.code) < codes.indexOf(b.code) ? 75 : 25);
+    expect(s.told.filter((t) => /can't be in tomorrow's Master puzzle: Frost Spirit set/.test(t))).toHaveLength(1);
+    expect(s.ladder.list()).toHaveLength(8);
   });
 
   it("isn't started minutes before the day, nor when nothing can be published, and a small class has no draw", async () => {
