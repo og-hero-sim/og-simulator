@@ -434,7 +434,7 @@
           condition: {who: self, status_over_foe_hp: {status: spike, factor: 10}}
           target: enemy
           action: execute
-      notes: Checked every tick. Enemy at 30% HP → more than 300 Spike executes.
+      notes: Checked every tick. Enemy at 30% HP → more than 300 Spike executes.  An Invincible enemy, or one whose Celestial Shield is still to come, counts as at 100% HP (owner, 2026-12-30).
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Rose
   verified: false

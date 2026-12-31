@@ -1,8 +1,10 @@
 /**
  * A build with an account of its own, for the build ladder (the owner, 2026-12-30: "You need to account for extra weapon levels like
  * mythic+4", "Realistically players don't fit perfectly into our 3 categories"): its own stars, rarities and weapon level instead of
- * a league's. HP, ATK and Initial Block, and where a blessing is in its rarity's range, stay the same for everyone, so builds are
- * compared and not how long someone has played.
+ * a league's. Where a blessing is in its rarity's range stays the same for everyone. HP, ATK and Initial Block come from its gear and,
+ * within what that gear can have, from where its levels went (the owner, 2026-12-30: "make sure we can input the stat types we want
+ * when entering a build, add a slider from the min to max values for the given gear in the build"), so builds are compared and not how
+ * long someone has played.
  *
  *   OGC1.<league>.<account>.<build>
  *
@@ -11,8 +13,9 @@
  */
 import type { GameData } from '../loader';
 import { type Profile, RARITIES, type Rarity } from '../model';
+import { parseAbbrev } from '../numbers';
 import { decodeEntry, decodeLeagueBuild, encodeEntry, encodeLeagueBuild } from './code';
-import { type ArenaEntry, type Limits, RANDOM, entryIssues, gearIds, leagueList, limitsOf } from './league';
+import { type ArenaEntry, type Limits, RANDOM, arenaRules, entryIssues, gearIds, leagueList, limitsOf } from './league';
 
 export interface Piece {
   rarity: Rarity;
@@ -33,6 +36,31 @@ export interface Account {
   pets: Record<string, number>;
   skins: Record<string, number>;
   blessings: Record<string, Rarity>;
+  /** How far HP and ATK are from the lowest to the highest its gear can have, 0 to 100. None: both in the middle. */
+  levels?: Levels;
+}
+
+export interface Levels {
+  hp: number;
+  atk: number;
+}
+export const MIDDLE: Levels = { hp: 50, atk: 50 };
+
+/** Lowest and highest HP and ATK for this gear, and its Initial Block (gear levels don't change that). */
+export function statRange(data: GameData, gear: ArenaEntry['gear'], pieces: readonly Piece[]): { hp: [number, number]; atk: [number, number]; initial_block: number } {
+  const { stats, gear_stats: g } = arenaRules(data);
+  const lines = (stat: string) => sum(gearIds(gear).flatMap((id, i) => (data.gear.get(id)?.stat_lines ?? []).filter((l) => l.stat === stat && RARITIES.indexOf(l.rarity) <= RARITIES.indexOf(pieces[i]!.rarity)).map((l) => l.amount)));
+  const of = (base: string | number, stat: string) => (parseAbbrev(base) * (100 + g.other_pct + lines(stat))) / (100 + g.other_pct + g.gear_pct);
+  const range = (x: number, [lo, hi]: readonly [number, number]): [number, number] => [(x * lo) / ((lo + hi) / 2), (x * hi) / ((lo + hi) / 2)];
+  return { hp: range(of(stats.hp, 'hp_pct'), g.hp_levels), atk: range(of(stats.atk, 'atk_pct'), g.atk_levels), initial_block: Math.round(of(stats.initial_block, 'hp_pct')) };
+}
+
+/** The account's HP, ATK and Initial Block (HP blessings come on top, like in a league). */
+export function statsOf(data: GameData, a: Pick<Account, 'gear' | 'levels'>, gear: ArenaEntry['gear']): NonNullable<Limits['stats']> {
+  const r = statRange(data, gear, a.gear);
+  const l = a.levels ?? MIDDLE;
+  const at = ([lo, hi]: [number, number], pct: number) => Math.round(lo + ((hi - lo) * pct) / 100);
+  return { hp: at(r.hp, l.hp), atk: at(r.atk, l.atk), initial_block: r.initial_block };
 }
 
 /** A build that brings its own account (or a league's), ready to fight. */
@@ -47,6 +75,7 @@ export interface OwnBuild {
   account: Account;
 }
 
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const auraIds = (data: GameData) => limitsOf(data, leagues(data)[0]!)!.auras.map((a) => a.id);
 const leagues = (data: GameData) => leagueList(data).map((l) => l.id).filter((id) => id !== RANDOM);
 
@@ -102,6 +131,7 @@ export function limitsOfAccount(data: GameData, league: string, a: Account, e: P
     ...base,
     id: `${league}+${accountCode(a, e as ArenaEntry)}`,
     name: 'its own account',
+    stats: statsOf(data, a, e.gear),
     hero: (id) => (id === e.hero ? a.hero : Math.max(base.hero(id), linked.get(id) ?? 0)),
     pet: (id) => a.pets[id] ?? base.pet(id),
     artifact: () => a.artifact ?? 0,
@@ -117,14 +147,18 @@ export function limitsOfAccount(data: GameData, league: string, a: Account, e: P
 
 const star = (n: number | null | undefined) => (n == null ? 'z' : n.toString(36));
 const rar = (r: Rarity) => String(RARITIES.indexOf(r));
-/** hero and artifact - gear, rarity and + of each - auras - pets - skins - blessings, in the build's order. */
+const at36 = (n: number) => Math.round(n).toString(36).padStart(2, '0');
+const levelsCode = (l: Levels | undefined) => (!l || (l.hp === MIDDLE.hp && l.atk === MIDDLE.atk) ? [] : [at36(l.hp) + at36(l.atk)]);
+/** hero and artifact - gear, rarity and + of each - auras - pets - skins - blessings, in the build's order; then the HP and ATK sliders when they aren't both in the middle. */
 const accountCode = (a: Account, e: Pick<ArenaEntry, 'pets' | 'skins' | 'blessings'>): string =>
-  [star(a.hero) + star(a.artifact), a.gear.map((g) => rar(g.rarity) + g.tier).join(''), a.auras.map(star).join(''), (e.pets ?? []).map((id) => star(a.pets[id] ?? 0)).join(''), (e.skins ?? []).map((id) => star(a.skins[id] ?? 0)).join(''), (e.blessings ?? []).map((id) => rar(a.blessings[id] ?? 'common')).join('')].join('-');
+  [star(a.hero) + star(a.artifact), a.gear.map((g) => rar(g.rarity) + g.tier).join(''), a.auras.map(star).join(''), (e.pets ?? []).map((id) => star(a.pets[id] ?? 0)).join(''), (e.skins ?? []).map((id) => star(a.skins[id] ?? 0)).join(''), (e.blessings ?? []).map((id) => rar(a.blessings[id] ?? 'common')).join(''), ...levelsCode(a.levels)].join('-');
 
 function readAccount(data: GameData, text: string, e: ArenaEntry): Account | null {
   const parts = text.split('-');
-  if (parts.length !== 6) return null;
-  const [who, gear, auras, pets, skins, blessings] = parts as [string, string, string, string, string, string];
+  if (parts.length !== 6 && parts.length !== 7) return null;
+  const [who, gear, auras, pets, skins, blessings, own] = parts as [string, string, string, string, string, string, string | undefined];
+  const levels = own === undefined ? undefined : /^[a-z0-9]{4}$/.test(own) ? { hp: parseInt(own.slice(0, 2), 36), atk: parseInt(own.slice(2), 36) } : null;
+  if (levels === null || (levels && Math.max(levels.hp, levels.atk) > 100)) return null;
   const pieces = gear.match(/../g) ?? [];
   const lengths = [[who, 2], [gear, gearIds(e.gear).length * 2], [auras, auraIds(data).length], [pets, e.pets.length], [skins, e.skins?.length ?? 0], [blessings, e.blessings?.length ?? 0]] as const;
   if (lengths.some(([s, n]) => s.length !== n)) return null;
@@ -141,6 +175,7 @@ function readAccount(data: GameData, text: string, e: ArenaEntry): Account | nul
     pets: by(e.pets, pets, (c) => stars(c) ?? 0),
     skins: by(e.skins, skins, (c) => stars(c) ?? 0),
     blessings: by(e.blessings, blessings, (c) => rarity(c)!),
+    ...(levels ? { levels } : {}),
   };
 }
 
@@ -178,7 +213,8 @@ export function decodeOwnBuild(data: GameData, code: string): OwnBuild | null {
   const l = decodeLeagueBuild(data, code);
   if (l) {
     const limits = limitsOf(data, l.league)!;
-    return { code, league: l.league, exact: true, limits, entry: l.entry, account: accountIn(data, limits, l.entry) };
+    const account = accountIn(data, limits, l.entry);
+    return { code, league: l.league, exact: true, limits: { ...limits, stats: statsOf(data, account, l.entry.gear) }, entry: l.entry, account };
   }
   if (!OWN_BUILD_CODE.test(code)) return null;
   const [, league, account, build] = code.split('.') as [string, string, string, string];

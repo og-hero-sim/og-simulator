@@ -884,6 +884,16 @@ export async function buildLadder(page: Page, screen: Screen, take: Take) {
   await page.getByLabel("Search builds by what's in them").fill('nothing like this');
   await take('ladder-none', { locked });
   await tools.getByRole('button', { name: 'Show all' }).click();
+  await tools.getByRole('button', { name: 'Enter a build' }).click();
+  await page.getByLabel('Paste a build code').fill(JSON.parse(answer.body).builds[0].code);
+  await page.getByRole('slider', { name: 'HP' }).fill('80');
+  await page.mouse.move(2, 2);
+  await take('ladder-enter', { locked });
+  // One that costs more than any run brings in: refused.
+  await page.getByLabel('Paste a build code').fill(JSON.parse(answer.body).builds.reduce((x: { cost: number }, y: { cost: number }) => (y.cost > x.cost ? y : x)).code);
+  await page.locator('.ladder-entry .field-error').waitFor();
+  await take('ladder-refused', { locked });
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Export', exact: true }).first().click();
   await take('ladder-export', { locked });
   await page.keyboard.press('Escape');

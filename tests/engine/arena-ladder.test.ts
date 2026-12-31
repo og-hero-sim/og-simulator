@@ -2,7 +2,7 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { computeAccountStats } from '../../src/engine/accountStats';
-import { copiesNeeded, decodeOwnBuild, encodeOwnBuild, limitsOfAccount, withPlus } from '../../src/engine/arena/account';
+import { copiesNeeded, decodeOwnBuild, encodeOwnBuild, limitsOfAccount, statRange, withPlus } from '../../src/engine/arena/account';
 import { encodeLeagueBuild } from '../../src/engine/arena/code';
 import { groupWeights, lossesOf, ratingsOf } from '../../src/engine/arena/groups';
 import { type LadderFile, ladderBuilds, rankTable, readLadder } from '../../src/engine/arena/ladder';
@@ -87,5 +87,35 @@ describe('the ladder', () => {
       const gear = (r: typeof p) => ({ ...r!, artifacts: r!.artifacts.filter((a) => a.id === b.entry.gear.weapon), owned_pets: [] });
       expect(gear(q)).toEqual(gear(p));
     }
+  });
+
+  // Measured on real stat screens, 2026-12-30: Legendary Primal Flame, Mythic Celestial Shield, 2 Legendary rings and 2 Legendary gloves, all S rank.
+  it('gives HP, ATK and Initial Block like the game does for the gear and its levels', () => {
+    const pieces = (['legendary', 'mythic', 'legendary', 'legendary', 'legendary', 'legendary'] as const).map((rarity) => ({ rarity, tier: 0 }));
+    const gear = (weapon: string) => ({ weapon, shield: 'celestial_shield', rings: ['archwizards_ring', 'archwizards_ring'], gloves: ['gloves_of_plague', 'gloves_of_plague'] });
+    const [flame, staff] = ['primal_flame', 'staff_of_vitality'].map((w) => statRange(data, gear(w), pieces));
+    expect(staff!.hp[0] / flame!.hp[0]).toBeCloseTo(44.12 / 40.08, 2);
+    expect(staff!.atk[0] / flame!.atk[0]).toBeCloseTo(4.73 / 5.27, 2);
+    expect(staff!.initial_block / flame!.initial_block).toBeCloseTo(15.15 / 13.76, 2);
+    expect(staff!.hp[1] / staff!.hp[0]).toBeCloseTo(61.75 / 44.12, 2);
+    expect(flame!.atk[1] / flame!.atk[0]).toBeCloseTo(7.07 / 5.27, 2);
+    const bare = statRange(data, { weapon: null, shield: null, rings: [], gloves: [] }, []);
+    expect(flame!.hp[0] / bare.hp[0]).toBeCloseTo(40.08 / 27.95, 2);
+  });
+
+  it('keeps the HP and ATK picked for a build in its code, and reads codes without them as the middle', () => {
+    const plain = file().builds[0]!.code;
+    const b = decodeOwnBuild(data, plain)!;
+    const range = statRange(data, b.entry.gear, b.account.gear);
+    expect(b.limits.stats!.hp).toBe(Math.round((range.hp[0] + range.hp[1]) / 2));
+    expect(encodeOwnBuild(data, { ...b.account, levels: { hp: 50, atk: 50 } }, b.entry)).toBe(plain);
+    const code = encodeOwnBuild(data, { ...b.account, levels: { hp: 100, atk: 7 } }, b.entry);
+    const own = decodeOwnBuild(data, code)!;
+    expect(own.account.levels).toEqual({ hp: 100, atk: 7 });
+    expect(encodeOwnBuild(data, own.account, own.entry)).toBe(code);
+    // They reach the fight.
+    expect(sideOf(data, own.limits, own.entry).profile.basic_stats.atk).toBe(own.limits.stats!.atk);
+    expect(own.limits.stats!.hp).toBeGreaterThan(b.limits.stats!.hp);
+    expect(decodeOwnBuild(data, code.replace('-2s07.', '-2t07.'))).toBeNull();
   });
 });

@@ -78,6 +78,7 @@ export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
         { type: Type.String, name: 'name', description: "One build's name. Left out: what deals its most damage", max_length: 40 },
         { type: Type.String, name: 'player', description: 'Whose build it is. The site shows this', max_length: 40 },
         plus('The weapon of all of these at this +. Left out: as in the code'),
+        { type: Type.String, name: 'sure', description: 'Add builds with a realistic score below 5% too', choices: [{ name: 'Yes', value: 'yes' }] },
       ]),
       sub('puzzle-builds', "Add the arena puzzles' builds", [league('Every league if you leave this out'), plus('Their weapons at this +. Left out: +0')]),
       sub('remove', 'Take a build out', [text('build', 'Pick a build')]),
