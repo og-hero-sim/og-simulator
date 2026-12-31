@@ -14,6 +14,7 @@
     "code-table": "tsx tools/code-table.ts",
     "docs-rules": "tsx tools/docs-rules.ts",
     "strong-builds": "tsx tools/placement/strong-builds.ts",
+    "real-builds": "tsx tools/placement/real-builds.ts",
     "train-placement": "tsx tools/placement/train.ts",
     "arena-builds": "tsx tools/arena/builds.ts",
     "sim": "tsx src/cli.ts",

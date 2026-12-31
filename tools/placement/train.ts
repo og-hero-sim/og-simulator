@@ -1,6 +1,6 @@
 /**
- * Makes data/placement_table.yaml: `npm run train-placement`. No AI: it fights thousands of random layouts of random
- * bags (fights.ts, on every CPU core), adds the player entries officials approved (entries.txt), and learns what each
+ * Makes data/placement_table.yaml: `npm run train-placement`. No AI: it fights thousands of random layouts of bags,
+ * most of them real builds' (fights.ts, on every CPU core), adds the player entries officials approved (entries.txt), and learns what each
  * dot connection is worth (src/engine/placement/learn.ts).
  *
  * A tenth of the puzzles is only used to check the result: a new table replaces the old one only when it puts those
@@ -17,6 +17,7 @@ import { join } from 'node:path';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import type { PlacementWorth } from '../../src/engine/model';
 import { type ScoredLayout, learn } from '../../src/engine/placement/learn';
+import { DEALS } from './deals';
 import { orderScore } from './order';
 
 const here = import.meta.dirname;
@@ -55,8 +56,8 @@ const read = (goal: string): ScoredLayout[] =>
   readdirSync(out)
     .filter((f) => f.startsWith(`${goal}-`))
     .flatMap((f) => readFileSync(join(out, f), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as ScoredLayout));
-/** Two neighbours: one of a random bag, one of a strong build's (fights.ts). */
-const heldOut = (r: ScoredLayout) => typeof r.p === 'number' && Math.floor(r.p / 2) % 10 === 0;
+/** Neighbours, so every kind of bag is in it (fights.ts). */
+const heldOut = (r: ScoredLayout) => typeof r.p === 'number' && Math.floor(r.p / DEALS.length) % 10 === 0;
 
 const old = loadGameDataFromDir(join(root, 'data')).data.placement;
 const entries = read('entries');
