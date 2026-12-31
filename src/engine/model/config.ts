@@ -77,6 +77,8 @@ export const ConfigSchema = z
             by_stars: z.array(nonneg).min(1),
             /** How often it can be used again, % by stars. */
             reuse_pct_by_stars: z.array(nonneg).min(1),
+            /** Coins a real player makes with it over what the simulated trips find, by stars. */
+            extra_by_stars: z.array(nonneg).min(1),
             /** How many merges a player saves up for it while it might not come back. */
             save_up: int,
           })

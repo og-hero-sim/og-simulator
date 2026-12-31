@@ -14,7 +14,7 @@ const own = master.map((b) => ({ name: b.name, entry: fromArenaBuild(b) }));
 const DAY = '2027-01-05';
 const SEED = `arena-master-${DAY}`;
 /** With room for any price: which builds the data has changes. */
-const easy = { ...data, arena: { ...data.arena!, rules: { ...arenaRules(data), coins_most: 999, same_build_pct: 100 } } };
+const easy = { ...data, arena: { ...data.arena!, rules: { ...arenaRules(data), coins_most: { without: 999, by_stars: [999] }, same_build_pct: 100 } } };
 const from = candidatesOf(easy, 'master', own);
 /** Earlier in the list wins 3 of 4. */
 const table = from.map((_, i) => from.map((_, j) => (i === j ? 0.5 : i < j ? 0.75 : 0.25)));
@@ -52,7 +52,7 @@ describe('the draw', () => {
     expect(candidatesOf(easy, 'diamond', own)).toEqual([]);
     expect(candidatesOf(easy, 'master', [...own, ...own])).toEqual(from);
     expect(candidatesOf(easy, 'master', own.slice(0, 3))).toEqual([]);
-    const poor = { ...easy, arena: { ...easy.arena, rules: { ...easy.arena.rules, coins_most: 1 } } };
+    const poor = { ...easy, arena: { ...easy.arena, rules: { ...easy.arena.rules, coins_most: { without: 1, by_stars: [1] } } } };
     expect(candidatesOf(poor, 'master', own)).toEqual([]);
   });
 

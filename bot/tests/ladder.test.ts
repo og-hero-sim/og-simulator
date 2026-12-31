@@ -11,6 +11,7 @@ import { ladderBuilds, readLadder } from '../../src/engine/arena/ladder';
 import { fromArenaBuild, leagueList, limitsOf, sideOf } from '../../src/engine/arena/league';
 import { winShare } from '../../src/engine/arena/puzzle';
 import { loadoutOf } from '../../src/engine/arena/league';
+import { HARDLY_EVER, TOO_DEAR } from '../../tests/arena-price-codes';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { puzzleBuildCode } from '../../src/ui/state/puzzleCodes';
 import { COMMANDS } from '../src/commands';
@@ -28,7 +29,7 @@ import { Store } from '../src/store';
 const DATA = join(__dirname, '../../data');
 const { data: real } = loadGameDataFromDir(DATA);
 /** Any price can join: only the test about prices uses the real rules. */
-const data = { ...real, arena: { ...real.arena!, rules: { ...real.arena!.rules, coins_most: 999, ask_below_pct: 0 } } };
+const data = { ...real, arena: { ...real.arena!, rules: { ...real.arena!.rules, coins_most: { without: 999, by_stars: [999] }, ask_below_pct: 0 } } };
 const cfg = { ...loadConfig().ladder, fights_min: 2, fights: 4, cpu_pct: 100 };
 const master = data.arena_builds.filter((b) => b.league === 'master');
 const written = master.map((b) => encodeLeagueBuild('master', fromArenaBuild(b)));
@@ -297,10 +298,9 @@ describe('/ladder', () => {
     const s = setup();
     const add = (opts: Record<string, string>) => ladderCommand({ name: 'ladder', sub: 'add', opts }, { ladder: s.ladder, data: real, who: 'boss', published: true }).join('\n');
     const all = real.arena_builds.filter((x) => !x.gone).map((x) => decodeOwnBuild(real, (readBuildCode(real, encodeLeagueBuild(x.league, fromArenaBuild(x))) as { code: string }).code)!);
-    const dear = all.find((x) => tooDear(real, x.limits, x.entry))!;
-    const cheap = all.filter((x) => !tooDear(real, x.limits, x.entry));
-    const low = cheap.find((x) => askFirst(real, realismOf(real, x.limits, x.entry)))!;
-    const fine = cheap.find((x) => !askFirst(real, realismOf(real, x.limits, x.entry)))!;
+    const dear = decodeOwnBuild(real, TOO_DEAR)!;
+    const low = decodeOwnBuild(real, HARDLY_EVER)!;
+    const fine = all.find((x) => !askFirst(real, realismOf(real, x.limits, x.entry)))!;
     expect(add({ codes: dear.code, sure: 'yes' })).toMatch(/Nothing was added\.\n- The code isn't added: it costs \d+ coins/);
     const asked = add({ codes: low.code, name: 'Mine' });
     expect(asked).toMatch(/Nothing was added[^]*Are you sure\?[^]*realistic score [0-4]%/);
@@ -308,8 +308,13 @@ describe('/ladder', () => {
     expect(s.ladder.list()).toEqual([]);
     expect(add({ codes: low.code, name: 'Mine', sure: 'yes' })).toContain('Added 1 build');
     expect(add({ codes: `${fine.code} ${dear.code}` })).toMatch(/Added 1 build[^]*% achievable, realistic score \d+%[^]*Code 2 isn't added/);
-    const text = ladderCommand({ name: 'ladder', sub: 'puzzle-builds', opts: {} }, { ladder: s.ladder, data: real, who: 'boss', published: true }).join('\n');
-    expect(text).toContain(`Left out ${all.filter((x) => tooDear(real, x.limits, x.entry)).length} that cost more coins`);
+    // The leagues' own builds can all be paid for; with half the coins some can't.
+    const { coins_most: most } = real.arena!.rules;
+    const poor = { ...real, arena: { ...real.arena!, rules: { ...real.arena!.rules, coins_most: { without: 60, by_stars: most.by_stars.map((c) => Math.round(c / 2)) } } } };
+    const left = all.filter((x) => tooDear(poor, x.limits, x.entry)).length;
+    expect(left).toBeGreaterThan(0);
+    const text = ladderCommand({ name: 'ladder', sub: 'puzzle-builds', opts: {} }, { ladder: s.ladder, data: poor, who: 'boss', published: true }).join('\n');
+    expect(text).toContain(`Left out ${left} that cost more coins`);
   });
 
   it('names one build, adds a whole league, takes one out with the way back, and shows the ranking', async () => {

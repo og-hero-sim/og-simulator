@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import type { Page } from 'playwright-core';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { LADDER_URL } from '../../src/ui/state/ladder';
+import { TOO_DEAR } from '../../tests/arena-price-codes';
 import { sampleLadder } from './ladder-sample';
 import { measure, type Problem } from './rules';
 
@@ -905,7 +906,7 @@ export async function buildLadder(page: Page, screen: Screen, take: Take) {
   await page.mouse.move(2, 2);
   await take('ladder-enter', { locked });
   // One that costs more than any run brings in: refused.
-  await page.getByLabel('Paste a build code').fill(JSON.parse(answer.body).builds.reduce((x: { cost: number }, y: { cost: number }) => (y.cost > x.cost ? y : x)).code);
+  await page.getByLabel('Paste a build code').fill(TOO_DEAR);
   await page.locator('.ladder-entry .field-error').waitFor();
   await take('ladder-refused', { locked });
   await page.keyboard.press('Escape');

@@ -7,6 +7,9 @@ const stars = z.number().int().min(0);
 const range = z.tuple([stars, stars]);
 const byRarity = <T extends z.ZodTypeAny>(v: T) => z.object({ rare: v, epic: v, legendary: v }).strict();
 
+/** Coins by the stars of the build's merge pet (Mimic); `without` it, and from 0★ up. More stars than listed count as the last. */
+const byMimic = z.object({ without: z.number().int().positive(), by_stars: z.array(z.number().int().positive()).min(1) }).strict();
+
 export const ArenaLeagueSchema = z
   .object({
     id: z.string().regex(/^[a-z]+$/),
@@ -41,10 +44,10 @@ export const ArenaLeaguesFileSchema = z
         /** Where in its rarity's range everyone's blessing is: 0 the lowest, 100 the highest. */
         blessing_roll_pct: z.number().min(0).max(100),
         same_build_pct: z.number().min(0).max(100),
-        /** A suggested most a build of each class should cost, in coins. Only shown. */
-        class_coins: z.object({ warrior: z.number().int().positive(), ranger: z.number().int().positive(), wizard: z.number().int().positive() }).strict(),
-        /** The most a build can cost to join the build ladder. */
-        coins_most: z.number().int().positive(),
+        /** A suggested most a build should cost, in coins, by class and Mimic stars. Never a limit for players. */
+        class_coins: z.object({ warrior: byMimic, ranger: byMimic, wizard: byMimic }).strict(),
+        /** The most a build can cost at all, by Mimic stars. */
+        coins_most: byMimic,
         /** The realistic score: trips that end with at least this % of the build's value. Below `ask_below_pct` of them, adding it asks first. */
         close_enough_pct: z.number().min(1).max(100),
         ask_below_pct: z.number().min(0).max(100),

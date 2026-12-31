@@ -11,7 +11,7 @@ import { opponentOf } from '../placement/score';
 import { ratingsOf } from './groups';
 import { type ArenaEntry, type Limits, arenaRules, bagLines, entryIssues, fromArenaBuild, gearIds, limitsOf, loadoutOf, sameShare, sideOf } from './league';
 import { winShare } from './puzzle';
-import { realismOf } from './realism';
+import { costOf, realismOf, suggestedCoins, tooDear } from './realism';
 
 /** Two builds of the simulator's with this much in common count as one. */
 const ALIKE = 0.7;
@@ -74,7 +74,9 @@ function leaves(data: GameData, found: readonly Found[], at: readonly number[]):
 export function standings(data: GameData, league: string, all: readonly Found[], opts: { fights?: number; keepWins?: boolean } = {}): ArenaBuild[] {
   const limits = limitsOf(data, league)!;
   const same = arenaRules(data).same_build_pct / 100;
-  let found = all.filter((f, i) => !entryIssues(data, limits, f.entry).length && !all.slice(0, i).some((o) => sameShare(data, o.entry, f.entry) >= (f.by ? same : ALIKE)));
+  // The simulator's own stay within what's suggested for their class and Mimic; a player's may cost more, but not what no run can pay.
+  const payable = (f: Found) => (f.by ? !tooDear(data, limits, f.entry) : costOf(data, limits, f.entry) <= suggestedCoins(data, limits, f.entry));
+  let found = all.filter((f, i) => payable(f) && !entryIssues(data, limits, f.entry).length && !all.slice(0, i).some((o) => sameShare(data, o.entry, f.entry) >= (f.by ? same : ALIKE)));
   let w = table(data, limits, found, opts.fights ?? PAIR_FIGHTS, opts.keepWins ? leagueBuilds(data, league) : []);
   for (;;) {
     const go = leaves(data, found, ratingsOf(w));

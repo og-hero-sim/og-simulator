@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { type ArenaEntry, type Limits, type Placement, SKIN_SLOTS, arenaRules, blessingChoices, blessingOf, entryIssues, fromArenaBuild, gearIds, keepSetup, limitsOf, linkChoices, loadoutOf, mythicPieces, profileOf, sameShare, sideOf, skinChoices } from '../../src/engine/arena/league';
 import { bestSlots } from '../../src/engine/enhanced';
-import { realismOf } from '../../src/engine/arena/realism';
+import { costOf, realismOf, suggestedCoins } from '../../src/engine/arena/realism';
 import { ratingsOf } from '../../src/engine/arena/groups';
 import { winShare } from '../../src/engine/arena/puzzle';
 import type { Gear } from '../../src/engine/loader';
@@ -30,8 +30,8 @@ const fileOf = (l: string) => join(out, `${l}.json`);
 /** Builds in the group, and how many of them may play the same hero. */
 const GROUP = 16;
 const PER_HERO = 3;
-/** Any build that can be got with enough tries is fine (src/engine/arena/realism.ts); below this share of its value it's out of reach. */
-const LEAST_REAL = 0.425;
+/** The simulator's builds never cost more than what's suggested for their class and Mimic (owner, 2026-12-31: the limits "need to be added for puzzles, enemy bot builds that you made before, and ladder builds"). */
+const payable = (l: Limits, e: ArenaEntry) => costOf(data, l, e) <= suggestedCoins(data, l, e);
 /** Fights per pair in the group: hundreds for every build, against all of it. */
 const FIGHTS = 20;
 /** Fights every change to a build is judged by, over all its opponents (the owner, 2026-12-30: "make it 100", so Optimize doesn't fit a build to a few lucky fights). */
@@ -100,7 +100,7 @@ function refit(e: ArenaEntry, l: Limits = limits): ArenaEntry | null {
   const shop = new Set(shopItemsFor(data, loadoutOf(data, sideOf(data, l, { ...cur, placements: [] }))).map((i) => i.id));
   const gear = gearIds(cur.gear);
   const items = cur.placements.filter((p) => !data.gear.has(p.item) && shop.has(p.item));
-  while (items.length && realismOf(data, l, { ...cur, placements: items }).realism < LEAST_REAL) items.splice(rng.int(items.length), 1);
+  while (items.length && !payable(l, { ...cur, placements: items })) items.splice(rng.int(items.length), 1);
   // Where it is if that still fits, else shaken up again (Optimize sorts it out).
   const kept = cur.placements.filter((p) => gear.includes(p.item) || items.includes(p));
   const missing = gear.filter((g, i) => kept.filter((p) => p.item === g).length < gear.slice(0, i + 1).filter((x) => x === g).length);
@@ -279,9 +279,8 @@ function improve(e: ArenaEntry, s: State, iterations: number): { entry: ArenaEnt
   const [first, ...rest] = s.members;
   const foes = [first!, ...rng.sample(rest, Math.min(4, rest.length))];
   const me = side(e);
-  const floor = Math.min(realismOf(data, limits, e).realism, LEAST_REAL);
   const g = optimize(data, me.profile, me.layout, foes.map((m, i) => ({ name: `${m.id}`, weight: i ? 1 : 2, enemy: [opponentOf(profileOf(data, limits, m.entry), side(m.entry).layout)] })), {
-    mode: 'arena', goal: 'win', seeds: Math.ceil(CHANGE_FIGHTS / foes.length), iterations, shieldWeight: 0, allowItemChanges: true, startingEquipment: false, valueBudget: Infinity, itemsAllowed: (items) => realismOf(data, limits, { ...e, placements: items.map((item) => ({ id: item, item, x: 0, y: 0, rotation: 0, supply: false })) }).realism >= floor, temperature: 6, seedBase: 1 + rng.int(1e6), searchSeed: rng.int(1e9),
+    mode: 'arena', goal: 'win', seeds: Math.ceil(CHANGE_FIGHTS / foes.length), iterations, shieldWeight: 0, allowItemChanges: true, startingEquipment: false, valueBudget: Infinity, itemsAllowed: (items) => payable(limits, { ...e, placements: items.map((item) => ({ id: item, item, x: 0, y: 0, rotation: 0, supply: false })) }), temperature: 6, seedBase: 1 + rng.int(1e6), searchSeed: rng.int(1e9),
   });
   let r = g.next();
   while (!r.done) r = g.next();
@@ -341,7 +340,7 @@ while (Date.now() < end) {
   if (!start) continue;
   state.tried++;
   const got = improve(start, state, rng.next() < 0.2 ? 80 : 32);
-  if (got.win < 0.4 || entryIssues(data, limits, got.entry).length) continue;
+  if (got.win < 0.4 || entryIssues(data, limits, got.entry).length || !payable(limits, got.entry)) continue;
   const id = state.next;
   add(state, got.entry);
   if (state.members.some((m) => m.id === id)) kept++;

@@ -76,7 +76,11 @@ shop:
   needs_also: { pile_of_gold: [combat_hammer] }  # tools a recipe needs that its components don't list
   # Coins the Mimic pays per item it merges, by its stars: 1, and 2 at 5★ (seen in the owner's video, 2026-12-30). It can be used
   # again in the round 50% of the time at 2★, always at 4★. save_up [UNVERIFIED]: merges a player waits for while it may not come back.
-  merge_coins: { pet: mimic, by_stars: [1, 1, 1, 1, 1, 2, 2], reuse_pct_by_stars: [0, 0, 50, 50, 100, 100, 100], save_up: 3 }
+  # Nothing at 0★: the coin is its 1★ effect.
+  # extra_by_stars [UNVERIFIED]: coins real players make with it that the simulated trips don't (owner, 2026-12-31: "the coin cost needs to
+  # be dependent on the build's mimic level bro, and yes youre underplaying"). Set so that the bags real players posted are normal runs:
+  # 70 to 110 coins with a 4★ Mimic, and with a 5★ up to about 140 (owner, 2026-12-29: "90-140 range"). 1 to 3★ are in between.
+  merge_coins: { pet: mimic, by_stars: [0, 1, 1, 1, 1, 2, 2], reuse_pct_by_stars: [0, 0, 50, 50, 100, 100, 100], extra_by_stars: [0, 5, 10, 10, 20, 40, 40], save_up: 3 }
   # Merged items in the shop: evenly one of these rarities (owner: "assume equal chance of each rarity"). None of the 44 in the
   # owner's video was Legendary.
   merged_rarities: [uncommon, rare, epic]

@@ -13,7 +13,7 @@ import { opponentOf } from '../placement/score';
 import { Rng } from '../rng';
 import { type ArenaDraws, drawnOn } from './draw';
 import { type Losses, fieldAverage } from './groups';
-import { realismOf } from './realism';
+import { playIssues, realismOf } from './realism';
 import { type ArenaEntry, type Limits, RANDOM, type Side, arenaRules, bought, entryIssues, fromArenaBuild, keepSetup, leagueRatings, limitsOf, lossesIn, loadoutOf, sideOf } from './league';
 
 export interface ArenaRival extends Side {
@@ -70,7 +70,7 @@ export function rivalsOf(data: GameData, limits: Limits, day: string | null = nu
         // Blessings that are too rare on the day go too.
         Object.assign(entry, keepSetup(data, limits, entry));
         entry.placements = bought(data, entry.placements); // pets with other stars bring other items
-        if (entryIssues(data, limits, entry).length) return [];
+        if (playIssues(data, limits, entry).length) return []; // also one that this day's Mimic can't pay for
       }
       return [{ name: buildName(data, b), entry, ...sideOf(data, limits, entry), ...(b.by ? { by: b.by } : {}), losses: losses(b), rating: ratings.get(b)! }];
     });
