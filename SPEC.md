@@ -494,7 +494,7 @@ The wiki's *Stats and Effects* page is the main source for status rules. Where i
 | **Poison** | Every 2 s, take damage. | **1/10 ATK** of the inflicter | Wiki says 0.01x — a typo. |
 | **Freeze** | Items activate 1% slower: a final cooldown multiplier (§7.3). No cap. Items only, not gear weapon skills. | — | |
 | **Stun** | The holder's item cooldowns don't progress for the duration. | — | Non-stacking, has a duration. |
-| **Seal** | A specific weapon or item is disabled for the duration. | — | Targets one item, not the whole combatant. |
+| **Seal** | A specific weapon or item is disabled for the duration. | — | Targets one item, not the whole combatant. A Sealed weapon's skill still goes off (`seal_stops_gear_skills`). |
 | **Heal Amount Reduction** | Reduces healing from items, Vamp, and Regen by the listed %. | — | Healing-increase bonuses counter it additively: `heal × (1 + heal_bonus% − reduction%)`, floor 0. |
 
 - Damage from Spike, Burn, and Poison is status damage: it gets that status's DMG Increase stat and can crit using the status-specific crit bonuses (§7.3).

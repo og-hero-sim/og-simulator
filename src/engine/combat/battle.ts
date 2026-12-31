@@ -92,6 +92,9 @@ const ITEM_EVENTS = new Set([
   'on_heal',
 ]);
 
+/** A gear skill's own lines ("On Skill Hit: Activates Burn 9 times"): part of the skill, so they work whenever it does. */
+const OWN_SKILL_TRIGGERS = new Set(['on_skill_activation', 'on_skill_hit']);
+
 const pctTag = (n: number) => Math.round(n * 10) / 10;
 
 /** Each of my items right after the Start of Battle effects (Haste from gloves, Swift, Focus …). */
@@ -839,6 +842,11 @@ class Battle implements EffectApi {
     return it.sealedUntil >= this.tick && it.sealedUntil > 0;
   }
 
+  /** Does the Seal on this gear stop its skill too? (config combat.seal_stops_gear_skills) */
+  private skillSealed(it: CombatItem): boolean {
+    return this.cfg.combat.seal_stops_gear_skills && this.sealed(it);
+  }
+
   combatStat(c: Combatant, id: string): number {
     return (c.combatStats[id] ?? 0) + c.timedStats.filter((s) => s.stat === id).reduce((a, s) => a + s.amount, 0);
   }
@@ -893,7 +901,7 @@ class Battle implements EffectApi {
   private advanceSkill(it: CombatItem) {
     const s = it.skill;
     if (!s || s.intervalTicks === null) return;
-    if (this.sealed(it) || (this.cfg.combat.stun_pauses_gear_skills && this.stunned(this.sides[it.side]))) return;
+    if (this.skillSealed(it) || (this.cfg.combat.stun_pauses_gear_skills && this.stunned(this.sides[it.side]))) return;
     s.ticks++;
     if (s.ticks >= s.intervalTicks) {
       s.ticks = 0;
@@ -1093,7 +1101,7 @@ class Battle implements EffectApi {
   /** A gear skill activates: with a cast time (config-free, per skill: Primal Flame 1.2 s) it goes off that much later. */
   activateSkill(it: CombatItem, depth: number) {
     const s = it.skill;
-    if (!s || this.fightOver || this.sealed(it) || this.dead(it.side)) return;
+    if (!s || this.fightOver || this.skillSealed(it) || this.dead(it.side)) return;
     if (s.castTicks > 0) {
       this.logOn && this.emitLog({ type: 'note', side: it.side, source: it.id, detail: `${it.name}: skill casting (${Math.round(s.castTicks * this.tickS * 1000) / 1000} s)` });
       this.later(s.castTicks, () => this.releaseSkill(it, 0));
@@ -1104,7 +1112,7 @@ class Battle implements EffectApi {
 
   private releaseSkill(it: CombatItem, depth: number) {
     const s = it.skill;
-    if (!s || this.fightOver || this.sealed(it) || this.dead(it.side)) return;
+    if (!s || this.fightOver || this.skillSealed(it) || this.dead(it.side)) return;
     s.activations++;
     this.reports[it.id]!.skillActivations++;
     this.logOn && this.emitLog({ type: 'activation', side: it.side, source: it.id, detail: `${it.name}: skill activates` });
@@ -2103,7 +2111,7 @@ class Battle implements EffectApi {
     if (effect.condition && !this.conditionHolds(owner, effect.condition)) return;
     const scale = effect.per_dot ? this.perDot(owner, effect) : 1;
     if (scale === 0) return;
-    if (this.sealed(owner)) return;
+    if (this.sealed(owner) && !(ev === owner && OWN_SKILL_TRIGGERS.has(effect.trigger) && !this.skillSealed(owner))) return;
     const key = `${owner.id}#${index}`;
     const limitKey = this.limitKey(owner, effect, index);
     if (effect.limit && (this.limitCounts.get(limitKey) ?? 0) >= effect.limit.per_battle) return;
