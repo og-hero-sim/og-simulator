@@ -50,6 +50,17 @@ describe('extractSuggestionReplies', () => {
     ]);
   });
 
+  it('gives several posts the same reply when their ids follow the first link', () => {
+    const b = `## Suggestions\n- https://discord.com/channels/${G}/${T1} ${T2} ${T1}: Built in an earlier update.`;
+    const text = 'Built in an earlier update.';
+    expect(extractSuggestionReplies(b)).toEqual([
+      { threadId: T1, link: `https://discord.com/channels/${G}/${T1}`, text },
+      { threadId: T2, link: `https://discord.com/channels/${G}/${T2}`, text },
+    ]);
+    // A number in the text itself is not a post.
+    expect(extractSuggestionReplies(`## Suggestions\n- https://discord.com/channels/${G}/${T1} 20 new items`)[0]!.text).toBe('20 new items');
+  });
+
   it('returns nothing without the section', () => {
     expect(extractSuggestionReplies('## Patch notes\n- x')).toEqual([]);
     expect(extractSuggestionReplies(null)).toEqual([]);
