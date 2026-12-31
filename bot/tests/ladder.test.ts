@@ -345,6 +345,23 @@ describe('/ladder', () => {
     expect(s.told).toHaveLength(1);
   });
 
+  it('swaps a build that comes with the bot when its code changes in the file, and leaves everything else', async () => {
+    const s = setup();
+    const own = (c: string, name: string) => ({ league: 'master', code: c, name });
+    s.ladder.add([{ league: 'master', code: codes[3]! }], '111');
+    await s.ladder.addOwn([own(codes[0]!, 'Old'), own(codes[1]!, 'Same')]);
+    await s.ladder.work();
+    s.told.length = 0;
+    await s.ladder.addOwn([own(codes[2]!, 'New'), own(codes[1]!, 'Same')]);
+    expect(s.ladder.list().map((r) => r.code)).toEqual([codes[3], codes[1], codes[2]]);
+    expect(s.told).toHaveLength(1);
+    expect(s.told[0]).toMatch(/new builds\.[^]*New[^]*takes these out[^]*Old/);
+    // One that doesn't fit today's rules is still in the file, so it stays for when it fits again.
+    await s.ladder.addOwn([own(codes[1]!, 'Same')], [codes[1]!, codes[2]!]);
+    expect(s.ladder.list()).toHaveLength(3);
+    expect(s.told).toHaveLength(1);
+  });
+
   it('is for admins in #mod-channel only', async () => {
     const s = setup();
     const said: string[] = [];
