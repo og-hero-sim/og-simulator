@@ -249,13 +249,13 @@ describe('mechanics for hero skills', () => {
     expect(fightWith(data, ['bloodstone', 'potion'], {}, 2.05, '').player.statuses.focus ?? 0).toBe(0);
   });
 
-  it('stun rate adds points to chances to Stun (Electrostatic Force)', () => {
-    const items = `- { id: shaky, name: Shaky, rarity: common, tags: [weapon], footprint: "#", stats: { damage: { ratio: 1, scales_with: atk }, cooldown: 1, accuracy: 1000, crit_chance: 0 }, effects: [{ trigger: on_hit, chance_pct: 0, target: enemy, action: apply_status, status: stun, stacks: 1, duration_s: 0.5 }], ${P} }`;
-    const without = withSkill([], items);
+  it('stun rate raises the chance to Stun itself, it adds no points (Electrostatic Force)', () => {
+    const items = `- { id: shaky, name: Shaky, rarity: common, tags: [weapon], footprint: "#", stats: { damage: { ratio: 1, scales_with: atk }, cooldown: 1, accuracy: 1000, crit_chance: 0 }, effects: [{ trigger: on_hit, chance_pct: 50, target: enemy, action: apply_status, status: stun, stacks: 1, duration_s: 0.5 }], ${P} }`;
+    const never = items.replace('chance_pct: 50', 'chance_pct: 0');
     const withRate = withSkill(['{ trigger: passive, target: player, action: add_player_stat, player_stat: stun_rate, amount: 100 }'], items);
     const stuns = (d: ReturnType<typeof withSkill>) => fightWith(d, ['shaky'], {}, 3).log.filter((e) => e.detail?.includes('stun on')).length;
-    expect(stuns(without)).toBe(0);
-    expect(stuns(withRate)).toBe(3);
+    expect(stuns(withRate)).toBe(3); // 50% x 2
+    expect(stuns(withSkill(['{ trigger: passive, target: player, action: add_player_stat, player_stat: stun_rate, amount: 100 }'], never))).toBe(0); // 0% x 2
   });
 
   it('status duration bonus makes timed Burn last longer (Snowball Fight)', () => {

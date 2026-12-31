@@ -129,6 +129,7 @@ All start-of-battle and passive actions run in priority order, lower first [conf
 - An item fills its cooldown each tick. When full it activates. At most **one activation per tick**, and leftover progress carries over to the next cooldown. That goes for "Refunds x% of Cooldown" too. [config: `refund_carries_over`]
 - **Stun** stops all of the holder's cooldowns from progressing.
   - It does **not** pause gear skill timers. [you]
+  - Stun Rate raises the chance itself, it isn't added to it: 45% with +20% is 54%. [you, 2026-12-30] An enemy's Stun Resist below 0 (Guard's Gloves, up to -25%) is added to the Stun Rate first: 45% × (1 + 20% + 25%) = 65.2%, and 60% is 87%, 40% is 58%, 70% is 100% (a player's in-game cards, 2026-12-30).
   - Stunned while already stunned: the stun refreshes to whichever duration is longer. [you]
 - **Seal** disables one item: no cooldown progress, no effects, no attacks.
 - **Activation:**
@@ -645,6 +646,7 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `dual_hero.pet_activation_points` | `5` |
 | `dual_hero.skins_per_hero` | `1` |
 | `dual_hero.exclusive_items_in_shop` | `either` |
+| `dual_hero.same_class` | `false` |
 | `dual_hero.link_slot_stars.main` | `4` |
 | `dual_hero.link_slot_stars.partner` | `8` |
 

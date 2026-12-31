@@ -75,7 +75,7 @@ describe('the rarity colour behind items and gear', () => {
     render(<App store={store} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Settings' }, { timeout: 10000 }));
     const dialog = screen.getByRole('dialog', { name: 'Settings' });
-    expect([...dialog.querySelectorAll('.settings-card h3')].map((h) => h.textContent?.trim())).toEqual(['Look', 'Text size', 'Item list', 'Animations', 'Rarity colour behind items', 'Turning items', 'Selecting items', 'Keybinds']);
+    expect([...dialog.querySelectorAll('.settings-card h3')].map((h) => h.textContent?.trim())).toEqual(['Look', 'Text size', 'Item list', 'Animations', 'Rarity colour behind items', 'Turning items', 'Selecting items', 'Share settings and layout', 'Keybinds']);
     const root = document.documentElement;
     fireEvent.click(within(dialog).getByRole('radio', { name: 'My colours' }));
     fireEvent.change(within(dialog).getByLabelText('Highlight'), { target: { value: '#33aaff' } });
@@ -174,7 +174,8 @@ describe('the Build tab', () => {
     expect(page.querySelector('.build-setup [data-tour="battle.hero"]')).toBeTruthy();
     expect(page.querySelector('.build-items [data-tour="battle.items"]')).toBeTruthy();
     expect(page.querySelector('.build-bag .bag-box')).toBeTruthy();
-    expect(screen.getByText(/Click an item in the list to put it in the bag/)).toBeTruthy();
+    // No helper text while nothing is selected (owner, 2026-12-29: "Just remove the random flavor text here pls").
+    expect(page.querySelector('.bag-status')!.textContent).toBe('');
   }, 30000);
 
   it('shows Remove item only over a box other than the Bag box, and dropping in any of them removes the item', async () => {

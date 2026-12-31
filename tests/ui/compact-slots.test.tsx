@@ -146,13 +146,14 @@ describe('hero filter for a hero you are not playing', () => {
 });
 
 describe('Build box lines', () => {
-  it('line 1: the name, the build list and its toggle; line 2: Save, New build, Import, Export', async () => {
+  it('line 1: the name, the build list, New build and Save; line 2: Import, Export, then the toggle', async () => {
     const { BuildPicker } = await import('../../src/ui/components/BuildPicker');
     const noop = () => {};
     const { container } = render(<BuildPicker builds={['a']} active="a" dirty={false} onLoad={noop} onSave={noop} onDelete={noop} onNew={noop} onImportCode={noop} makeCode={() => 'A'} label="Build" headButtons={<button>toggle</button>} />);
     const [l1, l2] = [container.querySelector('.picker-line')!, container.querySelector('.picker-actions')!];
-    expect(l1.textContent).toMatch(/^Build.*a.*toggle$/);
-    expect([...l2.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Save', 'New build', 'Import', 'Export']);
+    expect(l1.textContent).toMatch(/^Build.*a.*Save$/);
+    expect([...l1.querySelectorAll('.bar-icon')].map((b) => b.getAttribute('aria-label'))).toEqual(['New build']);
+    expect([...l2.querySelectorAll('button')].map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Import', 'Export', 'toggle']);
   });
 
   it('the compact left column: Gear beside Skins and links, Pets below, no points bar in compact pets', () => {

@@ -794,7 +794,7 @@
       status: complete
       effects:
         - {text: Stun's chance increases by 15%., trigger: passive, target: player, action: add_player_stat, player_stat: stun_rate, amount: 15}
-      notes: +15 points on every chance to Stun (40% → 55%). Stuns without a chance are unchanged.
+      notes: "Raises the chance itself (40% → 46%), as in game for Stun Rate (the owner and a player's cards, 2026-12-30). Stuns without a chance are unchanged."
     spark_body: {status: shop, effects: []}
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Spark

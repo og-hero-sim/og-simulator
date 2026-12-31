@@ -15,8 +15,9 @@ import { tidyWork, withSpawns } from '../../src/ui/state/puzzleBag';
 const { data } = loadGameDataFromDir(join(__dirname, '../../data'));
 const limits = limitsOf(data, 'platinum')!;
 const build = fromArenaBuild(data.arena_builds.find((b) => b.league === 'platinum')!);
-/** Its gear and two of its items, so there's room whatever the best build is, and the two pets that bring items. */
-const base: ArenaEntry = { ...build, pets: ['venomous_spider', 'butterfly'], placements: [...build.placements.filter((p) => data.gear.has(p.item)), ...build.placements.filter((p) => !data.gear.has(p.item)).slice(0, 2)] };
+const cells = (item: string) => [...String(data.items.get(item)?.footprint)].filter((c) => c === '#').length;
+/** Its gear and its two smallest items, so there's room whatever the best build is, and the two pets that bring items. */
+const base: ArenaEntry = { ...build, pets: ['venomous_spider', 'butterfly'], placements: [...build.placements.filter((p) => data.gear.has(p.item)), ...build.placements.filter((p) => !data.gear.has(p.item)).sort((a, b) => cells(a.item) - cells(b.item)).slice(0, 2)] };
 const spawnsOf = (e: ArenaEntry) => e.placements.filter((p) => isSpawnItem(data, p.item));
 
 describe("pets' items in an arena build", () => {

@@ -53,6 +53,10 @@ export interface DragLook {
 }
 
 const THRESHOLD = 5;
+/** A finger held this long on a list's item picks it up; moving up or down before that scrolls the list. */
+export const HOLD_MS = 220;
+/** While a finger holds an item the list under it doesn't scroll (Discord report, 2026-12-29). */
+if (typeof window !== 'undefined') window.addEventListener('touchmove', (e) => state && e.cancelable && e.preventDefault(), { passive: false });
 const targets = new Map<HTMLElement, { current: DropTarget }>();
 /** What happens to a bag's item dropped where nothing takes it (the Build tab: it's removed). */
 const elsewhere = new Map<string, { current: (d: DragItem, x: number, y: number, under: Element | null) => void }>();
@@ -173,13 +177,29 @@ export function beginDrag(e: ReactPointerEvent, item: DragItem) {
   const sx = e.clientX;
   const sy = e.clientY;
   let started = false;
+  let moved = false;
+  const pickUp = (x: number, y: number) => {
+    started = true;
+    state = { ...item, x, y, spin: 0 };
+    document.body.classList.add('dragging');
+  };
+  const hold =
+    e.pointerType === 'touch' && item.kind === 'item'
+      ? setTimeout(() => {
+          if (started) return;
+          pickUp(sx, sy);
+          navigator.vibrate?.(12);
+          moveTo(sx, sy, null);
+        }, HOLD_MS)
+      : undefined;
+  const noMenu = (ev: Event) => ev.preventDefault();
+  if (hold !== undefined) window.addEventListener('contextmenu', noMenu);
   const move = (ev: PointerEvent) => {
     if (!started) {
       if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < THRESHOLD) return;
-      started = true;
-      state = { ...item, x: ev.clientX, y: ev.clientY, spin: 0 };
-      document.body.classList.add('dragging');
+      pickUp(ev.clientX, ev.clientY);
     }
+    if (Math.hypot(ev.clientX - sx, ev.clientY - sy) >= THRESHOLD) moved = true;
     ev.preventDefault();
     moveTo(ev.clientX, ev.clientY, ev.target);
   };
@@ -196,9 +216,12 @@ export function beginDrag(e: ReactPointerEvent, item: DragItem) {
       done(false, 0, 0, null);
     }
   };
-  const up = (ev: PointerEvent) => done(started, ev.clientX, ev.clientY, ev.target);
+  // Held but never moved: a slow tap, which still counts as one.
+  const up = (ev: PointerEvent) => done(moved, ev.clientX, ev.clientY, ev.target);
   const cancel = () => done(false, 0, 0, null);
   const done = (drop: boolean, x: number, y: number, t: EventTarget | null) => {
+    clearTimeout(hold);
+    window.removeEventListener('contextmenu', noMenu);
     window.removeEventListener('pointermove', move);
     window.removeEventListener('pointerup', up);
     window.removeEventListener('pointercancel', cancel);

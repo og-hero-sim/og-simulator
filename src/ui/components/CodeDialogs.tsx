@@ -8,6 +8,7 @@ import { type CodeParts, DEFAULT_PARTS, decodeBuildCode } from '../../engine/sav
 import { Dialog } from './Dialog';
 import { copyImage, downloadBlob } from '../bagImage';
 import { pictureIn } from '../screenshotImport';
+import { ShotIcon } from './ShotIcon';
 
 const PART_LABELS: [keyof CodeParts, string, string][] = [
   ['build', 'Build', 'hero, bag, items and storage'],
@@ -163,7 +164,7 @@ export function ImportCodeDialog({
       />
       {onScreenshot && (
         <button className="small shot-from-import" onClick={() => onScreenshot(null)} title="Read the bag from a game screenshot into this build's bag">
-          📷 From a screenshot
+          <ShotIcon dir="in" /> From a screenshot
         </button>
       )}
       {info && (info.ok ? <div className="small">{info.text}</div> : <div className="field-error">{info.error}</div>)}

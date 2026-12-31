@@ -2,7 +2,7 @@
 /** The fan kit's required credit line (2026-12-12): shown in the site footer, with the fan-made note. */
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { SiteFooter } from '../../src/ui/App';
+import { SiteFooter } from '../../src/ui/components/SiteFooter';
 
 afterEach(cleanup);
 

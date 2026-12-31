@@ -60,8 +60,9 @@ export function PicSelect({ label, value, options, placeholder, onChange, picSiz
       const up = below < 240 && above > below;
       const room = (up ? above : below) - 4;
       const search = all.length > 12 ? 40 : 0;
-      const maxW = Math.min(380, window.innerWidth * 0.9);
-      const left = Math.max(8, Math.min(r.left, window.innerWidth - 8 - Math.max(r.width, Math.min(maxW, 260))));
+      // As wide as the list really is: a long name ran past a phone's edge.
+      const wide = Math.max(r.width, root.current?.querySelector<HTMLElement>('.ps-pop')?.offsetWidth || Math.min(260, window.innerWidth * 0.9));
+      const left = Math.max(8, Math.min(r.left, window.innerWidth - 8 - wide));
       setPos({
         style: { position: 'fixed', left, minWidth: r.width, ...(up ? { top: 'auto', bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }) },
         listMax: Math.max(120, Math.min(320, room - search - 10)),

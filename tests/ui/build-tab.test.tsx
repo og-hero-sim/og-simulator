@@ -128,17 +128,17 @@ describe('the item list', () => {
     const rarities = () => [...container.querySelectorAll('.list-row')].map((r) => byName.get(r.querySelector('.name')!.textContent!)?.rarity);
     expect(container.textContent).not.toMatch(/Primal Flame/); // gear isn't listed
     fireEvent.click(screen.getByRole('button', { name: /^Sort:/ }));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Rarity (common → legendary)' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Rarity' }));
     const order = rarities();
     expect(order[0]).toBe('common');
     expect(order.at(-1)).toBe('legendary');
     fireEvent.click(screen.getByRole('button', { name: /^Sort:/ }));
-    fireEvent.mouseEnter(screen.getByRole('menuitemradio', { name: 'Rarity (common → legendary)' }).parentElement!);
+    fireEvent.mouseEnter(screen.getByRole('menuitemradio', { name: 'Rarity' }).parentElement!);
     fireEvent.click(within(screen.getByRole('menu', { name: 'Rarity' })).getByRole('menuitemradio', { name: /Epic only/ }));
     expect(new Set(rarities())).toEqual(new Set(['epic']));
     expect(screen.getByRole('button', { name: 'Sort: Epic only' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Sort:/ }));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Value (low → high)' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Value' }));
     const values = [...container.querySelectorAll('.list-row')].map((r) => r.querySelector('.small.muted')?.textContent);
     const known = values.filter((v) => v !== '?').map(Number);
     expect(known).toEqual([...known].sort((a, b) => a - b));
@@ -500,6 +500,6 @@ describe('the Build tab', () => {
     // Kept: the open build changed (not saved yet).
     expect(screen.getByText(/Kept the new arrangement in "bows"/)).toBeTruthy();
     goTo('Build');
-    expect(screen.getByText(/● unsaved/)).toBeTruthy();
+    expect(screen.getByText(/unsaved/)).toBeTruthy();
   }, 30000);
 });

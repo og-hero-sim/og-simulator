@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildSynergyReport } from '../../src/engine/effects/synergy';
 import { aggregateStats } from '../../src/engine/stats';
 import { validateLoadout } from '../../src/engine/validate';
-import { BagGrid, marginFor } from '../../src/ui/components/BagGrid';
+import { BagGrid } from '../../src/ui/components/BagGrid';
 import type { DragItem } from '../../src/ui/drag';
 import { BattlePanel } from '../../src/ui/components/BattlePanel';
 import { combatData, combatLoadout } from '../combat-fixture';
@@ -107,10 +107,15 @@ describe('BagGrid', () => {
     expect(props.onSelect).toHaveBeenCalledWith('g1');
   });
 
-  it('sizes the margin to fit out-of-bag cells and dots', () => {
-    expect(marginFor(8, 6, [{ x: 0, y: 0 }])).toBe(1);
-    expect(marginFor(8, 6, [{ x: -3, y: 0 }])).toBe(3);
-    expect(marginFor(8, 6, [{ x: 7, y: 15 }])).toBe(4);
+  it('an item that sticks out does not move the bag', () => {
+    const size = (y: number) => {
+      const { container } = renderGrid({ loadout: makeLoadout(data, profile, LAYOUT.replace('item: sword, x: 1, y: 0', `item: sword, x: 1, y: ${y}`)) });
+      const { width, height } = container.querySelector<HTMLElement>('.bag')!.style;
+      const drawn = container.querySelectorAll('.item-cell').length;
+      cleanup();
+      return { width, height, drawn };
+    };
+    expect(size(-3)).toEqual(size(0));
   });
 });
 

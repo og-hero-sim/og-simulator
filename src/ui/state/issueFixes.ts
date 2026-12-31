@@ -83,6 +83,24 @@ export function fixesFor(issue: LoadoutIssue, ctx: FixContext): IssueFix[] {
       const id = ids[ids.length - 1];
       return id ? moveFixes(ctx, id) : [];
     }
+    // A skill link that can't be there, or one more than the hero's stars allow (Discord suggestion, 2026-12-30).
+    case 'link_slots':
+    case 'link_duplicate':
+    case 'link_own_skill':
+    case 'link_class':
+    case 'link_unavailable':
+    case 'link_locked': {
+      const { ref: hero, link } = issue;
+      const links = (p: Profile) => p.heroes.find((h) => h.id === hero);
+      const owned = links(loadout.profile);
+      if (!owned) return [];
+      if (issue.code !== 'link_slots')
+        return [{ label: 'Remove the link', profile: (p) => { const h = links(p); const at = h ? h.links.lastIndexOf(link!) : -1; if (at >= 0) h!.links.splice(at, 1); } }];
+      const stars = loadout.data.config!.heroes.skill_link_stars;
+      const room = (n: number) => stars.filter((s) => s <= n).length;
+      const over = owned.links.length - room(owned.stars);
+      return [{ label: over === 1 ? 'Remove the last link' : `Remove the last ${over} links`, profile: (p) => { const h = links(p); if (h) h.links.splice(room(h.stars)); } }];
+    }
     case 'gear_not_placed': {
       const gear = issue.ref;
       const fp = gear ? ctx.footprint(gear) : null;
@@ -162,4 +180,26 @@ export function fixAll(issues: readonly LoadoutIssue[], ctx: FixContext): { layo
     applied: single.length,
     choices: picked.filter((f) => f.length > 1).length,
   };
+}
+
+/** Where a check's problem is: the phone's step, the box on the page, and the bag item when it's about one. */
+export interface IssuePlace {
+  step: 'profile' | 'hero' | 'gear' | 'pets' | 'skins' | 'items';
+  /** The box's id (Panel). */
+  box: string;
+  item?: string;
+}
+
+/** Discord suggestion, 2026-12-30: a button on every check that takes you to what it's about. */
+export function placeOfIssue(issue: LoadoutIssue): IssuePlace {
+  const c = issue.code;
+  if (c === 'hero_not_owned') return { step: 'profile', box: 'profile.heroes' };
+  if (c === 'skin_not_owned') return { step: 'profile', box: 'profile.skins' };
+  if (issue.instanceIds?.[0]) return { step: 'items', box: 'battle.bag', item: issue.instanceIds[0] };
+  if (/^(link_|dual_link)/.test(c)) return { step: 'skins', box: 'battle.links' };
+  if (/^skin_/.test(c)) return { step: 'skins', box: 'battle.skins' };
+  if (/^pet_/.test(c)) return { step: 'pets', box: 'battle.pets' };
+  if (/^gear_/.test(c)) return { step: 'gear', box: 'battle.gear' };
+  if (/^(blessing_|dual_|no_hero|unknown_hero)/.test(c)) return { step: 'hero', box: 'battle.hero' };
+  return { step: 'items', box: 'battle.bag' };
 }

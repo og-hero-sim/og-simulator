@@ -182,10 +182,25 @@ export interface IssueAction {
   run: () => void;
 }
 
-export function IssueLine({ issue, onClick, action, actions, choose = false }: { issue: LoadoutIssue; onClick?: () => void; action?: IssueAction | null; /** Several fixes: the player picks one (user, 2026-12-14). */ actions?: IssueAction[]; /** Fix all left this one for the player to pick. */ choose?: boolean }) {
+export function IssueLine({ issue, onClick, action, actions, choose = false, onGo }: { issue: LoadoutIssue; onClick?: () => void; /** Takes the player to what the check is about. */ onGo?: () => void; action?: IssueAction | null; /** Several fixes: the player picks one (user, 2026-12-14). */ actions?: IssueAction[]; /** Fix all left this one for the player to pick. */ choose?: boolean }) {
   const all = actions ?? (action ? [action] : []);
   return (
     <div className={`issue ${issue.level}${onClick ? ' clickable' : ''}${choose ? ' choose' : ''}`} onClick={onClick}>
+      {onGo && (
+        <button
+          className="issue-go"
+          aria-label="Show me where"
+          title="Show me where"
+          onClick={(e) => {
+            e.stopPropagation();
+            onGo();
+          }}
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path d="M5 12h13M12.5 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      )}
       {issue.message}
       {all.length > 0 && (
         <span className="issue-fixes">
@@ -228,7 +243,7 @@ function CheckCounts({ errors, warnings }: { errors: number; warnings: number })
  * The build's checks as a pill beside the build value (user, 2026-12-13: no Checks box): the error and warning
  * counts; a click opens the full list over the page, a click outside or Escape closes it.
  */
-export function IssuesPanel({ issues, onSelect, extra, actionsFor, onFixAll, floatOver }: { /** Wide screens: the list opens as a big box over this element's side (a selector, e.g. the Items box). */ floatOver?: string; issues: LoadoutIssue[]; onSelect: (id: string) => void; /** Shown under the checks (a note about the data). */ extra?: ReactNode; /** One-click fixes for a check (several: the player picks). */ actionsFor?: (issue: LoadoutIssue) => IssueAction[]; /** Applies every check's only fix; returns how many checks still need a pick. */ onFixAll?: () => number }) {
+export function IssuesPanel({ issues, onSelect, extra, actionsFor, onFixAll, onGo, floatOver }: { /** Takes the player to what a check is about; the list closes. */ onGo?: (issue: LoadoutIssue) => void; /** Wide screens: the list opens as a big box over this element's side (a selector, e.g. the Items box). */ floatOver?: string; issues: LoadoutIssue[]; onSelect: (id: string) => void; /** Shown under the checks (a note about the data). */ extra?: ReactNode; /** One-click fixes for a check (several: the player picks). */ actionsFor?: (issue: LoadoutIssue) => IssueAction[]; /** Applies every check's only fix; returns how many checks still need a pick. */ onFixAll?: () => number }) {
   const errors = issues.filter((i) => i.level === 'error').length;
   const warnings = issues.length - errors;
   const [open, setOpen] = useState(false);
@@ -301,7 +316,7 @@ export function IssuesPanel({ issues, onSelect, extra, actionsFor, onFixAll, flo
           </div>
           {issues.length === 0 && !extra && <div className="small muted">✓ valid</div>}
           {issues.map((i, k) => (
-            <IssueLine key={k} issue={i} actions={fixes[k]} choose={choose && fixes[k]!.length > 1} onClick={i.instanceIds?.[0] ? () => onSelect(i.instanceIds![0]!) : undefined} />
+            <IssueLine key={k} issue={i} actions={fixes[k]} choose={choose && fixes[k]!.length > 1} onGo={onGo && (() => (setOpen(false), onGo(i)))} onClick={i.instanceIds?.[0] ? () => onSelect(i.instanceIds![0]!) : undefined} />
           ))}
           {extra}
         </div>
