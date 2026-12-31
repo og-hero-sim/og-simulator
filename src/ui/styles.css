@@ -2186,8 +2186,9 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .ladder-body { flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
 .ladder-pics { min-width: 0; display: grid; gap: 5px; }
 .ladder-pics .best-row { grid-template-columns: minmax(0, 1fr); --slot: 28px; }
-.ladder-pics .best-row > .muted, .ladder-pics .best-named > .small, .ladder-pics .slot-badge { display: none; }
-/* Stars and +x would only cover the small pictures: they're in the tooltips, and the +x is beside the hero. */
+.ladder-pics .best-row > .muted, .ladder-pics .best-named > .small, .ladder-pics .slot-badge:not(.gear-level) { display: none; }
+/* Stars would only cover the small pictures: they're in the tooltips. The weapon's +x is always there (the owner, 2026-12-31: "I need the +4 to be visible on the page"). */
+.ladder-pics .gear-level { right: -4px; bottom: -6px; font-size: calc(11px * var(--fs, 1)); color: #ffd34d; }
 .ladder-pics .best-pics { gap: 3px; }
 .ladder-pics .best-named { margin: 0; }
 .ladder-pics .best-blessings { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }

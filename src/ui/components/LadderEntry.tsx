@@ -55,7 +55,7 @@ export function LadderEntryDialog({ data, onClose }: { data: GameData; onClose: 
           <div className="ladder-body">
             <BagPreview loadout={shown.loadout} cell={21} />
             <div className="ladder-pics">
-              <BuildPics data={data} limits={limitsOfAccount(data, b.league, b.account, b.entry)} entry={b.entry} />
+              <BuildPics data={data} limits={limitsOfAccount(data, b.league, b.account, b.entry)} entry={b.entry} levels />
             </div>
           </div>
           <div className="entry-stats" role="group" aria-label="Stats">

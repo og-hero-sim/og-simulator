@@ -104,7 +104,6 @@ const Card = memo(function Card({ data, b, builds, won, against, picked, sort, o
   const { limits, place } = b;
   const loadout = useMemo(() => loadoutOf(data, sideOf(data, limits, b.entry)), [data, limits, b.entry]);
   const mythics = Object.values(mythicNeeds(b)).reduce((x, y) => x + y, 0);
-  const plus = b.entry.gear.weapon ? b.account.gear[0]!.tier : 0;
   const by = ['rating', 'cost', 'achievable', 'mythics', 'plus', 'hero'].includes(sort) ? null : metricOf(sort);
   const hero = data.heroes.get(b.entry.hero)!;
   const suggested = suggestedCoins(data, limits, b.entry);
@@ -118,7 +117,7 @@ const Card = memo(function Card({ data, b, builds, won, against, picked, sort, o
         <img src={heroPic(hero)} alt="" />
         <span className="ladder-name">
           <b>{hero.name}</b> <span className="muted">{b.account.hero}★</span>{' '}
-          <span className="small ladder-gearup">{[mythics ? `${mythics} Mythic` : 'No Mythic', ...(plus ? [`weapon +${plus}`] : []), ...(b.account.levels ? [`${formatShown(b.limits.stats!.hp)} HP`, `${formatShown(b.limits.stats!.atk)} ATK`] : [])].join(', ')}</span>
+          <span className="small ladder-gearup">{[mythics ? `${mythics} Mythic` : 'No Mythic', ...(b.account.levels ? [`${formatShown(b.limits.stats!.hp)} HP`, `${formatShown(b.limits.stats!.atk)} ATK`] : [])].join(', ')}</span>
           <span className="small muted">{b.by ? `${b.name}, by ${b.by}` : b.name}</span>
         </span>
         {won !== null && (
@@ -140,7 +139,7 @@ const Card = memo(function Card({ data, b, builds, won, against, picked, sort, o
       <div className="ladder-body">
         <BagPreview loadout={loadout} cell={21} />
         <div className="ladder-pics">
-          <BuildPics data={data} limits={limits} entry={b.entry} />
+          <BuildPics data={data} limits={limits} entry={b.entry} levels />
         </div>
       </div>
       <footer>
