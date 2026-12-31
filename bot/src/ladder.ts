@@ -25,6 +25,8 @@ const PUBLISHED = 'ladder:published';
 const SPEED = 'ladder:ms-per-pair';
 const ODD = 'ladder:unfit';
 const OWN_LIST = 'ladder:own-list';
+/** Who added the builds that come with the bot. */
+const OWN = 'ladder-builds.yaml';
 
 export interface LadderDeps {
   cfg: BotConfig['ladder'];
@@ -342,14 +344,17 @@ export class Ladder {
     return { added: rows.filter((r) => added.includes(r.id)), there: rows.filter((r) => there.includes(r.code)), full };
   }
 
-  /** Builds that come with the bot (ladder-builds.yaml), each only once ever: one that was taken out stays out. */
-  async addOwn(builds: readonly { league: string; code: string; name: string }[]): Promise<void> {
+  /** Builds that come with the bot (ladder-builds.yaml), each only once ever: one that was taken out stays out. One whose code isn't in the file any more (`file`: all of them, also ones that don't fit today) goes. */
+  async addOwn(builds: readonly { league: string; code: string; name: string }[], file: readonly string[] = builds.map((b) => b.code)): Promise<void> {
+    const gone = file.length ? this.d.store.ladderBuilds().filter((r) => r.added_by === OWN && !file.includes(r.code)) : [];
+    const out = gone.map((r) => `- ${this.title(r)}`);
+    for (const r of gone) this.remove(r.id);
     const had = (this.d.store.get(OWN_LIST) ?? '').split(' ').filter(Boolean);
-    const { added, there } = this.add(builds.filter((b) => !had.includes(b.code)), 'ladder-builds.yaml');
+    const { added, there } = this.add(builds.filter((b) => !had.includes(b.code)), OWN);
     const seen = [...added, ...there].map((r) => r.code);
-    if (!seen.length) return;
-    this.d.store.set(OWN_LIST, [...had, ...seen].join(' '));
-    for (const text of added.length ? pack(['**Build ladder**: this update brings new builds.', ...added.map((r) => `- ${this.title(r)}`)]) : []) await this.d.tell(text);
+    if (seen.length) this.d.store.set(OWN_LIST, [...had, ...seen].join(' '));
+    const news = [...(added.length ? ['**Build ladder**: this update brings new builds.', ...added.map((r) => `- ${this.title(r)}`)] : []), ...(out.length ? ['**Build ladder**: this update takes these out, or has a newer version of them.', ...out] : [])];
+    for (const text of news.length ? pack(news) : []) await this.d.tell(text);
   }
 
   remove(id: number): LadderRow | null {

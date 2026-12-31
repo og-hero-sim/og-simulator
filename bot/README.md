@@ -160,7 +160,7 @@ Arena builds that all fight each other on this server, round the clock; the site
   and the opponents are drawn and published in `ladder.json` (`days`, the last 8). It waits for new builds until `draw_latest`. `/ladder status`
   says how many builds each league can be drawn from; with fewer than 6 that league plays with the builds in `data/arena_builds.yaml`.
 - `bot/ladder-builds.yaml` holds builds that come with an update, such as counters to a day's arena puzzles. The bot adds each
-  one once when it starts and says so in #mod-channel; one that's taken out stays out.
+  one once when it starts and says so in #mod-channel; one that's taken out stays out. A build whose code is changed or deleted in the file goes off the ladder at the next start.
 - **Fights**: every pair, whatever its stars and gear, gets 100 regular arena fights, half from each side; one that's won every time is decided
   after 50. A new build goes first, and only counts once it has fought everyone. When the new ones are done, #mod-channel gets
   their place and Elo (SPEC.md: 400 points = 10 wins for each loss, the best around 2500), worked out from scratch from all the results.

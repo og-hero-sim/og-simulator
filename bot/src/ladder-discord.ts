@@ -37,6 +37,9 @@ export const ownList = (data: GameData, path = fileURLToPath(new URL('../ladder-
     return r.ok ? [{ league: r.league, code: r.code, name }] : [];
   });
 
+/** Every code in that file, also ones that don't fit the rules now. */
+export const ownCodes = (path = fileURLToPath(new URL('../ladder-builds.yaml', import.meta.url))) => (parse(readFileSync(path, 'utf8')) as { code: string }[]).map((b) => b.code);
+
 const time = (min: number) => (min < 90 ? `about ${min} minute${min === 1 ? '' : 's'}` : `about ${Math.round(min / 60)} hours`);
 
 export function ladderCommand({ sub, opts }: CommandCall, d: { ladder: Ladder; data: GameData; who: string; published: boolean }): string[] {
