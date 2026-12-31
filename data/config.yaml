@@ -219,6 +219,7 @@ multi_fight:                                     # Gauntlet / Boss Rush
 
 pvp:                                             # fights where the enemy is a player (Enemy is: Player)
   hp_block_multiplier: 20                        # user, 2026-10-17: base HP and Block x20 for both players in PvP
+  block_dmg_pct_divisor: 20                      # in game, 2026-12-31 (the owner's arena video): "Weapon deals extra DMG equal to 15% of current Block" reads 0.7% there, and Divine Smite's DMG grew by 3% of the Block gained (2 Plate Helmets + Rebecca's Courage to Protect All = 60% / 20)
   # User, 2026-11-24: when a PvP fight (Arena, or a chapter fight against a player) times out, these checks decide
   # in order: the higher remaining HP % (of max HP), then the higher Block as a ratio of max HP. Still equal → mutual_kill_winner.
   timeout_checks: [hp_pct, block_ratio]

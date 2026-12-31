@@ -376,3 +376,10 @@ No website was opened. Read from the pictures in the posts:
 | "Gladius possibly doing too much dmg?" (Codex picture and a chapter video) and the stun cards | Gladius: value 7, accuracy 85, its bonus is a flat 0.3x ATK; Stone Hammer: value 9 | `data/items.yaml` |
 | The two posts about the Lance (pictures) | Its dots are beside its lowest slot | `data/items.yaml` |
 | Stun cards with +20% Stun Rate and a 25% lowered Stun Resist | 45% → 65.2%, 60% → 87%, 40% → 58%, 70% → 100%: chance × (1 + 20% + 25%) | `data/stats.yaml`, `docs/combat-mechanics.md` |
+
+## 2026-12-31: damage from Block in the arena, from the owner's arena recording (no web fetch)
+- Plate Helmet's card during the fight: "Weapon deals extra DMG equal to 0.7% of current Block" (15% in the Codex, / 20 = 0.75%).
+- Divine Smite's card in the same fight (Rebecca, 2 Plate Helmets on it): 127.0M DMG at 4.03B Block, 138.8M at 4.42B, 146.8M at 4.69B: 3% of the Block gained, so Courage to Protect All is divided by 20 as well.
+- Staff of Vitality's "On skill activation, increase healing by 25%" stacks: a second recording shows Healing Power at -30, -5, 19 and 44% in one fight. The simulator already did this.
+- Broom gives 0.05x Block, as on the wiki: the owner's card reads 2.69M at 53.87M HP, and two arena recordings show 97.95M and 75.42M at 1.96B and 1.51B max HP. The 0.20x of 2026-12-28 (a player's 0.2018) is dropped; the 3 s cooldown stays.
+- Files changed: data/config.yaml (`pvp.block_dmg_pct_divisor`), data/items.yaml (Broom), data/gear.yaml (a note).

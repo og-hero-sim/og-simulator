@@ -512,7 +512,7 @@
   tags: [tool]
   class_restriction: []
   footprint: "# / # / #"
-  effect_text: "Every 3s: Cleanse Remove 5 random debuff(s) and gain 0.20x Block."
+  effect_text: "Every 3s: Cleanse Remove 5 random debuff(s) and gain 0.05x Block."
   value: 6
   value_unknown: false
   merges_into: [winged_boots, fairy_forest_twig, midwinter_brush, scorching_firefly]
@@ -520,7 +520,7 @@
   stats: {cooldown: 3}
   effects:
     - {text: "Every 3s: Cleanse Remove 5 random debuff(s)", trigger: on_activation, target: player, action: cleanse, count: 5}
-    - {text: and gain 0.20x Block., trigger: on_activation, target: player, action: gain_block, value: {ratio: 0.2, scales_with: hp}}
+    - {text: and gain 0.05x Block., trigger: on_activation, target: player, action: gain_block, value: {ratio: 0.05, scales_with: hp}}
   effects_status: complete
   image: items/broom.png
   image_size: {w: 13, h: 45}
