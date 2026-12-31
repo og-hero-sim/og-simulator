@@ -183,6 +183,7 @@ combat:
   stun_resistance_mode: multiply                 # confirmed: 80% Stun Resistance = only 20% of stun attempts stun
   stun_reapply: longest                          # confirmed: stunned while stunned refreshes to the longer duration
   stun_pauses_gear_skills: false                 # confirmed: Stun doesn't pause gear skill timers
+  seal_stops_gear_skills: false                  # the owner, 2026-12-31: "a sealed [Primal Flame] can still use its ability": a Sealed weapon doesn't attack, but its skill still charges and goes off (false) | the Seal stops the skill too (true)
   hp_below_waits_for_unseal: true                # confirmed (user, 2026-12-12): a Sealed item's "When HP <= x%" (Black Feather) isn't used up while Sealed: it fires once the Seal ends if HP is still that low (true) | the chance is lost until HP goes back above x% (false). User, 2026-12-12: fully Sealed feathers never fire; an unsealed one counts every feather, Sealed ones too
   refill_rounding: ceil                          # [UNVERIFIED] Waterdrop Cushion: missing 2.3% HP uses 3 stacks (ceil) | 2.3 (exact)
   heal_clears_delayed: full_amount               # the owner 2026-12-24: every attempted heal removes Bleed, also the part that is wasted (full_amount) | only HP really recovered counts (healed)

@@ -17,6 +17,7 @@ These were read from your recordings. They're readings, not facts: **your newest
 | Rule | Where it's set | How sure | From | What would disprove it |
 |---|---|---|---|---|
 | Divine Smite, Mythic: 9 Divine Protection from its skill and 3 for every 1.0x Block gained, Block at the start of battle included; one stack for every instance of damage from any source, no cap | its entry in `data/gear.yaml` | The wiki's text; you say it sounds right | you, 2026-12-30 | another count of Divine Protection at the start or after 8 s |
+| A Sealed weapon's skill keeps charging and still goes off | `seal_stops_gear_skills` | You said so about Primal Flame; the other weapons are assumed alike, and so is that its other lines stop | you, 2026-12-31 | a recording of a Sealed weapon whose skill comes late or not at all |
 | Instant Freeze stuns for 0.5s | its entry in `data/items.yaml` | On the card | card, 2026-12-27 | a card with another number |
 | Heavy Rain can't set itself off through other spells | `spell_chain_returns` | On the card | card, 2026-12-27 | a card without that line |
 | Thunder Dragon on a Stun: +7% Crit DMG and one extra attack that crits, 0.4s later | its entry | On the card; the 0.4s in one fight | card and test fight, 2026-12-27 | a Stun without the extra attack, or a normal hit in it |
@@ -133,6 +134,7 @@ All start-of-battle and passive actions run in priority order, lower first [conf
   - Stunned while already stunned: the stun refreshes to whichever duration is longer. [you]
 - **Seal** disables one item: no cooldown progress, no effects, no attacks.
   - It can land on gear too, the weapon and rings included. [you, 2026-12-31]
+  - A Sealed weapon doesn't attack, but its skill keeps charging and still goes off, with its own lines (Primal Flame's "On Skill Hit: Activates Burn 9 times"). Its other lines stop. [you, 2026-12-31, about Primal Flame; the other weapons are assumed alike] [config: `seal_stops_gear_skills`]
   - **Blizzard against Mithril Shield**: Blizzard seals its 3 items when it goes off, before its hit. The hit then lets each Mithril Shield that isn't Sealed roll its 50% to seal that Blizzard for 0.6s. [you, 2026-12-31]
 - **Activation:**
   1. The `on_activation` / "On Use" effects fire.
@@ -569,6 +571,7 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `combat.stun_resistance_mode` | `multiply` |
 | `combat.stun_reapply` | `longest` |
 | `combat.stun_pauses_gear_skills` | `false` |
+| `combat.seal_stops_gear_skills` | `false` |
 | `combat.hp_below_waits_for_unseal` | `true` |
 | `combat.refill_rounding` | `ceil` |
 | `combat.heal_clears_delayed` | `full_amount` |

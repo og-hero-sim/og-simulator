@@ -240,6 +240,7 @@ export const ConfigSchema = z
         stun_reapply: z.enum(['longest', 'add']),
         /** [UNVERIFIED] Stun also pauses gear weapon skill timers. */
         stun_pauses_gear_skills: z.boolean(),
+        seal_stops_gear_skills: z.boolean().default(false),
         /** Confirmed (user, 2026-12-12). A sealed item's "When HP ≤ x%" trigger waits for the Seal to end instead of being used up (Black Feather). */
         hp_below_waits_for_unseal: z.boolean().default(true),
         /** [UNVERIFIED] "Remove 5 random debuffs": 5 stacks or 5 whole statuses. */
