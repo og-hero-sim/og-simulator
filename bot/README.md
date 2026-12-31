@@ -64,7 +64,7 @@ reading. The bot uses no Claude tokens for this.
 - Pictures over Discord's size limit for one file go into `-part2.zip` and so on (`suggestions.max_file_mb`).
 - Anything that could not be copied is listed in the bot's message and at the top of `suggestions.md`.
 
-When a PR ships a suggestion, its description lists the post under `## Suggestions` and a
+When a PR ships a suggestion, its description lists the post under `## Suggestions` (more posts with the same reply can follow a link by their ids) and a
 GitHub Action replies in that post on merge (`.github/workflows/discord-suggestion-replies.yml`).
 
 **Finished posts.** When that "Done!" reply arrives, the bot reacts 👍 to the post (`suggestions.done_emoji`). Only the
