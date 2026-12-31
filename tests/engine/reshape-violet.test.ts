@@ -92,14 +92,14 @@ describe('Violet Assassin (version 14)', () => {
   });
 });
 
-describe('Broom (user, 2026-12-28)', () => {
-  it('gains 0.20x Block every 3 s, with the wiki numbers kept as corrections', () => {
+describe('Broom (user, 2026-12-31: "2.69m block on broom with these stats so like 5%" at 53.87M HP)', () => {
+  it('gains 0.05x Block every 3 s, with the wiki cooldown kept as a correction', () => {
     const broom = data.items.get('broom')!;
     expect(broom.corrections).toContainEqual({ field: 'stats.cooldown', wiki: 5.5, source: 'observed', verified: true });
     const lo = combatLoadout(['broom'], '', data);
     const r = runBattle(lo, ENEMY({ traits: ['short_time_limit'] }), { durationS: 7, log: true });
     const gains = r.log!.filter((e) => e.type === 'block' && e.side === 'player');
     expect(gains.map((e) => e.t)).toEqual([3, 6]);
-    for (const e of gains) expect(e.amount! / r.player.maxHp).toBeCloseTo(0.2, 5);
+    for (const e of gains) expect(e.amount! / r.player.maxHp).toBeCloseTo(0.05, 5);
   });
 });

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeArena, encodeArena } from '../../src/engine/arena/code';
 import { entryIssues, fromArenaBuild, isSameBuild, limitsOf, loadoutOf, mythicPieces, sideOf } from '../../src/engine/arena/league';
 import { realismOf } from '../../src/engine/arena/realism';
-import { arenaCheck, arenaPuzzle, arenaScore, scoreOf } from '../../src/engine/arena/puzzle';
+import { arenaCheck, arenaFight, arenaPuzzle, arenaScore, scoreOf } from '../../src/engine/arena/puzzle';
 import { loadGameDataFromDir, readDataDir } from '../../src/engine/loader-node';
 import { dragonGem } from '../../src/ui/assets';
 import { twoRows } from '../../src/ui/components/ArenaPics';
@@ -258,7 +258,17 @@ describe('Arena puzzle', () => {
 
   it('fights again when a blessing or a skin changes (owner, 2026-12-30: "how is it ever possible for me to live less than 13 seconds")', async () => {
     // Raven's "Evade all attacks for 3s": a blessing makes it longer.
-    const own = { ...P.target.entry, hero: 'raven', links: [], blessings: [] as string[], skins: [] as string[], placements: P.target.entry.placements.filter((q) => data.gear.has(q.item)) };
+    // In the target's gear, but with a weapon and shield that let it matter: two tanks only ever run out of time.
+    const { gear, placements } = P.target.entry;
+    const pieces = (slot: string) => [...data.gear.values()].filter((g) => g.slot === slot).map((g) => g.id);
+    const own = pieces('weapon')
+      .flatMap((weapon) => pieces('shield').map((shield) => ({ weapon, shield })))
+      .map((swap) => {
+        const item = (id: string) => (id === gear.weapon ? swap.weapon : id === gear.shield ? swap.shield : id);
+        return { ...P.target.entry, gear: { ...gear, ...swap }, mythic: [], hero: 'raven', links: [], blessings: [] as string[], skins: [] as string[], placements: placements.filter((q) => data.gear.has(q.item)).map((q) => ({ ...q, item: item(q.item) })) };
+      })
+      .find((e) => !entryIssues(data, P.limits, e).length && arenaFight(data, sideOf(data, P.limits, e), P.target, { seed: 1000, turned: false }).duration < 25)!;
+    expect(own).toBeTruthy();
     saveArena(SEED, { check: arenaCheck(P), now: own });
     open(SEED);
     const battles = async () => {
