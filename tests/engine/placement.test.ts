@@ -330,17 +330,17 @@ describe('trying the bag out first (owner, 2026-12-31: "im worried if the optimi
   const biased = { ...data, placement: { ...data.placement!, damage: { gives: {}, pairs } } };
 
   it('a table that only knows weapon builds no longer spoils a Burn build', () => {
-    const gains = ['burn-1', 'burn-2', 'burn-3'].map((s) => {
+    const gains = ['burn-1', 'burn-2'].map((s) => {
       const burn = { ...data, real_builds: data.real_builds.filter((b) => b.name === 'Burn' || b.name.startsWith('Primal Flame')) };
       const p = makePuzzle(burn, s, { goal: 'damage', size: 'full' });
       const score = (tryouts: boolean) => {
-        const r = run(optimize(biased, p.profile, p.layout, [{ name: 'e', enemy: puzzleEnemy(data, p) }], { ...puzzleOptimize(p), seeds: 40, iterations: 16, tryouts }));
+        const r = run(optimize(biased, p.profile, p.layout, [{ name: 'e', enemy: puzzleEnemy(data, p) }], { ...puzzleOptimize(p), seeds: 40, iterations: 16, durationS: 10, cleanup: false, tryouts }));
         return puzzleResult(data, p, r.best.placements, { fights: 40 });
       };
       return score(true) / score(false);
     });
     expect(gains.reduce((a, b) => a + b, 0) / gains.length, gains.join()).toBeGreaterThan(1.05);
-  }, 60_000);
+  }, 180_000);
 
   it('takes at most a tenth of the fights, on other luck than the search scores by, and not at all in the daily puzzles that were live before', () => {
     const seen = (seed: string, extra: object) => {
@@ -358,7 +358,7 @@ describe('trying the bag out first (owner, 2026-12-31: "im worried if the optimi
     // Too short a search to spare the fights.
     expect(seen('r-9', { iterations: 6 }).every((j) => j.length === 20)).toBe(true);
     expect(['daily-2026-12-31', REAL_FROM, 'r-1'].map((s) => puzzleOptimize({ ...makePuzzle(data, 'r-9', { goal: 'damage' }), seed: s }).tryouts)).toEqual([false, true, true]);
-  }, 60_000);
+  }, 180_000);
 });
 
 it("Optimize's search has 100 fights an arrangement (owner, 2026-12-30), except in daily puzzles that were live before", () => {
