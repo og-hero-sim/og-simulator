@@ -56,7 +56,7 @@ function Card({ data, limits, color, b, at, builds, say, onShow, onTry }: { say:
       <header>
         <h2 style={{ ['--rc' as string]: color } as CSSProperties}>{limits.name}</h2>
         <button className={`real-button small ${winTone(real.realism)}`} title={realismText(data, real)} onClick={() => say(realismText(data, real))}>
-          <img src={coinIcon()} alt="Coins" /> {real.cost} / {real.max}
+          <img src={coinIcon()} alt="Coins" /> <span className={real.cost > real.suggested ? 'over' : ''}>{real.cost}</span> / ~{real.suggested}
           <span className="real-share">{Math.round(100 * real.realism)}%</span>
         </button>
         <button className="primary" onClick={onTry} title="Change it and test it against the league">

@@ -152,7 +152,7 @@ Arena builds that all fight each other on this server, round the clock; the site
 - **Who**: `/ladder` works in #mod-channel, for people with the Administrator permission and the owner (`SUGGESTIONS_REVIEWER_IDS`).
 - `/ladder add` takes codes or links from the Puzzle page (with their league's stars and gear) and normal build codes exported
   **with the profile** (with that profile's own stars, rarities and weapon level), several at once with spaces between. It says
-  what it had to leave out. **Enter a build** on the site's ladder page writes the command with the HP and ATK picked for it. A build that costs more coins than any run brings in is refused, and one with a realistic score below 5% needs `sure:yes` (SPEC.md, `arena_leagues.yaml`). `plus` puts the weapons at that +x instead. `name` and `player` are optional, and public.
+  what it had to leave out. **Enter a build** on the site's ladder page writes the command with the HP and ATK picked for it. A build that costs more coins than any run brings in with its Mimic's stars is refused, and one with a realistic score below 5% needs `sure:yes` (SPEC.md, `arena_leagues.yaml`). `plus` puts the weapons at that +x instead. `name` and `player` are optional, and public.
 - `/ladder puzzle-builds` adds the arena puzzles' builds, of one league or all, also with `plus`. `/ladder remove` takes one out and gives the command
   that puts it back. `/ladder status` shows the ranking, what's left and about how long it takes.
 - **Tomorrow's arena puzzles** are drawn from the ladder between `draw_from` and `draw_until` (UTC, `bot/src/arena-draw.ts`; the rules are

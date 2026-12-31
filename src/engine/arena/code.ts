@@ -10,6 +10,7 @@ import { ID_WIDTH as WIDTH, idCode, idOf, readSlot, slotCode } from '../saves/id
 import type { ArenaDraws } from './draw';
 import { type ArenaPuzzle, arenaCheck, arenaPuzzle } from './puzzle';
 import { type ArenaEntry, type Placement, RANDOM, entryIssues, limitsOf } from './league';
+import { playIssues } from './realism';
 
 const HEAD = 'OGA1';
 export const ARENA_CODE = /OGA1\.[a-z0-9-]{1,40}\.[a-z0-9]{1,8}\.[a-z0-9-]+/;
@@ -74,6 +75,6 @@ export function decodeArena(data: GameData, code: string, draws?: ArenaDraws): R
   if (!entry) return { ok: false, why: 'unreadable' };
   const puzzle = arenaPuzzle(data, seed, draws);
   if (!puzzle || arenaCheck(puzzle) !== check) return { ok: false, why: 'changed' };
-  const issues = entryIssues(data, puzzle.limits, entry);
+  const issues = playIssues(data, puzzle.limits, entry);
   return issues.length ? { ok: false, why: 'does_not_fit', issues } : { ok: true, puzzle, entry };
 }

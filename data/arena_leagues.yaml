@@ -25,14 +25,19 @@ rules:
     atk_levels: [1, 1.34]      # weapon 100, rings 80 and 80
   blessing_roll_pct: 50        # [UNVERIFIED] everyone's blessings sit in the middle of what their rarity can roll
   same_build_pct: 80           # [UNVERIFIED] this much of two bags the same = the same build: credit stays with whoever had it first
-  # A suggested most a build should cost, by class: never a hard limit (owner, 2026-12-30: "for each build we need a suggested max coin limit
-  # ish for each class", "not a hard limit tho"). What a good player brings home with the class's best 1 in 10 builds, to the nearest 10
-  # (simulated shopping trips for the builds here and the strong builds; a test tells when it's out of date).
-  class_coins: { warrior: 100, ranger: 100, wizard: 90 }
-  # What the build ladder refuses (owner, 2026-12-30: "if the coin cost is impossible by your understanding mr claude, block that shit. we
-  # just allowed a 211 coin mage build"; about 167: "i highly doubt" it). [UNVERIFIED] The luckiest of 100 simulated trips brings home up to
-  # 137 coins' worth and the trips don't play a 5-star Mimic perfectly (a real player rerolled about twice as often), so there's room on top.
-  coins_most: 160
+  # A suggested most a build should cost, by its class and its Mimic's stars: never a hard limit (owner, 2026-12-30: "for each build we need
+  # a suggested max coin limit ish for each class", "not a hard limit tho"; 2026-12-31: "the coin cost needs to be dependent on the build's
+  # mimic level bro"). What a good player brings home with the class's best 1 in 10 builds, to the nearest 5 (simulated shopping trips for
+  # the strong builds; a test tells when it's out of date). `without`: no Mimic; then at 0★, 1★ and so on.
+  # The simulator's own league builds never cost more.
+  class_coins:
+    warrior: { without: 80, by_stars: [80, 90, 95, 95, 105, 135] }
+    ranger: { without: 90, by_stars: [90, 95, 100, 100, 105, 130] }
+    wizard: { without: 85, by_stars: [85, 90, 95, 95, 105, 130] }
+  # More than this can't be had: refused by the build ladder and not a valid entry in an arena puzzle (owner, 2026-12-30: "if the coin cost
+  # is impossible by your understanding mr claude, block that shit. we just allowed a 211 coin mage build"). [UNVERIFIED] Just over what the
+  # luckiest of 100 trips brings home at that Mimic level, for any build here. A real player got about 167 coins together with a 5★ one.
+  coins_most: { without: 130, by_stars: [130, 140, 145, 145, 155, 190] }
   # The realistic score: in how many of 100 trips a good player ends up with at least this much of the build's value (the rest is swapped for
   # what the shop had) [UNVERIFIED]. Below `ask_below_pct` the ladder asks first (owner: "if its below 5% add a confirm before adding").
   close_enough_pct: 75

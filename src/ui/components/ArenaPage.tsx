@@ -13,7 +13,7 @@ import { shownRating } from '../../engine/arena/groups';
 import { decodeArena, decodeLeagueBuild, encodeArena } from '../../engine/arena/code';
 import { type ArenaEntry, RANDOM, arenaRules, entryIssues, gearIds, isSameBuild, leagueList, keepSetup, linkChoices, loadoutOf, mythicPieces, profileOf, type Side, sideOf } from '../../engine/arena/league';
 import { type ArenaFight, type ArenaPuzzle, type ArenaRival, arenaCheck, arenaDailySeed, arenaFight, LOOK_FIGHTS, arenaPuzzle, arenaSeedParts, isDecided, rivalSeed, scoreOf } from '../../engine/arena/puzzle';
-import { type Realism, realismOf, realismText } from '../../engine/arena/realism';
+import { type Realism, playIssues, realismOf, realismText, suggestedCoins } from '../../engine/arena/realism';
 import { enhancerOf, toggleEnhancedCell } from '../../engine/enhanced';
 import { buildSynergyReport } from '../../engine/effects/synergy';
 import type { GameData } from '../../engine/loader';
@@ -195,7 +195,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
 
   const side = useMemo(() => sideOf(data, limits, entry), [data, limits, entry]);
   const loadout = useMemo(() => loadoutOf(data, side), [data, side]);
-  const issues = useMemo(() => entryIssues(data, limits, entry), [data, limits, entry]);
+  const issues = useMemo(() => playIssues(data, limits, entry), [data, limits, entry]);
   const bagIssues = useMemo(() => validateLoadout(loadout, null).filter((i) => i.level === 'error'), [loadout]);
   const filled = hasOwnItems(data, entry);
   const enhancer = useMemo(() => enhancerOf(data, side.profile, entry.hero), [data, side.profile, entry.hero]);
@@ -589,8 +589,8 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
           }}
         />
         <div className="arena-line">
-          <button className={`real-button${realism ? ` ${winTone(realism.realism)}` : ''}`} disabled={!realism} title={realism ? realismText(data, realism) : 'What the items cost, how much of that a good player gets, and how achievable that makes it'} onClick={() => realism && say(realismText(data, realism))}>
-            <img src={coinIcon()} alt="Coins" /> {realism ? `${realism.cost} / ${realism.max}` : legal ? '…' : '-'}
+          <button className={`real-button${realism ? ` ${winTone(realism.realism)}` : ''}`} disabled={!realism} title={realism ? realismText(data, realism) : 'What the items cost, about the most to aim for with this class and Mimic, and how much of it a good player gets'} onClick={() => realism && say(realismText(data, realism))}>
+            <img src={coinIcon()} alt="Coins" /> {realism ? <><span className={realism.cost > realism.suggested ? 'over' : ''}>{realism.cost}</span> / ~{realism.suggested}</> : legal ? '…' : `- / ~${suggestedCoins(data, limits, entry)}`}
             {realism && <span className="real-share">{pct(realism.realism)}<span className="real-word"> achievable</span></span>}
           </button>
           <span className="arena-brought">

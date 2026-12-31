@@ -72,7 +72,7 @@ export function LadderEntryDialog({ data, onClose }: { data: GameData; onClose: 
               <span>Initial Block</span>
               <b>{formatShown(stats.initial_block)}</b>
             </div>
-            <div title={`The items cost ${shown.real.cost} coins. About ${shown.real.suggested} is the most to aim for with this class: a suggestion, not a limit. A good player gets about ${shown.real.max} coins' worth`}>
+            <div title={`The items cost ${shown.real.cost} coins. About ${shown.real.suggested} is the most to aim for with this class and ${shown.real.mimic}: a suggestion, not a limit. A good player gets about ${shown.real.max} coins' worth`}>
               <span>Coins</span>
               <span className="ladder-cost">
                 <img src={coinIcon()} alt="" /> <b className={shown.real.cost > shown.real.suggested ? 'over' : ''}>{shown.real.cost}</b>

@@ -18,7 +18,7 @@ import { Store } from '../src/store';
 
 const DATA = join(__dirname, '../../data');
 const { data: real } = loadGameDataFromDir(DATA);
-const data = { ...real, arena: { ...real.arena!, rules: { ...arenaRules(real), coins_most: 999, same_build_pct: 100 } } };
+const data = { ...real, arena: { ...real.arena!, rules: { ...arenaRules(real), coins_most: { without: 999, by_stars: [999] }, same_build_pct: 100 } } };
 const codes = data.arena_builds.filter((b) => b.league === 'master').slice(0, 8).map((b) => encodeLeagueBuild('master', fromArenaBuild(b)));
 const at = (t: string) => Date.parse(`2027-01-04T${t}:00Z`);
 const DAY = '2027-01-05';

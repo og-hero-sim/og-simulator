@@ -153,7 +153,9 @@ describe('Arena puzzle', () => {
     const now = () => readArena(SEED, arenaCheck(P))!.now;
     const slot = (i: number) => fireEvent.click(within(screen.getByRole('list', { name: 'Gear slots' })).getAllByRole('listitem')[i]!);
     const pick = (id: string) => fireEvent.click(screen.getByRole('option', { name: new RegExp(`^${data.gear.get(id)!.name.replace(/'/g, '.')}`) }));
-    const [first, second] = now().gear[kind] as [string, string];
+    const worn = now().gear[kind] as [string, string];
+    const first = worn[0];
+    const second = worn[1] !== first ? worn[1] : [...data.gear.values()].find((g) => g.slot === data.gear.get(first)!.slot && g.id !== first)!.id;
     slot(slotAt);
     pick(first);
     expect(now().gear[kind]).toEqual([first, first]);
@@ -351,7 +353,7 @@ describe('Arena puzzle', () => {
     // The items' own values, whatever it takes to find them.
     expect(r.cost).toBe(hard.placements.reduce((a, q) => a + (data.items.get(q.item)?.value ?? 0), 0));
     expect(r.max).toBeLessThan(r.cost);
-    expect(shown.textContent).toBe(` ${r.cost} / ${r.max}${Math.round(100 * r.realism)}% achievable`);
+    expect(shown.textContent).toBe(` ${r.cost} / ~${r.suggested}${Math.round(100 * r.realism)}% achievable`);
     expect(shown.title).toMatch(/^\d+% achievable: these items cost \d+ coins, and a good player gets about \d+ coins' worth of them\. .*about \d+ rerolls.*only means it takes more tries to get: the score stays the same\.$/);
   }, 40000);
 
@@ -396,7 +398,7 @@ describe('Best builds', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Best builds' }));
     for (const id of ['master', 'diamond', 'platinum']) {
       const b = data.arena_builds.find((x) => x.league === id)!;
-      expect(screen.getByRole('region', { name: limitsOf(all, id)!.name }).querySelector('.real-button')!.textContent).toMatch(new RegExp(`^ \\d+ / \\d+${Math.round(b.realism!)}%$`));
+      expect(screen.getByRole('region', { name: limitsOf(all, id)!.name }).querySelector('.real-button')!.textContent).toMatch(new RegExp(`^ \\d+ / ~\\d+${Math.round(b.realism!)}%$`));
     }
     // One list: a build that's hard to get is as good as any other.
     for (const name of ['Achievable', 'Any items']) expect(screen.queryByRole('tab', { name })).toBeNull();

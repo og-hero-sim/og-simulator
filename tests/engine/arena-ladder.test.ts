@@ -16,6 +16,9 @@ const file = (over: object = {}): LadderFile => ({
   builds: builds.map((b, i) => ({ code: encodeLeagueBuild('master', fromArenaBuild(b)), name: b.name, rating: 500 - i, wins: [50, 60 + i, 70 + i], ...over })),
 });
 
+/** A league build's Mythics are in the order they were found in. */
+const oneWay = (code: string) => { const b = decodeOwnBuild(data, code)!; return encodeOwnBuild(data, b.account, b.entry); };
+
 describe('the ladder', () => {
   it('rates a rock-paper-scissors circle the same, and a counter to the best moves everyone', () => {
     const circle = [[0.5, 1, 0], [0, 0.5, 1], [1, 0, 0.5]];
@@ -60,7 +63,7 @@ describe('the ladder', () => {
   });
 
   it('writes every build one way, whatever account it has, and reads nothing impossible', () => {
-    const plain = file().builds[0]!.code;
+    const plain = oneWay(file().builds[0]!.code);
     const b = decodeOwnBuild(data, plain)!;
     expect(b.exact).toBe(true);
     expect(encodeOwnBuild(data, b.account, b.entry)).toBe(plain);
@@ -104,7 +107,7 @@ describe('the ladder', () => {
   });
 
   it('keeps the HP and ATK picked for a build in its code, and reads codes without them as the middle', () => {
-    const plain = file().builds[0]!.code;
+    const plain = oneWay(file().builds[0]!.code);
     const b = decodeOwnBuild(data, plain)!;
     const range = statRange(data, b.entry.gear, b.account.gear);
     expect(b.limits.stats!.hp).toBe(Math.round((range.hp[0] + range.hp[1]) / 2));

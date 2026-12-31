@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
+import { HARDLY_EVER, TOO_DEAR } from '../arena-price-codes';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { encodeLeagueBuild } from '../../src/engine/arena/code';
 import { fromArenaBuild } from '../../src/engine/arena/league';
@@ -150,10 +151,10 @@ describe('Build ladder', () => {
     expect(box.getByText(/% achievable/)).toBeTruthy();
     // The realistic score is always there; one no run can pay for can't be copied, one hardly any run gets asks first.
     const enter = (code: string) => fireEvent.change(box.getByLabelText('Paste a build code'), { target: { value: code } });
-    enter(at((x) => !!tooDear(data, x.limits, x.entry)));
+    enter(TOO_DEAR);
     expect(box.getByText(/This can't join the ladder: it costs \d+ coins/)).toBeTruthy();
     expect(copy().disabled).toBe(true);
-    enter(at((x) => !tooDear(data, x.limits, x.entry) && askFirst(data, realismOf(data, x.limits, x.entry))));
+    enter(HARDLY_EVER);
     expect(box.getByText(/of 100 runs get at least 75% of it/)).toBeTruthy();
     copied.length = 0;
     fireEvent.click(copy());

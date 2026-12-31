@@ -9,6 +9,7 @@
  * - While merges pay, sale items that can be merged are bought too: they sell for what they cost, so waiting for the other part is free.
  * - The merge pet is kept for a few merges at once while it might not come back; without it nothing is merged for profit.
  * - Items a skin's quest takes are bought, after what the bag needs, when one costs at most twice what it takes off the cheapest way to finish the quest.
+ * - Real players make more with the merge pet than this player does: `extra_by_stars` is what's missing.
  * - The pet with its own shop opens it at the start, and rerolls it while it shows nothing the build needs.
  * The shops are the same for every build of a hero, so two builds are compared on the same luck.
  */
@@ -132,6 +133,7 @@ export function shopTrip(data: GameData, trip: ShopTrip): ShopTripResult {
   const merger = stars(cfg.merge_coins.pet);
   const pays = merger === undefined ? 0 : at(cfg.merge_coins.by_stars, merger);
   const back = merger === undefined ? 0 : at(cfg.merge_coins.reuse_pct_by_stars, merger) / 100;
+  const extra = merger === undefined ? 0 : at(cfg.merge_coins.extra_by_stars, merger);
   const opener = stars(cfg.merged_shop.pet);
   const sells = new Map<string, number>();
   const sell = (id: string) => {
@@ -158,8 +160,9 @@ export function shopTrip(data: GameData, trip: ShopTrip): ShopTripResult {
     const toCover = () => given?.left(covered) ?? 0;
     const stock = new Map<string, number>();
     const tools = new Set<string>();
-    let coins = cfg.start_coins + (trip.coins ?? 0);
-    let earned = 0;
+    // What a real player makes over this one comes at once: when it would come isn't known.
+    let coins = cfg.start_coins + (trip.coins ?? 0) + extra;
+    let earned = extra;
     /** Merges done but not paid for yet: the pet hasn't been used on them. */
     let waiting = 0;
     let used = 0;

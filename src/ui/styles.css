@@ -2207,7 +2207,7 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .ladder-entry .code-box { width: 100%; margin-bottom: 8px; }
 .ladder-cost { flex: none; white-space: nowrap; }
 .ladder-cost b { font-weight: 600; }
-.ladder-cost .over { color: var(--warn); }
+.ladder-cost .over, .real-button .over { color: var(--warn); }
 .ladder-cost img { width: 14px; height: 14px; vertical-align: -2px; }
 @media (max-width: 820px) { .ladder-text { width: 100%; } .ladder-tools .slot-popout .ladder-gear { width: auto; } .ladder-mine { justify-items: stretch; } .ladder-ranges { grid-template-columns: minmax(0, 1fr); } .ladder-cards { overflow: visible; } .ladder-news { margin-left: 0; } .ladder-body { gap: 8px; } .ladder-pics .best-row { --slot: 22px; } .ladder-pics .best-pics { gap: 2px; } .ladder-card footer { flex-wrap: wrap; gap: 6px; } .ladder-worst { flex-basis: 100%; } .ladder-cost { flex: 1; } }
 
