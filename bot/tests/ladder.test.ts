@@ -334,7 +334,7 @@ describe('/ladder', () => {
     expect(run(s, 'add', { codes: codes[0]!, plus: '4' })).toContain('Added 1 build');
     expect(s.ladder.list()).toHaveLength(2);
     expect(run(s, 'add', { codes: codes[0]!, plus: '0' })).toContain('Already there');
-    const platinum = encodeLeagueBuild('platinum', fromArenaBuild(data.arena_builds.find((b) => b.league === 'platinum')!));
+    const platinum = encodeLeagueBuild('platinum', { ...fromArenaBuild(data.arena_builds.find((b) => b.league === 'platinum')!), mythic: [] });
     expect(run(s, 'add', { codes: platinum, plus: '4' })).toContain("can't be +4");
     expect(run(s, 'add', { codes: platinum, plus: '3' })).toContain('Added 1 build');
   });
