@@ -132,6 +132,8 @@ All start-of-battle and passive actions run in priority order, lower first [conf
   - Stun Rate raises the chance itself, it isn't added to it: 45% with +20% is 54%. [you, 2026-12-30] An enemy's Stun Resist below 0 (Guard's Gloves, up to -25%) is added to the Stun Rate first: 45% × (1 + 20% + 25%) = 65.2%, and 60% is 87%, 40% is 58%, 70% is 100% (a player's in-game cards, 2026-12-30).
   - Stunned while already stunned: the stun refreshes to whichever duration is longer. [you]
 - **Seal** disables one item: no cooldown progress, no effects, no attacks.
+  - It can land on gear too, the weapon and rings included. [you, 2026-12-31]
+  - **Blizzard against Mithril Shield**: Blizzard seals its 3 items when it goes off, before its hit. The hit then lets each Mithril Shield that isn't Sealed roll its 50% to seal that Blizzard for 0.6s. [you, 2026-12-31]
 - **Activation:**
   1. The `on_activation` / "On Use" effects fire.
   2. If the item has damage, it attacks.
