@@ -61,7 +61,7 @@ describe('tour scrolling', () => {
       Element.prototype.scrollIntoView = had;
     });
     render(<App store={browserStore(localStorage)} />);
-    await screen.findByRole('region', { name: 'How to use the simulator' }, { timeout: 10000 });
+    await screen.findByRole('region', { name: 'What this is' }, { timeout: 10000 });
     fireEvent.click(screen.getByRole('button', { name: 'Take the tour' }));
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Take the tour?' })).getByRole('button', { name: 'Start the tour' }));
     const tour = () => within(screen.getByRole('dialog', { name: 'Tutorial' }));

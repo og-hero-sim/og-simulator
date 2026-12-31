@@ -52,6 +52,8 @@ export interface Limits {
   /** The best rarity a blessing may have. */
   blessingRarity: (id: string) => Rarity;
   skin: (id: string) => number;
+  /** HP, ATK and Initial Block of its own instead of everyone's. */
+  stats?: { hp: number; atk: number; initial_block: number };
 }
 
 export const RANDOM = 'random';
@@ -157,7 +159,7 @@ export function keepSetup(data: GameData, limits: Limits, e: Pick<ArenaEntry, 'h
 
 /** The account a league gives this build. Every hero and pet is owned at the league's stars, so links and starting equipment open the way they would. */
 export function profileOf(data: GameData, limits: Limits, e: Pick<ArenaEntry, 'hero' | 'gear' | 'mythic' | 'pets' | 'links' | 'blessings' | 'skins'>): Profile {
-  const { stats } = arenaRules(data);
+  const stats = limits.stats ?? arenaRules(data).stats;
   const ref = (id: string, i: number) => ({ id, ...(limits.piece?.(i) ?? { rarity: limits.mythic !== null && e.mythic.includes(id) ? ('mythic' as const) : limits.rarity(id), tier: 0 }), level: 1 });
   // Their places among gearIds.
   const [shieldAt, ringsAt] = [e.gear.weapon ? 1 : 0, (e.gear.weapon ? 1 : 0) + (e.gear.shield ? 1 : 0)];

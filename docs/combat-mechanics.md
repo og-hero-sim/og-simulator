@@ -129,6 +129,7 @@ All start-of-battle and passive actions run in priority order, lower first [conf
 - An item fills its cooldown each tick. When full it activates. At most **one activation per tick**, and leftover progress carries over to the next cooldown. That goes for "Refunds x% of Cooldown" too. [config: `refund_carries_over`]
 - **Stun** stops all of the holder's cooldowns from progressing.
   - It does **not** pause gear skill timers. [you]
+  - Stun Rate raises the chance itself, it isn't added to it: 45% with +20% is 54%. [you, 2026-12-30] An enemy's Stun Resist below 0 (Guard's Gloves, up to -25%) is added to the Stun Rate first: 45% × (1 + 20% + 25%) = 65.2%, and 60% is 87%, 40% is 58%, 70% is 100% (a player's in-game cards, 2026-12-30).
   - Stunned while already stunned: the stun refreshes to whichever duration is longer. [you]
 - **Seal** disables one item: no cooldown progress, no effects, no attacks.
 - **Activation:**
@@ -341,6 +342,7 @@ These numbers are your observations; they aren't on the wiki.
   - **Deathrattle's Echoing Pain goes last**: only if nothing else saved the holder, right before death. (Official notes 1.46.0.) When two of them that keep their charge (Banshee's Hairpin) kill each other, each goes off once. [UNVERIFIED: who falls first]
 - **When the time limit defeats you**, Echoing Pain still goes off, and you win if it kills the enemy. (Official notes 1.33.0.) Not in PvP, where HP % decides the winner.
 - **Execute** effects kill outright, ignoring Block, when their condition holds.
+  - **Parting Rose** against an enemy who is Invincible, or whose Celestial Shield hasn't gone off yet: the enemy counts as being at 100% HP, so it takes more than 1000 Spike, or 600 with the Mythic blessing. After the Invincible it goes by their HP % again. [you, 2026-12-30] [config: `invincible_counts_as_full_hp`]
 
 ---
 
@@ -569,6 +571,7 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `combat.refill_rounding` | `ceil` |
 | `combat.heal_clears_delayed` | `full_amount` |
 | `combat.removal_unit` | `stacks` |
+| `combat.invincible_counts_as_full_hp` | `true` |
 | `combat.skill_hits_are_weapon_hits` | `true` |
 | `combat.skill_damage_gets_attack_dmg` | `true` |
 | `multi_fight.carry_cooldowns` | `true` |
@@ -644,6 +647,7 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `dual_hero.pet_activation_points` | `5` |
 | `dual_hero.skins_per_hero` | `1` |
 | `dual_hero.exclusive_items_in_shop` | `either` |
+| `dual_hero.same_class` | `false` |
 | `dual_hero.link_slot_stars.main` | `4` |
 | `dual_hero.link_slot_stars.partner` | `8` |
 

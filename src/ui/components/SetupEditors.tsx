@@ -11,8 +11,9 @@ import { Chips, PicGrid, PicGroups, SlotHost, StarChips, ToggleChip } from './Sl
 import { computeAccountStats, weaponBonusValue } from '../../engine/accountStats';
 import { lastingSpawns } from '../../engine/combat/setup';
 import type { GameData, Gear, Hero, Skin } from '../../engine/loader';
-import type { Loadout } from '../../engine/loadout';
+import { type Loadout, skinWearers } from '../../engine/loadout';
 import { ABBREV_RE, type BlessingValue, CLASSES, PetRarity, type Profile, type Rarity } from '../../engine/model';
+import { blessingText } from '../state/blessingText';
 import { petSkillText } from '../state/petText';
 import { skinSkillText } from '../state/skinText';
 import { GearIcon, rarityColor } from './BagGrid';
@@ -27,6 +28,14 @@ import { type SlotTile, SlotTiles, useOpenSlot } from './SlotTiles';
 
 type GearRef = NonNullable<Profile['gear']['weapon']>;
 type OwnedHero = Profile['heroes'][number];
+type Blessing = GameData['blessings'] extends Map<string, infer B> ? B : never;
+
+/** Two arrows, up and down: swap the two heroes. */
+const SwapIcon = () => (
+  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M5 13V3.2M2.4 5.8L5 3.2l2.6 2.6M11 3v9.8M8.4 10.2L11 12.8l2.6-2.6" />
+  </svg>
+);
 export type Update = (fn: (p: Profile) => void) => void;
 
 /** Text input for K/M/B numbers that only commits valid values. */
@@ -81,11 +90,11 @@ const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 // ------------------------------------------------------------------ hero and blessings
 
 /** A select of the heroes I own, grouped by class. */
-export function HeroSelect({ data, owned, value, onChange, label, placeholder, exclude, onProfile }: { /** Opens the Profile page, where heroes are added: the list says so while there are none (user, 2026-12-24). */ onProfile?: () => void; data: GameData; owned: Map<string, OwnedHero>; value: string | null; onChange: (id: string | null) => void; label: string; placeholder: string; exclude?: string | null }) {
+export function HeroSelect({ data, owned, value, onChange, label, placeholder, exclude, onProfile, noClass }: { /** A class that can't be picked (the second hero can't be of the first one's class): greyed, not hidden. */ noClass?: string; /** Opens the Profile page, where heroes are added: the list says so while there are none (user, 2026-12-24). */ onProfile?: () => void; data: GameData; owned: Map<string, OwnedHero>; value: string | null; onChange: (id: string | null) => void; label: string; placeholder: string; exclude?: string | null }) {
   const options: PicOption[] = CLASSES.flatMap((c) =>
     [...data.heroes.values()]
       .filter((h) => h.class === c && owned.has(h.id) && h.id !== exclude)
-      .map((h) => ({ value: h.id, label: h.name, src: h.icon ? assetUrl(h.icon) : classIcon(h.class), group: c, tag: `${owned.get(h.id)!.stars}★` })),
+      .map((h) => ({ value: h.id, label: h.name, src: h.icon ? assetUrl(h.icon) : classIcon(h.class), group: c, tag: noClass === c && h.id !== value ? `${owned.get(h.id)!.stars}★ · same class as the first hero` : `${owned.get(h.id)!.stars}★`, disabled: noClass === c && h.id !== value })),
   );
   // A build's hero I don't own still shows with its name and picture (user, 2026-12-13: not a bare lowercase id).
   const picked = value && !owned.has(value) ? data.heroes.get(value) : undefined;
@@ -100,6 +109,34 @@ export function HeroSelect({ data, owned, value, onChange, label, placeholder, e
   );
   // The stars sit right beside the name in the closed picker too ("Meow Mage 4★", tester 2026-12-14).
   return <PicSelect className="hero-select" label={label} value={value ?? ''} placeholder={placeholder} options={options} onChange={(v) => onChange(v || null)} picSize={28} note={note} />;
+}
+
+/**
+ * A hero's stars, beside the hero picker (Discord suggestion, 2026-12-29). They're the account's, like a pet's or a
+ * skin's: the same on the Profile page and in every build. "-" for a hero not in the Profile; picking stars adds it.
+ */
+export function HeroStars({ data, profile, heroId, update, maxed = false }: { data: GameData; profile: Profile; heroId: string | null; update: Update; /** Max Everything is on: the stars stay at the most. */ maxed?: boolean }) {
+  const hero = heroId ? data.heroes.get(heroId) : undefined;
+  if (!hero) return null;
+  const mine = profile.heroes.find((h) => h.id === hero.id);
+  const set = (stars: number) =>
+    update((p) => {
+      const h = p.heroes.find((x) => x.id === hero.id);
+      if (h) h.stars = stars;
+      else p.heroes.push({ id: hero.id, stars, links: [], skin: null });
+    });
+  if (maxed) return <span className="hero-stars-fixed" title="Max Everything is on, so every hero has the most stars">{mine?.stars ?? data.config!.heroes.max_stars}★</span>;
+  return (
+    <PicSelect
+      className="hero-stars"
+      label={`${hero.name}'s stars`}
+      value={mine ? String(mine.stars) : ''}
+      {...(mine ? {} : { placeholder: '-' })}
+      picSize={0}
+      options={Array.from({ length: data.config!.heroes.max_stars + 1 }, (_, s) => ({ value: String(s), label: `${s}★` }))}
+      onChange={(v) => v !== '' && set(Number(v))}
+    />
+  );
 }
 
 /** One hero's stars line, blessings and skill links (the Build tab's Hero box shows it once per hero). */
@@ -144,7 +181,13 @@ export function HeroEditor({
   partnerOptional = false,
   infoInHead = false,
   onProfile,
+  onSwap,
+  maxed = false,
 }: {
+  /** Makes the second hero the first one: the first one's skill link opens at 4★, the second one's at 8★. */
+  onSwap?: () => void;
+  /** Max Everything is on. */
+  maxed?: boolean;
   onProfile?: () => void;
   data: GameData;
   profile: Profile;
@@ -170,6 +213,7 @@ export function HeroEditor({
       <div className="row">
         {dual && <span className="small muted hero-slot-label">First hero</span>}
         <HeroSelect data={data} owned={owned} value={heroId} onChange={onHero} label="Hero for this build" placeholder={dual ? '— pick the first hero —' : '— pick a hero —'} onProfile={onProfile} />
+        <HeroStars data={data} profile={profile} heroId={heroId} update={update} maxed={maxed} />
         {!infoInHead && <HeroInfo data={data} profile={profile} heroId={heroId} />}
       </div>
       {profile.heroes.length === 0 && !hero && <div className="small muted">Add the heroes you own in the Profile tab first.</div>}
@@ -177,8 +221,16 @@ export function HeroEditor({
       {dual && (
         <div className="stack" style={{ marginTop: 8 }}>
           <div className="row">
-            <span className="small muted hero-slot-label">Second hero</span>
-            <HeroSelect data={data} owned={owned} value={partnerId} onChange={onPartner!} label="Second hero" placeholder={partnerOptional ? '— none (optional) —' : '— pick a second hero —'} exclude={heroId} onProfile={onProfile} />
+            <span className="small muted hero-slot-label">
+              Second hero
+              {partner && hero && onSwap && (
+                <button type="button" className="icon-btn hero-swap" aria-label="Swap the two heroes" title="Swap the two heroes: the first one's skill link opens at 4★, the second one's at 8★" onClick={onSwap}>
+                  <SwapIcon />
+                </button>
+              )}
+            </span>
+            <HeroSelect data={data} owned={owned} value={partnerId} onChange={onPartner!} label="Second hero" placeholder={partnerOptional ? '— none (optional) —' : '— pick a second hero —'} exclude={heroId} {...(hero ? { noClass: hero.class } : {})} onProfile={onProfile} />
+            <HeroStars data={data} profile={profile} heroId={partnerId} update={update} maxed={maxed} />
             <HeroInfo data={data} profile={profile} heroId={partnerId} />
           </div>
           {partner && <HeroDetails data={data} profile={profile} hero={partner} mine={partnerMine} update={update} account={account} dualSlot="partner" />}
@@ -192,10 +244,11 @@ export function HeroEditor({
  * A hero's skill link slots (as many as their stars open): each takes a linkable skill of another hero of the
  * same class, owned with enough stars. In the Profile tab's hero cards and the Build tab's Hero box.
  */
-export function SkillLinksEditor({ hero, owned, data, profile, update }: { hero: Hero; owned: OwnedHero; data: GameData; profile: Profile; update: Update }) {
+export function SkillLinksEditor({ hero, owned, data, profile, update, needs }: { /** The stars each slot opens at, when it isn't a hero's usual ones (two heroes: one slot each). */ needs?: readonly number[]; hero: Hero; owned: OwnedHero; data: GameData; profile: Profile; update: Update }) {
   const cfg = data.config!;
   const edit = (fn: (h: OwnedHero) => void) => update((p) => fn(p.heroes.find((x) => x.id === hero.id)!));
-  const linkSlots = cfg.heroes.skill_link_stars.filter((s) => s <= owned.stars).length;
+  const slotStars = needs ?? cfg.heroes.skill_link_stars;
+  const linkSlots = slotStars.filter((s) => s <= owned.stars).length;
   const ownedStars = new Map(profile.heroes.map((h) => [h.id, h.stars]));
   const linkable = [...data.heroes.values()]
     .filter((h) => h.class === hero.class && h.id !== hero.id)
@@ -206,7 +259,7 @@ export function SkillLinksEditor({ hero, owned, data, profile, update }: { hero:
     );
   return (
     <>
-      {linkSlots === 0 && <div className="small muted">First link slot opens at {cfg.heroes.skill_link_stars[0]}★.</div>}
+      {linkSlots === 0 && <div className="small muted">{needs ? `${hero.name}'s link slot` : 'First link slot'} opens at {slotStars[0]}★.</div>}
       {Array.from({ length: linkSlots }, (_, i) => (
         <div key={i} className="row small link-row">
           <PicSelect
@@ -226,6 +279,28 @@ export function SkillLinksEditor({ hero, owned, data, profile, update }: { hero:
         </div>
       ))}
     </>
+  );
+}
+
+/** What a blessing does: its own words, and for a hero's own (unique) one the skill it changes with that skill's text (Discord suggestion, 2026-12-30). */
+export function BlessingText({ def, value, data }: { def: Blessing; value: number; data: GameData }) {
+  const skill = def.buffs_skill ? data.skills.get(def.buffs_skill) : undefined;
+  const does = blessingText(def, value);
+  return (
+    <div className="small blessing-text">
+      {does && (
+        <div>
+          <IconText text={does} />
+        </div>
+      )}
+      {skill ? (
+        <div className="muted">
+          <b>{skill.name}</b>: <IconText text={skill.text} />
+        </div>
+      ) : (
+        !does && <div className="muted">{blessingHow(def, data)}</div>
+      )}
+    </div>
   );
 }
 
@@ -547,7 +622,7 @@ function BlessingsPopout({ hero, owned, profile, data, update, account, choices,
                     Remove
                   </button>
                 </div>
-                <div className="small muted">{blessingHow(def, data)}</div>
+                <BlessingText def={def} value={b.value} data={data} />
               </div>
             )}
           </div>
@@ -643,6 +718,11 @@ export function GearEditor({
         const tile: SlotTile = gear
           ? { key, label: `${slot} ${idx + 1}: ${gear.name} (${ref!.rarity}${ref!.tier ? ` +${ref!.tier}` : ''})`, src: gear.icon ? imageUrl(gear.icon) : undefined, color: rarityColor(ref!.rarity), badge: ref!.tier ? `+${ref!.tier}` : undefined, ...(onDragGear && gear.shape !== null ? { onPointerDown: (e: React.PointerEvent) => onDragGear(e, gear.id, copy) } : {}) }
           : { key, label: `${slot} ${idx + 1}: empty`, empty: true, glyph: slot };
+        if (gear?.artifact?.icon) {
+          const stars = artifactStarsOf(profile, gear.id);
+          tile.artifact = { src: assetUrl(gear.artifact.icon), stars };
+          tile.label += `, ${gear.artifact.name} ${stars === null ? 'not owned' : `${stars}★`}`;
+        }
         const options = [...data.gear.values()]
           .filter((g) => g.slot === slot)
           .map((g) => ({ value: g.id, label: g.name, src: g.icon ? imageUrl(g.icon) : undefined, tag: g.s_rank ? '⭐ S rank' : undefined, group: g.s_rank ? 'S rank' : 'Other' }))
@@ -1112,23 +1192,26 @@ export function LinksEditor({ data, profile, update, partnerId = null, compact =
   const partner = partnerId && partnerId !== hero.id ? data.heroes.get(partnerId) : undefined;
   const heroes: [Hero, 'main' | 'partner' | undefined][] = partner ? [[hero, 'main'], [partner, 'partner']] : [[hero, undefined]];
   return (
-    <>
+    <div className={partner ? 'links-two' : undefined}>
       {heroes.map(([h, dualSlot]) => {
         const owned = profile.heroes.find((x) => x.id === h.id);
-        const open = owned ? cfg.heroes.skill_link_stars.filter((st) => st <= owned.stars).length : 0;
-        const tiles = cfg.heroes.skill_link_stars.map((stars, i): SlotTile => {
+        // Two heroes: one link each, the first hero's from 4★ and the second one's from 8★ (user, 2026-12-29).
+        const need = dualSlot ? [cfg.dual_hero.link_slot_stars[dualSlot]] : cfg.heroes.skill_link_stars;
+        const open = owned ? need.filter((st) => st <= owned.stars).length : 0;
+        const tiles = need.map((stars, i): SlotTile => {
           const key = `${h.id}:${i}`;
-          if (i >= open) return { key, label: `Link slot ${i + 1}: opens at ${stars}★`, empty: true, glyph: 'link', dim: true, locked: true, badge: `${stars}★` };
+          const owner = dualSlot ? { owner: h.icon ? assetUrl(h.icon) : classIcon(h.class) } : {};
+          const slot = dualSlot ? `${h.name}'s link slot` : `Link slot ${i + 1}`;
+          if (i >= open) return { ...owner, key, label: `${slot}: opens at ${stars}★`, empty: true, glyph: 'link', dim: true, locked: true, badge: `${stars}★` };
           const l = owned?.links[i];
           const from = l ? [...data.heroes.values()].find((x) => x.skill_links.some((y) => y.skill === l)) : undefined;
           return l
-            ? { key, label: `Link slot ${i + 1}: ${data.skills.get(l)?.name ?? l}`, src: from?.icon ? assetUrl(from.icon) : undefined, glyph: 'link' }
-            : { key, label: `Link slot ${i + 1}: empty`, empty: true, glyph: 'link' };
+            ? { ...owner, key, label: `${slot}: ${data.skills.get(l)?.name ?? l}`, src: from?.icon ? assetUrl(from.icon) : undefined, glyph: 'link' }
+            : { ...owner, key, label: `${slot}: empty`, empty: true, glyph: 'link' };
         });
         const body = owned ? (
           <>
-            {dualSlot && <div className="small muted">Double up: {h.name} uses one link slot here, opening at {cfg.dual_hero.link_slot_stars[dualSlot]}★ (their first link).</div>}
-            <SkillLinksEditor hero={h} owned={owned} data={data} profile={profile} update={update} />
+            <SkillLinksEditor hero={h} owned={owned} {...(dualSlot ? { needs: need } : {})} data={data} profile={profile} update={update} />
           </>
         ) : null;
         return (
@@ -1141,10 +1224,10 @@ export function LinksEditor({ data, profile, update, partnerId = null, compact =
                 className="link-host"
                 tiles={<SlotTiles label={partner ? `${h.name} link slots` : 'Link slots'} className="link-slots" tiles={tiles} open={owned ? openSlot : null} onOpen={owned ? setOpenSlot : () => {}} />}
                 open={!!owned && !!openSlot?.startsWith(`${h.id}:`)}
-                title={`${partner ? `${h.name}: ` : ''}Link slot ${Number(openSlot?.split(':')[1] ?? 0) + 1}`}
+                title={partner ? `${h.name}'s link` : `Link slot ${Number(openSlot?.split(':')[1] ?? 0) + 1}`}
                 onClose={() => setOpenSlot(null)}
               >
-                {owned && openSlot?.startsWith(`${h.id}:`) && <LinkPicker anyLink={anyLink} data={data} profile={profile} update={update} hero={h} owned={owned} slot={Number(openSlot.split(':')[1])} note={dualSlot ? `Double up: ${h.name} uses one link slot here, opening at ${cfg.dual_hero.link_slot_stars[dualSlot]}★ (their first link).` : undefined} />}
+                {owned && openSlot?.startsWith(`${h.id}:`) && <LinkPicker anyLink={anyLink} data={data} profile={profile} update={update} hero={h} owned={owned} slot={Number(openSlot.split(':')[1])} />}
               </SlotHost>
               <SlotNotes notes={(owned?.links ?? []).slice(0, open).map((l) => { const k = linkInfo(data, l); return { name: data.skills.get(l)?.name ?? l, ...k, starsTitle: `Needs ${k.from} at ${k.stars}★` }; })} />
               </>
@@ -1154,7 +1237,7 @@ export function LinksEditor({ data, profile, update, partnerId = null, compact =
           </div>
         );
       })}
-    </>
+    </div>
   );
 }
 
@@ -1286,6 +1369,12 @@ export function SkinsEditor({ data, profile, update, account = false, partnerId 
   const hero = profile.active_hero ? data.heroes.get(profile.active_hero) : undefined;
   const partner = partnerId ? data.heroes.get(partnerId) : undefined;
   const equipped = profile.equipped_skins ?? [];
+  // Two heroes: each has a slot of its own, for a skin that fits them (user, 2026-12-29). One that nobody can wear shows in a free slot.
+  const dual = !!hero && !!partner && partner.id !== hero.id;
+  const slotHero = (i: number) => (i === 0 || !dual ? hero : partner);
+  const worn = dual ? skinWearers({ hero: hero!, partner: partner!, data }, equipped) : null;
+  const spare = equipped.filter((id) => worn && !worn.get(id));
+  const inSlot = worn ? [0, 1].map((i) => equipped.find((id) => worn.get(id)?.id === slotHero(i)?.id) ?? spare.shift()) : equipped;
   const starsOf = (id: string) => profile.skins?.find((x) => x.id === id)?.stars ?? 0;
   const all = [...data.skins.values()].filter((s) => s.skill && !s.enemy_only);
   // The ones this hero can use, plus any brought that it can't (so they can be taken off).
@@ -1302,12 +1391,15 @@ export function SkinsEditor({ data, profile, update, account = false, partnerId 
     });
   const tiles: SlotTile[] = [
     ...[0, 1].map((i): SlotTile => {
-      const sk = equipped[i] ? data.skins.get(equipped[i]!) : undefined;
+      const sk = inSlot[i] ? data.skins.get(inSlot[i]!) : undefined;
+      const wearer = slotHero(i);
+      const owner = dual && wearer ? { owner: wearer.icon ? assetUrl(wearer.icon) : classIcon(wearer.class) } : {};
+      const whose = dual && wearer ? `${wearer.name}'s skin` : `Skin ${i + 1}`;
       return sk
         ? { // Its quest on the picture, like a pet's switch (tester, 2026-12-28).
             toggle: { on: (profile[questKey(sk)] ?? []).includes(sk.id), tick: true, label: `${sk.name}: ${questKey(sk) === 'skin_quests_forced' ? 'force on' : 'quest done'}`, onChange: (on) => setQuest(sk, on) },
-            key: `skin${i}`, label: `Skin ${i + 1}: ${sk.name}`, src: assetUrl(sk.icon), color: (profile.skin_quests_done ?? []).includes(sk.id) || (profile.skin_quests_forced ?? []).includes(sk.id) ? rarityColor(sk.rarity ?? 'legendary') : undefined, badge: `${profile.skins?.find((x) => x.id === sk.id)?.stars ?? 0}★` }
-        : { key: `skin${i}`, label: `Skin ${i + 1}: empty`, empty: true, glyph: 'skin' };
+            ...owner, key: `skin${i}`, label: `${whose}: ${sk.name}`, src: assetUrl(sk.icon), color: (profile.skin_quests_done ?? []).includes(sk.id) || (profile.skin_quests_forced ?? []).includes(sk.id) ? rarityColor(sk.rarity ?? 'legendary') : undefined, badge: `${profile.skins?.find((x) => x.id === sk.id)?.stars ?? 0}★` }
+        : { ...owner, key: `skin${i}`, label: `${whose}: empty`, empty: true, glyph: 'skin' };
     }),
   ];
   const list = (
@@ -1387,7 +1479,7 @@ export function SkinsEditor({ data, profile, update, account = false, partnerId 
               </label>
               )}
             </div>
-            {on && !skinFor(s, hero) && <div className="small warn">Not available to {hero.name}: it does nothing with this hero.</div>}
+            {on && !skinFor(s, hero) && !skinFor(s, partner) && <div className="small warn">Not available to {hero.name}: it does nothing with this hero.</div>}
           </div>
         );
       })}
@@ -1397,40 +1489,47 @@ export function SkinsEditor({ data, profile, update, account = false, partnerId 
     // Same popout as the other slots (user, 2026-12-13): skin pictures with no frame unless that skin's effect is
     // active (brought, and its quest done or forced on), then the picked one's stars and quest as chips.
     const i = openSlot?.startsWith('skin') ? Number(openSlot.slice(4)) : -1;
-    const cur = i >= 0 ? equipped[i] : undefined;
+    const cur = i >= 0 ? inSlot[i] : undefined;
+    const wearer = slotHero(Math.max(0, i));
     const s = cur ? data.skins.get(cur) : undefined;
     const active = (id: string) => equipped.includes(id) && ((profile.skin_quests_done ?? []).includes(id) || (profile.skin_quests_forced ?? []).includes(id));
     const stars = s ? (profile.skins?.find((x) => x.id === s.id)?.stars ?? 0) : 0;
-    const pick = (v: string | null) =>
+    const pick = (v: string | null) => {
+      const list = dual ? [0, 1].map((k) => (k === i ? v : inSlot[k])).filter((x): x is string => !!x) : [...equipped];
+      // A skin anyone can wear goes to the first hero while that one has none: the box follows it.
+      if (dual && v) setOpenSlot(`skin${skinWearers({ hero: hero!, partner: partner!, data }, list).get(v)?.id === hero!.id ? 0 : 1}`);
       update((p) => {
-        const list = [...(p.equipped_skins ?? [])];
-        const old = list[i];
+        const old = cur;
         if (old) {
           p.skin_quests_done = (p.skin_quests_done ?? []).filter((x) => x !== old);
           p.skin_quests_forced = (p.skin_quests_forced ?? []).filter((x) => x !== old);
         }
-        if (v) {
-          if (i < list.length) list[i] = v;
+        if (!dual) {
+          if (!v) list.splice(i, 1);
+          else if (i < list.length) list[i] = v;
           else list.push(v);
+        }
+        if (v) {
           // Bringing a skin means owning it.
           if (!(p.skins ?? []).some((x) => x.id === v)) p.skins = [...(p.skins ?? []), { id: v, stars: 0 }];
-        } else list.splice(i, 1);
+        }
         p.equipped_skins = list.slice(0, 2);
       });
+    };
     return (
       <>
       <SlotHost
         className="skin-host"
         tiles={<SlotTiles label="Skin slots" className="skin-slots" tiles={tiles} open={openSlot} onOpen={setOpenSlot} />}
         open={i >= 0}
-        title={`Skin ${i + 1}`}
+        title={dual && wearer ? `${wearer.name}'s skin` : `Skin ${i + 1}`}
         onClose={() => setOpenSlot(null)}
       >
         <PicGrid
           className="skin-pics"
           label="Skins"
           value={cur ?? null}
-          options={shown.map((k) => ({
+          options={shown.filter((k) => !dual || skinFor(k, wearer) || k.id === cur).map((k) => ({
             value: k.id,
             label: k.name,
             src: assetUrl(k.icon),
@@ -1464,7 +1563,7 @@ export function SkinsEditor({ data, profile, update, account = false, partnerId 
               <IconText text={skinSkillText(s, stars)} />
             </div>
             <div className="small muted">Quest: {s.skill!.quest}</div>
-            {!skinFor(s, hero) && <div className="small warn">Not available to {hero.name}: it does nothing with this hero.</div>}
+            {!skinFor(s, wearer) && <div className="small warn">Not available to {wearer!.name}: it does nothing with this hero.</div>}
           </div>
         )}
       </SlotHost>

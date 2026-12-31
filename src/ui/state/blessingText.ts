@@ -5,3 +5,12 @@ export function blessingValue(data: Pick<GameData, 'blessings'>, b: { id: string
   const unit = data.blessings.get(b.id)?.unit;
   return `${Number(b.value.toFixed(2))}${unit === 'pct' ? '%' : unit === 'seconds' ? 's' : ''}`;
 }
+
+/** What a blessing does, in its own words with its value filled in: "Debuff Reflection +20%". */
+export function blessingText(def: { effect_text: string; unit?: string | null }, value: number): string {
+  if (!def.effect_text.includes('…')) return def.effect_text;
+  const by = /\bby\s*…/.test(def.effect_text);
+  const n = Number((by ? Math.abs(value) : value).toFixed(2));
+  const shown = `${n > 0 && !by ? '+' : ''}${n}${def.unit === 'pct' ? '%' : def.unit === 'seconds' ? 's' : ''}`;
+  return def.effect_text.replace('…', ` ${shown} `).replace(/\s+/g, ' ').trim();
+}

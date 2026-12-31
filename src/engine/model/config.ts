@@ -138,6 +138,8 @@ export const ConfigSchema = z
         pet_activation_points: int.default(5),
         /** Skins each hero wears (a skin goes on a hero it fits; its skill works for the whole build). One hero: up to 2. */
         skins_per_hero: int.default(1),
+        /** The two heroes may be of the same class. */
+        same_class: z.boolean().default(false),
         /** The one skill link each hero gets, by the order picked: the star level its slot opens at (main 4★, second 8★). */
         link_slot_stars: z.object({ main: int, partner: int }).strict().default({ main: 4, partner: 8 }),
         /** Hero-exclusive items can be in the shop for either hero, or only the main hero. */
@@ -240,6 +242,8 @@ export const ConfigSchema = z
         hp_below_waits_for_unseal: z.boolean().default(true),
         /** [UNVERIFIED] "Remove 5 random debuffs": 5 stacks or 5 whole statuses. */
         removal_unit: z.enum(['stacks', 'statuses']),
+        /** "More stacks than N times the opponent's HP %" (Parting Rose): an opponent who is Invincible, or still has Celestial Shield's Invincible to come, counts as being at 100% HP. */
+        invincible_counts_as_full_hp: z.boolean(),
         /** Waterdrop Cushion: missing 2.3% uses 3 stacks (ceil) or 2.3 (exact). */
         refill_rounding: z.enum(['ceil', 'exact']).default('ceil'),
         /** Confirmed (user, 2026-12-24). A heal takes delayed HP loss (Bleed) off by its whole amount, also the part that is wasted. */

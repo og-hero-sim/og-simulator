@@ -90,7 +90,9 @@ h3 { font-size: calc(13px * var(--fs, 1)); font-weight: 600; margin: 12px 0 6px;
 .phone-bar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--panel); border-bottom: 1px solid var(--border); }
 .phone-bar h1, .side-head h1 { font-size: calc(15px * var(--fs, 1)); font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; margin: 0; }
 .phone-bar .menu-button { flex: none; }
-.phone-bar .steps { flex: 1; min-width: 0; padding: 0; border: none; background: none; }
+.phone-bar .steps { flex: 1; min-width: 0; padding: 0; border: none; background: none; overscroll-behavior: contain; touch-action: pan-x; }
+/* Room above and below the steps, so sliding them doesn't pull the page down to refresh it (Discord suggestion, 2026-12-29). */
+.phone-bar { padding: 16px 12px; touch-action: pan-x; }
 /* The app's last message ("Saved …"), at the bottom of the window whatever page is open. */
 .message-toast { position: fixed; z-index: 60; right: 12px; top: 12px; box-sizing: border-box; width: max-content; max-width: min(520px, calc(100vw - 24px)); display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; border-color: var(--border-strong); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); }
 .message-toast.at-bottom-right { top: auto; bottom: 12px; }
@@ -305,14 +307,9 @@ button.danger { background: var(--error); color: var(--on-accent); border-color:
 .notice { margin: 8px 12px 0; }
 .notice ul { margin: 4px 0 0; padding-left: 20px; }
 
-/* First-run guide, short how-tos, the item editor's header, the note about unconfirmed data. */
-.guide { margin: 8px 12px 0; border-color: var(--accent); }
-/* On the Build page that must fit the window it floats: in the page, it pushed Gear and the bag out of sight on a first visit. */
-@media (min-width: 1481px) {
-  .app.locked .guide { position: fixed; z-index: 60; top: 50%; left: 50%; translate: -50% -50%; width: 760px; margin: 0; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 100vmax rgba(0, 0, 0, 0.45); }
-}
-.guide ol, ol.how-to { margin: 6px 0; padding-left: 20px; }
-.guide li, ol.how-to li { margin-bottom: 3px; }
+/* Short how-tos, the item editor's header, the note about unconfirmed data. */
+ol.how-to { margin: 6px 0; padding-left: 20px; }
+ol.how-to li { margin-bottom: 3px; }
 .editor-head { margin: 8px 12px 0; gap: 12px; }
 .data-note { margin-top: 6px; opacity: 0.9; }
 
@@ -326,10 +323,12 @@ button.danger { background: var(--error); color: var(--on-accent); border-color:
 .tour-card h2 { margin: 4px 0 6px; }
 
 /* Bag box: controls on top, the bag with the storage box and bin beside it. */
-.bag-status { min-height: 0; margin-bottom: 6px; display: flex; flex-direction: column; gap: 4px; }
+.bag-editing { margin-bottom: 6px; }
+.bag-status { margin-left: 12px; font-weight: 400; }
+/* One line beside the title, cut off with ... where it doesn't fit (the whole text is its tooltip). */
+.bag-panel > .panel-head > h2 { flex: 1; min-width: 0; contain: inline-size; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Always exactly one line (user, 2026-12-13: no dead space above the bag; 2026-12-14: selecting an item mustn't
    move the bag), whatever is selected; the full text is in its tooltip. */
-.bag-status > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bag-sel-line .selected-name { color: var(--text); margin-right: 8px; font-size: inherit; }
 .bag-sel-line .badge { margin-right: 8px; }
 /* No native drag or text selection over the bag and storage: a selection that reached the item pictures could be
@@ -343,6 +342,11 @@ button.details-button { padding: 6px 16px; font-size: calc(14px * var(--fs, 1));
 /* The bin sits under the bag, as wide as it; the storage box beside both, as tall as both. */
 .bag-column { display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 0 1 auto; }
 .bag-column .bag-wrap { min-width: 0; }
+/* An item that sticks out lies over what's beside the bag: no scrollbar, and the bag stays put. Phones cut it at the window. */
+.bag-and-storage .bag-wrap { overflow: visible; }
+@media (min-width: 821px) { .puzzle-bag-room > .bag-wrap { overflow: visible; } }
+.bag-and-storage .bag-wrap { position: relative; z-index: 1; }
+@media (max-width: 820px) { .shell.mobile > .content { overflow-x: clip; } }
 .storage { flex: none; }
 .storage { position: relative; border: 2px dashed var(--border); border-radius: 8px; background: color-mix(in srgb, var(--cell) 45%, transparent); overflow: hidden; }
 .storage.over, .bin.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
@@ -945,6 +949,18 @@ button.add-blessing { background: transparent; border-style: dashed; }
 .edit-tiles .stat-tile-value .field-error { display: block; font-size: calc(10px * var(--fs, 1)); font-weight: 400; }
 .shot-from-import { margin-top: 6px; }
 .hero-slot-label { width: 76px; flex: none; }
+.hero-slot-label .hero-swap { padding: 0 3px; vertical-align: middle; line-height: 0; }
+/* The stars have their own picker right of the hero's (Discord suggestion, 2026-12-29). */
+.hero-select:has(+ .hero-stars) .ps-button .ps-tag, .hero-select:has(+ .hero-stars-fixed) .ps-button .ps-tag { display: none; }
+.pic-select.hero-stars { flex: 0 0 auto; width: auto; min-width: 0; }
+.hero-stars .ps-button { gap: 6px; }
+.hero-stars .ps-button .ps-name, .hero-stars-fixed { color: var(--warn); font-weight: 600; }
+.hero-stars .ps-pop { min-width: 0; }
+/* Whose slot it is, in a two-hero build. */
+.slot-owner { position: absolute; top: -5px; left: -5px; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel-2); image-rendering: pixelated; }
+.slot-tile img.slot-owner { width: 20px; height: 20px; opacity: 1; filter: none; }
+.links-two { display: flex; justify-content: center; gap: 8px; }
+.links-two .slot-tiles.link-slots { grid-template-columns: var(--slot, 52px); }
 select.field-warn { border-color: var(--warn); background: var(--warn-bg); }
 .badge.rarity-check { cursor: pointer; font: inherit; font-size: calc(11px * var(--fs, 1)); }
 .shot-cell.hover { background: rgba(74, 222, 128, 0.22); }
@@ -1091,8 +1107,6 @@ select.field-warn { border-color: var(--warn); background: var(--warn-bg); }
 @media (max-width: 820px) {
   .main.build .build-bag .items-box .list { max-height: 60vh; min-height: 0; overflow-y: auto; }
   .items-box input, .items-box select, .items-box .filters > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
-  .build-bag .bag-hint { display: none; }
-  .build-bag .bag-status { min-height: 0; }
   .bag-tools { gap: 6px; }
   .bag-tools button { font-size: calc(12px * var(--fs, 1)); padding: 4px 8px; gap: 4px; }
   .bag-and-storage { justify-content: center; }
@@ -1187,6 +1201,10 @@ kbd, .kb-chip { font: inherit; font-size: calc(11px * var(--fs, 1)); line-height
 .picker-line .picker-label { margin: 0; font-size: calc(15px * var(--fs, 1)); white-space: nowrap; }
 .picker-line .picker-label.whose { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .picker-actions { margin-top: 6px; }
+.picker-actions > .copy-wrap + * { margin-left: auto; }
+.bar-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 32px; padding: 0; }
+.picker-line > .bar-icon { height: auto; align-self: stretch; }
+.bar-icon .bag-tool-pic { width: 20px; height: 20px; }
 /* No page scrolling (user, 2026-12-13, from the tester): on wide screens the Build page is fixed to the screen;
    only the item list scrolls inside its box. Three-column screens only for now (narrower ones still scroll). */
 @media (min-width: 1481px) {
@@ -1250,7 +1268,6 @@ kbd, .kb-chip { font: inherit; font-size: calc(11px * var(--fs, 1)); line-height
 @media (min-width: 1481px) {
   .main.build { grid-template-columns: minmax(340px, 400px) max-content minmax(300px, 1fr); }
   .main.build > .build-bag > .panel[data-tour='battle.bag'] { width: max-content; max-width: 100%; }
-  .main.build > .build-bag .bag-status { contain: inline-size; }
 }
 /* The setup column's boxes never squash when it scrolls (the Item box's row went to 0 and covered the Hero box). */
 .build-setup > * { flex-shrink: 0; }
@@ -1343,7 +1360,11 @@ kbd, .kb-chip { font: inherit; font-size: calc(11px * var(--fs, 1)); line-height
 @media (min-width: 1481px) {
   .main.build.slim-left { grid-template-columns: 290px max-content minmax(300px, 1fr); }
   .main.build.slim-left .setup-hero .row { flex-wrap: wrap; row-gap: 4px; }
-  .main.build.slim-left .setup-hero .pic-select { flex: 1 1 100%; min-width: 0; }
+  /* The hero with their stars on one line; with two heroes a line above says which one. */
+  .main.build.slim-left .setup-hero .hero-select { flex: 1 1 110px; min-width: 0; }
+  .main.build.slim-left .setup-hero .pic-select.hero-stars { flex: 0 0 auto; }
+  .main.build.slim-left .setup-hero .stack { gap: 0; }
+  .main.build.slim-left .setup-hero .hero-slot-label { flex: 1 0 100%; width: auto; }
   .main.build.slim-left .setup-pets.compact > .panel { display: block; }
   .main.build.slim-left .setup-pets.compact > .panel > .panel-head { display: flex; }
 }
@@ -1717,7 +1738,8 @@ button.idr-stat.on { border-color: var(--rc); background: color-mix(in srgb, var
   .mode-picks button.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .mode-picks img { flex: none; width: 16px; height: 16px; object-fit: contain; image-rendering: pixelated; }
   .shell.mobile .storage-slot { display: flex; align-items: flex-end; gap: 6px; }
-  .storage-slot > .bin { flex: none; box-sizing: border-box; width: 44px; height: 44px; min-height: 0; }
+  .storage-slot > .bin { flex: none; box-sizing: border-box; width: 52px; align-self: stretch; min-height: 0; flex-direction: column; }
+  .storage-slot > .bin .small { font-size: calc(10px * var(--fs, 1)); }
 }
 
 /* The sidebar's two lists, mode and page, each with one pill that slides to the pick: it starts gently, slows down, goes
@@ -1796,7 +1818,13 @@ button.idr-stat.on { border-color: var(--rc); background: color-mix(in srgb, var
 
 /* Two heroes on a short window: the Hero box is taller, so the Gear pictures give a little. */
 @media (min-width: 1481px) and (max-height: 819px) {
-  .main.build.slim-left.gear-in > .build-setup:has([aria-label="Second hero"]) > .build-gear.compact { --slot: 44px; }
+  .main.build.slim-left.gear-in > .build-setup:has([aria-label="Second hero"]) > :is(.build-gear.compact, .setup-pets) { --slot: 44px; }
+  /* Both heroes picked: the box's own title already says the first one, and the lines sit closer. */
+  .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) { gap: 6px; }
+  .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) .setup-hero .row:first-child > .hero-slot-label:first-child:not(:has(.hero-swap)) { display: none; }
+  .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) .setup-hero .stack { gap: 0; margin-top: 4px !important; }
+  .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) .setup-hero .blessing-line { margin-top: 4px; padding-block: 2px; }
+  .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) > * > .panel { padding-block: 7px; }
 }
 
 /* The coin that shows what shop items cost (owner, 2026-12-28): grey while off, gold while on. */
@@ -2167,9 +2195,20 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .ladder-worst { flex: 1; min-width: 0; height: 22px; overflow: hidden; white-space: nowrap; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; font-size: calc(12px * var(--fs, 1)); font-variant-numeric: tabular-nums; }
 .ladder-worst > span:not(.muted) { display: inline-flex; align-items: center; gap: 2px; }
 .ladder-worst img { width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; }
+.entry-stats { display: grid; gap: 8px; margin-top: 10px; }
+.entry-stats > * { display: grid; grid-template-columns: 86px 1fr; align-items: center; gap: 8px; }
+.entry-stats > label { grid-template-columns: 86px 48px minmax(60px, 1fr) 48px 56px; }
+.entry-stats label > :is(small:first-of-type, b) { text-align: right; }
+.entry-stats input[type='range'] { width: 100%; accent-color: var(--accent); }
+.entry-stats { font-variant-numeric: tabular-nums; }
+.ladder-entry .bad { color: var(--error); }
+.ladder-entry .entry-stats + div { margin-top: 10px; }
+.ladder-entry .code-box { width: 100%; margin-bottom: 8px; }
 .ladder-cost { flex: none; white-space: nowrap; }
+.ladder-cost b { font-weight: 600; }
+.ladder-cost .over { color: var(--warn); }
 .ladder-cost img { width: 14px; height: 14px; vertical-align: -2px; }
-@media (max-width: 820px) { .ladder-text { width: 100%; } .ladder-tools .slot-popout .ladder-gear { width: auto; } .ladder-mine { justify-items: stretch; } .ladder-ranges { grid-template-columns: minmax(0, 1fr); } .ladder-cards { overflow: visible; } .ladder-news { margin-left: 0; } .ladder-body { gap: 8px; } .ladder-pics .best-row { --slot: 22px; } .ladder-pics .best-pics { gap: 2px; } .ladder-card footer { gap: 6px; } }
+@media (max-width: 820px) { .ladder-text { width: 100%; } .ladder-tools .slot-popout .ladder-gear { width: auto; } .ladder-mine { justify-items: stretch; } .ladder-ranges { grid-template-columns: minmax(0, 1fr); } .ladder-cards { overflow: visible; } .ladder-news { margin-left: 0; } .ladder-body { gap: 8px; } .ladder-pics .best-row { --slot: 22px; } .ladder-pics .best-pics { gap: 2px; } .ladder-card footer { flex-wrap: wrap; gap: 6px; } .ladder-worst { flex-basis: 100%; } .ladder-cost { flex: 1; } }
 
 /* The Build page with boxes a player moved (ArrangeLayer.tsx): every box gets its place in px from App.tsx. */
 .arrange-toggle { margin-left: 6px; }
@@ -2221,3 +2260,74 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .arrange-held { position: absolute; translate: -50% -130%; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); white-space: nowrap; }
 .arrange-bar { position: absolute; bottom: 14px; left: 50%; translate: -50% 0; pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--accent); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); white-space: nowrap; }
 .arrange-new { cursor: grab; touch-action: none; border-style: dashed; }
+
+/* Opening and closing that shows (Discord suggestion, 2026-12-29). */
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar { animation: side-in 0.18s ease-out; }
+  .shell.mobile .sidebar, .shell.small .sidebar { animation-name: menu-in; }
+  .side-rail { animation: side-in 0.18s ease-out; }
+  .shell .sidebar.leaving { animation: menu-out 0.17s ease-in forwards; pointer-events: none; }
+  .message-toast { animation: toast-in 0.22s cubic-bezier(0.2, 0.8, 0.3, 1); }
+  .message-toast.at-bottom { animation-name: toast-up; }
+  .message-toast.leaving { animation: toast-out 0.17s ease-in forwards; pointer-events: none; }
+  .shown-here { animation: shown-here 0.6s ease-in-out 3; }
+}
+@keyframes side-in { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes menu-in { from { transform: translateX(-100%); } }
+@keyframes menu-out { to { transform: translateX(-100%); } }
+@keyframes toast-in { from { opacity: 0; transform: translateX(28px); } }
+@keyframes toast-up { from { opacity: 0; transform: translateY(20px); } }
+@keyframes toast-out { to { opacity: 0; transform: scale(0.96); } }
+/* A check's "Show me where": the box it's about. */
+.shown-here { outline: 2px solid var(--accent); outline-offset: 1px; }
+@keyframes shown-here { 50% { outline-color: transparent; } }
+.issue-go { float: right; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 22px; margin: -1px -4px 0 8px; padding: 0; color: inherit; background: transparent; border-color: color-mix(in srgb, currentColor 40%, transparent); }
+.issue-go:hover { background: color-mix(in srgb, currentColor 18%, transparent); }
+
+/* The weapon's artifact in the corner of its tile. */
+.slot-artifact { position: absolute; left: 2px; top: 2px; display: inline-flex; align-items: center; gap: 1px; padding: 0 4px 0 1px; border-radius: 999px; background: rgba(8, 10, 18, 0.78); color: #fff; font-size: calc(10px * var(--fs, 1)); font-weight: 700; line-height: 1.35; z-index: 2; pointer-events: none; }
+.slot-tile .slot-artifact img { width: 14px; height: 14px; object-fit: contain; image-rendering: pixelated; }
+.slot-artifact.off { color: #b9bfcc; }
+.slot-tile .slot-artifact.off img { filter: grayscale(1); opacity: 0.55; }
+
+.share-paste { margin-top: 8px; }
+.share-paste input { flex: 1; min-width: 0; }
+
+@media (max-width: 820px) { .picker-line .picker-button { flex-basis: 110px; } }
+/* The Optimize page's narrow box: the build's name comes before the word "unsaved" (its dot stays). */
+.main.optimize .picker-line { container-type: inline-size; }
+@container (max-width: 330px) { .unsaved-word { display: none; } }
+[data-theme='light'] .bag-tool-pic { filter: invert(0.75); }
+
+/* The name in the sidebar opens the landing page. */
+.side-name { padding: 0; border: none; background: none; font: inherit; letter-spacing: inherit; color: inherit; text-align: left; }
+.side-name:hover { color: var(--accent); background: none; }
+
+/* The landing page: what this is, and where to start. */
+.landing { position: fixed; inset: 0; z-index: 90; overflow-y: auto; display: flex; background: radial-gradient(70% 55% at 50% 0%, var(--accent-soft), transparent 75%), var(--bg); }
+.landing-in { margin: auto; box-sizing: border-box; width: min(980px, 100%); padding: 28px 20px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.landing-heroes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.landing-heroes img { width: 52px; height: 52px; object-fit: contain; image-rendering: pixelated; }
+.landing h1 { margin: 4px 0 0; font-size: calc(34px * var(--fs, 1)); line-height: 1.15; letter-spacing: -0.02em; }
+.landing-what { margin: 0; font-size: calc(17px * var(--fs, 1)); color: var(--muted); }
+.landing-go { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 6px 0 10px; }
+.landing-go button { padding: 10px 20px; font-size: calc(15px * var(--fs, 1)); }
+.landing-parts { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.landing-parts > li { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 14px; }
+.landing-parts img { width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; }
+[data-theme='light'] .landing-parts img.white { filter: invert(0.75); }
+.landing p.landing-saves { margin: 4px 0 0; }
+@media (max-width: 820px) {
+  .landing-in { padding: 20px 14px; }
+  .landing-heroes img { width: 40px; height: 40px; }
+  .landing h1 { font-size: calc(26px * var(--fs, 1)); }
+  .landing-what { font-size: calc(15px * var(--fs, 1)); }
+  .landing-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .landing-parts > li { padding: 12px 10px; }
+  .landing-go button { flex: 1 0 40%; }
+  .landing-go .primary { flex-basis: 100%; }
+}
+
+/* Phones: the menu as tall as what the browser's own bars leave, and it scrolls as one (Discord suggestion, 2026-12-29). */
+.shell.mobile .sidebar { height: 100dvh; overscroll-behavior: contain; }
+.shell.mobile .side-lists { flex: none; overflow: visible; }

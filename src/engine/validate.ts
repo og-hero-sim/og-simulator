@@ -112,7 +112,7 @@ export function validateLoadout(loadout: Loadout, battle: LayoutData['battle'] |
   const { data, profile, hero, heroId } = loadout;
   const cfg = data.config!;
   const issues: LoadoutIssue[] = [...loadout.issues];
-  const err = (code: string, message: string, instanceIds?: string[], ref?: string) => issues.push({ level: 'error', code, message, instanceIds, ...(ref ? { ref } : {}) });
+  const err = (code: string, message: string, instanceIds?: string[], ref?: string, link?: string) => issues.push({ level: 'error', code, message, instanceIds, ...(ref ? { ref } : {}), ...(link ? { link } : {}) });
   const warn = (code: string, message: string, instanceIds?: string[], ref?: string) => issues.push({ level: 'warning', code, message, instanceIds, ...(ref ? { ref } : {}) });
 
   // ---------------------------------------------------------------- bag placement (phase 1)
@@ -128,6 +128,7 @@ export function validateLoadout(loadout: Loadout, battle: LayoutData['battle'] |
   const { partner, partnerId } = loadout;
   if (partnerId && !partner) err('unknown_hero', `Unknown second hero "${partnerId}".`);
   else if (partner && !ownedHeroes.has(partner.id)) err('hero_not_owned', `${partner.name} (second hero) isn't ticked as owned: tick them in the Profile tab.`);
+  if (hero && partner && partner.class === hero.class && !cfg.dual_hero.same_class) err('dual_same_class', `${hero.name} and ${partner.name} are both ${hero.class}s: two heroes have to be of different classes.`);
   const heroes = buildHeroes(loadout);
   const classes = buildClasses(loadout);
   const heroLabel = heroes.map((h) => `${h.name} (${h.class})`).join(' + ');
@@ -306,47 +307,47 @@ export function validateLoadout(loadout: Loadout, battle: LayoutData['battle'] |
     const h = data.heroes.get(owned.id);
     if (!h) continue;
     const eq = owned.blessings?.equipped ?? [];
-    if (eq.length > cfg.blessings.max_per_hero) err('blessing_count', `${h.name} has ${eq.length} blessings; the maximum is ${cfg.blessings.max_per_hero}.`);
+    if (eq.length > cfg.blessings.max_per_hero) err('blessing_count', `${h.name} has ${eq.length} blessings; the maximum is ${cfg.blessings.max_per_hero}.`, undefined, h.id);
     const seen = new Set<string>();
     for (const b of eq) {
       const def = data.blessings.get(b.id);
       if (!def) continue;
       // Common and class blessings can be taken several times (user, 2026-11-24); a unique blessing only once.
-      if (seen.has(b.id) && def.kind === 'unique') err('blessing_duplicate', `${h.name} has ${def.name} more than once (at most one of each unique blessing).`);
+      if (seen.has(b.id) && def.kind === 'unique') err('blessing_duplicate', `${h.name} has ${def.name} more than once (at most one of each unique blessing).`, undefined, h.id);
       seen.add(b.id);
-      if (def.kind === 'class' && def.class !== h.class) err('blessing_class', `${def.name} is a ${def.class} blessing; ${h.name} is a ${h.class}.`);
+      if (def.kind === 'class' && def.class !== h.class) err('blessing_class', `${def.name} is a ${def.class} blessing; ${h.name} is a ${h.class}.`, undefined, h.id);
       if (def.kind === 'unique' && def.hero !== h.id) {
-        err('blessing_hero', `${def.name} is ${data.heroes.get(def.hero!)?.name ?? def.hero}'s blessing, not ${h.name}'s.`);
+        err('blessing_hero', `${def.name} is ${data.heroes.get(def.hero!)?.name ?? def.hero}'s blessing, not ${h.name}'s.`, undefined, h.id);
       }
       const range = def.values[b.rarity];
       if (!range) {
-        err('blessing_rarity', `${h.name}: ${def.name} doesn't exist at ${b.rarity} (available: ${Object.keys(def.values).join(', ')}).`);
+        err('blessing_rarity', `${h.name}: ${def.name} doesn't exist at ${b.rarity} (available: ${Object.keys(def.values).join(', ')}).`, undefined, h.id);
       } else if (!inRange(range, b.value)) {
-        warn('blessing_value', `${h.name}: ${def.name} ${b.rarity} is ${showValue(range)}, but you entered ${b.value}.`);
+        warn('blessing_value', `${h.name}: ${def.name} ${b.rarity} is ${showValue(range)}, but you entered ${b.value}.`, undefined, h.id);
       }
     }
 
     const slots = cfg.heroes.skill_link_stars.filter((s) => s <= owned.stars).length;
     if (owned.links.length > slots) {
-      err('link_slots', `${h.name} at ${owned.stars}★ has ${plural(slots, 'link slot')} but ${owned.links.length} links are set.`);
+      err('link_slots', `${h.name} at ${owned.stars}★ has ${plural(slots, 'link slot')} but ${owned.links.length} links are set.`, undefined, h.id);
     }
     const linked = new Set<string>();
     for (const l of owned.links) {
       const skill = data.skills.get(l);
       if (!skill) continue;
-      if (linked.has(l)) err('link_duplicate', `${h.name} links ${skill.name} twice.`);
+      if (linked.has(l)) err('link_duplicate', `${h.name} links ${skill.name} twice.`, undefined, h.id, l);
       linked.add(l);
       const owner = data.heroes.get(skill.hero)!;
       if (owner.id === h.id) {
-        err('link_own_skill', `${h.name} can't link their own skill ${skill.name}.`);
+        err('link_own_skill', `${h.name} can't link their own skill ${skill.name}.`, undefined, h.id, l);
         continue;
       }
-      if (owner.class !== h.class) err('link_class', `${skill.name} is a ${owner.class} skill (${owner.name}); ${h.name} is a ${h.class}.`);
+      if (owner.class !== h.class) err('link_class', `${skill.name} is a ${owner.class} skill (${owner.name}); ${h.name} is a ${h.class}.`, undefined, h.id, l);
       const need = owner.skill_links.find((s) => s.skill === l)?.stars;
       const have = ownedHeroes.get(owner.id)?.stars;
-      if (need === undefined) err('link_unavailable', `${owner.name}'s ${skill.name} can't be linked.`);
+      if (need === undefined) err('link_unavailable', `${owner.name}'s ${skill.name} can't be linked.`, undefined, h.id, l);
       else if (have === undefined || have < need) {
-        err('link_locked', `${skill.name} needs ${owner.name} at ${need}★ (you have ${have === undefined ? 'no ' + owner.name : `${have}★`}).`);
+        err('link_locked', `${skill.name} needs ${owner.name} at ${need}★ (you have ${have === undefined ? 'no ' + owner.name : `${have}★`}).`, undefined, h.id, l);
       }
     }
   }

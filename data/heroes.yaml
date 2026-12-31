@@ -434,7 +434,7 @@
           condition: {who: self, status_over_foe_hp: {status: spike, factor: 10}}
           target: enemy
           action: execute
-      notes: Checked every tick. Enemy at 30% HP → more than 300 Spike executes.
+      notes: Checked every tick. Enemy at 30% HP → more than 300 Spike executes.  An Invincible enemy, or one whose Celestial Shield is still to come, counts as at 100% HP (owner, 2026-12-30).
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Rose
   verified: false
@@ -794,7 +794,7 @@
       status: complete
       effects:
         - {text: Stun's chance increases by 15%., trigger: passive, target: player, action: add_player_stat, player_stat: stun_rate, amount: 15}
-      notes: +15 points on every chance to Stun (40% → 55%). Stuns without a chance are unchanged.
+      notes: "Raises the chance itself (40% → 46%), as in game for Stun Rate (the owner and a player's cards, 2026-12-30). Stuns without a chance are unchanged."
     spark_body: {status: shop, effects: []}
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Spark

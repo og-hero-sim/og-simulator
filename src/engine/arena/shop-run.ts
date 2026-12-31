@@ -40,6 +40,8 @@ export interface ShopTripResult {
   /** Rerolls, on average, and coins the merges paid. */
   rerolls: number;
   earned: number;
+  /** The share of its value each trip ended with, luckiest first. */
+  shares: number[];
 }
 
 /** An item to get: itself, or all of its parts. */
@@ -146,6 +148,7 @@ export function shopTrip(data: GameData, trip: ShopTrip): ShopTripResult {
   const paying = shops.recipes.filter((r) => r.gain + pays > 0).sort((a, b) => b.gain - a.gain);
   const given = trip.sacrifice;
   const total = trip.items.reduce((a, id) => a + Math.max(1, value(id)), 0) + (given?.cost ?? 0);
+  const shares: number[] = [];
   const sum = { share: 0, done: 0, rerolls: 0, earned: 0 };
 
   for (let run = 0; run < runs; run++) {
@@ -343,10 +346,11 @@ export function shopTrip(data: GameData, trip: ShopTrip): ShopTripResult {
       rerolls++;
     }
     const all = wanted.reduce((a, w) => a + Math.min(Math.max(1, w.value), got(w)), 0) + (given ? given.cost - toCover() : 0);
+    shares.push(all / Math.max(1, total));
     sum.share += all / Math.max(1, total);
     sum.done += left ? 0 : 1;
     sum.rerolls += rerolls;
     sum.earned += earned;
   }
-  return { share: sum.share / runs, done: sum.done / runs, rerolls: sum.rerolls / runs, earned: sum.earned / runs };
+  return { share: sum.share / runs, done: sum.done / runs, rerolls: sum.rerolls / runs, earned: sum.earned / runs, shares: shares.sort((a, b) => b - a) };
 }

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { describe, expect, it, vi } from 'vitest';
 import { encodeEntry, encodeLeagueBuild } from '../../src/engine/arena/code';
 import { decodeOwnBuild } from '../../src/engine/arena/account';
+import { askFirst, realismOf, tooDear } from '../../src/engine/arena/realism';
 import { ladderBuilds, readLadder } from '../../src/engine/arena/ladder';
 import { fromArenaBuild, leagueList, limitsOf, sideOf } from '../../src/engine/arena/league';
 import { winShare } from '../../src/engine/arena/puzzle';
@@ -17,14 +18,17 @@ import { loadConfig } from '../src/config';
 import { Bot } from '../src/discord';
 import { GitHub } from '../src/github';
 import { Ladder, pairSeed } from '../src/ladder';
-import { ladderCommand, ownList, readBuildCode, suggestLadder } from '../src/ladder-discord';
+import { readBuildCode } from '../../src/ui/state/puzzleCodes';
+import { ladderCommand, ownList, suggestLadder } from '../src/ladder-discord';
 import { type LadderAnswer, type LadderJob, runLadderJob } from '../src/ladder-job';
 import { ladderRules } from '../src/ladder-rules';
 import { ladderRunner } from '../src/ladder-runner';
 import { Store } from '../src/store';
 
 const DATA = join(__dirname, '../../data');
-const { data } = loadGameDataFromDir(DATA);
+const { data: real } = loadGameDataFromDir(DATA);
+/** Any price can join: only the test about prices uses the real rules. */
+const data = { ...real, arena: { ...real.arena!, rules: { ...real.arena!.rules, coins_most: 999, ask_below_pct: 0 } } };
 const cfg = { ...loadConfig().ladder, fights_min: 2, fights: 4, cpu_pct: 100 };
 const master = data.arena_builds.filter((b) => b.league === 'master');
 const written = master.map((b) => encodeLeagueBuild('master', fromArenaBuild(b)));
@@ -214,6 +218,26 @@ describe('/ladder', () => {
     expect(readBuildCode(data, encodeLeagueBuild('platinum', { ...ENTRY, mythic: all })).ok).toBe(false);
   });
 
+  // The owner, 2026-12-30: "if its below 5% add a confirm before adding and if the coin cost is impossible ... block that shit. we just allowed a 211 coin mage build".
+  it('refuses builds no run can pay for, asks about ones hardly any run gets, and says the price of the others', () => {
+    const s = setup();
+    const add = (opts: Record<string, string>) => ladderCommand({ name: 'ladder', sub: 'add', opts }, { ladder: s.ladder, data: real, who: 'boss', published: true }).join('\n');
+    const all = real.arena_builds.filter((x) => !x.gone).map((x) => decodeOwnBuild(real, (readBuildCode(real, encodeLeagueBuild(x.league, fromArenaBuild(x))) as { code: string }).code)!);
+    const dear = all.find((x) => tooDear(real, x.limits, x.entry))!;
+    const cheap = all.filter((x) => !tooDear(real, x.limits, x.entry));
+    const low = cheap.find((x) => askFirst(real, realismOf(real, x.limits, x.entry)))!;
+    const fine = cheap.find((x) => !askFirst(real, realismOf(real, x.limits, x.entry)))!;
+    expect(add({ codes: dear.code, sure: 'yes' })).toMatch(/Nothing was added\.\n- The code isn't added: it costs \d+ coins/);
+    const asked = add({ codes: low.code, name: 'Mine' });
+    expect(asked).toMatch(/Nothing was added[^]*Are you sure\?[^]*realistic score [0-4]%/);
+    expect(asked).toContain(`/ladder add codes:${low.code} sure:yes name:Mine`);
+    expect(s.ladder.list()).toEqual([]);
+    expect(add({ codes: low.code, name: 'Mine', sure: 'yes' })).toContain('Added 1 build');
+    expect(add({ codes: `${fine.code} ${dear.code}` })).toMatch(/Added 1 build[^]*% achievable, realistic score \d+%[^]*Code 2 isn't added/);
+    const text = ladderCommand({ name: 'ladder', sub: 'puzzle-builds', opts: {} }, { ladder: s.ladder, data: real, who: 'boss', published: true }).join('\n');
+    expect(text).toContain(`Left out ${all.filter((x) => tooDear(real, x.limits, x.entry)).length} that cost more coins`);
+  });
+
   it('names one build, adds a whole league, takes one out with the way back, and shows the ranking', async () => {
     const s = setup();
     run(s, 'add', { codes: codes[0]!, name: 'My Rose', player: 'Yara' });
@@ -294,7 +318,8 @@ describe('/ladder', () => {
     expect(side.profile.gear.weapon).toMatchObject({ rarity: 'mythic', tier: 4 });
     expect(side.profile.gear.rings.map((x) => [x.rarity, x.tier])).toEqual([['mythic', 0], ['legendary', 0]]);
     // Its HP, ATK and Block are everyone's.
-    expect(side.profile.basic_stats).toEqual(profile.basic_stats);
+    // Its HP, ATK and Block are those of its gear, not the ones typed in the profile.
+    expect(side.profile.basic_stats).toMatchObject({ atk: own.limits.stats!.atk, initial_block: own.limits.stats!.initial_block });
     expect(readBuildCode(data, code)).toMatchObject({ ok: true, code });
     expect(await runLadderJob(data, { kind: 'pair', a: code, b: codes[1]!, seed: 1, fightsMin: 2, fights: 2 })).toMatchObject({ fights: 2 });
     run(s, 'add', { codes: code });

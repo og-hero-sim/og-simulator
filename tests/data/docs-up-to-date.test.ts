@@ -17,7 +17,7 @@ const PUBLIC_DOCS = ['SPEC.md', 'README.md', 'docs/combat-mechanics.md', 'docs/i
 /** Not in the repository: only checked where they exist (the owner's PC and working copies). */
 const PRIVATE_DOCS = ['CLAUDE.md', 'docs/handoff/engine-ui.md', 'docs/handoff/data.md'].filter((p) => existsSync(join(ROOT, p)));
 const DOCS = [...PUBLIC_DOCS, ...PRIVATE_DOCS];
-const HELP_TEXTS = ['src/ui/components/Tour.tsx', 'src/ui/components/Guide.tsx'];
+const HELP_TEXTS = ['src/ui/components/Tour.tsx', 'src/ui/components/Landing.tsx'];
 
 const spec = read('SPEC.md');
 const combat = read('docs/combat-mechanics.md');

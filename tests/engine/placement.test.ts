@@ -45,8 +45,9 @@ describe('puzzles', () => {
     expect(new Set(all.map(slots))).toEqual(new Set([26, 32, 38, 48]));
     for (const p of all) {
       expect(tryLayout(data, p.profile, p.layout, p.layout.placements)).not.toBeNull();
-      // The gear is always there: one weapon, one shield, two rings, two gloves.
-      expect(p.layout.placements.filter((q) => data.gear.has(q.item))).toHaveLength(6);
+      // All the build's gear is always there.
+      const { weapon, shield, rings, gloves } = data.real_builds.find((b) => `${b.hero}:${b.name}` === p.from)!.gear;
+      expect(p.layout.placements.map((q) => q.item).filter((id) => data.gear.has(id)).sort()).toEqual([weapon, shield, ...rings, ...gloves].sort());
     }
     // Played already when smaller bags came.
     for (const day of ['2026-12-29', '2026-12-30']) expect(slots(makePuzzle(data, dailySeed(day)))).toBe(48);

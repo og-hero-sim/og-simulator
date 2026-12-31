@@ -49,6 +49,10 @@ interface Props {
   versionNumber?: number | null;
   /** Folds the sidebar away (phones: closes the menu). */
   onHide: () => void;
+  /** The name: what this site is (the landing page). */
+  onAbout?: () => void;
+  /** On its way out (the menu over the page). */
+  leaving?: boolean;
 }
 
 export interface SideTools {
@@ -177,7 +181,7 @@ const Chevron = ({ open }: { open: boolean }) => (
   </svg>
 );
 
-export function Sidebar({ section, mode, page, onGo, dataErrors = 0, tools, onHide, lists = true, version = LAST_CHANGE, versionNumber = VERSION_NUMBER }: Props) {
+export function Sidebar({ section, mode, page, onGo, dataErrors = 0, tools, onHide, onAbout, leaving = false, lists = true, version = LAST_CHANGE, versionNumber = VERSION_NUMBER }: Props) {
   // Developer opens into its pages; it starts open when one of them is shown.
   const [open, setOpen] = useState<Set<NavSection>>(() => new Set([section]));
   // A page opened some other way (the tour, a link to the Data page) opens its group.
@@ -216,9 +220,13 @@ export function Sidebar({ section, mode, page, onGo, dataErrors = 0, tools, onHi
     );
   };
   return (
-    <nav className="sidebar" aria-label="Sections" data-tour="sidebar">
+    <nav className={`sidebar${leaving ? ' leaving' : ''}`} aria-label="Sections" data-tour="sidebar">
       <div className="side-head">
-        <h1>OG Backpack Simulator</h1>
+        <h1>
+          <button className="side-name" title="What this is" onClick={onAbout}>
+            OG Backpack Simulator
+          </button>
+        </h1>
         <button className="menu-button" aria-label="Hide sidebar" title="Hide sidebar" aria-expanded onClick={onHide}>
           ☰
         </button>

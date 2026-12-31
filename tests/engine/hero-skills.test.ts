@@ -8,7 +8,8 @@ import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { buildLoadout } from '../../src/engine/loadout';
 import type { EnemyInput } from '../../src/engine/combat/setup';
 import { LayoutSchema } from '../../src/engine/model';
-import { ENEMY, combatData, combatLoadout } from '../combat-fixture';
+import { opponentOf } from '../../src/engine/placement/score';
+import { ENEMY, combatData, combatLoadout, combatProfile } from '../combat-fixture';
 
 const P = 'value: 1, source: manual, verified: true';
 const calm = { traits: ['short_time_limit'] };
@@ -147,6 +148,28 @@ describe('mechanics for hero skills', () => {
     expect(lower.winner).toBe('player');
   });
 
+  it('execute: an Invincible enemy, or one whose Celestial Shield is still to come, counts as being at 100% HP (owner, 2026-12-30: "only kill before invincibility ends or before cs pops if you have above the 100% spike ratio")', () => {
+    // Each attack takes 20% of the 20M HP of an arena player; the save makes the enemy Invincible for 4s, without healing.
+    const save = '{ trigger: on_lethal, limit: { per_battle: 1 }, target: player, action: apply_status, status: invincible, stacks: 1, duration_s: 4 }';
+    const rose = (spikes: number, foe: string[]) => {
+      const data = withSkill(['{ trigger: passive, condition: { who: self, status_over_foe_hp: { status: spike, factor: 6 } }, target: enemy, action: execute }'], `
+- { id: thorns, name: Thorns, rarity: common, tags: [tool], footprint: "#", effects: [{ trigger: battle_start, target: player, action: apply_status, status: spike, stacks: ${spikes} }], ${P} }
+- { id: saver, name: Saver, rarity: common, tags: [tool], footprint: "#", effects: [${save}], ${P} }
+- { id: crusher, name: Crusher, rarity: common, tags: [weapon], footprint: "#", stats: { damage: { ratio: 40, scales_with: atk }, cooldown: 1, accuracy: 1000 }, ${P} }`);
+      const placements = foe.map((item, i) => ({ id: item, item, x: i, y: 0, rotation: 0 as const, supply: false }));
+      const r = runBattle(combatLoadout(['thorns', 'crusher'], '', data, heroProfile()), [opponentOf(combatProfile('', data), { placements }, 'Foe')], { mode: 'arena', durationS: 14, log: true, seed: 2 });
+      return { at: r.log.find((e) => e.detail?.includes('executes'))?.t, popped: r.log.find((e) => /invincible/i.test(e.detail ?? ''))?.t, r };
+    };
+    const plain = rose(300, []);
+    expect(plain.at).toBeGreaterThan(0);
+    const saved = rose(300, ['saver']);
+    expect(saved.popped).toBeGreaterThan(plain.at!);
+    expect(saved.at === undefined || saved.at >= saved.popped! + 4).toBe(true);
+    // Above 6 x 100: nothing holds it back.
+    expect(rose(601, ['saver']).at).toBeLessThan(0.1);
+    expect(rose(600, ['saver']).at ?? 99).toBeGreaterThan(1);
+  });
+
   it('roll_group: both parts happen together or not at all (Battle Cry)', () => {
     const data = withSkill([
       '{ trigger: on_attacked, chance_pct: 50, roll_group: cry, target: player, action: apply_status, status: spike, stacks: 1 }',
@@ -226,13 +249,13 @@ describe('mechanics for hero skills', () => {
     expect(fightWith(data, ['bloodstone', 'potion'], {}, 2.05, '').player.statuses.focus ?? 0).toBe(0);
   });
 
-  it('stun rate adds points to chances to Stun (Electrostatic Force)', () => {
-    const items = `- { id: shaky, name: Shaky, rarity: common, tags: [weapon], footprint: "#", stats: { damage: { ratio: 1, scales_with: atk }, cooldown: 1, accuracy: 1000, crit_chance: 0 }, effects: [{ trigger: on_hit, chance_pct: 0, target: enemy, action: apply_status, status: stun, stacks: 1, duration_s: 0.5 }], ${P} }`;
-    const without = withSkill([], items);
+  it('stun rate raises the chance to Stun itself, it adds no points (Electrostatic Force)', () => {
+    const items = `- { id: shaky, name: Shaky, rarity: common, tags: [weapon], footprint: "#", stats: { damage: { ratio: 1, scales_with: atk }, cooldown: 1, accuracy: 1000, crit_chance: 0 }, effects: [{ trigger: on_hit, chance_pct: 50, target: enemy, action: apply_status, status: stun, stacks: 1, duration_s: 0.5 }], ${P} }`;
+    const never = items.replace('chance_pct: 50', 'chance_pct: 0');
     const withRate = withSkill(['{ trigger: passive, target: player, action: add_player_stat, player_stat: stun_rate, amount: 100 }'], items);
     const stuns = (d: ReturnType<typeof withSkill>) => fightWith(d, ['shaky'], {}, 3).log.filter((e) => e.detail?.includes('stun on')).length;
-    expect(stuns(without)).toBe(0);
-    expect(stuns(withRate)).toBe(3);
+    expect(stuns(withRate)).toBe(3); // 50% x 2
+    expect(stuns(withSkill(['{ trigger: passive, target: player, action: add_player_stat, player_stat: stun_rate, amount: 100 }'], never))).toBe(0); // 0% x 2
   });
 
   it('status duration bonus makes timed Burn last longer (Snowball Fight)', () => {

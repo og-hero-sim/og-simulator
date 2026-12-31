@@ -156,3 +156,28 @@ builds:
     pets: [{ id: mimic, stars: 3 }, { id: geezer, stars: 3 }, { id: white_wolf_captain, stars: 3 }]
     bag: [divine_smite 6 3 0, archwizards_ring 4 2 0, guards_gloves 7 1 90, gloves_of_plague 5 5 0, warriors_helmet 0 4 90, mithril_armor 1 4 0, mithril_helmet 5 4 180, plate_helmet 5 3 180, plate_armor 1 2 90, mithril_helmet 7 2 270, plate_helmet 3 2 180, spiked_club 6 0 90, plate_armor 3 4 0, ring_of_chaotic_spikes 6 1 0, mithril_shield 3 3 90, infernal_shield 0 1 90, mithril_armor 3 0 180, plate_helmet 5 2 0, mithril_helmet 6 5 90, plate_helmet 0 0 270, mithril_helmet 6 2 270, plate_helmet 7 5 90, plate_helmet 5 1 180, mithril_helmet 5 0 180, warriors_helmet 2 0 90, steak 0 2 90]
     code: OGL1.platinum.04m-04y09f-0e200r-08707u--0bd07p0j4--04y63000r42008771107u5500ip0410bh1400bj5420ch5320cf1210bj7230ch3220g26010cf3400e26100bl33109f0110bh3020ch5200bj6510ch0030bj6230ch7510ch5120bj5020ip2010gl021-023023023023023-0ea0ju
+  - name: "Blizzard"
+    since: '2027-01-01'
+    hero: meow_mage
+    gear: { weapon: primal_flame, shield: celestial_shield, rings: [archwizards_ring, archwizards_ring], gloves: [gloves_of_plague, gloves_of_plague] }
+    artifact: 1
+    pets: [{ id: mimic, stars: 4 }, { id: white_wolf_captain, stars: 4 }, { id: seiren, stars: 4 }]
+    bag: [candlestick 5 0 0, transformation_magic_heavy_rain 2 1 180, flame_mages_hat 1 2 270, ultimate_magic_blizzard 2 3 0, flame_staff 4 3 0, gloves_of_plague 5 3 0, primal_flame 6 3 0, archwizards_ring 7 3 0, flame_mages_hat 1 4 270, gloves_of_plague 5 4 0, archwizards_ring 7 4 0, flame_mages_hat 2 5 180]
+    code: OGC1.platinum.51-404040404040-00-444--54444-0p23.0b3-0da03j-00r00r-07u07u--0bd0j40em--03e5000hr21206p1230i223006r43007u5300da63000r73006p14307u54000r74006p252-0b50b609r09r09r-
+  - name: "Blizzard"
+    since: '2027-01-01'
+    hero: trixie
+    gear: { weapon: primal_flame, shield: celestial_shield, rings: [archwizards_ring, archwizards_ring], gloves: [lightning_gloves, lightning_gloves] }
+    artifact: 4
+    pets: [{ id: mimic, stars: 4 }, { id: seiren, stars: 3 }, { id: white_wolf_captain, stars: 4 }]
+    bag: [celestial_shield 0 0 0, transformation_magic_heavy_rain 2 1 180, wizards_hat 1 2 270, training_staff 5 2 270, ultimate_magic_blizzard 2 3 0, archmages_staff 4 3 0, lightning_gloves 5 3 0, primal_flame 6 3 0, archwizards_ring 7 3 0, flame_mages_hat 1 4 270, lightning_gloves 5 4 0, archwizards_ring 7 4 0, frost_mages_hat 2 5 180]
+    code: OGC1.platinum.14-404040404040-00-434--54444-0p23.0hv-0da03j-00r00r-0ac0ac--0bd0em0j4--03j0000hr2120ja1230hm5230i223000q4300ac5300da63000r73006p1430ac54000r74007d252-0hw09r09r09r09r-
+  - name: "Broom stall"
+    since: '2027-01-01'
+    hero: rebecca
+    gear: { weapon: staff_of_vitality, shield: celestial_shield, rings: [], gloves: [clerics_gloves, forest_keepers_gloves] }
+    mythic: [staff_of_vitality]
+    artifact: 0
+    pets: [{ id: mimic, stars: 4 }, { id: seiren, stars: 3 }, { id: flora, stars: 4 }]
+    bag: [mithril_shield 0 0 0, mithril_shield 1 0 0, mithril_shield 2 0 0, celestial_shield 3 0 0, broom 5 0 90, broom 5 1 90, broom 5 2 90, staff_of_vitality 0 3 0, large_hp_potion 1 4 0, large_hp_potion 2 4 0, clerics_gloves 3 4 0, large_hp_potion 4 4 0, large_hp_potion 5 4 0, forest_keepers_gloves 3 5 0]
+    code: OGC1.platinum.40-50404040-00-434--54444-230p.0dr-0gc03j--03o071--0bd0em06v--0bl0000bl1000bl20003j30002q50102q51102q5210gc0300a11400a124003o3400a14400a1540071350-0ds02309r09r09r-

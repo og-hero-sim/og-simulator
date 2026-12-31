@@ -122,7 +122,7 @@ describe('build codes', () => {
     fireEvent.click(dialog('Start a new build?').getByRole('button', { name: 'Start new build' }));
     expect(cellsOf('Rock')).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Import' }));
-    const im = dialog('Import a build code');
+    const im = dialog('Import a build');
     fireEvent.change(im.getByLabelText('Paste a build code'), { target: { value: code } });
     expect(im.getByText(/"bows" \(erwen\), 2 items: build, gear, pets, skins/)).toBeTruthy();
     fireEvent.click(im.getByRole('button', { name: 'Import' }));
@@ -135,7 +135,7 @@ describe('build codes', () => {
   it('a damaged code is refused before importing', async () => {
     await start();
     fireEvent.click(screen.getByRole('button', { name: 'Import' }));
-    const im = dialog('Import a build code');
+    const im = dialog('Import a build');
     fireEvent.change(im.getByLabelText('Paste a build code'), { target: { value: 'A12345' } });
     expect(im.getByText(/Can't read it/)).toBeTruthy();
     expect((im.getByRole('button', { name: 'Import' }) as HTMLButtonElement).disabled).toBe(true);

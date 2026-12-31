@@ -64,7 +64,7 @@ reading. The bot uses no Claude tokens for this.
 - Pictures over Discord's size limit for one file go into `-part2.zip` and so on (`suggestions.max_file_mb`).
 - Anything that could not be copied is listed in the bot's message and at the top of `suggestions.md`.
 
-When a PR ships a suggestion, its description lists the post under `## Suggestions` and a
+When a PR ships a suggestion, its description lists the post under `## Suggestions` (more posts with the same reply can follow a link by their ids) and a
 GitHub Action replies in that post on merge (`.github/workflows/discord-suggestion-replies.yml`).
 
 **Finished posts.** When that "Done!" reply arrives, the bot reacts 👍 to the post (`suggestions.done_emoji`). Only the
@@ -152,7 +152,7 @@ Arena builds that all fight each other on this server, round the clock; the site
 - **Who**: `/ladder` works in #mod-channel, for people with the Administrator permission and the owner (`SUGGESTIONS_REVIEWER_IDS`).
 - `/ladder add` takes codes or links from the Puzzle page (with their league's stars and gear) and normal build codes exported
   **with the profile** (with that profile's own stars, rarities and weapon level), several at once with spaces between. It says
-  what it had to leave out. `plus` puts the weapons at that +x instead. `name` and `player` are optional, and public.
+  what it had to leave out. **Enter a build** on the site's ladder page writes the command with the HP and ATK picked for it. A build that costs more coins than any run brings in is refused, and one with a realistic score below 5% needs `sure:yes` (SPEC.md, `arena_leagues.yaml`). `plus` puts the weapons at that +x instead. `name` and `player` are optional, and public.
 - `/ladder puzzle-builds` adds the arena puzzles' builds, of one league or all, also with `plus`. `/ladder remove` takes one out and gives the command
   that puts it back. `/ladder status` shows the ranking, what's left and about how long it takes.
 - `bot/ladder-builds.yaml` holds builds that come with an update, such as counters to a day's arena puzzles. The bot adds each
