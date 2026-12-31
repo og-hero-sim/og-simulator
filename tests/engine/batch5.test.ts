@@ -56,6 +56,15 @@ describe('batch 5 mechanics', () => {
     expect(hit).toBeGreaterThan(100_000); // 1.0x ATK + 15% of 0.2x HP Block
   });
 
+  it('damage from "x% of current Block" is divided by 20 against a player: the Block is x20, the extra damage is not', () => {
+    // In game, 2026-12-31: Plate Helmet's 15% reads 0.7% during an arena fight.
+    const hit = (items: string[], kind: 'monster' | 'player') =>
+      fight(items, { kind }, 1.85).log.find((e) => e.type === 'damage' && e.source === 'training_sword0')!.amount!;
+    const extra = (kind: 'monster' | 'player') => hit(['training_sword@0,0', 'plate_helmet@1,0'], kind) - hit(['training_sword@0,0'], kind);
+    expect(extra('monster')).toBeGreaterThan(0);
+    expect(extra('player') / extra('monster')).toBeCloseTo(1, 5);
+  });
+
   it('Fairy Dragon heals more per Burn stack on the enemy (scale_per_status)', () => {
     const r = fight(['fairy_dragon'], { starting_statuses: [{ status: 'burn', stacks: 50 }], attacks: atk('200K') }, 3.05);
     const heals = r.log.filter((e) => e.type === 'heal' && e.source === 'fairy_dragon0').map((e) => e.amount!);

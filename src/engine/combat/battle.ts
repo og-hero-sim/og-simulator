@@ -1237,7 +1237,7 @@ class Battle implements EffectApi {
     const lucky = crit && this.stat(att, 'weapon_crit_proc_chance') > 0 && this.rolled(this.stat(att, 'weapon_crit_proc_chance'), it.side, it.id, it.name, 'attack', 'crit');
     // Courage to Protect All: extra damage from current Block.
     const fromBlock =
-      (att.block * (this.stat(att, 'weapon_dmg_from_block_pct') + this.bonus(it, 'block_dmg_pct'))) / 100 + (this.atkOf(att) * this.bonus(it, 'atk_dmg_pct')) / 100;
+      (att.block * (this.stat(att, 'weapon_dmg_from_block_pct') + this.bonus(it, 'block_dmg_pct'))) / 100 / (this.pvp ? this.cfg.pvp.block_dmg_pct_divisor : 1) + (this.atkOf(att) * this.bonus(it, 'atk_dmg_pct')) / 100;
     const amount =
       (((src.damage.base + (src.damage.pctOfFoeMaxHp ? (def.maxHp * src.damage.pctOfFoeMaxHp) / 100 : 0)) * (1 + att.atkPct / 100) + (this.atkOf(att) * this.bonus(it, 'atk_ratio_pct')) / 100) * this.modifier(typePct, allPct) * (crit ? 1 + critDmg / 100 : 1) * (lucky ? 1 + this.stat(att, 'weapon_crit_proc_dmg') / 100 : 1) +
         fromBlock) *

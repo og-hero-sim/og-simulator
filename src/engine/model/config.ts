@@ -269,6 +269,8 @@ export const ConfigSchema = z
     pvp: z
       .object({
         hp_block_multiplier: z.number().positive(),
+        /** "x% of current Block" as extra weapon DMG is divided by this in PvP: the Block is x20, the damage isn't. */
+        block_dmg_pct_divisor: z.number().positive().default(20),
         /**
          * User, 2026-11-24: a PvP fight that times out goes to whoever is ahead in the first check that differs:
          * hp_pct (remaining HP / max HP), then block_ratio (Block / max HP). All equal → combat.mutual_kill_winner.
@@ -276,7 +278,7 @@ export const ConfigSchema = z
         timeout_checks: z.array(z.enum(['hp_pct', 'block_ratio'])).default(['hp_pct', 'block_ratio']),
       })
       .strict()
-      .default({ hp_block_multiplier: 20, timeout_checks: ['hp_pct', 'block_ratio'] }),
+      .default({ hp_block_multiplier: 20, block_dmg_pct_divisor: 20, timeout_checks: ['hp_pct', 'block_ratio'] }),
     /** Start-of-battle order by action (lower first; ties go in bag order). `gear_basic_attack` = gear weapons hitting at the start. */
     battle_start_priority: z.record(z.string(), z.number()),
     multi_fight: z

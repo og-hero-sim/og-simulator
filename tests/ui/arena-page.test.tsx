@@ -23,7 +23,7 @@ enginePool().setData(readDataDir(join(__dirname, '../../data')));
 /** Three builds per league and a few fights are enough here. Without the skins whose items come and go with the bag. */
 const fewFights = (target_fights: number, other_fights: number) => ({ ...all.arena!, rules: { ...all.arena!.rules, target_fights, other_fights } });
 const data = { ...all, arena: fewFights(40, 10), arena_builds: ['master', 'diamond', 'platinum'].flatMap((l) => all.arena_builds.filter((b) => b.league === l).slice(0, 3)).map((b) => ({ ...b, skins: b.skins?.filter((s) => !all.skins.get(s)!.spawns.length) })) };
-const SEED = 'arena-diamond-2026-12-30';
+const SEED = 'arena-diamond-2026-12-31';
 const P = arenaPuzzle(data, SEED)!;
 
 const copied: string[] = [];

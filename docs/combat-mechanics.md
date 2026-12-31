@@ -376,7 +376,7 @@ These numbers are your observations; they aren't on the wiki.
   - "Final DMG dealt in PvP" (Judicator's Blade aura) applies.
   - When time runs out, the higher remaining HP % wins; if that's equal, the higher Block for its max HP. [you] [config: `pvp.timeout_checks`]
 - Anything that scales with max HP (Block gains, heals, "lose x% HP") scales with the ×20 HP. [reading]
-- Damage from "x% of current Block" (Plate Helmet, Mithril Helmet, Courage to Protect All) uses the Block of the arena fight, ×20 included. [you, 2026-12-30: "it certainly uses the in arena block"]
+- Damage from "x% of current Block" (Plate Helmet, Mithril Helmet, Courage to Protect All) uses the Block of the arena fight, ×20 included, but the percentage is divided by 20 there: 15% reads 0.7%. The two cancel out, so stacking Block adds as much DMG as in a chapter. [you, 2026-12-30: "it certainly uses the in arena block"; seen in game, 2026-12-31: Plate Helmet's and Divine Smite's cards during a fight] [config: `pvp.block_dmg_pct_divisor`]
 
 ### 12.4 Rules that apply to both kinds
 
@@ -577,6 +577,7 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `multi_fight.carry_cooldowns` | `true` |
 | `multi_fight.berserk_per_fight` | `false` |
 | `pvp.hp_block_multiplier` | `20` |
+| `pvp.block_dmg_pct_divisor` | `20` |
 | `pvp.timeout_checks` | `[hp_pct,block_ratio]` |
 | `berserk.start_seconds` | `10` |
 | `berserk.interval_seconds` | `1` |

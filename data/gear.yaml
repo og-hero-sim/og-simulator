@@ -874,7 +874,7 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Gear
   verified: false
-  notes: 'Gear effects batch 1. Simulated since 2026-10-17: legendary "On skill activation, increase healing by 25%" (stacking Healing Power each activation, or the skill heal +25%?). Mythic "all items" includes status heals (Regen, Vamp) here — unconfirmed. Converted Block gets Block Gain.'
+  notes: 'Gear effects batch 1. Simulated since 2026-10-17: legendary "On skill activation, increase healing by 25%" stacks each activation (in game, 2026-12-31: Healing Power went -30, -5, 19, 44% in one arena fight). Mythic "all items" includes status heals (Regen, Vamp) here — unconfirmed. Converted Block gets Block Gain.'
 
 - id: meteor_hammer
   name: Meteor Hammer
