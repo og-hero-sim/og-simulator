@@ -14,7 +14,7 @@ import type { GameData } from '../loader';
 import { buildLoadout } from '../loadout';
 import type { LayoutData, Profile } from '../model';
 import { type OptimizeOptions, type OptimizeProgress, type OptimizeResult, type ScoredBattle, matchScore, optimize, scoredBattle } from '../optimize';
-import type { Puzzle } from './puzzle';
+import { type Puzzle, REAL_FROM } from './puzzle';
 
 type Placement = LayoutData['placements'][number];
 
@@ -23,6 +23,9 @@ export const PUZZLE_FIGHTS = 100;
 /** The last daily puzzle that was live with 8 fights in Optimize's search: its 100 stays what players already played against. */
 const FEW_FIGHTS_UNTIL = 'daily-2026-12-30';
 const searchFights = (seed: string) => (seed.startsWith('daily-') && seed <= FEW_FIGHTS_UNTIL ? 8 : PUZZLE_FIGHTS);
+
+/** Optimize tries the bag out first (tryouts.ts), except in the daily puzzles that were live before it did. */
+const triesOut = (seed: string) => !(seed.startsWith('daily-') && seed < REAL_FROM);
 
 /** Another build as an opponent, by Arena rules. */
 export const opponentOf = (profile: Profile, { placements, enhanced_cells }: Pick<LayoutData, 'enhanced_cells'> & { placements: readonly Placement[] }, name = 'Opponent'): EnemyInput =>
@@ -34,7 +37,7 @@ export const puzzleEnemy = (data: GameData, p: Puzzle): EnemyInput[] =>
   p.opponent ? [opponentOf(p.opponent.profile, p.opponent.layout, p.opponent.name)] : resolveEnemies(data, { mode: 'target_dummy', enemy: 'target_dummy' }).map((e) => ({ ...e, berserk: true }));
 
 /** What Optimize is asked to do with a puzzle: the same everywhere, so everyone plays against the same arrangement. */
-export const puzzleOptimize = (p: Puzzle): OptimizeOptions => ({ mode: puzzleMode(p), goal: p.goal, seeds: searchFights(p.seed), iterations: 60, shieldWeight: 0, balance: false, allowItemChanges: false, temperature: 5, seedBase: 1, searchSeed: 1 });
+export const puzzleOptimize = (p: Puzzle): OptimizeOptions => ({ mode: puzzleMode(p), goal: p.goal, seeds: searchFights(p.seed), iterations: 60, shieldWeight: 0, balance: false, allowItemChanges: false, temperature: 5, seedBase: 1, searchSeed: 1, tryouts: triesOut(p.seed) });
 
 /** Optimize's arrangement of the puzzle (the result's `best`). Yields after every fight, so nothing has to freeze. */
 export const optimizePuzzle = (data: GameData, p: Puzzle): Generator<OptimizeProgress, OptimizeResult, ScoredBattle[] | undefined> =>

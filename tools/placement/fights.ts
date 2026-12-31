@@ -10,8 +10,9 @@ import { decodePuzzle } from '../../src/engine/placement/code';
 import type { ScoredLayout } from '../../src/engine/placement/learn';
 import { type Puzzle, makePuzzle, scatter } from '../../src/engine/placement/puzzle';
 import { optimizePuzzle, puzzleResult } from '../../src/engine/placement/score';
-import { connections } from '../../src/engine/placement/table';
+import { countConnections } from '../../src/engine/placement/table';
 import { Rng } from '../../src/engine/rng';
+import { DEALS } from './deals';
 
 /** An approved entry counts as much as this many random layouts. */
 const ENTRY_WEIGHT = 4;
@@ -21,9 +22,7 @@ const { data } = loadGameDataFromDir(join(import.meta.dirname, '..', '..', 'data
 type Placements = Puzzle['layout']['placements'];
 
 function row(p: string | number, puzzle: Puzzle, placements: Placements, y: number, weight?: number): ScoredLayout {
-  const c: Record<string, number> = {};
-  for (const x of connections(buildLoadout(data, puzzle.profile, { ...puzzle.layout, placements }))) c[`${x.from}>${x.to}`] = (c[`${x.from}>${x.to}`] ?? 0) + 1;
-  return { p, y, c, weight };
+  return { p, y, c: countConnections(buildLoadout(data, puzzle.profile, { ...puzzle.layout, placements })), weight };
 }
 /** Damage is compared in %, so its logarithm is learned; match scores as shares. */
 const asLabel = (p: Puzzle, result: number) => (p.goal === 'win' ? result / 100 : Math.log(Math.max(1, result)));
@@ -64,8 +63,8 @@ if (goal === 'entries') {
   }
 } else {
   for (let p = Number(from); p < Number(to); p++) {
-    // Half strong builds' items, half random; to win, always against a strong build.
-    const puzzle = makePuzzle(data, `${tag}-${p}`, { goal: goal as Puzzle['goal'], strong: p % 2 === 1 });
+    const deal = DEALS[p % DEALS.length]!;
+    const puzzle = makePuzzle(data, `${tag}-${p}`, { goal: goal as Puzzle['goal'], deal });
     for (const placements of randomLayouts(puzzle)) {
       const result = puzzleResult(data, puzzle, placements, { fights: Number(fights), seedBase: 1 });
       if (goal === 'damage' && result <= 0) continue;

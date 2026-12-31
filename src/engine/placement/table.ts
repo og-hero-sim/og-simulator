@@ -37,6 +37,13 @@ export function connections(lo: Loadout, only?: string): { from: string; to: str
   return out;
 }
 
+/** How many of each connection ("giver>target") a layout has. */
+export function countConnections(lo: Loadout): Record<string, number> {
+  const c: Record<string, number> = {};
+  for (const { from, to } of connections(lo)) c[`${from}>${to}`] = (c[`${from}>${to}`] ?? 0) + 1;
+  return c;
+}
+
 export const layoutWorth = (w: PlacementWorth, lo: Loadout): number => connections(lo).reduce((a, c) => a + connectionWorth(w, c.from, c.to), 0);
 
 interface Turned {
@@ -60,6 +67,8 @@ export interface TableSearchOptions {
   keep?: number;
   /** Items that must stay where they are, by id. */
   fixed?: ReadonlySet<string>;
+  /** Shakes every connection's worth by about this much, for layouts that are good in another way each time. */
+  shake?: number;
 }
 
 /**
@@ -71,6 +80,14 @@ export function searchByTable(data: GameData, w: PlacementWorth, lo: Loadout, pl
   const { width, height, mask } = lo.bag;
   const n = placements.length;
   const entry = placements.map((p) => lo.entries.get(p.id!)!);
+  const shaken = new Map<string, number>();
+  const worthOf = (from: string, to: string) => {
+    const w0 = connectionWorth(w, from, to);
+    if (!opts.shake) return w0;
+    const key = `${from}>${to}`;
+    if (!shaken.has(key)) shaken.set(key, opts.shake * Math.sqrt(-2 * Math.log(1 - rng.next())) * Math.cos(2 * Math.PI * rng.next()));
+    return w0 + shaken.get(key)!;
+  };
   const pieces: Piece[] = placements.map((p, i) => {
     const fp = footprintOf(entry[i]!.def)!;
     const seen = new Set<string>();
@@ -78,7 +95,7 @@ export function searchByTable(data: GameData, w: PlacementWorth, lo: Loadout, pl
       .map((rotation) => ({ rotation, ...orient(fp, rotation) }))
       .filter((t) => !seen.has(cellsKey(t)) && seen.add(cellsKey(t)));
     const effects = activeEffects(entry[i]!).map((e) => e.effect);
-    return { turns, worth: entry.map((t, j) => (j !== i && dotAffects(effects, t) ? connectionWorth(w, entry[i]!.def.id, t.def.id) : 0)) };
+    return { turns, worth: entry.map((t, j) => (j !== i && dotAffects(effects, t) ? worthOf(entry[i]!.def.id, t.def.id) : 0)) };
   });
   const movable = placements.map((_, i) => i).filter((i) => !opts.fixed?.has(placements[i]!.id!));
   if (!movable.length) return [];

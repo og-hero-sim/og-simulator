@@ -56,7 +56,9 @@ import {
   ArenaBuildsFileSchema,
   type ArenaLeagues,
   ArenaLeaguesFileSchema,
+  type RealBuild,
   type StrongBuild,
+  RealBuildsFileSchema,
   StrongBuildsFileSchema,
 } from './model';
 
@@ -182,6 +184,8 @@ export interface GameData {
   placement: PlacementTable | null;
   /** Strong builds for the placement puzzles (strong_builds.yaml). */
   strong_builds: StrongBuild[];
+  /** Builds people really play (real_builds.yaml): the puzzles deal their items. */
+  real_builds: RealBuild[];
   /** The arena puzzles' leagues (arena_leagues.yaml) and the builds played in them (arena_builds.yaml). */
   arena: ArenaLeagues | null;
   arena_builds: ArenaBuild[];
@@ -410,6 +414,7 @@ function emptyData(): GameData {
     chapter_monsters: [],
     placement: null,
     strong_builds: [],
+    real_builds: [],
     arena: null,
     arena_builds: [],
     arena_before: null,
@@ -460,6 +465,10 @@ export function loadGameData(files: readonly SourceFile[]): LoadResult {
     }
     if (file.path === 'strong_builds.yaml') {
       loadStrongBuilds(file, data, issues);
+      continue;
+    }
+    if (file.path === 'real_builds.yaml') {
+      loadRealBuilds(file, data, issues);
       continue;
     }
     const db = /^([a-z_]+)(?:\.ya?ml|\/[^/]+)$/.exec(file.path);
@@ -739,6 +748,14 @@ function loadStrongBuilds(file: SourceFile, data: GameData, issues: Issue[]): vo
   const res = StrongBuildsFileSchema.safeParse(parsed.value);
   if (!res.success) issues.push(...zodIssues(res.error.issues, { file: file.path }));
   else data.strong_builds = res.data.builds;
+}
+
+function loadRealBuilds(file: SourceFile, data: GameData, issues: Issue[]): void {
+  const parsed = readYaml(file, issues);
+  if (!parsed) return;
+  const res = RealBuildsFileSchema.safeParse(parsed.value);
+  if (!res.success) issues.push(...zodIssues(res.error.issues, { file: file.path }));
+  else data.real_builds = res.data.builds;
 }
 
 function loadArenaLeagues(file: SourceFile, data: GameData, issues: Issue[]): void {

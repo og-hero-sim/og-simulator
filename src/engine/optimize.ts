@@ -17,7 +17,8 @@
  * opponents (above), or the damage dealt, scored as % more than the starting build (raids, the target dummy).
  *
  * Where things go comes from the placement table (data/placement_table.yaml, src/engine/placement): what each dot connection
- * is worth, learned from fights. The search starts by comparing thousands of layouts of the same items by that table and
+ * is worth, learned from fights. That's an average over all kinds of bags, so the search first corrects it for this one by trying
+ * out many arrangements with a few fights each (src/engine/placement/tryouts.ts). Then it starts by comparing thousands of layouts of the same items by that table and
  * fighting with the best few, and later changes use it to find a new item's spot. Without a table, every link counts the same.
  *
  * `optimize` is a generator that yields after every battle, so the UI can run it in time slices. Before each build's
@@ -37,7 +38,8 @@ import { availableSupplies, supplySummary } from './validate';
 import { checkSkinQuest } from './skinQuests';
 import { aggregateStats } from './stats';
 import { heroSkillSources } from './combat/setup';
-import { connectionWorth, connections, searchByTable } from './placement/table';
+import { connectionWorth, connections, countConnections, searchByTable } from './placement/table';
+import { SHAKE, TRYOUT, type Tryout, correct } from './placement/tryouts';
 import type { PlacementWorth } from './model';
 
 type Placement = LayoutData['placements'][number];
@@ -86,6 +88,8 @@ export interface OptimizeOptions {
   balance?: boolean;
   /** Use the placement table (default on, when the data has one). */
   table?: boolean;
+  /** Correct the table for this very bag first, by trying out many arrangements of it with a few fights each (default on). */
+  tryouts?: boolean;
   /** Move or drop items that do nothing after the search (default on). */
   cleanup?: boolean;
   /** Several search seeds in one list (optimizeMany): scored builds go into this shared list (ids stay unique). */
@@ -975,6 +979,10 @@ export function withMyBaseStats<B extends { profile: Profile }>(build: B, mine: 
 
 /** Layouts from the placement table that the search fights with before anything else. */
 const TABLE_BUILDS = 8;
+/** Rounds of them, when the bag was tried out first. */
+const TABLE_ROUNDS = 3;
+/** The most of a search's fights that go to trying out the bag. */
+const TRYOUT_SHARE = 0.1;
 
 /** The best layouts of these items by the placement table that are allowed here (skin quests kept). */
 function tableLayouts(data: GameData, profile: Profile, base: LayoutData, placements: Placement[], worth: PlacementWorth, rng: Rng, fits: Fits, keep: number): { placements: Placement[]; lo: Loadout }[] {
@@ -1012,7 +1020,7 @@ export function* optimize(
   const weights = opponents.map((o) => Math.max(0, o.weight ?? 1));
   const byDamage = opts.goal === 'damage';
   let damageRef = opts.damageRef;
-  const worth = opts.table === false ? undefined : data.placement?.[byDamage ? 'damage' : 'win'];
+  let worth = opts.table === false ? undefined : data.placement?.[byDamage ? 'damage' : 'win'];
 
   function* evaluate(lo: Loadout, placements: Placement[], parent: number | null, change: string, reason: string): Generator<OptimizeProgress, Candidate, ScoredBattle[] | undefined> {
     const id = candidates.length;
@@ -1066,6 +1074,45 @@ export function* optimize(
     return c;
   }
 
+  /** Tries out many arrangements of this bag with a few fights each: what correct() needs to know what its connections are worth here. */
+  function* tryOut(table: PlacementWorth, placements: Placement[]): Generator<OptimizeProgress, Tryout[], ScoredBattle[] | undefined> {
+    const seeds = Math.ceil(TRYOUT.fights / opponents.length);
+    const each = seeds * opponents.length;
+    const n = Math.min(TRYOUT.most, Math.floor((TRYOUT_SHARE * opts.iterations * opponents.length * opts.seeds) / each));
+    if (n < TRYOUT.round) return [];
+    total += n * each;
+    const mine = new Rng(`${opts.searchSeed}|tryouts`);
+    const tried: Tryout[] = [];
+    let w = table;
+    for (let k = 0; k < n; k++) {
+      if (k && k % TRYOUT.round === 0) w = correct(table, tried);
+      const [found] = searchByTable(data, w, startLo, placements, mine, { keep: 1, steps: 6000, shake: SHAKE[byDamage ? 'damage' : 'win'] });
+      const lo = found && fits(found.placements);
+      if (!lo) {
+        total -= each;
+        continue;
+      }
+      const progress = () => ({ candidate: candidates.length, battles, totalBattles: total, best, current, latest: candidates.at(-1) ?? null, candidates, warnings });
+      // Other fights than the ones builds are scored by, or the search would start from what those happen to like.
+      const jobs = opponents.flatMap((_, opponent) => Array.from({ length: seeds }, (_, s) => ({ opponent, seed: opts.seedBase + opts.seeds + s })));
+      const request: BattleRequest = { profile: lo.profile, layout: lo.layoutData, jobs };
+      let ran = yield { ...progress(), request };
+      if (!ran) {
+        ran = [];
+        for (const j of jobs) {
+          const { enemy } = opponents[j.opponent]!;
+          ran.push(scoredBattle(runBattle(lo, enemy, { mode: opts.mode, durationS: opts.durationS, seed: j.seed, trace: false }), enemy.length));
+          battles++;
+          yield progress();
+        }
+      } else battles += ran.length;
+      const by = opponents.map((_, o) => mean(ran!.slice(o * seeds, (o + 1) * seeds).map((r) => (byDamage ? r.player.damageDealt : matchScore(r, opts.shieldWeight).score))));
+      const y = wmean(by, weights);
+      tried.push({ c: countConnections(lo), y: byDamage ? Math.log(Math.max(1, y)) : y / 100 });
+    }
+    return tried;
+  }
+
   const { warnings, guarded } = skinQuestGuard(data, profile, startLo, !!opts.keepSkinQuests);
   const fits: Fits = Object.assign(
     (placements: Placement[]) => {
@@ -1083,18 +1130,31 @@ export function* optimize(
   best = top;
   let stall = 0; // builds since the best last improved
   let kick = opts.shakeUp?.size ?? 0;
-  // The placement table's best layouts of the same items first: they count as builds tried.
-  const opening = worth ? tableLayouts(data, profile, base, start.placements, worth, rng, fits, Math.min(TABLE_BUILDS, Math.floor(opts.iterations / 3))) : [];
-  for (const o of opening) {
-    const c: Candidate = yield* evaluate(o.lo, o.placements, start.id, 'rearrange the bag', 'its connections are worth the most, by what fights have shown');
-    if (c.objective <= top.objective) continue;
-    c.accepted = true;
-    top = c;
-    cur = c;
-    current = c;
-    best = c;
+  const table = worth;
+  const known = table && opts.tryouts !== false ? yield* tryOut(table, start.placements) : [];
+  // The table's best layouts of the same items first: they count as builds tried. With tryouts, in a few rounds: each one's fights correct the table for the next.
+  const most = Math.min(TABLE_BUILDS, Math.floor(opts.iterations / 3));
+  const fought = new Set([shapeOf(start.placements)]);
+  let done = 0;
+  for (let round = 0; table && round < (known.length ? TABLE_ROUNDS : 1); round++) {
+    if (round && done + most > opts.iterations / 2) break;
+    if (known.length) fits.worth = worth = correct(table, known);
+    for (const o of tableLayouts(data, profile, base, start.placements, worth!, rng, fits, most)) {
+      if (fought.has(shapeOf(o.placements))) continue;
+      fought.add(shapeOf(o.placements));
+      const c: Candidate = yield* evaluate(o.lo, o.placements, start.id, 'rearrange the bag', 'its connections are worth the most, by what fights have shown');
+      done++;
+      const y = byDamage ? Math.log(Math.max(1, wmean(c.opponents.map((s) => s.dealt), weights))) : c.meanScore / 100;
+      if (known.length) known.push({ c: countConnections(o.lo), y, weight: TRYOUT.scored });
+      if (c.objective <= top.objective) continue;
+      c.accepted = true;
+      top = c;
+      cur = c;
+      current = c;
+      best = c;
+    }
   }
-  for (let i = opening.length; i < opts.iterations; i++) {
+  for (let i = done; i < opts.iterations; i++) {
     if (opts.shakeUp && stall >= opts.shakeUp.patience) {
       // Stuck: several changes in a row from the best build, kept whatever they score.
       let from: Candidate = top;
