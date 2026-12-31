@@ -7,6 +7,7 @@
  */
 import type { GameData } from '../loader';
 import { ID_WIDTH as WIDTH, idCode, idOf, readSlot, slotCode } from '../saves/idCode';
+import type { ArenaDraws } from './draw';
 import { type ArenaPuzzle, arenaCheck, arenaPuzzle } from './puzzle';
 import { type ArenaEntry, type Placement, RANDOM, entryIssues, limitsOf } from './league';
 
@@ -66,12 +67,12 @@ export function decodeLeagueBuild(data: GameData, code: string): { league: strin
 export type ReadArena = { ok: true; puzzle: ArenaPuzzle; entry: ArenaEntry } | { ok: false; why: 'unreadable' | 'changed' | 'does_not_fit'; issues?: string[] };
 
 /** Reads a code and checks the build against the league: nothing in a code can give it more stars or Mythic gear. */
-export function decodeArena(data: GameData, code: string): ReadArena {
+export function decodeArena(data: GameData, code: string, draws?: ArenaDraws): ReadArena {
   const [head, seed, check, build] = (ARENA_CODE.exec(code.trim().toLowerCase().replace(/^.*?oga1\./s, 'OGA1.'))?.[0] ?? '').split('.');
   if (head !== HEAD || !seed || !check || !build) return { ok: false, why: 'unreadable' };
   const entry = decodeEntry(build);
   if (!entry) return { ok: false, why: 'unreadable' };
-  const puzzle = arenaPuzzle(data, seed);
+  const puzzle = arenaPuzzle(data, seed, draws);
   if (!puzzle || arenaCheck(puzzle) !== check) return { ok: false, why: 'changed' };
   const issues = entryIssues(data, puzzle.limits, entry);
   return issues.length ? { ok: false, why: 'does_not_fit', issues } : { ok: true, puzzle, entry };

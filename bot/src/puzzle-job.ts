@@ -12,6 +12,7 @@ import { ARENA_CODE, decodeArena, decodeEntry, encodeArena } from '../../src/eng
 import { shownRating } from '../../src/engine/arena/groups';
 import { RANDOM, isSameBuild, leagueList, leagueRatings } from '../../src/engine/arena/league';
 import { type ArenaPuzzle, arenaBuildsOn, arenaDailySeed, arenaPuzzle, arenaScore, arenaSeedParts, buildName } from '../../src/engine/arena/puzzle';
+import type { ArenaDraws } from '../../src/engine/arena/draw';
 import { arenaFile, withPlayers } from '../../src/engine/arena/standings';
 import type { Slot } from '../../src/engine/enhanced';
 import { decodePuzzle, encodePuzzle } from '../../src/engine/placement/code';
@@ -25,6 +26,8 @@ export interface Job {
   seed?: string;
   /** A day: describes that day's arena puzzle of every league. */
   arenaDay?: string;
+  /** Arena: the days' puzzles that came out of the build ladder. */
+  draws?: ArenaDraws;
   /** Arena: adds these players' builds (their codes) to their leagues, from a day on. Nothing is written: `joined` has the new file. */
   arenaJoin?: { today: string; from: string; players: { code: string; by: string }[] };
   /** Arena: other players' builds of the same puzzle, first one first (their codes). */
@@ -80,7 +83,7 @@ export type JobResult =
 const arenaFacts = (p: ArenaPuzzle): ArenaFacts => ({ seed: p.seed, league: p.league, leagueName: p.limits.name, target: p.target.name });
 
 function runArena(data: GameData, job: Job, code: string): JobResult {
-  const read = decodeArena(data, code);
+  const read = decodeArena(data, code, job.draws);
   if (!read.ok) return { ok: false, why: read.why };
   const { puzzle: p, entry } = read;
   const s = arenaScore(data, p, entry, job.seedBase, job.fightsPct);
@@ -126,7 +129,7 @@ export function runJob(data: GameData, job: Job): JobResult {
   };
   if (job.arenaJoin) return joinArena(data, job, job.arenaJoin);
   if (job.arenaDay !== undefined) {
-    const leagues = leagueList(data).flatMap((l) => arenaPuzzle(data, arenaDailySeed(l.id, job.arenaDay!)) ?? []).map(arenaFacts);
+    const leagues = leagueList(data).flatMap((l) => arenaPuzzle(data, arenaDailySeed(l.id, job.arenaDay!), job.draws) ?? []).map(arenaFacts);
     return { ok: true, puzzle: { seed: job.arenaDay, goal: 'arena', hero: '', opponent: null }, score: null, code: null, optimized: null, leagues };
   }
   if (job.code !== undefined && /oga1\./i.test(job.code)) return runArena(data, job, job.code);

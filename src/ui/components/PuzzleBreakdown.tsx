@@ -90,6 +90,9 @@ export const LINE = 27;
 /** A line of tiles, with the gap under it. */
 export const TILE = 54;
 
+/** A line of seven tiles on a short screen: when even those don't all fit, they get smaller. */
+export const SHORT_TILE = 45;
+
 /** `room`: the height there is. Lines when they all fit in it, else a tile each with the picture and its number, so nothing scrolls. */
 export function PuzzleBreakdown({ data, loadout, work, room, onPoint }: { room: number; data: GameData; loadout: Loadout; work: Readonly<Record<string, AverageWork>>; onPoint: (id: string | null) => void }) {
   const single = workRows(data, loadout, work);
@@ -107,7 +110,7 @@ export function PuzzleBreakdown({ data, loadout, work, room, onPoint }: { room: 
   const point = (r: WorkRow) => () => onPoint(loadout.entries.has(r.id) ? r.id : null);
   if (tiles)
     return (
-      <ul className={`puzzle-work tiles${Math.ceil(rows.length / 6) * TILE > room ? ' seven' : ''}`} aria-label="What each item did" onMouseLeave={() => onPoint(null)}>
+      <ul className={`puzzle-work tiles${Math.ceil(rows.length / 6) * TILE > room ? ' seven' : ''}${Math.ceil(rows.length / 7) * SHORT_TILE > room ? ' small' : ''}`} aria-label="What each item did" onMouseLeave={() => onPoint(null)}>
         {rows.map((r) => (
           <li key={r.id} className={r.idle ? 'idle' : ''} title={[r.count > 1 ? `${r.count}× ${r.name}, together` : r.name, r.damage ? `${formatShown(r.damage)} damage per fight` : '', ...r.did.map((d) => d.title), r.idle ? 'Does nothing here' : ''].filter(Boolean).join('\n')} onMouseEnter={point(r)}>
             {icon(r)}

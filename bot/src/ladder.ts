@@ -10,6 +10,8 @@ import type { GameData } from '../../src/engine/loader';
 import { type OwnBuild, decodeOwnBuild, mythicNeeds } from '../../src/engine/arena/account';
 import { type LadderFile, rankTable } from '../../src/engine/arena/ladder';
 import { Rng } from '../../src/engine/rng';
+import type { ArenaDraws } from '../../src/engine/arena/draw';
+import { ArenaDrawer } from './arena-draw';
 import type { BotConfig } from './config';
 import type { GitHub } from './github';
 import type { LadderFacts, LadderJob } from './ladder-job';
@@ -52,7 +54,18 @@ export class Ladder {
   private publishing = false;
   /** Failed this many times since the bot started: left alone until it starts again. */
   private failed = new Map<string, number>();
-  constructor(private d: LadderDeps) {}
+  private drawer: ArenaDrawer;
+  constructor(private d: LadderDeps) {
+    this.drawer = new ArenaDrawer({
+      cfg: d.cfg, data: d.data, store: d.store, seedOf: pairSeed,
+      ranked: () => this.standing().ranked.map(({ row }) => ({ name: row.name || 'New build', ...(row.player ? { by: row.player } : {}), build: this.own(row.code)! })),
+    });
+  }
+
+  /** The days' arena puzzles as the site has them: one that couldn't be published isn't played on Discord either. */
+  draws = (): ArenaDraws => (JSON.parse(this.d.store.get(PUBLISHED) || '{}') as Partial<LadderFile>).days ?? {};
+  /** How many builds each league's puzzle could be drawn from. */
+  drawCounts = () => this.drawer.counts();
 
   private read = new Map<string, OwnBuild | null>();
   /** Reading a code checks the whole build, so each is read once. */
@@ -82,6 +95,9 @@ export class Ladder {
     const { store, cfg, rules } = this.d;
     const { fit } = this.rows();
     const ok = (key: string) => (this.failed.get(key) ?? 0) < 3;
+    // Tomorrow's puzzles have a deadline, so they go first.
+    const draw = this.d.github && this.drawer.next(this.now(), () => this.left(fit) > 0, ok);
+    if (draw) return draw;
     const factsOf = (r: LadderRow) => ({
       job: { kind: 'facts' as const, code: r.code },
       key: `facts|${r.id}`,
@@ -180,11 +196,13 @@ export class Ladder {
   /** What the site gets, without the time. Nothing about who added a build. */
   private results(): Omit<LadderFile, 'updated'> {
     const { ranked, waiting, left } = this.standing();
+    const days = this.drawer.days();
     return {
       v: 2,
       fights: this.d.cfg.fights,
       waiting: waiting.length,
       left,
+      ...(Object.keys(days).length ? { days } : {}),
       builds: ranked.map(({ row, rating, wins }) => {
         const f = row.facts ? (JSON.parse(row.facts) as LadderFacts) : null;
         return { code: row.code, name: row.name || 'New build', ...(row.player ? { by: row.player } : {}), rating, wins, ...(f ? { cost: f.cost, max: f.max, achievable: f.achievable } : {}) };

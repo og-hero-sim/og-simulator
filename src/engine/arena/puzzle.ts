@@ -1,6 +1,6 @@
 /**
  * Arena puzzles (the owner's and players' idea, 2026-12-29): beat a target build of a league with any build that fits the
- * league, without losing to everyone else. The score is half the win rate against the target and half the average win rate
+ * league, without losing to everyone else. The day's builds come from the build ladder (draw.ts), or from the league's own when it has too few. The score is half the win rate against the target and half the average win rate
  * against the league's other builds, where a strong build counts more and builds with the same weakness share their weight (groups.ts). Every pair fights from both sides, because the side that acts first in a tick has
  * a small edge. How achievable the build is (realism.ts) doesn't change it.
  */
@@ -11,6 +11,7 @@ import type { Loadout } from '../loadout';
 import type { ArenaBuild } from '../model';
 import { opponentOf } from '../placement/score';
 import { Rng } from '../rng';
+import { type ArenaDraws, drawnOn } from './draw';
 import { type Losses, fieldAverage } from './groups';
 import { realismOf } from './realism';
 import { type ArenaEntry, type Limits, RANDOM, type Side, arenaRules, bought, entryIssues, fromArenaBuild, keepSetup, leagueRatings, limitsOf, lossesIn, loadoutOf, sideOf } from './league';
@@ -75,11 +76,18 @@ export function rivalsOf(data: GameData, limits: Limits, day: string | null = nu
     });
 }
 
-/** The puzzle of a seed ("arena-master-2026-12-30"), or null when there's none (no such league, or fewer than two builds in it). */
-export function arenaPuzzle(data: GameData, seed: string): ArenaPuzzle | null {
+/** The puzzle of a seed ("arena-master-2026-12-30"), or null when there's none (no such league, or fewer than two builds in it). `draws`: the days' puzzles out of the build ladder; a day without one plays with the league's own builds. */
+export function arenaPuzzle(data: GameData, seed: string, draws?: ArenaDraws): ArenaPuzzle | null {
   const at = arenaSeedParts(seed);
   const limits = at && limitsOf(data, at.league, seed);
   if (!limits) return null;
+  const fights = [arenaRules(data).target_fights, arenaRules(data).other_fights];
+  const drawn = drawnOn(data, draws, at.day, at.league);
+  if (drawn) {
+    const ratings = leagueRatings(drawn);
+    const [target, ...others] = drawn.map(({ entry, name, by, ...b }, i): ArenaRival => ({ name: buildName(data, { hero: entry.hero, name }), entry, ...sideOf(data, limits, entry), ...(by ? { by } : {}), losses: lossesIn(b, i), rating: ratings[i]! }));
+    return { seed, league: at.league, limits, target: target!, others, fights };
+  }
   const pool = rivalsOf(data, limits, at.day);
   if (pool.length < 2) return null;
   const rng = new Rng(`${seed}|target`);
@@ -88,7 +96,7 @@ export function arenaPuzzle(data: GameData, seed: string): ArenaPuzzle | null {
   // Random has every league's builds: some of them are enough.
   const others = pool.filter((_, i) => i !== pick);
   const some = at.league === RANDOM && others.length > 11 ? rng.sample(others, 11) : others;
-  return { seed, league: at.league, limits, target: pool[pick]!, others: some, fights: [arenaRules(data).target_fights, arenaRules(data).other_fights] };
+  return { seed, league: at.league, limits, target: pool[pick]!, others: some, fights };
 }
 
 /** Changes when anything that decides the score does: a code made with other data is refused instead of scored wrong. */

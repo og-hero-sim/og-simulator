@@ -37,7 +37,8 @@ const codes = written.map((c) => (readBuildCode(data, c) as { code: string }).co
 const ENTRY = fromArenaBuild(master[0]!);
 
 /** A ladder whose fights are made up: `strength` by code, the stronger wins 3 of 4. */
-function setup(o: { store?: Store; rules?: string; run?: (job: LadderJob) => Promise<LadderAnswer>; github?: boolean } = {}) {
+const MORNING = Date.parse('2027-01-10T09:00:00Z');
+function setup(o: { now?: () => number; store?: Store; rules?: string; run?: (job: LadderJob) => Promise<LadderAnswer>; github?: boolean } = {}) {
   const store = o.store ?? new Store();
   const told: string[] = [];
   const problems: string[] = [];
@@ -52,7 +53,7 @@ function setup(o: { store?: Store; rules?: string; run?: (job: LadderJob) => Pro
   };
   const stop = vi.fn();
   const ladder = new Ladder({
-    cfg, data, store, rules: { fights: o.rules ?? 'r1', prices: 'p1' },
+    cfg, data, store, now: o.now ?? (() => MORNING), rules: { fights: o.rules ?? 'r1', prices: 'p1' },
     runner: { run, stop },
     github: o.github === false ? null : { publishFile: async (branch, path, text) => void files.push({ branch, path, text }) },
     tell: async (t) => told.push(t),
@@ -333,7 +334,7 @@ describe('/ladder', () => {
     expect(run(s, 'add', { codes: codes[0]!, plus: '4' })).toContain('Added 1 build');
     expect(s.ladder.list()).toHaveLength(2);
     expect(run(s, 'add', { codes: codes[0]!, plus: '0' })).toContain('Already there');
-    const platinum = encodeLeagueBuild('platinum', fromArenaBuild(data.arena_builds.find((b) => b.league === 'platinum')!));
+    const platinum = encodeLeagueBuild('platinum', { ...fromArenaBuild(data.arena_builds.find((b) => b.league === 'platinum')!), mythic: [] });
     expect(run(s, 'add', { codes: platinum, plus: '4' })).toContain("can't be +4");
     expect(run(s, 'add', { codes: platinum, plus: '3' })).toContain('Added 1 build');
   });

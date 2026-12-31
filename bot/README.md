@@ -155,6 +155,10 @@ Arena builds that all fight each other on this server, round the clock; the site
   what it had to leave out. **Enter a build** on the site's ladder page writes the command with the HP and ATK picked for it. A build that costs more coins than any run brings in is refused, and one with a realistic score below 5% needs `sure:yes` (SPEC.md, `arena_leagues.yaml`). `plus` puts the weapons at that +x instead. `name` and `player` are optional, and public.
 - `/ladder puzzle-builds` adds the arena puzzles' builds, of one league or all, also with `plus`. `/ladder remove` takes one out and gives the command
   that puts it back. `/ladder status` shows the ranking, what's left and about how long it takes.
+- **Tomorrow's arena puzzles** are drawn from the ladder between `draw_from` and `draw_until` (UTC, `bot/src/arena-draw.ts`; the rules are
+  in SPEC.md and `data/arena_leagues.yaml`, `rules.draw`): the top of each weight class fights once with the league's stars, then the target
+  and the opponents are drawn and published in `ladder.json` (`days`, the last 8). It waits for new builds until `draw_latest`. `/ladder status`
+  says how many builds each league can be drawn from; with fewer than 6 that league plays with the builds in `data/arena_builds.yaml`.
 - `bot/ladder-builds.yaml` holds builds that come with an update, such as counters to a day's arena puzzles. The bot adds each
   one once when it starts and says so in #mod-channel; one that's taken out stays out.
 - **Fights**: every pair, whatever its stars and gear, gets 100 regular arena fights, half from each side; one that's won every time is decided

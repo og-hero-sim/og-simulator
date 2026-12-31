@@ -55,8 +55,8 @@ describe('the leagues', () => {
     const lim = limits('platinum');
     expect(entryIssues(data, lim, e)).toEqual([]);
     const says = (x: Partial<ArenaEntry>) => entryIssues(data, lim, { ...e, ...x }).join(' ');
-    expect(says({ mythic: [e.gear.weapon!] })).toMatch(/No Mythic gear in Platinum/);
-    expect(entryIssues(data, limits('diamond'), { ...first('diamond'), mythic: gearIds(first('diamond').gear) }).join()).toMatch(/Only 2 pieces can be Mythic/);
+    expect(says({ mythic: gearIds(e.gear).slice(0, 2) })).toMatch(/Only 1 piece can be Mythic in Platinum, this has 2/);
+    expect(entryIssues(data, limits('diamond'), { ...first('diamond'), mythic: gearIds(first('diamond').gear) }).join()).toMatch(/Only 4 pieces can be Mythic/);
     expect(says({ placements: e.placements.map((p) => ({ ...p, supply: !data.gear.has(p.item) })) })).toMatch(/can't be starting equipment/);
     expect(says({ links: ['not_a_skill'] })).toMatch(/link is still locked/);
     const other = [...data.gear.values()].find((g) => g.slot === 'weapon' && g.id !== e.gear.weapon)!.id;
@@ -71,7 +71,7 @@ describe('the leagues', () => {
     const ring = e.gear.rings[0]!;
     const twice = { ...e, gear: { ...e.gear, rings: [ring, ring] }, placements: e.placements.map((p) => (p.item === e.gear.rings[1] ? { ...p, item: ring } : p)) };
     expect(entryIssues(data, limits, { ...twice, mythic: [ring] })).toEqual([]);
-    expect(entryIssues(data, limits, { ...twice, mythic: [ring, e.gear.weapon!] }).join()).toMatch(/Only 2 pieces can be Mythic in Diamond, this has 3/);
+    expect(entryIssues(data, limits, { ...twice, mythic: [ring, e.gear.weapon!, e.gear.shield!, e.gear.gloves[0]!] }).join()).toMatch(/Only 4 pieces can be Mythic in Diamond, this has [56]/);
   });
 
   it('only open the links their stars open', () => {
@@ -202,7 +202,7 @@ describe('codes', () => {
     const e = p.target.entry;
     const bare = { ...e, gear: { weapon: null, shield: e.gear.shield, rings: [], gloves: [] }, placements: e.placements.filter((q) => !data.gear.has(q.item)) };
     expect(decodeEntry(encodeEntry(bare))).toMatchObject({ gear: bare.gear });
-    expect(decodeArena(data, encodeArena(p, { ...e, mythic: [e.gear.weapon!] }))).toMatchObject({ ok: false, why: 'does_not_fit' });
+    expect(decodeArena(data, encodeArena(p, { ...e, mythic: gearIds(e.gear).slice(0, 2) }))).toMatchObject({ ok: false, why: 'does_not_fit' });
     expect(decodeArena(data, 'OGA1.arena-platinum-2026-12-30.zzz.aaa')).toEqual({ ok: false, why: 'unreadable' });
     expect(decodeArena(data, encodeArena(p, e).replace(/\.[a-z0-9]+\.(?=[^.]+$)/, '.zzz.'))).toEqual({ ok: false, why: 'changed' });
   });
@@ -295,8 +295,8 @@ describe('a link to a build in its league', () => {
     expect(decodeLeagueBuild(data, code.replace('platinum', 'nowhere'))).toBeNull();
     expect(decodeLeagueBuild(data, code.replace('platinum', 'random'))).toBeNull();
     expect(decodeLeagueBuild(data, code.slice(0, -1))).toBeNull();
-    // Mythic gear Platinum doesn't have.
-    expect(decodeLeagueBuild(data, encodeLeagueBuild('platinum', { ...first('platinum'), mythic: [first('platinum').gear.weapon!] }))).toBeNull();
+    // More Mythic gear than Platinum has.
+    expect(decodeLeagueBuild(data, encodeLeagueBuild('platinum', { ...first('platinum'), mythic: gearIds(first('platinum').gear).slice(0, 2) }))).toBeNull();
   });
 });
 
@@ -329,7 +329,7 @@ describe("players' builds in a league", () => {
     const text = arenaFile(file, all, { from: '2027-01-05', before: arenaBuildsOn(data, '2027-01-04') });
     const { data: later, issues: found } = read(text);
     expect(found.filter((i) => /arena/.test(i.file ?? ''))).toEqual([]);
-    expect(later.arena_builds.find((b) => b.by)).toMatchObject({ by: 'Ana "the best"', league: 'platinum', hero: own.hero });
+    expect(later.arena_builds.find((b) => b.by === player.by)).toMatchObject({ by: 'Ana "the best"', league: 'platinum', hero: own.hero });
     const day = (d: typeof data, l: string, s: string) => arenaCheck(arenaPuzzle(d, arenaDailySeed(l, s))!);
     for (const l of [...LEAGUES, 'random']) expect(day(later, l, '2027-01-04')).toBe(day(data, l, '2027-01-04'));
     expect(day(later, 'platinum', '2027-01-05')).not.toBe(day(data, 'platinum', '2027-01-05'));
@@ -338,9 +338,9 @@ describe("players' builds in a league", () => {
   });
 
   it('a nearly known build, or one that breaks the limits, stays out', { timeout: 60_000 }, () => {
-// Platinum has no Mythic gear.
-    const mythic = { ...player, entry: { ...player.entry, mythic: [player.entry.gear.weapon!] } };
-    expect(withPlayers(data, 'platinum', [{ by: 'copy', entry: own }], 2).some((b) => b.by)).toBe(false);
+    // Platinum has one Mythic piece at most.
+    const mythic = { ...player, entry: { ...player.entry, mythic: gearIds(player.entry.gear).slice(0, 2) } };
+    expect(withPlayers(data, 'platinum', [{ by: 'copy', entry: own }], 2).some((b) => b.by === 'copy')).toBe(false);
     expect(standings(data, 'platinum', [mythic], { fights: 2 })).toEqual([]);
     expect(standings(data, 'platinum', [player], { fights: 2 })).toHaveLength(1);
   });

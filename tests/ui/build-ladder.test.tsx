@@ -138,7 +138,8 @@ describe('Build ladder', () => {
     expect(copy().disabled).toBe(true);
     fireEvent.change(box.getByLabelText('Paste a build code'), { target: { value: 'nonsense' } });
     expect(box.getByText(/That code doesn't work/)).toBeTruthy();
-    const first = sampleLadder(data).builds[0]!.code;
+    const at = (want: (b: OwnBuild) => boolean) => data.arena_builds.filter((x) => !x.gone).map((x) => encodeLeagueBuild(x.league, fromArenaBuild(x))).find((c) => want(decodeOwnBuild(data, c)!))!;
+    const first = at((x) => !tooDear(data, x.limits, x.entry) && !askFirst(data, realismOf(data, x.limits, x.entry)));
     fireEvent.change(box.getByLabelText('Paste a build code'), { target: { value: first } });
     fireEvent.change(box.getByRole('slider', { name: 'HP' }), { target: { value: '100' } });
     fireEvent.change(box.getByRole('slider', { name: 'ATK' }), { target: { value: '0' } });
@@ -148,7 +149,6 @@ describe('Build ladder', () => {
     expect(made.limits.stats).toMatchObject({ hp: Math.round(range.hp[1]), atk: Math.round(range.atk[0]) });
     expect(box.getByText(/% achievable/)).toBeTruthy();
     // The realistic score is always there; one no run can pay for can't be copied, one hardly any run gets asks first.
-    const at = (want: (b: OwnBuild) => boolean) => data.arena_builds.filter((x) => !x.gone).map((x) => encodeLeagueBuild(x.league, fromArenaBuild(x))).find((c) => want(decodeOwnBuild(data, c)!))!;
     const enter = (code: string) => fireEvent.change(box.getByLabelText('Paste a build code'), { target: { value: code } });
     enter(at((x) => !!tooDear(data, x.limits, x.entry)));
     expect(box.getByText(/This can't join the ladder: it costs \d+ coins/)).toBeTruthy();
