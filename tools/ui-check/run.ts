@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { build, preview } from 'vite';
 import type { Page } from 'playwright-core';
 import { openBrowser } from './browser';
-import { arenaPuzzles, arranged, buildLadder, checksAndShare, buildWindows, fightResult, firstVisit, gearList, look, navOnPage, puzzle, raidResult, touchBuild, tryOuts, returning, type Screen, SCREENS, tour, zoomed } from './flows';
+import { animations, arenaPuzzles, arranged, buildLadder, checksAndShare, buildWindows, fightResult, firstVisit, gearList, look, navOnPage, puzzle, raidResult, touchBuild, tryOuts, returning, type Screen, SCREENS, tour, zoomed } from './flows';
 import { FIX, type Problem } from './rules';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -83,7 +83,7 @@ async function visit(screen: Screen, storage: Record<string, string>, flow: (pag
   } catch (e) {
     // A step a player could do and the check couldn't: that is a finding too.
     await page.screenshot({ path: join(out, `${screen.name}-stopped-after-${last}.png`) }).catch(() => undefined);
-    found.set(`${screen.name}/stopped after ${last}`, [{ rule: 'page-error', what: 'the check could not go on', detail: (e as Error).message.split('\n').slice(0, 4).join(' ') }]);
+    found.set(`${screen.name}/stopped after ${last}`, [{ rule: 'page-error', what: 'the check could not go on', detail: [...errors, (e as Error).message.split('\n').slice(0, 4).join(' ')].join(' | ') }]);
   }
   await context.close();
 }
@@ -97,6 +97,7 @@ await Promise.all(
       ['raidResult', returning('compact'), raidResult],
       ['buildWindows', returning('compact'), buildWindows],
       ['fightResult', returning('compact'), fightResult],
+      ['animations', returning('compact'), animations],
       ['navOnPage', returning('compact', { navOnPage: true }), navOnPage],
       ['firstVisit', {}, firstVisit],
       ['tryOuts', returning('compact'), tryOuts],

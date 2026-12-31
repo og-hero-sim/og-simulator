@@ -32,6 +32,8 @@ import { type EnemyInput, buildEnemy, buildEnemyFromBuild, buildPlayer, withoutP
 import {
   type BagSnapshot,
   type BattleEvent,
+  type BattleFrame,
+  type FrameSide,
   type BattleResult,
   type CombatItem,
   type Combatant,
@@ -55,6 +57,8 @@ export interface BattleOptions {
   log?: boolean;
   /** Record the battle breakdown (default true); false leaves `trace` empty and runs a little faster. */
   trace?: boolean;
+  /** Record every tick for the replay (`frames` in the result). Changes nothing in the battle. */
+  frames?: boolean;
 }
 
 /** An event's shared rolls before the first one (made on first use: most events roll nothing). Never written to. */
@@ -156,6 +160,8 @@ interface ActivationKind {
   cast?: boolean;
   /** Set off by its own effect ("On Enemy Stun: … land a Critical Hit"). */
   bySelf?: boolean;
+  /** The item whose effect set it off (for the log). */
+  by?: string;
   /** Every hit crits. */
   sureCrit?: boolean;
   /** The items that led to it (Battle.chain). */
@@ -177,6 +183,8 @@ class Battle implements EffectApi {
   private readonly bossFights: Set<number>;
   private readonly logOn: boolean;
   private readonly log: BattleEvent[] = [];
+  private readonly frames: BattleFrame[] | null;
+  private frameItems: Partial<Record<Side, readonly string[]>> = {};
   private readonly warnings = new Set<string>();
   private readonly reports: Record<string, ItemReport> = {};
   /** What each item and status did, by kind of modifier, with every chance roll (the battle breakdown). */
@@ -296,6 +304,7 @@ class Battle implements EffectApi {
     this.chainTicks = ticksOf(cfg.timing.spell_chain_seconds);
     this.queueTicks = cfg.timing.hit_queue_seconds > 0 ? Math.max(1, Math.round(cfg.timing.hit_queue_seconds / this.tickS)) : 0;
     this.logOn = opts.log ?? false;
+    this.frames = opts.frames ? [] : null;
     this.trace = opts.trace === false ? new NoTrace() : new BattleTrace();
 
     this.mode = opts.mode ?? 'stage';
@@ -477,7 +486,11 @@ class Battle implements EffectApi {
       try {
         if (i === 0) this.start();
         else this.nextFight();
-        while (!this.fightOver && this.fightTick < this.fightLimit && this.tick < this.totalLimit) this.step();
+        this.frames?.push(this.frame(i));
+        while (!this.fightOver && this.fightTick < this.fightLimit && this.tick < this.totalLimit) {
+          this.step();
+          this.frames?.push(this.frame(i));
+        }
       } catch (e) {
         if (!(e instanceof EndlessLoop)) throw e;
         this.stopEndless(e);
@@ -496,6 +509,8 @@ class Battle implements EffectApi {
           this.logOn && this.emitLog({ type: 'note', side: 'enemy', detail: 'Time is up: the raid boss defeats you (nothing prevents it)' });
         }
       }
+      // What came after the last tick (the time limit) belongs to it.
+      if (this.frames?.length) this.frames[this.frames.length - 1] = this.frame(i);
       this.trace.endFight(this.tick, this.tickS);
       this.fights.push({
         enemy: this.sides.enemy.name,
@@ -946,7 +961,7 @@ class Battle implements EffectApi {
     // running. Extra hits and recasts come out of the same cast.
     const castTicks = own || how.bySelf ? it.castTicks : (it.activatedCastTicks ?? it.castTicks);
     if (castTicks && !cast && !extra && !recast) {
-      this.logAttack(it, it.hits);
+      this.logAttack(it, it.hits, how.by);
       this.later(castTicks, () => this.activate(it, 0, { ...how, cast: true }));
       return;
     }
@@ -963,7 +978,7 @@ class Battle implements EffectApi {
     const wasted = once && this.actedAt.get(it.id) === this.tick;
     if (once) this.actedAt.set(it.id, this.tick);
     this.reports[it.id]!.activations++;
-    if (!own) this.logOn && this.emitLog({ type: 'activation', side: it.side, source: it.id, detail: `${it.name} activated${recast ? ' again' : ''}${wasted ? ' (wasted: it already acted this tick)' : ''}` });
+    if (!own) this.logOn && this.emitLog({ type: 'activation', side: it.side, source: it.id, by: how.by, detail: `${it.name} activated${recast ? ' again' : ''}${wasted ? ' (wasted: it already acted this tick)' : ''}` });
     // Items this activation sets off (Lightning Rod on the Stun it causes) go after it finishes its own
     // effects, in the same tick: Instant Freeze spends its 25 Freeze before it can be activated again.
     const queued: (() => void)[] = [];
@@ -1012,6 +1027,7 @@ class Battle implements EffectApi {
    */
   triggerActivation(it: CombatItem, depth: number, how: { recast?: boolean; chained?: boolean; bySelf?: boolean; sureCrit?: boolean } = {}) {
     const { recast, chained, bySelf, sureCrit } = how;
+    const by = this.traceCtx?.owner.id;
     const chain = this.chain;
     // "Even when linked to other spells, it cannot activate itself."
     if (chained && !this.cfg.combat.spell_chain_returns && chain.includes(it.id)) return;
@@ -1031,17 +1047,17 @@ class Battle implements EffectApi {
         const last = Math.max(this.weaponSlot.get(it.id) ?? -Infinity, this.tick);
         const at = last + this.spacingOf(it);
         this.weaponSlot.set(it.id, at);
-        this.later(at - this.tick, () => this.activate(it, 0, { recast: true, fromQueue: true, chain }));
+        this.later(at - this.tick, () => this.activate(it, 0, { recast: true, fromQueue: true, chain, by }));
         return;
       }
       if (this.recastTicks > 0) {
         const at = Math.max(this.recastAt.get(it.id) ?? -Infinity, this.tick) + this.recastTicks;
         this.recastAt.set(it.id, at);
-        this.later(at - this.tick, () => this.activate(it, 0, { recast: true, chain }));
+        this.later(at - this.tick, () => this.activate(it, 0, { recast: true, chain, by }));
         return;
       }
     }
-    const kind: ActivationKind = { recast, bySelf, sureCrit, chain: recast || chained ? chain : [] };
+    const kind: ActivationKind = { recast, bySelf, sureCrit, by, chain: recast || chained ? chain : [] };
     if (chained && this.chainTicks > 0) {
       this.later(this.chainTicks, () => this.activate(it, 0, kind));
       return;
@@ -1066,15 +1082,16 @@ class Battle implements EffectApi {
   }
 
   /** The log shows an attack when it starts, so its hits come a cast time later. */
-  private logAttack(it: CombatItem, hits: number) {
-    this.logOn && this.emitLog({ type: 'attack', side: it.side, source: it.id, detail: `${it.name} attacks${hits > 1 ? ` (${hits} hits)` : ''}` });
+  private logAttack(it: CombatItem, hits: number, by?: string) {
+    this.logOn && this.emitLog({ type: 'attack', side: it.side, source: it.id, by, detail: `${it.name} attacks${hits > 1 ? ` (${hits} hits)` : ''}` });
   }
 
   /** `cast` = its cast time has passed already (or it has none); `logged` = the log has it from when the cast started. */
   attack(it: CombatItem, depth: number, cast = !it.castTicks, logged = false, sureCrit = false) {
     if (this.fightOver || !it.damage || (!(cast && it.castTicks) && this.sealed(it)) || this.dead(it.side)) return;
+    const by = this.traceCtx?.category === 'extra_attack' ? this.traceCtx.owner.id : undefined;
     if (!cast) {
-      this.logAttack(it, it.hits);
+      this.logAttack(it, it.hits, by);
       this.later(it.castTicks!, () => this.attack(it, 0, true, true, sureCrit));
       return;
     }
@@ -1084,7 +1101,7 @@ class Battle implements EffectApi {
     this.ctxOutcome('extra_attack', this.itemRef(it), {});
     const hits = it.hits + (it.nextExtraHits ?? 0);
     it.nextExtraHits = 0;
-    if (!logged) this.logAttack(it, hits);
+    if (!logged) this.logAttack(it, hits, by);
     this.emit('on_attack', it.side, it, depth);
     this.bookHits(it, hits);
     const rolled = new Set<string>();
@@ -1410,6 +1427,8 @@ class Battle implements EffectApi {
       target: to.side,
       amount: amt,
       crit: opts.crit,
+      status: opts.status,
+      blocked: toBlock,
       detail: `${type}${opts.status ? ` (${opts.status})` : ''}: ${Math.round(amt)} → ${to.name}${toBlock > 0 ? ` (${Math.round(toBlock)} to block)` : ''}${absorbed > 0 ? ` (${Math.round(absorbed)} absorbed)` : ''}`,
     });
     if (to.hp <= 0) {
@@ -1568,7 +1587,7 @@ class Battle implements EffectApi {
     const n = (this.lastHitDamage * pct) / 100;
     if (n <= 0) return;
     addStacks(this.sides[owner.side], status, n, owner.side);
-    this.logOn && this.emitLog({ type: 'status', side: owner.side, source: owner.id, detail: `${owner.name}: +${Math.round(n)} ${status} (now ${Math.round(stacksOf(this.sides[owner.side], status))})` });
+    this.logOn && this.emitLog({ type: 'status', side: owner.side, source: owner.id, target: owner.side, status, amount: n, detail: `${owner.name}: +${Math.round(n)} ${status} (now ${Math.round(stacksOf(this.sides[owner.side], status))})` });
   }
 
   /** `pct` % of what `status` charged last round (the build's carried_counters): it counts as charged now (Echo, user 2026-12-24). */
@@ -1625,7 +1644,7 @@ class Battle implements EffectApi {
       removeStacks(c, id, use);
       c.hp += healed;
       this.healClearsDelayed(c, want, healed);
-      this.logOn && this.emitLog({ type: 'heal', side: c.side, amount: healed, detail: `${c.name}: ${id} refills ${Math.round(healed)} HP (${Number(use.toFixed(2))} stacks, ${Number(stacksOf(c, id).toFixed(2))} left)` });
+      this.logOn && this.emitLog({ type: 'heal', side: c.side, status: id, amount: healed, detail: `${c.name}: ${id} refills ${Math.round(healed)} HP (${Number(use.toFixed(2))} stacks, ${Number(stacksOf(c, id).toFixed(2))} left)` });
       if (c.hp >= full) break;
     }
   }
@@ -1705,6 +1724,8 @@ class Battle implements EffectApi {
         side: inflicter,
         source: owner?.id,
         target: target.side,
+        status,
+        amount: 1,
         detail: `${owner?.name ?? target.name}: ${verb ?? '+'} ${status} on ${target.name}${durationS ? ` for ${durationS}s` : ''}`,
       });
       if (def.behaviour === 'stun' && owner) this.emit('on_stun', owner.side, owner, depth);
@@ -1743,6 +1764,7 @@ class Battle implements EffectApi {
       side: inflicter,
       source: owner?.id,
       target: target.side,
+      status,
       amount: n,
       detail: `${owner?.name ?? target.name}: ${verb ?? '+'}${verb ? ' ' : ''}${n} ${status} on ${target.name}${durationS ? ` for ${durationS}s` : ''} (now ${stacksOf(target, status)})`,
     });
@@ -1758,7 +1780,7 @@ class Battle implements EffectApi {
         addStacks(foe, status, back, target.side, until);
         this.moves[target.side].reflected += back;
         this.trace.outcome(target.side, 'reflect', 'Reflected', `status:${status}`, this.fighterRef(foe), { amount: back });
-        this.logOn && this.emitLog({ type: 'status', side: target.side, target: foe.side, amount: back, detail: `${target.name}: reflects ${back} ${status} onto ${foe.name} (now ${stacksOf(foe, status)})` });
+        this.logOn && this.emitLog({ type: 'status', side: target.side, target: foe.side, status, amount: back, detail: `${target.name}: reflects ${back} ${status} onto ${foe.name} (now ${stacksOf(foe, status)})` });
       }
     }
   }
@@ -2401,7 +2423,7 @@ class Battle implements EffectApi {
     const n = Math.floor((s.stacks * pct) / 100 + 1e-9);
     if (n <= 0) return;
     addStacks(target, status, n, s.inflicter);
-    this.logOn && this.emitLog({ type: 'status', side: owner.side, source: owner.id, target: target.side, amount: n, detail: `${owner.name}: ${status} on ${target.name} +${pct}% (+${n}, now ${stacksOf(target, status)})` });
+    this.logOn && this.emitLog({ type: 'status', side: owner.side, source: owner.id, target: target.side, status, amount: n, detail: `${owner.name}: ${status} on ${target.name} +${pct}% (+${n}, now ${stacksOf(target, status)})` });
     // They count as inflicted: Nature's Ring's 2.5x sets off Belladonna's Tear in one big hit (owner, 2026-12-29).
     this.emit('on_status_applied', owner.side, owner, depth, status, n);
   }
@@ -2547,7 +2569,7 @@ class Battle implements EffectApi {
     const prev = item.sealedUntil;
     item.sealedUntil = Math.max(item.sealedUntil, this.tick + this.ticksFor(durationS));
     this.trace.seal(by.side, by.id, by.name, this.itemRef(item), this.tick, prev, item.sealedUntil, this.tickS);
-    this.logOn && this.emitLog({ type: 'status', side: by.side, source: by.id, detail: `${by.name}: seals ${item.name} for ${durationS}s` });
+    this.logOn && this.emitLog({ type: 'status', side: by.side, source: by.id, item: item.id, detail: `${by.name}: seals ${item.name} for ${durationS}s` });
   }
 
   randomOpponentItems(owner: CombatItem, n: number): CombatItem[] {
@@ -2632,7 +2654,7 @@ class Battle implements EffectApi {
     this.listenerCache = {};
     this.readsCache.delete(item.id);
     this.reports[item.id]!.name = `${item.name} → ${def.name}`;
-    this.logOn && this.emitLog({ type: 'note', side: item.side, source: item.id, detail: `${item.name} becomes ${def.name}` });
+    this.logOn && this.emitLog({ type: 'note', side: item.side, source: item.id, becomes: def.id, detail: `${item.name} becomes ${def.name}` });
   }
 
   bump(key: string): number {
@@ -2681,6 +2703,32 @@ class Battle implements EffectApi {
   /** Callers write `this.logOn && this.emitLog(…)`, so a battle without a log never builds the text. */
   private emitLog(e: Omit<BattleEvent, 't'>) {
     this.log.push({ t: this.t, ...e });
+  }
+
+  /** Both sides as they are now, for the replay. */
+  private frame(fight: number): BattleFrame {
+    return { t: this.t, fight, events: this.log.length, player: this.frameSide(this.sides.player), enemy: this.frameSide(this.sides.enemy) };
+  }
+
+  private frameSide(c: Combatant): FrameSide {
+    const before = this.frameItems[c.side];
+    const items = before && before.length === c.items.length && c.items.every((it, i) => it.id === before[i]) ? before : c.items.map((it) => it.id);
+    this.frameItems[c.side] = items;
+    return {
+      hp: c.hp,
+      maxHp: c.maxHp,
+      block: c.block,
+      berserk: c.berserkEnabled ? c.berserkStacks : 0,
+      statuses: Object.fromEntries([...c.statuses].filter(([, v]) => v.stacks > 0).map(([k, v]) => [k, v.stacks])),
+      items,
+      charge: c.items.map((it) => this.chargeOf(it)),
+      sealed: c.items.filter((it) => this.sealed(it)).map((it) => it.id),
+    };
+  }
+
+  private chargeOf(it: CombatItem): number {
+    if (it.baseCooldown !== null && !it.schedule && (it.maxAttacks === null || it.attacks < it.maxAttacks)) return Math.max(0, Math.min(1, it.progress));
+    return it.skill?.intervalTicks ? Math.min(1, it.skill.ticks / it.skill.intervalTicks) : -1;
   }
 
   private report(c: Combatant): CombatantReport {
@@ -2744,6 +2792,7 @@ class Battle implements EffectApi {
       dps: duration > 0 ? this.dealt.player / duration : 0,
       seed: this.opts.seed ?? 1,
       log: this.log,
+      ...(this.frames ? { frames: this.frames } : {}),
       bags: this.bags,
       trace: this.trace.list(),
       warnings: [...this.warnings],

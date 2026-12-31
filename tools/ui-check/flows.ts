@@ -610,6 +610,62 @@ export async function fightResult(page: Page, screen: Screen, take: Take) {
   await take('fight-result');
 }
 
+/** The battle animations (owner, 2026-12-31): the switch, a fight against a build stopped at a few moments, then a raid. */
+export async function animations(page: Page, screen: Screen, take: Take) {
+  const phone = screen.name === 'phone';
+  await page.waitForSelector('.bag', { state: 'attached' });
+  const step = async (name: string) => phone && page.locator('nav.steps button', { hasText: name }).click();
+  const replay = page.locator('.replay:visible');
+  const run = page.getByRole('button', { name: /^Run (battle|[\d,]+ battles)$/ }).first();
+  const at = async (part: number) => {
+    const bar = page.getByRole('slider', { name: 'Time in the battle' });
+    await bar.scrollIntoViewIfNeeded();
+    const b = (await bar.boundingBox())!;
+    await page.mouse.click(b.x + b.width * part, b.y + b.height / 2);
+    await replay.evaluate((el, block) => el.scrollIntoView({ block }), phone ? ('start' as const) : ('nearest' as const));
+    await page.waitForTimeout(100);
+  };
+  await goTo(page, 'Arena', 'Battle');
+  await step('Opponent');
+  await page.locator('select[aria-label="Opponent build"]:visible').selectOption('b:example');
+  await step('Fight');
+  const toggle = page.getByRole('switch', { name: 'Battle animations' });
+  await toggle.scrollIntoViewIfNeeded();
+  await take('animations-off');
+  await toggle.click();
+  await run.click();
+  await replay.waitFor({ timeout: 60000 });
+  const extra: Problem[] = [];
+  await page.waitForTimeout(1200);
+  const clock = () => page.locator('.rp-time').innerText();
+  const before = await clock();
+  await page.waitForTimeout(300);
+  if ((await clock()) === before) extra.push({ rule: 'page-error', what: 'the battle animation', detail: 'does not play by itself' });
+  await take('animations-playing', { extra: extra.splice(0) });
+  await page.getByRole('button', { name: 'Pause' }).click();
+  const height = (await replay.boundingBox())!.height;
+  await page.getByRole('button', { name: 'Next moment' }).click();
+  await take('animations-step');
+  for (const part of [0.3, 0.7, 0.995]) {
+    await at(part);
+    const now = (await replay.boundingBox())!;
+    // Nothing jumps while it plays, and on a computer it all shows at once.
+    if (!phone && now.height > screen.height) extra.push({ rule: 'off-screen', what: 'the battle animation', detail: `${Math.round(now.height)}px tall` });
+    if (Math.abs(now.height - height) > 30) extra.push({ rule: 'bag-moves', what: 'the battle animation', detail: `its height changed by ${Math.round(now.height - height)}px` });
+    await take(`animations-${Math.round(part * 100)}`, { extra: extra.splice(0) });
+  }
+  // The four running columns, on a phone further down.
+  await at(0.4);
+  await page.locator('.rp-timeline').evaluate((el) => el.scrollIntoView({ block: innerWidth < 500 ? 'center' : 'nearest' }));
+  await take('animations-columns');
+  await goTo(page, 'Raid', 'Battle');
+  await step('Fight');
+  await run.click();
+  await page.waitForTimeout(600);
+  await at(0.5);
+  await take('animations-raid');
+}
+
 /** The mode and page lists on the page (Settings), and the border between the bag and the items dragged both ways. */
 export async function navOnPage(page: Page, screen: Screen, take: Take) {
   if (screen.name === 'phone') return;
