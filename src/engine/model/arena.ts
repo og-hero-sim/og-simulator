@@ -18,8 +18,8 @@ export const ArenaLeagueSchema = z
     /** Every weapon's artifact. */
     artifact_stars: stars,
     auras: z.record(Id, stars),
-    /** How many gear pieces may be Mythic; the rest is Legendary. */
-    mythic_gear: stars,
+    /** How many Mythic gear pieces the ladder builds have that are drawn for it, fewest and most. Nobody may wear more than the most; the rest is Legendary. */
+    mythic_gear: range,
     /** How many of the Dragon's Blessings, and the best rarity they come in. */
     blessings: z.object({ count: stars, rarity: Rarity }).strict(),
     skin_stars: stars,
@@ -49,6 +49,23 @@ export const ArenaLeaguesFileSchema = z
         close_enough_pct: z.number().min(1).max(100),
         ask_below_pct: z.number().min(0).max(100),
         best_target_pct: z.number().min(0).max(100),
+        /** The day's puzzles out of the build ladder (draw.ts). */
+        draw: z
+          .object({
+            /** The first day that can have one. */
+            from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+            /** With fewer builds in a weight class, the league's own builds play. */
+            least: z.number().int().min(2),
+            /** The top this % of a class can be drawn, at least and at most this many builds. */
+            top_pct: z.number().min(1).max(100),
+            top_least: z.number().int().min(2),
+            top_most: z.number().int().min(2),
+            /** The target is one of the best this many. */
+            targets: z.number().int().positive(),
+            /** How many others are drawn. */
+            opponents: z.number().int().positive(),
+          })
+          .strict(),
         builds_max: z.number().int().positive(),
         builds_simulator: z.number().int().min(0),
         builds_per_hero: z.number().int().positive(),

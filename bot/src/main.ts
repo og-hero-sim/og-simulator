@@ -15,7 +15,7 @@ import { Ladder } from './ladder';
 import { ownList } from './ladder-discord';
 import { ladderRules } from './ladder-rules';
 import { ladderRunner } from './ladder-runner';
-import { puzzleRunner } from './puzzle-runner';
+import { puzzleRunner, withDraws } from './puzzle-runner';
 import { Puzzles } from './puzzles-discord';
 import { Requests } from './requests';
 import { Store } from './store';
@@ -68,7 +68,7 @@ async function main() {
     site: cfg.site,
     client,
     store,
-    run: puzzleRunner(env.gameDataDir, cfg.puzzles.timeout_min * 60_000),
+    run: withDraws(puzzleRunner(env.gameDataDir, cfg.puzzles.timeout_min * 60_000), () => ladder.draws()),
     problem: (where, e) => bot.error(where, e),
     github: github && { gh: github, base: cfg.export.base },
     tell: (text) => bot.mod(text),

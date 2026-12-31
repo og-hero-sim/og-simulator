@@ -196,6 +196,11 @@ ladder:
   publish_min: 5
   # 200 builds are 19900 matchups.
   max_builds: 200
+  # Tomorrow's arena puzzles are drawn from the ladder in the evening, UTC hours. Once new builds have fought everyone, or at draw_latest
+  # anyway. Not done by draw_until: that day plays with the leagues' own builds. (What's drawn: data/arena_leagues.yaml, rules.draw.)
+  draw_from: 18
+  draw_latest: 21
+  draw_until: 23.75
   # The results: one file on a branch of its own in export.repo, always a single commit, so nothing piles up and nothing is deployed.
   branch: ladder-data
   path: ladder.json

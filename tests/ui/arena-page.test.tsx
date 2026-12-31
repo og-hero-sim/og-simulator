@@ -13,6 +13,9 @@ import { twoRows } from '../../src/ui/components/ArenaPics';
 import { tileText, workRows } from '../../src/ui/components/PuzzleBreakdown';
 import { PuzzlePage } from '../../src/ui/components/PuzzlePage';
 import { readArena, saveArena } from '../../src/ui/state/arenas';
+import { LADDER_URL, forgetDraws } from '../../src/ui/state/ladder';
+import { drawFrom } from '../../src/engine/arena/draw';
+import { encodeLeagueBuild } from '../../src/engine/arena/code';
 import { enginePool } from '../../src/ui/workers/pool';
 
 const { data: all } = loadGameDataFromDir(join(__dirname, '../../data'));
@@ -25,12 +28,20 @@ const P = arenaPuzzle(data, SEED)!;
 
 const copied: string[] = [];
 const said: string[] = [];
+/** What the ladder's address answers; unless a test says otherwise, nothing was ever published. */
+let ladder: () => Promise<Response>;
 beforeEach(() => {
+  ladder = async () => new Response('', { status: 404 });
+  forgetDraws();
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => (url === LADDER_URL ? ladder() : new Response('', { status: 404 }))));
   localStorage.clear();
   copied.length = said.length = 0;
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: vi.fn(async (t: string) => void copied.push(t)) } });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 const open = (link: string | null) => render(<PuzzlePage data={data} say={(t) => said.push(t)} link={link} />);
 const score = () => screen.getByLabelText('My score').textContent!;
 const checkButton = () => screen.getByRole('button', { name: /^Check/ }) as HTMLButtonElement;
@@ -398,6 +409,55 @@ describe('Best builds', () => {
     cleanup();
     open(null);
     expect(screen.getByRole('tab', { name: 'Random puzzle' }).getAttribute('aria-selected')).toBe('true');
+  });
+});
+
+describe("a day's puzzle drawn from the build ladder (owner, 2026-12-31)", () => {
+  const DAY = '2027-01-05';
+  const seed = `arena-diamond-${DAY}`;
+  // The league's builds the other way round, so that the draw's target is another build.
+  const from = data.arena_builds.filter((b) => b.league === 'diamond').reverse().map((b) => ({ code: encodeLeagueBuild('diamond', fromArenaBuild(b)), name: `Drawn ${b.name}`, by: 'Someone' }));
+  const drawn = drawFrom(data, seed, from, from.map((_, i) => from.map((_, j) => (i === j ? 0.5 : i < j ? 0.8 : 0.2))));
+  const file = (days: unknown) => async () => new Response(JSON.stringify({ v: 2, updated: 'x', fights: 100, waiting: 0, left: 0, builds: [], days }));
+  const drawnPuzzle = arenaPuzzle(data, seed, { [DAY]: { diamond: drawn } })!;
+  beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(`${DAY}T12:00:00Z`) }));
+
+  it('plays the drawn builds, also from a code, which is read with the same draw', async () => {
+    ladder = file({ [DAY]: { diamond: drawn } });
+    open(encodeArena(drawnPuzzle, drawnPuzzle.others[0]!.entry));
+    expect(screen.getByText(/Loading the day's opponents/)).toBeTruthy();
+    expect(await screen.findByText(drawnPuzzle.target.name)).toBeTruthy();
+    expect(drawnPuzzle.target.name).toContain('Drawn');
+    expect(said).toEqual([]);
+    expect(readArena(seed, arenaCheck(drawnPuzzle))!.now.hero).toBe(drawnPuzzle.others[0]!.entry.hero);
+    // Another league without a draw that day has its own builds.
+    fireEvent.click(screen.getByRole('tab', { name: 'Platinum' }));
+    expect(await screen.findByText(arenaPuzzle(data, `arena-platinum-${DAY}`)!.target.name)).toBeTruthy();
+  });
+
+  it("never shows another puzzle when the draw can't be loaded: it says so, tries again when asked, and practice still works", async () => {
+    ladder = async () => { throw new Error('offline'); };
+    open(seed);
+    expect(await screen.findByText(/Couldn't load the day's opponents/)).toBeTruthy();
+    expect(document.querySelector('.arena-room')).toBeNull();
+    ladder = file({ [DAY]: { diamond: drawn } });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(drawnPuzzle.target.name)).toBeTruthy();
+    cleanup();
+    forgetDraws();
+    ladder = async () => { throw new Error('offline'); };
+    open(seed);
+    fireEvent.click(await screen.findByRole('button', { name: 'Practice' }));
+    expect(document.querySelector('.arena-room')).toBeTruthy();
+  });
+
+  it('days before the first draw and the Random league need no file', () => {
+    ladder = async () => { throw new Error('offline'); };
+    open(`arena-random-${DAY}`);
+    expect(document.querySelector('.arena-room')).toBeTruthy();
+    cleanup();
+    open(SEED);
+    expect(document.querySelector('.arena-room')).toBeTruthy();
   });
 });
 

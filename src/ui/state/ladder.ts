@@ -1,4 +1,5 @@
 /** The build ladder's results: the Discord bot's server fights round the clock and puts them in one file (bot/config.yaml, `ladder`). */
+import type { ArenaDraws } from '../../engine/arena/draw';
 import { type LadderFile, readLadder } from '../../engine/arena/ladder';
 
 export const LADDER_URL = 'https://raw.githubusercontent.com/og-hero-sim/og-simulator/ladder-data/ladder.json';
@@ -14,6 +15,17 @@ export async function fetchLadder(): Promise<LadderFile | null> {
   if (!file) throw new Error("the file can't be read");
   return file;
 }
+
+let known: { at: number; draws: ArenaDraws } | null = null;
+/** The arena puzzles drawn from the ladder. A file without this day may be from before it was drawn, so it's only believed for a while. */
+export async function drawsFor(day: string): Promise<ArenaDraws> {
+  if (known && (known.draws[day] || Date.now() - known.at < LADDER_EVERY_MS)) return known.draws;
+  const draws = (await fetchLadder())?.days ?? {};
+  known = { at: Date.now(), draws };
+  return draws;
+}
+/** For tests: nothing was loaded yet. */
+export const forgetDraws = () => void (known = null);
 
 /** "just now", "5 minutes ago", "3 hours ago", "2 days ago". */
 export function ago(iso: string, now = Date.now()): string {

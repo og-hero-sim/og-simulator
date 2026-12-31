@@ -38,6 +38,17 @@ rules:
   close_enough_pct: 75
   ask_below_pct: 5
   best_target_pct: 50          # [UNVERIFIED] how often the league's best build is the day's target; other days it's one of the others
+  # Each day's puzzles come from the build ladder (owner, 2026-12-31: "choose one of the current top builds and a random subset of like a
+  # top chunk of the builds in its weight class ... just find a good balance"). A build's weight class is its number of Mythic pieces
+  # (`mythic_gear` of the leagues). The numbers are [UNVERIFIED], picked for balance.
+  draw:
+    from: '2027-01-01'         # the first day that can have one
+    least: 6                   # with fewer builds in the class, that league plays with its builds in arena_builds.yaml
+    top_pct: 50                # drawn from the best half of the class ...
+    top_least: 12              # ... but from at least this many (all of them in a small class)
+    top_most: 20
+    targets: 3                 # the target is one of the best 3 with the league's account, never the day before's again
+    opponents: 8
   builds_max: 16               # [UNVERIFIED] builds in a league; the weakest leave when a player's joins
   builds_simulator: 4          # [UNVERIFIED] of those, how many the simulator's own keep once players' builds need the room
   simulator_pets: [mimic]      # always among the pets of the simulator's builds (owner, 2026-12-30: "put mimic on every enemy build")
@@ -50,7 +61,7 @@ leagues:
     pet_stars: 5
     artifact_stars: 4
     auras: { blessing_of_order: 2, judicators_blade: 2 }
-    mythic_gear: 6             # [UNVERIFIED] all of it ("master league build is full mythic" in the players' chat)
+    mythic_gear: [5, 6]        # owner, 2026-12-31: "max is 5-6 mythic then diamond is 2-4 and plat 0-1"; more than the last number isn't allowed
     blessings: { count: 5, rarity: mythic }   # [UNVERIFIED] the best rarity they come in
     skin_stars: 5              # [UNVERIFIED]
   - id: diamond
@@ -60,7 +71,7 @@ leagues:
     pet_stars: 4
     artifact_stars: 4
     auras: { blessing_of_order: 1, judicators_blade: 1 }
-    mythic_gear: 2             # [UNVERIFIED] "Diamond is 2 mythic" in the players' chat
+    mythic_gear: [2, 4]
     blessings: { count: 5, rarity: legendary }   # [UNVERIFIED] the best rarity they come in
     skin_stars: 2              # [UNVERIFIED]
   - id: platinum
@@ -70,7 +81,7 @@ leagues:
     pet_stars: 3
     artifact_stars: 0
     auras: { blessing_of_order: 0, judicators_blade: 0 }
-    mythic_gear: 0             # [UNVERIFIED]
+    mythic_gear: [0, 1]
     blessings: { count: 5, rarity: epic }   # [UNVERIFIED] the best rarity they come in
     skin_stars: 0              # [UNVERIFIED]
 # The Random league: every hero, pet and gear piece gets its own stars and rarity from the day, the same for everyone. All [UNVERIFIED].

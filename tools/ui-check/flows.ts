@@ -746,6 +746,7 @@ export async function puzzle(page: Page, screen: Screen, take: Take) {
 export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
   await page.waitForSelector('.bag', { state: 'attached' });
   const locked = screen.width >= 1100;
+  await page.route(LADDER_URL, (r) => r.fulfill({ status: 404, body: '' }));
   await page.evaluate(() => (location.hash = '#puzzle=arena-diamond-2026-12-31'));
   await page.reload();
   const scored = async () => {
@@ -845,6 +846,20 @@ export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
   await page.getByRole('button', { name: 'Try it' }).first().click();
   await scored();
   await take('arena-tried', { locked });
+  // A day drawn from the build ladder, and one that can't be loaded.
+  const { data } = loadGameDataFromDir(join(fileURLToPath(new URL('.', import.meta.url)), '../../data'));
+  await page.clock.setFixedTime(new Date('2027-01-05T12:00:00Z'));
+  await page.unroute(LADDER_URL);
+  await page.route(LADDER_URL, (r) => r.abort());
+  await page.evaluate(() => (location.hash = '#puzzle=arena-diamond-2027-01-05'));
+  await page.reload();
+  await page.getByRole('button', { name: 'Try again' }).waitFor();
+  await take('arena-not-loaded', { locked });
+  await page.unroute(LADDER_URL);
+  await page.route(LADDER_URL, (r) => r.fulfill({ status: 200, body: JSON.stringify(sampleLadder(data, undefined, '2027-01-05')), contentType: 'application/json', headers: { 'access-control-allow-origin': '*' } }));
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await page.locator('.arena-room .bag').waitFor();
+  await take('arena-drawn', { locked });
 }
 
 /** The build ladder on the Puzzle page, with made-up results: its cards, one picked, its search, a build exported and one opened from it, and no results. */
