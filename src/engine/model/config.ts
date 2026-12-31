@@ -138,6 +138,8 @@ export const ConfigSchema = z
         pet_activation_points: int.default(5),
         /** Skins each hero wears (a skin goes on a hero it fits; its skill works for the whole build). One hero: up to 2. */
         skins_per_hero: int.default(1),
+        /** The two heroes may be of the same class. */
+        same_class: z.boolean().default(false),
         /** The one skill link each hero gets, by the order picked: the star level its slot opens at (main 4★, second 8★). */
         link_slot_stars: z.object({ main: int, partner: int }).strict().default({ main: 4, partner: 8 }),
         /** Hero-exclusive items can be in the shop for either hero, or only the main hero. */

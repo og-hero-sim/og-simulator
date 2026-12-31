@@ -48,7 +48,7 @@ const stored = () => document.querySelectorAll('.stored-item').length;
 
 describe('Clear all', () => {
   const ask = () => {
-    fireEvent.click(document.querySelector('.bag-tools button:nth-of-type(2)')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
     return within(screen.getByRole('dialog', { name: 'Clear the bag?' }));
   };
   it('leaves the storage unless its box is ticked; one undo brings both back', async () => {

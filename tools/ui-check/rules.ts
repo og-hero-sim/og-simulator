@@ -203,7 +203,7 @@ export function measure({ locked }: MeasureOptions): Problem[] {
     const top = document.elementFromPoint(x, y);
     if (!top || el.contains(top) || top.contains(el) || el.closest('label')?.contains(top)) continue;
     // Things that are meant to lie over the page.
-    if (top.closest('.message-toast, .arrange-layer, [role=dialog], .menu, .item-float, .checks-pop, .tooltip, .guide, .ps-pop, .picker-list, .dialog-backdrop') && !el.closest('[role=dialog], .menu, .item-float, .checks-pop, .ps-pop, .picker-list')) continue;
+    if (top.closest('.message-toast, .arrange-layer, [role=dialog], .menu, .item-float, .checks-pop, .tooltip, .landing, .ps-pop, .picker-list, .dialog-backdrop') && !el.closest('[role=dialog], .menu, .item-float, .checks-pop, .ps-pop, .picker-list')) continue;
     // A bar that stays put while the page scrolls under it.
     let bar: Element | null = locked ? null : top;
     while (bar && !['fixed', 'sticky'].includes(getComputedStyle(bar).position)) bar = bar.parentElement;
@@ -226,7 +226,7 @@ export function measure({ locked }: MeasureOptions): Problem[] {
       const c = clipper(el, axis)?.el.getBoundingClientRect();
       return c && (axis === 'x' ? r.left < c.left - 1 || r.right > c.right + 1 : y < c.top || y > c.bottom);
     })) continue;
-    const LAYER = '.arrange-layer, [role=dialog], .menu, .item-float, .checks-pop, .tooltip, .guide, .ps-pop, .picker-list, .dialog-backdrop';
+    const LAYER = '.arrange-layer, [role=dialog], .menu, .item-float, .checks-pop, .tooltip, .landing, .ps-pop, .picker-list, .dialog-backdrop';
     let seen = 0;
     let over: Element | null = null;
     while (seen < Math.min(r.width, text)) {

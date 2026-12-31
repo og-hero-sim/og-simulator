@@ -254,7 +254,8 @@ async function tryHold(page: Page, screen: Screen, take: Take) {
 
 /** A game screenshot with pets over the bag: what's found, then the build it makes. */
 async function tryScreenshot(page: Page, screen: Screen, take: Take) {
-  await page.locator('.bag-tools').getByRole('button', { name: 'Screenshot → bag' }).click();
+  await page.locator('.picker-actions').getByRole('button', { name: 'Import' }).click();
+  await page.getByRole('button', { name: 'From a screenshot' }).click();
   await page.locator('.shot-import input[type=file]').setInputFiles(join(import.meta.dirname, '../../tests/fixtures/screenshots/arena-pets.jpg'));
   await page.locator('.shot-pet').nth(2).waitFor({ timeout: 60000 });
   await take('screenshot-read');
@@ -334,6 +335,8 @@ export async function arranged(page: Page, screen: Screen, take: Take) {
 async function goTo(page: Page, mode: string, label?: string) {
   const nav = page.getByRole('navigation', { name: 'Sections' });
   const menu = async () => {
+    // The menu that is still sliding away isn't one to click in.
+    await page.locator('.sidebar.leaving').waitFor({ state: 'detached' });
     if (!(await nav.isVisible())) await page.getByRole('button', { name: 'Menu' }).click();
   };
   await menu();
@@ -516,6 +519,45 @@ export async function tour(page: Page, screen: Screen, take: Take) {
   await take('optimize');
   await goTo(page, 'Double Up', 'Build');
   await take('build-two-heroes', build);
+}
+
+/** An item moved over others, the check about it and its way there; two heroes; the settings as a code (players, 2026-12-30). */
+export async function checksAndShare(page: Page, screen: Screen, take: Take) {
+  const phone = screen.name === 'phone';
+  const step = async (name: string) => phone && page.locator('nav.steps button', { hasText: name }).click();
+  await page.waitForSelector('.bag', { state: 'attached' });
+  await step('Items & bag');
+  await page.locator('.bag').first().scrollIntoViewIfNeeded();
+  const cell = page.locator('.bag .item-cell').first();
+  await cell.click();
+  const before = await box(page, '.bag');
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp');
+  await page.waitForTimeout(300);
+  const after = await box(page, '.bag');
+  const moved = Math.max(...(['x', 'y', 'width', 'height'] as const).map((k) => Math.abs(after[k] - before[k])));
+  await take('build-moved-up', { extra: moved > 1 ? [{ rule: 'bag-moves', what: 'an item moved to the top', detail: `the bag moved or grew ${Math.round(moved)}px` }] : [] });
+  await page.getByRole('button', { name: 'Show Checks' }).click();
+  await take('build-checks');
+  await page.getByRole('button', { name: 'Show me where' }).first().click();
+  await page.locator('.shown-here').waitFor();
+  await take('build-check-shown');
+  await page.keyboard.press('Escape');
+  await page.mouse.move(2, 2);
+  await page.waitForTimeout(400);
+  await goTo(page, 'Testing', 'Build');
+  await step('Hero');
+  // Open the second hero's list and take the first one that may play.
+  await page.locator('.ps-button[title="Second hero"]').click();
+  await take('two-heroes-list');
+  await page.getByRole('listbox', { name: 'Second hero choices' }).getByRole('option', { name: /Rebecca/ }).click();
+  await page.mouse.move(2, 2);
+  await take('two-heroes');
+  if (phone) await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('region', { name: 'Share settings' }).scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: 'Copy mine' }).click();
+  await page.waitForTimeout(150);
+  await take('settings-share');
 }
 
 /** The windows of the build list: starting over with unsaved changes, naming a build with its game mode, the list itself. */

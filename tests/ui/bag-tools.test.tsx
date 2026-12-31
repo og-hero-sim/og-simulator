@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** The buttons under the bag (user, 2026-12-12): a "Screenshot → bag" / "Bag → screenshot" pair, no "Edit cells". */
 import { join } from 'node:path';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readDataDir } from '../../src/engine/loader-node';
 
@@ -38,9 +38,12 @@ const start = async (custom = '') => {
 };
 
 describe('buttons under the bag', () => {
-  it('a paired Screenshot → bag / Bag → screenshot; Bag → screenshot copies the picture in one click', async () => {
+  it('Bag → screenshot copies the picture in one click', async () => {
     await start();
-    expect(screen.getByRole('button', { name: /Screenshot → bag/ })).toBeTruthy();
+    // A screenshot into the bag is one of Import's two ways now (Discord suggestion, 2026-12-29).
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+    expect(within(screen.getByRole('dialog', { name: 'Import a build' })).getByRole('button', { name: 'From a screenshot' })).toBeTruthy();
+    fireEvent.keyDown(window, { key: 'Escape' });
     fireEvent.click(screen.getByRole('button', { name: /Bag → screenshot/ }));
     await waitFor(() => expect(copyImage).toHaveBeenCalledTimes(1));
     expect(await copyImage.mock.calls[0]![0]).toBe(picture);

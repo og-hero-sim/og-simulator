@@ -73,8 +73,7 @@ describe('weapon picker', () => {
 
 describe('bag box', () => {
   it('the status above the bag is always one line, and the bag and storage take no text selection', () => {
-    expect(css).toMatch(/\.bag-status > \* \{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; \}/);
-    expect(css).not.toMatch(/\.bag-status > \.muted:hover \{ white-space: normal; \}/);
+    expect(css).toMatch(/\.bag-panel > \.panel-head > h2 \{ flex: 1; min-width: 0; contain: inline-size; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; \}/);
     expect(css).toMatch(/\.bag-wrap, \.storage, \.bag-and-storage, \.bag-and-storage \* \{ user-select: none;/);
     const app = readFileSync(join(ROOT, 'src/ui/App.tsx'), 'utf8');
     expect(app).toMatch(/className="bag-and-storage" onDragStart=\{\(e\) => e\.preventDefault\(\)\} onPointerDownCapture=\{\(\) => window\.getSelection\(\)\?\.removeAllRanges\(\)\}/);

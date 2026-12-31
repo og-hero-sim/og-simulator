@@ -3,22 +3,32 @@
  * empty slot shows an empty-slot picture. Clicking one opens its full inputs under the row (clicking it again
  * closes them). The box's view (list / compact) is kept in this browser.
  */
-import { type PointerEvent as ReactPointerEvent, type ReactNode, useState } from 'react';
+import { type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useState } from 'react';
 import { dragJustEnded } from '../drag';
 import { assetUrl, petCostIcon } from '../assets';
 import { ViewToggle } from './ItemBrowser';
 
 export type BoxView = 'list' | 'compact';
 
+const storedView = (key: string): BoxView => {
+  try {
+    return localStorage.getItem(key) === 'compact' ? 'compact' : 'list';
+  } catch {
+    return 'list';
+  }
+};
+const viewReaders = new Set<() => void>();
+/** Reads every box's list / pictures choice again (imported settings). */
+export const rereadBoxViews = () => viewReaders.forEach((f) => f());
+
 export function useBoxView(box: string): [BoxView, (v: BoxView) => void, ReactNode] {
   const key = `og-sim/box-view/${box}`;
-  const [view, setView] = useState<BoxView>(() => {
-    try {
-      return localStorage.getItem(key) === 'compact' ? 'compact' : 'list';
-    } catch {
-      return 'list';
-    }
-  });
+  const [view, setView] = useState<BoxView>(() => storedView(key));
+  useEffect(() => {
+    const read = () => setView(storedView(key));
+    viewReaders.add(read);
+    return () => void viewReaders.delete(read);
+  }, [key]);
   const set = (v: BoxView) => {
     setView(v);
     try {
@@ -42,6 +52,10 @@ export interface SlotTile {
   badge?: string;
   /** Not open yet: a lock over the slot (user, 2026-12-13). */
   locked?: boolean;
+  /** Two heroes: whose slot it is, as a small portrait in the corner. */
+  owner?: string;
+  /** The weapon's artifact: its picture, greyed without it, and its stars (Discord suggestion, 2026-12-29). */
+  artifact?: { src: string; stars: number | null };
   /** Pet activation cost: that many blue gems, like the game. */
   cost?: number;
   dim?: boolean;
@@ -95,6 +109,13 @@ export function SlotTiles({ tiles, open, onOpen, label, className = '' }: { tile
                   <rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor" />
                   <path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" strokeWidth="1.8" />
                 </svg>
+              )}
+              {t.owner && <img className="slot-owner" src={t.owner} alt="" draggable={false} />}
+              {t.artifact && (
+                <span className={`slot-artifact${t.artifact.stars === null ? ' off' : ''}`} aria-hidden="true">
+                  <img src={t.artifact.src} alt="" draggable={false} />
+                  {t.artifact.stars === null ? '-' : `${t.artifact.stars}★`}
+                </span>
               )}
               {t.cost ? <span className="slot-cost" aria-hidden="true">{Array.from({ length: t.cost }, (_, k) => <img key={k} src={petCostIcon()} alt="" />)}</span> : null}
               {t.badge && <span className="slot-badge">{t.badge}</span>}

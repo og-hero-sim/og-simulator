@@ -7,7 +7,7 @@ import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { buildLoadout, nextGearDef } from '../../src/engine/loadout';
 import { LayoutSchema, type Profile } from '../../src/engine/model';
 import { availableSupplies, validateLoadout } from '../../src/engine/validate';
-import { type FixContext, fixAll, fixesFor } from '../../src/ui/state/issueFixes';
+import { type FixContext, fixAll, fixesFor, placeOfIssue } from '../../src/ui/state/issueFixes';
 import { type UiLayout, withIds } from '../../src/ui/state/layoutOps';
 
 const data = loadGameDataFromDir(join(__dirname, '..', '..', 'data')).data;
@@ -111,5 +111,41 @@ describe('Fix all', () => {
     // Placed one after the other: the two pieces don't land on the same cells.
     expect(after.placements.filter((x) => x.item === 'spiral_spear' || x.item === 'wooden_shield_gear')).toHaveLength(2);
     expect(issuesOf(p, after).filter((i) => i.code === 'overlap')).toHaveLength(1);
+  });
+});
+
+/** Discord suggestions of 29 and 30 December 2026: a way from every check to what it's about, and fixes for skill links. */
+describe('skill link checks', () => {
+  const links = (p: Profile) => p.heroes[0]!.links;
+  const check = (heroes: string, code: string) => {
+    const p = profileOf(`heroes: ${heroes}\nactive_hero: raven\n`);
+    const l = layoutOf([]);
+    const issue = issuesOf(p, l).find((i) => i.code === code)!;
+    expect(issue, code).toBeTruthy();
+    const [fix, ...more] = fixesFor(issue, ctxOf(p, l));
+    expect(more).toEqual([]);
+    fix!.profile!(p);
+    expect(issuesOf(p, l).some((i) => i.code === code)).toBe(false);
+    return { p, label: fix!.label, issue };
+  };
+  it('one more link than the stars allow: the last one goes', () => {
+    const { p, label } = check('[{ id: raven, stars: 0, links: [ultra_focus] }, { id: sniper, stars: 9 }]', 'link_slots');
+    expect(label).toBe('Remove the last link');
+    expect(links(p)).toEqual([]);
+  });
+  it("a link whose hero hasn't the stars for it: that link goes", () => {
+    const { p, label, issue } = check('[{ id: raven, stars: 9, links: [ultra_focus] }, { id: sniper, stars: 1 }]', 'link_locked');
+    expect(label).toBe('Remove the link');
+    expect(links(p)).toEqual([]);
+    expect(placeOfIssue(issue)).toEqual({ step: 'skins', box: 'battle.links' });
+  });
+  it('every check leads somewhere', () => {
+    const at = (code: string, more = {}) => placeOfIssue({ level: 'error', code, message: '', ...more });
+    expect(at('overlap', { instanceIds: ['a'] })).toEqual({ step: 'items', box: 'battle.bag', item: 'a' });
+    expect(at('pet_cost').box).toBe('battle.pets');
+    expect(at('gear_not_placed', { ref: 'x' }).box).toBe('battle.gear');
+    expect(at('skin_quest').box).toBe('battle.skins');
+    expect(at('hero_not_owned').step).toBe('profile');
+    expect(at('dual_same_class').box).toBe('battle.hero');
   });
 });

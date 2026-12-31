@@ -3,7 +3,7 @@
  * in the list, kept as it's edited until it's saved under a name. Each saved build's row opens it; its white
  * pencil renames it, its green arrow saves the build being edited over it and its red bin deletes it (all ask
  * first). With "Preview bag" on, the list shows each build's bag under its name, 3 to a row.
- * Beside it: Save (to the open build, or under a new name), New build, Import and Export (build codes, 2026-11-24).
+ * Beside it: New build and Save (to the open build, or under a new name); under it Import and Export (build codes, 2026-11-24).
  */
 import { matches, typing } from '../keybinds';
 import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -35,7 +35,9 @@ interface Props {
   nav?: ReactNode;
   /** The box's name, before the build list on its line. */
   label?: ReactNode;
-  /** Buttons after the build list, on its line (Preview bag). */
+  /** Beside Export: the bag as a picture. */
+  shareButtons?: ReactNode;
+  /** Buttons at the end of the second line (Preview bag, Arrange). */
   headButtons?: ReactNode;
   /** What each build has in it (gear, items, pets), for the search box. */
   contents?: Record<string, string[]>;
@@ -90,6 +92,18 @@ type Ask =
 export const DownloadIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
     <path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z" fill="currentColor" />
+  </svg>
+);
+/** Into the tray (Import) or out of it (Export). */
+export const TrayIcon = ({ dir }: { dir: 'in' | 'out' }) => (
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
+    <path d={dir === 'in' ? 'M12 3.5v11.5M7.5 10.8L12 15l4.5-4.2' : 'M12 15V3.5M7.5 7.7L12 3.5l4.5 4.2'} />
+  </svg>
+);
+const PlusIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+    <path d="M12 5v14M5 12h14" />
   </svg>
 );
 export const TrashIcon = () => (
@@ -323,18 +337,24 @@ export function BuildPicker(p: Props) {
   return (
     <div className={`build-picker${p.nav ? ` with-nav${tight ? ' tight' : ''}` : ''}`} ref={box} {...hover}>
       {p.nav && <div className="picker-nav">{p.nav}</div>}
-      {/* Line 1: the box's name, the build list, then its own buttons (Preview bag); line 2: Save, New, Import, Export (user, 2026-12-13). */}
+      {/* Line 1: the box's name, the build list, New and Save; line 2: Import, Export, the bag as a picture, then the box's own buttons. */}
       <div className="row picker-bar picker-line">
         {p.label && <h2 className={`picker-label${p.noTemp ? ' whose' : ''}`} title={typeof p.label === 'string' ? p.label : undefined}>{p.label}</h2>}
         <button className="picker-button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((o) => !o)} title="Open, rename, save over or delete a saved build">
           <span className="name">{active || (p.noTemp ? 'Not saved' : 'Temp build')}</span>
           {isTemp && <span className="small muted">not in your list</span>}
-          {dirty && <span className="unsaved" title="Unsaved changes (kept in this browser until you save)">● unsaved</span>}
+          {dirty && <span className="unsaved" title="Unsaved changes (kept in this browser until you save)">●<span className="unsaved-word"> unsaved</span></span>}
           <span aria-hidden="true">▾</span>
         </button>
-        {p.headButtons}
-      </div>
-      <div className="row picker-bar picker-actions">
+        {/* New build and Save beside the list; pictures for New build, Import and Export (Discord suggestion, 2026-12-29). */}
+        <button
+          className="bar-icon"
+          aria-label="New build"
+          onClick={() => (dirty || (isTemp && p.tempHasItems) || canCopy ? askNew() : p.onNew())}
+          title="New build: start over in the temp build, with the same hero, gear, pets and skins"
+        >
+          <PlusIcon />
+        </button>
         <button
           className="primary"
           disabled={!!active && !dirty && !saveEnabled}
@@ -343,18 +363,16 @@ export function BuildPicker(p: Props) {
         >
           Save
         </button>
-        <button
-          onClick={() => (dirty || (isTemp && p.tempHasItems) || canCopy ? askNew() : p.onNew())}
-          title="Start over in the temp build, with the same hero, gear, pets and skins"
-        >
-          New build
+      </div>
+      <div className="row picker-bar picker-actions">
+        <button className="bar-icon" aria-label="Import" onClick={() => setAsk({ kind: 'import' })} title={`Import: ${p.onScreenshot ? 'a build code someone shared, or a game screenshot' : 'a build code someone shared'}`}>
+          <TrayIcon dir="in" />
         </button>
-        <button onClick={() => setAsk({ kind: 'import' })} title="Open a build code someone shared">
-          Import
+        <button className="bar-icon" aria-label="Export" onClick={() => setAsk({ kind: 'export' })} title="Export: this build as a short code to copy and share">
+          <TrayIcon dir="out" />
         </button>
-        <button onClick={() => setAsk({ kind: 'export' })} title="This build as a short code to copy and share">
-          Export
-        </button>
+        {p.shareButtons}
+        {p.headButtons}
         {p.extraButtons}
       </div>
       {open && (
@@ -441,7 +459,7 @@ export function BuildPicker(p: Props) {
       )}
       {ask?.kind === 'import' && (
         <ImportCodeDialog
-          title="Import a build code"
+          title="Import a build"
           allowAccount={!!p.allowAccount}
           note={dirty ? `It opens in place of ${active ? `"${active}"` : 'the temp build'}; you'll be asked about your unsaved changes first.` : `It opens in place of ${active ? `"${active}"` : 'the temp build'} (save it to keep it).`}
           onClose={done}
