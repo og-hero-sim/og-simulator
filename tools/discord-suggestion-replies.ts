@@ -8,6 +8,10 @@
  *   - https://discord.com/channels/<server>/<post> Hero box now shows the stars beside the name.
  *   - https://discord.com/channels/<server>/<other post>
  *
+ * More posts with the same reply can follow the first link by their ids alone (a filled-in pull request link has room
+ * for about 8,000 characters):
+ *   - https://discord.com/channels/<server>/<post> <other post> <other post>: Built in an earlier update.
+ *
  * Each line gets one reply in that forum post: the text after the link, or the PR's patch notes when the line has
  * no text of its own. A PR without that section replies nowhere. Replies never ping anyone.
  *
@@ -107,11 +111,18 @@ export function extractSuggestionReplies(body: string | null | undefined): Sugge
     if (!linkMatch) continue;
     const link = linkMatch[1]!;
     const threadId = threadIdFromLink(link);
-    if (!threadId || seen.has(threadId)) continue;
-    seen.add(threadId);
-    // The reply text is whatever follows the link, minus a leading separator (—, –, -, :, |).
-    const after = raw.slice(linkMatch.index! + linkMatch[0].length).replace(/^[\s)\]]*([—–:|-]+\s*)?/, '').trim();
-    out.push({ threadId, link, text: after === '' ? null : after });
+    if (!threadId) continue;
+    const rest = raw.slice(linkMatch.index! + linkMatch[0].length);
+    // Ids of more posts that get the same reply, right after the link.
+    const more = rest.match(/^(?:\s+\d{17,20}(?!\d))+/)?.[0] ?? '';
+    // The reply text is whatever follows, minus a leading separator (—, –, -, :, |).
+    const after = rest.slice(more.length).replace(/^[\s)\]]*([—–:|-]+\s*)?/, '').trim();
+    const server = link.match(/^.*?\/channels\/[^/]+/)![0];
+    for (const [id, url] of [[threadId, link], ...(more.match(/\d+/g) ?? []).map((m) => [m, `${server}/${m}`])] as [string, string][]) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      out.push({ threadId: id, link: url, text: after === '' ? null : after });
+    }
   }
   return out;
 }
