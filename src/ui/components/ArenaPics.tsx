@@ -21,6 +21,8 @@ export interface Shown {
   src?: string;
   color?: string;
   badge?: string;
+  /** The badge is the weapon's +x, which small pictures show too. */
+  level?: boolean;
   /** Written beside the picture, where the picture alone doesn't say what it is. */
   text?: string;
 }
@@ -35,7 +37,7 @@ export function PicRow({ label, pics, children }: { label: string; pics: Shown[]
           const tile = (
             <span key={t.key} className="slot-tile" title={t.label} style={t.color ? ({ ['--rc' as string]: t.color } as CSSProperties) : undefined}>
               <img src={t.src} alt={t.label} />
-              {t.badge && <span className="slot-badge">{t.badge}</span>}
+              {t.badge && <span className={`slot-badge${t.level ? ' gear-level' : ''}`}>{t.badge}</span>}
             </span>
           );
           return t.text ? (
@@ -53,11 +55,13 @@ export function PicRow({ label, pics, children }: { label: string; pics: Shown[]
   );
 }
 
-export function BuildPics({ data, limits, entry }: { data: GameData; limits: Limits; entry: ArenaEntry }) {
+/** `levels`: the weapon's +x is always on its picture, +0 as well (the build ladder: the builds there have different ones). */
+export function BuildPics({ data, limits, entry, levels }: { data: GameData; limits: Limits; entry: ArenaEntry; levels?: boolean }) {
   const gear = gearIds(entry.gear).map((id, i): Shown => {
     const g = data.gear.get(id)!;
     const { rarity, tier } = pieceOf(limits, entry, id, i);
-    return { key: `${id}${i}`, label: `${g.name}, ${cap(rarity)}${tier ? ` +${tier}` : ''}`, src: gearPic(g), color: rarityColor(rarity), badge: tier ? `+${tier}` : undefined };
+    const level = !!levels && i === 0 && !!entry.gear.weapon;
+    return { key: `${id}${i}`, label: `${g.name}, ${cap(rarity)}${tier || level ? ` +${tier}` : ''}`, src: gearPic(g), color: rarityColor(rarity), badge: tier || level ? `+${tier}` : undefined, level };
   });
   const pets = entry.pets.map((id): Shown => {
     const p = data.pets.get(id)!;

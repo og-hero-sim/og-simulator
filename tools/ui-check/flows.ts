@@ -873,7 +873,9 @@ export async function buildLadder(page: Page, screen: Screen, take: Take) {
   await page.reload();
   const cards = page.locator('.ladder-card');
   await cards.nth(5).waitFor();
-  await take('ladder', { locked });
+  // The owner, 2026-12-31: "I need the +4 to be visible on the page along with the same for all other builds".
+  const levels = await page.locator('.ladder-card .gear-level').evaluateAll((els) => els.filter((e) => e.getClientRects().length && /^\+\d$/.test(e.textContent!)).length);
+  await take('ladder', { locked, extra: levels === (await cards.count()) ? [] : [{ rule: 'puzzle', what: "the weapons' +x", detail: `shows on ${levels} of ${await cards.count()} cards` }] });
   await cards.nth(1).locator('.ladder-head').click();
   await take('ladder-picked', { locked, extra: (await page.locator('.ladder-won').count()) === (await cards.count()) - 1 ? [] : [{ rule: 'puzzle', what: "the picked build's wins", detail: "aren't on every other card" }] });
   await cards.last().scrollIntoViewIfNeeded();

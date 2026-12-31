@@ -43,6 +43,14 @@ describe('Build ladder', () => {
     expect(screen.getByText(/2 new builds still fighting · 17 matchups left/)).toBeTruthy();
   });
 
+  it("shows the weapon's +x on every build, +0 as well (the owner, 2026-12-31)", async () => {
+    open();
+    await waitFor(() => cards());
+    const all = ladderBuilds(data, sampleLadder(data));
+    expect(cards().map((c) => c.querySelector('.ladder-pics .gear-level')?.textContent)).toEqual(all.map((b) => `+${b.account.gear[0]!.tier}`));
+    expect(new Set(all.map((b) => b.account.gear[0]!.tier)).size).toBeGreaterThan(1);
+  });
+
   it('a click shows what that build wins against every other one, a second click hides it', async () => {
     open();
     await waitFor(() => cards());
