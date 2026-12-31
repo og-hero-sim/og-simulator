@@ -1,7 +1,7 @@
 /** Keeps ladder-job.ts running while there's something to fight, one job at a time. */
 import { type ChildProcess, fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import type { LadderAnswer, LadderJob } from './ladder-job';
+import { ALIVE, type LadderAnswer, type LadderJob } from './ladder-job';
 
 export interface LadderRunner {
   run: (job: LadderJob) => Promise<LadderAnswer>;
@@ -11,7 +11,8 @@ export interface LadderRunner {
 
 const FILE = fileURLToPath(new URL('./ladder-job.ts', import.meta.url));
 
-export function ladderRunner(dataDir: string, cpuPct: number, { timeoutMs = 10 * 60_000, execArgv = process.execArgv } = {}): LadderRunner {
+/** `stuckMs`: a job that shows no sign of life for this long is stopped (it says so after every two battles). */
+export function ladderRunner(dataDir: string, cpuPct: number, { stuckMs = 60_000, execArgv = process.execArgv } = {}): LadderRunner {
   let child: ChildProcess | null = null;
   const stop = () => {
     child?.kill('SIGKILL');
@@ -27,10 +28,10 @@ export function ladderRunner(dataDir: string, cpuPct: number, { timeoutMs = 10 *
           c.off('message', answered).off('exit', gone).off('error', broke);
           act();
         };
-        const answered = (m: unknown) => end(() => done(m as LadderAnswer));
+        const answered = (m: unknown) => (m === ALIVE ? void timer.refresh() : end(() => done(m as LadderAnswer)));
         const gone = (code: number | null, signal: string | null) => end(() => ((child = null), fail(new Error(`the ladder's fighter stopped (${signal ?? code})`))));
         const broke = (e: Error) => end(() => (stop(), fail(e)));
-        const timer = setTimeout(() => end(() => (stop(), fail(new Error("a matchup of the ladder took too long")))), timeoutMs);
+        const timer = setTimeout(() => end(() => (stop(), fail(new Error(`no battle finished in ${Math.round(stuckMs / 1000)} seconds`)))), stuckMs);
         c.on('message', answered).on('exit', gone).on('error', broke);
         c.send(job);
       }),

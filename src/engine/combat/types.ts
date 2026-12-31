@@ -241,6 +241,14 @@ export interface BattleResult {
   trace: TraceEntry[];
   /** Things the simulation couldn't do (unsupported effects / conditions / statuses). */
   warnings: string[];
+  /** Effects set each other off without end in one moment, so the battle was stopped (combat.max_chain_depth). */
+  endless?: Endless;
+}
+
+/** Whose items went round in a circle (null: both sides'), and which. That side loses the battle. */
+export interface Endless {
+  side: Side | null;
+  items: string[];
 }
 
 /** A bag as it was at the start of a fight: its usable cells and each item's cells (by combat item id). */

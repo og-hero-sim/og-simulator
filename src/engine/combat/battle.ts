@@ -37,6 +37,7 @@ import {
   type Combatant,
   type CombatantReport,
   type DamageType,
+  type Endless,
   type FightResult,
   type ItemReport,
   type Side,
@@ -67,6 +68,13 @@ interface Listener {
 }
 
 export class BattleSetupError extends Error {}
+
+/** Thrown when triggers nest deeper than combat.max_chain_depth; caught in Battle.run. `steps` fills up on the way out, innermost first. */
+class EndlessLoop extends Error {
+  steps: { side: Side; item?: string }[] = [];
+}
+/** The innermost steps that show who goes round in the circle; the ones before them only led there. */
+const LOOP_STEPS = 100;
 
 /** Item events: whose item did it matters (watch: self / dots / any). */
 const ITEM_EVENTS = new Set([
@@ -263,6 +271,9 @@ class Battle implements EffectApi {
   private tick = 0;
   private fightTick = 0;
   private fightOver = false;
+  /** Triggers inside triggers right now. */
+  private nested = 0;
+  private endless: Endless | undefined;
   private fightWinner: Side = 'enemy';
   private fightReason: 'death' | 'timeout' = 'timeout';
 
@@ -460,9 +471,14 @@ class Battle implements EffectApi {
     let lost = false;
     for (let i = 0; i < this.enemies.length && !lost; i++) {
       this.setupFight(i);
-      if (i === 0) this.start();
-      else this.nextFight();
-      while (!this.fightOver && this.fightTick < this.fightLimit && this.tick < this.totalLimit) this.step();
+      try {
+        if (i === 0) this.start();
+        else this.nextFight();
+        while (!this.fightOver && this.fightTick < this.fightLimit && this.tick < this.totalLimit) this.step();
+      } catch (e) {
+        if (!(e instanceof EndlessLoop)) throw e;
+        this.stopEndless(e);
+      }
       // Out of time in a fight that defeats me then (not PvP, where HP % decides): Echoing Pain still goes off.
       if (!this.fightOver && !this.timeoutByHp() && this.releaseOnTimeout('player')) this.settleDeaths();
       if (!this.fightOver) {
@@ -488,6 +504,20 @@ class Battle implements EffectApi {
       if (this.fightWinner !== 'player') lost = true;
     }
     return this.result();
+  }
+
+  /** A battle that can't go on: the side whose items go round in a circle loses it, so no search or score is won by a simulator bug. */
+  private stopEndless(e: EndlessLoop) {
+    const circle = e.steps.slice(0, LOOP_STEPS);
+    const sides = new Set(circle.map((s) => s.side));
+    const side = sides.size === 1 ? circle[0]!.side : null;
+    const items = [...new Set(circle.flatMap((s) => s.item?.replace(/ #\d+$/, '') ?? []))];
+    this.endless = { side, items };
+    this.warnOnce(`Simulator bug: an endless loop${items.length ? ` (${items.join(', ')})` : ''}: effects set each other off without end in one moment, so the battle was stopped${side ? ` and counts as lost for ${this.sides[side].name}` : ''}. This isn't a game rule; please report the build.`);
+    this.dying.clear();
+    this.fightOver = true;
+    this.fightWinner = side ? other(side) : this.timeoutWinner().winner;
+    this.fightReason = 'timeout';
   }
 
   startSnapshot(): Map<string, StartStats> {
@@ -1928,6 +1958,7 @@ class Battle implements EffectApi {
   }
 
   private emit(trigger: ItemEffect['trigger'], side: Side, ev: CombatItem | undefined, depth: number, status?: string, amount = 0) {
+    if (this.nested >= this.cfg.combat.max_chain_depth) throw new EndlessLoop();
     const prevRolls = this.rollCache;
     const prevRemoved = this.removedBlock;
     const prevAmount = this.lastEventAmount;
@@ -1935,9 +1966,14 @@ class Battle implements EffectApi {
     this.removedBlock = 0;
     // event_pct reads the event amount: overheal (on_heal), hit damage (on_hit), stacks applied (on_status_applied) …
     this.lastEventAmount = amount;
+    this.nested++;
     try {
       this.emitInner(trigger, side, ev, depth, status, amount);
+    } catch (e) {
+      if (e instanceof EndlessLoop) e.steps.push({ side, item: ev?.name });
+      throw e;
     } finally {
+      this.nested--;
       this.rollCache = prevRolls;
       this.removedBlock = prevRemoved;
       this.lastEventAmount = prevAmount;
@@ -2703,6 +2739,7 @@ class Battle implements EffectApi {
       bags: this.bags,
       trace: this.trace.list(),
       warnings: [...this.warnings],
+      ...(this.endless ? { endless: this.endless } : {}),
     };
   }
 }

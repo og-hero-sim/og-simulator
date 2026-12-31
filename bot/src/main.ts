@@ -77,10 +77,10 @@ async function main() {
     cfg: cfg.ladder,
     data: loaded.data,
     store,
-    runner: ladderRunner(env.gameDataDir, cfg.ladder.cpu_pct),
+    runner: ladderRunner(env.gameDataDir, cfg.ladder.cpu_pct, { stuckMs: cfg.ladder.stuck_s * 1000 }),
     rules: ladderRules(env.gameDataDir),
     github,
-    tell: (text) => bot.mod(text),
+    tell: (text, ping) => bot.mod(text, [], ping),
     problem: (where, e) => bot.error(where, e),
   });
   const bot: Bot = new Bot({

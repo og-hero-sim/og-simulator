@@ -8,13 +8,15 @@
  */
 import type { GameData } from '../../src/engine/loader';
 import { type OwnBuild, decodeOwnBuild, mythicNeeds } from '../../src/engine/arena/account';
+import { encodeLeagueBuild } from '../../src/engine/arena/code';
+import { fromArenaBuild } from '../../src/engine/arena/league';
 import { type LadderFile, rankTable } from '../../src/engine/arena/ladder';
 import { Rng } from '../../src/engine/rng';
 import type { ArenaDraws } from '../../src/engine/arena/draw';
 import { ArenaDrawer } from './arena-draw';
 import type { BotConfig } from './config';
 import type { GitHub } from './github';
-import type { LadderFacts, LadderJob } from './ladder-job';
+import type { LadderAnswer, LadderFacts, LadderJob } from './ladder-job';
 import { pack } from './mod';
 import type { LadderRunner } from './ladder-runner';
 import type { LadderPair, LadderRow, Store } from './store';
@@ -33,7 +35,7 @@ export interface LadderDeps {
   /** Null without GITHUB_TOKEN: everything is fought, nothing is published. */
   github: Pick<GitHub, 'publishFile'> | null;
   /** A message in #mod-channel. */
-  tell: (text: string) => Promise<unknown>;
+  tell: (text: string, ping?: string[]) => Promise<unknown>;
   problem: (where: string, e: unknown) => Promise<unknown> | void;
   now?: () => number;
 }
@@ -154,14 +156,19 @@ export class Ladder {
         try {
           const answer = await runner.run(todo.job);
           if ('error' in answer) throw new Error(answer.error);
+          if ('glitch' in answer) {
+            await this.glitched(todo.job, answer.glitch);
+            continue;
+          }
           todo.done(answer as never);
           if (todo.job.kind === 'pair') {
             const was = Number(store.get(SPEED)) || this.now() - from;
             store.set(SPEED, String(Math.round(was * 0.9 + (this.now() - from) * 0.1)));
           }
         } catch (e) {
-          this.failed.set(todo.key, (this.failed.get(todo.key) ?? 0) + 1);
-          await problem('fighting for the build ladder', e);
+          const times = (this.failed.get(todo.key) ?? 0) + 1;
+          this.failed.set(todo.key, times);
+          if (!(await this.blame(todo.job, times, String((e as Error)?.message ?? e)))) await problem('fighting for the build ladder', e);
         }
         await this.tellResults();
       }
@@ -169,6 +176,52 @@ export class Ladder {
       runner.stop();
       this.working = false;
     }
+  }
+
+  /** Its fights would never end (the engine stopped one and says whose items did it): out at once. */
+  private async glitched(job: LadderJob, { code, items }: { code: string | null; items: string[] }): Promise<void> {
+    const codes = code ? [code] : job.kind === 'pair' ? [job.a, job.b] : [job.code];
+    const why = `${items.length ? list(items.map(plain).slice(0, 4)) : 'its effects'} set each other off without end in one moment, so its fights never finish`;
+    if (job.kind === 'pair' && job.league) {
+      const names = codes.flatMap((c) => this.drawer.drop(job.league!, c) ?? []);
+      if (names.length) await this.d.tell(`**Build ladder**: ${list(names.map(plain))} can't be in tomorrow's ${this.d.data.arena?.leagues.find((l) => l.id === job.league)?.name ?? job.league} puzzle: ${why}.`);
+      return;
+    }
+    await this.takeOut(codes, why);
+  }
+
+  /**
+   * A fight crashed or got stuck. Each of its builds is tried on its own, and the ones that can't fight go. When both can, it's tried
+   * once more, and then the newer one goes: it can never fight everyone, and the ladder would wait for it for good. False: nothing
+   * was taken out (the server itself may be the trouble).
+   */
+  private async blame(job: LadderJob, times: number, why: string): Promise<boolean> {
+    if (job.kind === 'check' || (job.kind === 'pair' && job.league)) return false;
+    const fights = async (code: string) => {
+      const a = await this.d.runner.run({ kind: 'check', code }).catch((e: Error): LadderAnswer => ({ error: e.message }));
+      return 'fine' in a;
+    };
+    const codes = job.kind === 'pair' ? [job.a, job.b] : [job.code];
+    const bad: string[] = [];
+    for (const code of codes) if (!(await fights(code))) bad.push(code);
+    if (!bad.length && times < 2) return false;
+    // One of the arena puzzles' own builds can't fight either: it isn't the build.
+    const known = this.d.data.arena_builds[0];
+    if (known && !(await fights(encodeLeagueBuild(known.league, fromArenaBuild(known))))) return false;
+    const newest = this.d.store.ladderBuilds().filter((r) => codes.includes(r.code)).at(-1);
+    return this.takeOut(bad.length ? bad : newest ? [newest.code] : [], `its fights don't work (${plain(why).slice(0, 200)})`);
+  }
+
+  /** Takes glitchy builds out and tells whoever added them (owner, 2026-12-31: "if builds are glitchy just stop, remove, and report to the submitting"). */
+  private async takeOut(codes: readonly string[], why: string): Promise<boolean> {
+    const rows = this.d.store.ladderBuilds().filter((r) => codes.includes(r.code));
+    for (const r of rows) {
+      const title = this.title(r);
+      this.remove(r.id);
+      const by = /^\d+$/.test(r.added_by) ? r.added_by : null;
+      await this.d.tell(`**Build ladder**: ${by ? `<@${by}>, ` : ''}I took out **${title}**: ${why}. The other builds go on. If a later update fixes it, this puts it back:\n\`\`\`\n/ladder add codes:${r.code}\n\`\`\``, by ? [by] : []);
+    }
+    return rows.length > 0;
   }
 
   standing(): Standing {
@@ -311,6 +364,8 @@ export class Ladder {
     return ms ? Math.ceil((ms * this.left()) / 60_000) : null;
   }
 }
+
+const list = (x: readonly string[]) => (x.length > 1 ? `${x.slice(0, -1).join(', ')} and ${x.at(-1)}` : (x[0] ?? ''));
 
 /** A player's or build's name can't format a Discord message or ping anyone. */
 export const plain = (t: string) => t.replace(/[\\`*_[\]<>@#|~]/g, '');

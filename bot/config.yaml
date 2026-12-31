@@ -192,6 +192,8 @@ ladder:
   fights: 100
   # The share of the server's core it may use while there's something to fight. Everything else the bot does goes first.
   cpu_pct: 50
+  # No battle finished for this many seconds: the build is stuck. It's stopped, taken out and reported (100 fights take about 5 seconds).
+  stuck_s: 60
   # The site gets new results at most this often (GitHub keeps files for 5 minutes anyway).
   publish_min: 5
   # 200 builds are 19900 matchups.

@@ -36,11 +36,14 @@ const written = master.map((b) => encodeLeagueBuild('master', fromArenaBuild(b))
 const codes = written.map((c) => (readBuildCode(data, c) as { code: string }).code);
 const ENTRY = fromArenaBuild(master[0]!);
 
+const FACTS: LadderAnswer = { facts: { damage: ['Spike', 'Burn'], cost: 100, max: 80, achievable: 80 } };
+
 /** A ladder whose fights are made up: `strength` by code, the stronger wins 3 of 4. */
 const MORNING = Date.parse('2027-01-10T09:00:00Z');
 function setup(o: { now?: () => number; store?: Store; rules?: string; run?: (job: LadderJob) => Promise<LadderAnswer>; github?: boolean } = {}) {
   const store = o.store ?? new Store();
   const told: string[] = [];
+  const pings: string[][] = [];
   const problems: string[] = [];
   const jobs: LadderJob[] = [];
   const files: { branch: string; path: string; text: string }[] = [];
@@ -48,7 +51,8 @@ function setup(o: { now?: () => number; store?: Store; rules?: string; run?: (jo
   const run = async (job: LadderJob): Promise<LadderAnswer> => {
     jobs.push(job);
     if (o.run) return o.run(job);
-    if (job.kind === 'facts') return { facts: { damage: ['Spike', 'Burn'], cost: 100, max: 80, achievable: 80 } };
+    if (job.kind === 'facts') return FACTS;
+    if (job.kind === 'check') return { fine: true };
     return { won: strength(job.a) > strength(job.b) ? 3 : 1, fights: 4 };
   };
   const stop = vi.fn();
@@ -56,12 +60,14 @@ function setup(o: { now?: () => number; store?: Store; rules?: string; run?: (jo
     cfg, data, store, now: o.now ?? (() => MORNING), rules: { fights: o.rules ?? 'r1', prices: 'p1' },
     runner: { run, stop },
     github: o.github === false ? null : { publishFile: async (branch, path, text) => void files.push({ branch, path, text }) },
-    tell: async (t) => told.push(t),
+    tell: async (t, ping) => (pings.push(ping ?? []), told.push(t)),
     problem: (w, e) => void problems.push(`${w}: ${(e as Error).message}`),
   });
   const add = (n: number, from = 0) => ladder.add(codes.slice(from, from + n).map((code) => ({ league: 'master', code })), 'boss');
-  return { ladder, store, told, problems, jobs, files, stop, add };
+  return { ladder, store, told, pings, problems, jobs, files, stop, add };
 }
+/** 4 Frost Spirits ("On Inflicting 35 Freeze: Attack"), each among Ice Gloves. */
+const FROST = 'OGC1.master.8z-505050505050-11-454-01-55555.0b3-05x03j-00r00r-07u07u--0c90bd0em-09h018-07e00007e40007e03207e43209102109142109122109152109112109162105x30007u10007u50003j72000r71000r700091330091340-0b50b609r09r09r-0ea0b4';
 const pairs = (jobs: LadderJob[]) => jobs.filter((j) => j.kind === 'pair').length;
 
 describe('the build ladder', () => {
@@ -89,7 +95,7 @@ describe('the build ladder', () => {
 
   it("a new build only fights the new matchups, waits until it has fought everyone, and then moves everyone's rating", async () => {
     let hold = false;
-    const s = setup({ run: async (job) => (job.kind === 'facts' ? { facts: { damage: ['Spike'], cost: 1, max: 1, achievable: 1 } } : hold && job.b === codes[3] && job.a === codes[2] ? { error: 'not now' } : { won: job.a === codes[0] ? 4 : 1, fights: 4 }) });
+    const s = setup({ run: async (job) => (job.kind === 'facts' ? { facts: { damage: ['Spike'], cost: 1, max: 1, achievable: 1 } } : hold && job.kind === 'pair' && job.b === codes[3] && job.a === codes[2] ? { error: 'not now' } : { won: job.kind === 'pair' && job.a === codes[0] ? 4 : 1, fights: 4 }) });
     s.add(3);
     await s.ladder.work();
     const before = s.ladder.standing().ranked.map((x) => x.rating);
@@ -140,6 +146,59 @@ describe('the build ladder', () => {
     expect(s.ladder.standing()).toMatchObject({ left: 0 });
   });
 
+  describe('a glitchy build (owner, 2026-12-31: "just stop, remove, and report to the submitting")', () => {
+    const [good, bad, other] = codes as [string, string, string];
+    const with3 = (run: (job: LadderJob) => LadderAnswer | Promise<LadderAnswer>) => {
+      const s = setup({ run: async (job) => run(job) });
+      s.ladder.add([{ league: 'master', code: good }], '111');
+      s.ladder.add([{ league: 'master', code: bad }], '222');
+      s.ladder.add([{ league: 'master', code: other }], '333');
+      return s;
+    };
+    const has = (job: LadderJob, code: string) => (job.kind === 'pair' ? job.a === code || job.b === code : job.code === code);
+    const even: LadderAnswer = { won: 2, fights: 4 };
+    const left = (s: ReturnType<typeof setup>) => s.ladder.list().map((r) => r.code);
+
+    it('whose items loop goes at once, its adder is pinged with the reason, and the rest is fought', async () => {
+      const s = with3((job) => (job.kind === 'facts' ? FACTS : has(job, bad) ? { glitch: { code: bad, items: ['Frost Spirit', 'Ice Gloves'] } } : even));
+      await s.ladder.work();
+      expect(left(s)).toEqual([good, other]);
+      expect(s.ladder.standing()).toMatchObject({ waiting: [], left: 0 });
+      expect(pairs(s.jobs)).toBe(2);
+      expect(s.told[0]).toMatch(/^\*\*Build ladder\*\*: <@222>, I took out .*Frost Spirit and Ice Gloves set each other off without end/);
+      expect(s.told[0]).toContain(`/ladder add codes:${bad}`);
+      expect(s.pings[0]).toEqual(['222']);
+      expect(s.problems).toEqual([]);
+    });
+
+    it('that crashes or gets stuck is found by trying each one on its own, without fighting the matchup again', async () => {
+      const s = with3((job) => {
+        if (job.kind === 'facts') return FACTS;
+        if (has(job, bad)) throw new Error('no battle finished in 60 seconds');
+        return job.kind === 'check' ? { fine: true } : even;
+      });
+      await s.ladder.work();
+      expect(left(s)).toEqual([good, other]);
+      expect(pairs(s.jobs)).toBe(2);
+      expect(s.told[0]).toMatch(/<@222>.*its fights don't work \(no battle finished in 60 seconds\)/);
+    });
+
+    it('in a matchup that only fails together: tried twice, then the newer one goes', async () => {
+      const s = with3((job) => (job.kind === 'facts' ? FACTS : job.kind === 'check' ? { fine: true } : has(job, good) && has(job, bad) ? { error: 'crash' } : even));
+      await s.ladder.work();
+      expect(left(s)).toEqual([good, other]);
+      expect(pairs(s.jobs)).toBe(3);
+    });
+
+    it("isn't blamed when nothing can fight: then it's the server", async () => {
+      const s = with3(() => ({ error: 'out of memory' }));
+      await s.ladder.work();
+      expect(left(s)).toEqual([good, bad, other]);
+      expect(s.problems.length).toBeGreaterThan(0);
+      expect(s.told).toEqual([]);
+    });
+  });
+
   it('a failed upload is tried again', async () => {
     const s = setup();
     s.add(2);
@@ -181,8 +240,22 @@ describe('the fights', () => {
     const facts = await runner.run({ kind: 'facts', code: codes[0]! });
     expect(facts).toMatchObject({ facts: { cost: expect.any(Number), achievable: expect.any(Number) } });
     expect(await runner.run({ kind: 'pair', a: codes[0]!, b: codes[1]!, seed: 1, fightsMin: 2, fights: 2 })).toMatchObject({ fights: 2 });
+    expect(await runner.run({ kind: 'check', code: codes[0]! })).toEqual({ fine: true });
     expect(await runner.run({ kind: 'pair', a: 'OGL1.master.nonsense', b: codes[1]!, seed: 1, fightsMin: 2, fights: 2 })).toHaveProperty('error');
     runner.stop();
+  }, 60000);
+
+  it('are stopped when no battle finishes for too long', async () => {
+    const slow = ladderRunner(DATA, 100, { stuckMs: 1, execArgv: ['--import', 'tsx'] });
+    await expect(slow.run({ kind: 'pair', a: codes[0]!, b: codes[1]!, seed: 1, fightsMin: 2, fights: 2 })).rejects.toThrow(/no battle finished/);
+  });
+
+  it('of a real endless loop say whose it is: the Frost Spirit build that crashed the ladder on 2026-12-31', async () => {
+    const sick = await runLadderJob(data, { kind: 'check', code: FROST });
+    expect(sick).toMatchObject({ glitch: { code: FROST, items: expect.arrayContaining(['Frost Spirit']) } });
+    // Against another build it's blamed too, whichever of the two sides it's on.
+    const own = ownList(data).find((b) => b.name === 'Meow Mage: Blizzard')!.code;
+    for (const [a, b] of [[FROST, own], [own, FROST]] as const) expect(await runLadderJob(data, { kind: 'pair', a, b, seed: 1, fightsMin: 100, fights: 100 })).toMatchObject({ glitch: { code: FROST } });
   }, 60000);
 
   it('count as new only when the data or code behind them changes', () => {

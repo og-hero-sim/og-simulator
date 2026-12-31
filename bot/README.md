@@ -164,6 +164,8 @@ Arena builds that all fight each other on this server, round the clock; the site
 - **Fights**: every pair, whatever its stars and gear, gets 100 regular arena fights, half from each side; one that's won every time is decided
   after 50. A new build goes first, and only counts once it has fought everyone. When the new ones are done, #mod-channel gets
   their place and Elo (SPEC.md: 400 points = 10 wins for each loss, the best around 2500), worked out from scratch from all the results.
+- **A glitchy build** (its effects loop without end, or its fights crash or finish no battle for `stuck_s` seconds) is taken out at once.
+  #mod-channel says why, pings whoever added it and gives the command that puts it back. The other builds go on.
 - **The server**: `bot/src/ladder-job.ts` is a program of its own at the lowest priority. It rests between fights to stay at
   `cpu_pct` of the one core, and is gone while there's nothing to fight. Every result is saved in the bot's database at once.
 - **After an update** that changes the engine or the data behind fights, everything is fought again, new builds first; the site

@@ -96,6 +96,25 @@ export class ArenaDrawer {
     return null;
   }
 
+  /** A build that glitches with the league's account can't be in the puzzle: the draw goes on without it. */
+  drop(league: string, code: string): string | null {
+    const work = JSON.parse(this.d.store.get(WORK) || 'null') as Drawing | null;
+    const l = work?.leagues[league];
+    const out = l?.from.findIndex((c) => c.code === code) ?? -1;
+    if (!work || !l || out < 0) return null;
+    const { name } = l.from[out]!;
+    const at = (i: number) => (i > out ? i - 1 : i);
+    l.won = Object.fromEntries(Object.entries(l.won).flatMap(([k, w]) => {
+      const [i, j] = k.split('|').map(Number) as [number, number];
+      return i === out || j === out ? [] : [[`${at(i)}|${at(j)}`, w]];
+    }));
+    l.from.splice(out, 1);
+    // Nobody left to play against: that day has the league's own builds.
+    if (l.from.length < 2) delete work.leagues[league];
+    this.d.store.set(WORK, JSON.stringify(work));
+    return name;
+  }
+
   /** For /ladder status: how many builds each league can be drawn from now. */
   counts(): { league: string; builds: number }[] {
     const { data } = this.d;
