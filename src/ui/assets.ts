@@ -5,6 +5,12 @@
  */
 const files = import.meta.glob(
   [
+    // The fighters of the battle animations: standing, attacking, defeated (heroes, and the clan boss).
+    '../../data/assets/01_Character/Job/*/*/Origin/*_{Idle,Attack,Dead}.png',
+    '../../data/assets/01_Character/Job/*/*/Origin/Anim/*_Idle_0001.png',
+    '../../data/assets/01_Character/Job/*/*/Origin/Anim/*_Idle_Blink_0001.png',
+    '../../data/assets/01_Character/Monster/*.png',
+    '../../data/assets/07_UI/Icon/Stadium/T_UI_Icon_Stadium_BattleLog_Replay.png',
     '../../data/assets/01_Character/Job/JobIcon/*_Icon.png',
     '../../data/assets/01_Character/SkinItem/Middle/*.png',
     '../../data/assets/02_Pet/Middle/*.png',
@@ -91,3 +97,18 @@ export const coinIcon = (): string => assetUrl('images/stats/coin.png');
 
 /** The game's blue pet-cost gem: one per activation point. */
 export const petCostIcon = (): string => assetUrl('07_UI/Icon/T_UI_Icon_PetCost_7px.png');
+
+/** The game's replay icon (the battle animations' switch). */
+export const replayIcon = (): string => assetUrl('07_UI/Icon/Stadium/T_UI_Icon_Stadium_BattleLog_Replay.png');
+
+export type Pose = 'idle' | 'attack' | 'dead';
+/** A hero's full drawing, found by its portrait's name (T_Char_Wizard_401_Icon); '' when the fan kit has none (Bjorn, Erwen). */
+export function heroPose(icon: string | undefined, pose: Pose): string {
+  const m = /T_Char_([A-Za-z]+)_(\d+)_Icon/.exec(icon ?? '');
+  if (!m) return '';
+  const base = `01_Character/Job/${m[1]}/${m[2]}/Origin/`;
+  const name = `T_Char_${m[1]}_${m[2]}_`;
+  const idle = [`${base}${name}Idle.png`, `${base}Anim/${name}Idle_0001.png`, `${base}Anim/${name}Idle_Blink_0001.png`];
+  const list = pose === 'idle' ? idle : [`${base}${name}${pose === 'attack' ? 'Attack' : 'Dead'}.png`, ...idle];
+  return list.map(assetUrl).find(Boolean) ?? '';
+}

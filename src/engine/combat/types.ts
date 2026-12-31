@@ -164,10 +164,47 @@ export interface BattleEvent {
     | 'note';
   side: Side;
   source?: string;
-  target?: string;
+  target?: Side;
   amount?: number;
   crit?: boolean;
+  /** The status given, or the one that dealt the damage. */
+  status?: string;
+  /** Damage that went to Block instead of HP. */
+  blocked?: number;
+  /** The item whose effect set off this activation or attack (none: its own cooldown). */
+  by?: string;
+  /** The item this happened to (a Seal). */
+  item?: string;
+  /** What the source item turned into (an egg that hatches). */
+  becomes?: string;
   detail?: string;
+}
+
+/** One side at one moment of a recorded battle. */
+export interface FrameSide {
+  hp: number;
+  maxHp: number;
+  block: number;
+  berserk: number;
+  statuses: Record<string, number>;
+  /** Combat ids of its items; the same array as long as they stay the same. */
+  items: readonly string[];
+  /** Per item: how far its cooldown (or a gear skill's timer) has come, 0 to 1; -1 = it has none. */
+  charge: number[];
+  /** Combat ids of its sealed items. */
+  sealed: string[];
+}
+
+/** The battle after one tick (BattleOptions.frames), for the replay. */
+export interface BattleFrame {
+  /** Seconds from the start of the battle. */
+  t: number;
+  /** Fight index (0 = first). */
+  fight: number;
+  /** How many log entries had been written by then. */
+  events: number;
+  player: FrameSide;
+  enemy: FrameSide;
 }
 
 export interface ItemReport {
@@ -235,6 +272,8 @@ export interface BattleResult {
   dps: number;
   seed: number | string;
   log: BattleEvent[];
+  /** The battle tick by tick (only with BattleOptions.frames). */
+  frames?: BattleFrame[];
   /** Each side's bag (mine once, the enemy's per fight when it has a build): where each item sat, for the breakdown's pictures. */
   bags: BagSnapshot[];
   /** What each item and status did, by kind of modifier, with its chance rolls (the battle breakdown; see trace.ts). */

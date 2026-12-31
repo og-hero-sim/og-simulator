@@ -128,6 +128,8 @@ export const EnemySchema = z
     tools: z.array(EnemyTool).optional(),
     /** Its own picture in data/images. */
     image: z.string().optional(),
+    /** How it stands in the battle animations: fan kit paths under data/assets. */
+    poses: z.object({ idle: z.string(), attack: z.string(), dead: z.string() }).strict().optional(),
     ...provenance,
   })
   .strict()

@@ -91,7 +91,13 @@ export interface Settings {
   shopCosts: boolean;
   /** Where the app's messages show on a computer (owner, 2026-12-28: top right unless changed). */
   messagePlace: MessagePlace;
+  /** The Battle page plays a finished fight as an animation (owner, 2026-12-31: "as an optional toggle"). */
+  battleAnimations: boolean;
+  /** How fast it plays: 1 = as in the game. */
+  animationSpeed: number;
 }
+/** The speeds of the battle animations. */
+export const ANIMATION_SPEEDS = [0.1, 0.25, 0.5, 1, 2];
 export type MessagePlace = 'top-right' | 'bottom-right' | 'bottom';
 export const MESSAGE_PLACES: MessagePlace[] = ['top-right', 'bottom-right', 'bottom'];
 export const COMPACT_MIN = 3;
@@ -176,6 +182,8 @@ export const DEFAULT_SETTINGS: Settings = { animateRotation: false, rotationMs: 
   showSelectedName: true,
   shopCosts: false,
   messagePlace: 'top-right',
+  battleAnimations: false,
+  animationSpeed: 1,
   keybinds: {},
   boxSelect: 'touch',
   maxEverything: false,
@@ -283,6 +291,8 @@ function fromStored(stored: Stored | null): Settings {
       showSelectedName: raw.showSelectedName !== false,
       shopCosts: raw.shopCosts === true,
       messagePlace: MESSAGE_PLACES.includes(raw.messagePlace as MessagePlace) ? (raw.messagePlace as MessagePlace) : 'top-right',
+      battleAnimations: raw.battleAnimations === true,
+      animationSpeed: ANIMATION_SPEEDS.includes(raw.animationSpeed as number) ? (raw.animationSpeed as number) : 1,
       keybinds: cleanKeybinds(raw.keybinds),
       boxSelect: raw.boxSelect === 'inside' ? 'inside' : 'touch',
       maxEverything: raw.maxEverything === true,

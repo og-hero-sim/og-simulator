@@ -2333,3 +2333,113 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 /* Phones: the menu as tall as what the browser's own bars leave, and it scrolls as one (Discord suggestion, 2026-12-29). */
 .shell.mobile .sidebar { height: 100dvh; overscroll-behavior: contain; }
 .shell.mobile .side-lists { flex: none; overflow: visible; }
+
+/* Battle animations (owner, 2026-12-31): the fight played like in the game, bags outside, fighters between them. */
+.replay { margin-top: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel-2); container-type: inline-size; scroll-margin: 8px; overflow: clip; }
+.rp-stage { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; }
+.rp-side { position: relative; }
+.rp-bag { overflow: visible; }
+.rp-item { position: absolute; inset: 0; pointer-events: none; }
+.rp-item > * { pointer-events: auto; }
+.rp-item.acting { z-index: 4; }
+.rp-item .sprite, .rp-item .rp-dark, .rp-item .rp-seal { pointer-events: none; }
+.rp-item .sprite img, .rp-weapon img, .rp-body img, .rp-lanes img { image-rendering: pixelated; }
+.rp-tile { position: absolute; border-radius: 2px; background: color-mix(in srgb, var(--accent) var(--glow), color-mix(in srgb, var(--cell) 75%, var(--text) 12%)); }
+.rp-dark { position: absolute; z-index: 3; background: rgba(6, 8, 14, 0.58); }
+.rp-seal { position: absolute; z-index: 5; transform: translate(-50%, -50%); padding: 3px; border-radius: 6px; background: rgba(0, 0, 0, 0.72); }
+.rp-seal .thumb { display: block; }
+.rp-item.sealed .sprite img { opacity: 0.35; }
+.rp-weapons { display: flex; flex-wrap: wrap; }
+.rp-weapon { position: relative; display: grid; place-items: center; border-radius: 6px; background: var(--cell); box-shadow: inset 0 0 0 2px var(--panel-2); overflow: hidden; }
+.rp-weapon.acting { z-index: 4; background: color-mix(in srgb, var(--accent) 45%, var(--cell)); }
+.rp-over { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.rp-item-pop { position: absolute; display: inline-flex; align-items: center; gap: 1px; font-weight: 800; font-size: calc(13px * var(--fs, 1)); color: #fff; white-space: nowrap; text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 5px #000; transform: translate(-50%, calc(-50% - 22px * var(--a))); opacity: calc(1.6 - 1.6 * var(--a)); }
+.rp-fighters { position: relative; z-index: 6; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.rp-fighter { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.rp-fighter.player .rp-name, .rp-lanes-who.player { color: #7cc4ff; }
+.rp-fighter.enemy .rp-name, .rp-lanes-who.enemy { color: #ff8a8a; }
+[data-theme='light'] :is(.rp-fighter.player .rp-name, .rp-lanes-who.player) { color: #1f5f96; }
+[data-theme='light'] :is(.rp-fighter.enemy .rp-name, .rp-lanes-who.enemy) { color: #a32f2f; }
+.rp-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-body { position: relative; width: 100%; height: 170px; display: flex; justify-content: center; align-items: flex-end; }
+.rp-body img { height: 100%; max-width: 100%; object-fit: contain; object-position: bottom; min-width: 0; }
+.rp-body img.small { height: 112px; }
+.rp-body .thumb img { height: 100%; }
+.rp-fighter.enemy .rp-body > img { transform: scaleX(-1); }
+.rp-body > img.stunned { filter: grayscale(0.8) brightness(0.8); }
+.rp-fighter.dead img.small { filter: grayscale(1) brightness(0.45); }
+.rp-stun { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); padding: 3px; border-radius: 8px; background: rgba(0, 0, 0, 0.72); }
+.rp-stun .thumb { display: block; }
+.rp-berserk { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); padding: 0 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.72); color: #ff8f8f; font-weight: 700; font-size: calc(12px * var(--fs, 1)); white-space: nowrap; }
+.rp-pops { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 28px; pointer-events: none; }
+.rp-pop { display: inline-flex; align-items: center; gap: 3px; font-weight: 800; font-size: calc(17px * var(--fs, 1)); line-height: 1.25; color: #fff; white-space: nowrap; text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 6px #000; opacity: calc(1.8 - 1.8 * var(--a)); transform: translateY(calc(-14px * var(--a))) scale(calc(1.15 - 0.25 * var(--a))); }
+.rp-pop.crit { color: #ffd84d; font-size: calc(21px * var(--fs, 1)); }
+.rp-pop.heal { color: #7df09b; }
+.rp-pop.block { color: #9ed0ff; }
+.rp-pop.unblock, .rp-pop.miss { color: #cdb4f5; font-size: calc(14px * var(--fs, 1)); }
+.rp-bar { position: relative; width: 100%; height: 18px; border-radius: 5px; background: #0a0c12; overflow: hidden; }
+.rp-bar > span { position: absolute; inset: 0 auto 0 0; }
+.rp-bar.hp > span { background: #a83232; }
+.rp-bar.block > span { background: #2c5f9e; }
+.rp-fighter.enemy .rp-bar > span { inset: 0 0 0 auto; }
+.rp-bar em { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; height: 100%; font-style: normal; font-weight: 700; font-size: calc(12px * var(--fs, 1)); color: #fff; text-shadow: 0 1px 2px #000; }
+.rp-statuses { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 4px; min-height: 50px; }
+.rp-statuses > span { display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 6px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--panel); font-weight: 700; font-size: calc(12px * var(--fs, 1)); }
+.rp-streaks { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; overflow: visible; }
+.rp-streaks line { stroke-width: 2; stroke-linecap: round; }
+.rp-streaks .hit.player { stroke: #7cc4ff; fill: #7cc4ff; }
+.rp-streaks .hit.enemy { stroke: #ff8a8a; fill: #ff8a8a; }
+.rp-streaks .activate { stroke: #ffd84d; fill: #ffd84d; }
+.rp-streaks .seal { stroke: #c79bff; fill: #c79bff; }
+.rp-streaks circle { stroke: none; }
+.rp-timeline { position: relative; height: 44px; margin-top: 12px; border-radius: 6px; background: var(--input-bg); }
+.rp-timeline svg { position: absolute; inset: 2px 0; width: 100%; height: 40px; }
+.rp-timeline .player path { fill: #3f7fb8; }
+.rp-timeline .enemy path { fill: #a34646; }
+.rp-timeline .stun { fill: #ffd84d; }
+.rp-timeline line { stroke: var(--text); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.rp-timeline input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.rp-timeline:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rp-now { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--text); pointer-events: none; }
+.rp-mark { position: absolute; top: 0; padding: 0 5px; border-left: 2px solid #ff8f8f; background: rgba(0, 0, 0, 0.72); color: #ff8f8f; font-weight: 700; font-size: calc(11px * var(--fs, 1)); pointer-events: none; }
+.rp-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.rp-controls button { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; min-height: 28px; }
+.rp-time { min-width: 110px; margin-left: 6px; font-variant-numeric: tabular-nums; }
+.rp-speeds { display: inline-flex; gap: 4px; margin-left: auto; }
+.rp-speeds .active { background: var(--accent-soft); border-color: var(--accent); }
+/* Four running columns (owner, 2026-12-31: "like those rythym games with 4 columns"): each note is on the mark when it happens. */
+.rp-lanes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 8px; }
+.rp-lanes-who { grid-column: span 2; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(12px * var(--fs, 1)); }
+.rp-lane-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-width: 0; padding: 2px 8px 4px; font-weight: 700; font-size: calc(12px * var(--fs, 1)); font-variant-numeric: tabular-nums; }
+.rp-lane-head > span { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.rp-lane-head .bad { color: var(--error); }
+.rp-strip { position: relative; grid-column: 1 / -1; overflow: hidden; border-radius: 6px; background: var(--input-bg); }
+.rp-lane { position: absolute; top: 0; bottom: 0; width: 25%; border-left: 1px solid var(--border); }
+.rp-lane.player { background: color-mix(in srgb, #3f7fb8 9%, transparent); }
+.rp-lane.enemy { background: color-mix(in srgb, #a34646 9%, transparent); }
+.rp-lane:first-child { border-left: 0; }
+.rp-hitline { position: absolute; left: 0; right: 0; height: 2px; margin-top: -1px; background: var(--accent); }
+.rp-beat { position: absolute; top: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: center; }
+.rp-beat > div { display: grid; justify-content: center; gap: 2px 4px; min-width: 0; }
+.rp-note { display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 5px; border-radius: 6px; border: 1px solid var(--border-strong); background: color-mix(in srgb, var(--accent) calc(45% * (1 - var(--a))), var(--panel)); white-space: nowrap; font-size: calc(12px * var(--fs, 1)); font-variant-numeric: tabular-nums; }
+.rp-note small { font-weight: 700; }
+.rp-note.of-miss { opacity: 0.75; }
+.rp-note.crit b { color: var(--warn); }
+/* What is still to come doesn't tell yet if it hits. */
+.rp-beat.coming .rp-verdict { visibility: hidden; }
+.rp-verdict.hit { color: #6fd08c; }
+.rp-verdict.miss { color: var(--error); }
+[data-theme='light'] .rp-verdict.hit { color: #1f7a3d; }
+/* Phones: the opponent's bag on top and mine below, like in the game. */
+@container (max-width: 760px) {
+  .rp-stage { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; }
+  .rp-side.enemy { order: -1; }
+  .rp-side.player { order: 1; }
+  .rp-fighters { width: 100%; }
+  .replay { scroll-margin-top: 70px; }
+  .rp-body { height: 120px; }
+  .rp-lane-head { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 1px; padding: 2px 4px 4px; font-size: calc(11px * var(--fs, 1)); }
+  .rp-note { gap: 2px; padding: 0 2px; font-size: calc(11px * var(--fs, 1)); }
+  .rp-note small { display: none; }
+  .rp-speeds { margin-left: 0; }
+}

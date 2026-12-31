@@ -88,6 +88,8 @@ describe('settings persist across updates', () => {
       showSelectedName: false,
       shopCosts: true,
       messagePlace: 'bottom',
+      battleAnimations: true,
+      animationSpeed: 0.25,
     } as const;
     s.setSettings(mine);
     s = await fresh();

@@ -11,13 +11,14 @@ import { enginePool } from '../workers/pool';
 import { setSettings, useSettings } from '../settings';
 import { IMMUNITIES } from '../../engine/model';
 import type { BattleResult } from '../../engine/combat/types';
-import type { Loadout } from '../../engine/loadout';
+import { type Loadout, buildHeroIds } from '../../engine/loadout';
 import { ABBREV_RE, type EnemyBuild, type LayoutData } from '../../engine/model';
 import { formatShown } from '../../engine/numbers';
-import { enemyKind, hasPlayerItems } from '../../engine/combat/setup';
+import { type EnemyInput, enemyKind, hasPlayerItems } from '../../engine/combat/setup';
 import { BattleBreakdown } from './BattleBreakdown';
-import { StatTile, StatusChip, StatusIcon, Thumb } from './Chips';
-import { statusIcon } from '../assets';
+import { BattleReplay } from './BattleReplay';
+import { Chip, StatTile, StatusChip, StatusIcon, Thumb } from './Chips';
+import { replayIcon, statusIcon } from '../assets';
 import type { GameData } from '../../engine/loader';
 import { Dialog } from './Dialog';
 import { Panel } from './Panel';
@@ -142,10 +143,19 @@ export function BattlePanel({
   const names = useMemo(() => ({ status: (id: string) => data.statuses.get(id)?.name ?? id, stat: (id: string) => data.stats.get(id)?.name ?? id }), [data]);
   /** The seed of the battle shown in detail (a Monte Carlo run can be picked). */
   const [shownSeed, setShownSeed] = useState<number | string | null>(null);
+  /** Counts the battles shown: each starts its animation from the beginning. */
+  const [runs, setRuns] = useState(0);
+  /** Who fought in it, for the animations (the setup may change after the run). */
+  const [cast, setCast] = useState<{ heroes: string[]; enemies: EnemyInput[] } | null>(null);
+  const show = (enemies: EnemyInput[], seed: number | string) => {
+    setSingle(runBattle(loadout, enemies, { mode: b.mode, durationS: b.duration_s, seed, log: true, frames: true }));
+    setRuns((n) => n + 1);
+    setCast({ heroes: buildHeroIds(loadout), enemies });
+    setShownSeed(seed);
+  };
   const showSeed = (seed: number | string) => {
     try {
-      setSingle(runBattle(loadout, resolveEnemies(data, b), { mode: b.mode, durationS: b.duration_s, seed, log: true }));
-      setShownSeed(seed);
+      show(resolveEnemies(data, b), seed);
     } catch (e) {
       setError(`Battle failed: ${(e as Error).message}`);
     }
@@ -169,8 +179,7 @@ export function BattlePanel({
         const enemy = resolveEnemies(data, b);
         const opts = { mode: b.mode, durationS: b.duration_s, seed };
         if (b.runs <= 1) {
-          setSingle(runBattle(loadout, enemy, { ...opts, log: true }));
-          setShownSeed(seed);
+          show(enemy, seed);
           setMc(null);
         } else {
           // Spread over the CPU's cores (workers): the same result as one thread. If the workers fail, it runs here
@@ -179,8 +188,7 @@ export function BattlePanel({
             .monteCarlo(loadout, enemy, b.runs, opts)
             .catch(() => runMonteCarlo(loadout, enemy, b.runs, opts));
           setMc(r);
-          setSingle(runBattle(loadout, enemy, { ...opts, log: true }));
-          setShownSeed(seed);
+          show(enemy, seed);
         }
       } catch (e) {
         setError(e instanceof BattleSetupError ? e.message : `Battle failed: ${(e as Error).message}`);
@@ -400,6 +408,12 @@ export function BattlePanel({
         <button className="primary" onClick={run} disabled={!!blocked || running || (fights === 1 ? !b.enemy : (b.enemies?.length ?? 0) !== fights)}>
           {running ? 'Running…' : b.runs > 1 ? `Run ${b.runs} battles` : 'Run battle'}
         </button>
+        <Chip
+          src={replayIcon()}
+          name="Animations"
+          title="Watch the fight after it has run"
+          toggle={{ on: settings.battleAnimations, label: 'Battle animations', onChange: (battleAnimations) => setSettings({ battleAnimations }) }}
+        />
         <span className="small muted">{blocked ?? (fights === 1 && !b.enemy ? 'Pick an opponent first.' : 'Saved with the build.')}</span>
       </div>
       )}
@@ -493,6 +507,7 @@ export function BattlePanel({
               ))}
             </div>
           )}
+          {settings.battleAnimations && single.frames && cast && <BattleReplay key={runs} result={single} data={data} heroes={cast.heroes} enemies={cast.enemies} />}
           <StatusSummary single={single} data={data} />
           <BattleBreakdown single={single} names={names} data={data} enemyTitle={`⚔ ${single.fights.at(-1)?.enemy ?? 'Enemy'}`} />
           {single.warnings.map((w, i) => (
