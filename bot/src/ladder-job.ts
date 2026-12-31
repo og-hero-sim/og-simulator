@@ -5,7 +5,8 @@
 import { setPriority } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { decodeOwnBuild } from '../../src/engine/arena/account';
-import { type Side, fromArenaBuild, loadoutOf, sideOf } from '../../src/engine/arena/league';
+import { decodeLeagueBuild } from '../../src/engine/arena/code';
+import { type Side, fromArenaBuild, limitsOf, loadoutOf, sideOf } from '../../src/engine/arena/league';
 import { realismOf } from '../../src/engine/arena/realism';
 import { damageOf } from '../../src/engine/arena/standings';
 import { runBattle } from '../../src/engine/combat/battle';
@@ -15,7 +16,8 @@ import type { Loadout } from '../../src/engine/loadout';
 import { opponentOf } from '../../src/engine/placement/score';
 
 export type LadderJob =
-  | { kind: 'pair'; a: string; b: string; seed: number; fightsMin: number; fights: number }
+  /** `league`: both with that league's account (codes OGL1), as in its puzzle. */
+  | { kind: 'pair'; a: string; b: string; seed: number; fightsMin: number; fights: number; league?: string }
   /** What it's called after and what it costs. */
   | { kind: 'facts'; code: string };
 
@@ -34,14 +36,16 @@ const read = (data: GameData, code: string) => {
   return b;
 };
 const known = new WeakMap<GameData, Map<string, { side: Side; loadout: Loadout }>>();
-function fighter(data: GameData, code: string) {
+function fighter(data: GameData, code: string, league?: string) {
   const mine = known.get(data) ?? new Map<string, { side: Side; loadout: Loadout }>();
   known.set(data, mine);
-  let f = mine.get(code);
+  const key = `${league ?? ''}|${code}`;
+  let f = mine.get(key);
   if (!f) {
-    const { limits, entry } = read(data, code);
+    const inLeague = league ? decodeLeagueBuild(data, code) : null;
+    const { limits, entry } = inLeague ? { limits: limitsOf(data, league!)!, entry: inLeague.entry } : read(data, code);
     const side = sideOf(data, limits, entry);
-    mine.set(code, (f = { side, loadout: loadoutOf(data, side) }));
+    mine.set(key, (f = { side, loadout: loadoutOf(data, side) }));
   }
   return f;
 }
@@ -54,7 +58,7 @@ export async function runLadderJob(data: GameData, job: LadderJob, rest: (ms: nu
     const { cost, max, realism } = realismOf(data, limits, entry);
     return { facts: { damage: damageOf(data, limits, entry, foes).slice(0, 4), cost, max, achievable: Math.round(100 * realism) } };
   }
-  const [a, b] = [fighter(data, job.a), fighter(data, job.b)];
+  const [a, b] = [fighter(data, job.a, job.league), fighter(data, job.b, job.league)];
   let won = 0;
   let fights = 0;
   // Half from each side: who acts first in a tick has a small edge.

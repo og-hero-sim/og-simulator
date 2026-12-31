@@ -5,7 +5,7 @@ import { parse } from 'yaml';
 import { decodeOwnBuild } from '../../src/engine/arena/account';
 import { askFirst, chanceText, realismOf, tooDear } from '../../src/engine/arena/realism';
 import { encodeLeagueBuild } from '../../src/engine/arena/code';
-import { RANDOM, fromArenaBuild, leagueList } from '../../src/engine/arena/league';
+import { arenaRules, RANDOM, fromArenaBuild, leagueList } from '../../src/engine/arena/league';
 import type { GameData } from '../../src/engine/loader';
 import { readBuildCode } from '../../src/ui/state/puzzleCodes';
 import type { CommandCall, Suggestion } from './commands';
@@ -85,6 +85,7 @@ export function ladderCommand({ sub, opts }: CommandCall, d: { ladder: Ladder; d
   return pack([
     `**Build ladder**: ${s.ranked.length} ranked${s.waiting.length ? `, ${s.waiting.length} waiting` : ''}${s.left ? `, ${s.left} matchups left` : ''}`,
     ...s.ranked.map((x, i) => `${i + 1}. ${ladder.title(x.row)}: ${x.rating ?? 'nobody to fight yet'}`),
+    `Tomorrow's arena puzzles can be drawn from: ${ladder.drawCounts().map((c) => `${c.league} ${c.builds}`).join(', ')}. A league with fewer than ${arenaRules(data).draw.least} builds plays with its own.`,
     `${s.left ? wait().trim() : 'Every fight is done.'}${d.published ? '' : " The site doesn't get it: GITHUB_TOKEN isn't set on the server."}`,
   ].filter(Boolean));
 }

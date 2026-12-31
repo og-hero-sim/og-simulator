@@ -106,7 +106,7 @@ export function limitsOf(data: GameData, id: string, seed = ''): Limits | null {
     pet: () => l.pet_stars,
     artifact: () => l.artifact_stars,
     auras: Object.entries(l.auras).map(([a, stars]) => ({ id: a, stars })),
-    mythic: l.mythic_gear,
+    mythic: l.mythic_gear[1],
     rarity: () => 'legendary',
     blessings: l.blessings.count,
     blessingRarity: () => l.blessings.rarity,
@@ -222,7 +222,7 @@ export function fromArenaBuild(b: ArenaBuild): ArenaEntry {
 }
 
 /** The ratings (0 to 1, groups.ts) of a league's builds, in the file's order. */
-export const leagueRatings = (builds: readonly ArenaBuild[]): number[] => ratingsOf(builds.map((b, i) => builds.map((_, j) => (i === j ? 0.5 : (b.wins?.[j] ?? 50) / 100))));
+export const leagueRatings = (builds: readonly Pick<ArenaBuild, 'wins'>[]): number[] => ratingsOf(builds.map((b, i) => builds.map((_, j) => (i === j ? 0.5 : (b.wins?.[j] ?? 50) / 100))));
 
 /** What a build of the data file loses to, by place in its league. */
 export const lossesIn = (b: Pick<ArenaBuild, 'wins'>, own: number): Losses =>
@@ -260,7 +260,7 @@ export function entryIssues(data: GameData, limits: Limits, e: ArenaEntry): stri
   const slot = (id: string | null, s: Gear['slot']) => id === null || data.gear.get(id)?.slot === s;
   if (!slot(e.gear.weapon, 'weapon') || !slot(e.gear.shield, 'shield') || !e.gear.rings.every((r) => slot(r, 'ring')) || !e.gear.gloves.every((r) => slot(r, 'glove'))) out.push('A gear piece is in the wrong slot.');
   const mythic = mythicPieces(e);
-  if (limits.mythic !== null && mythic > limits.mythic) out.push(limits.mythic ? `Only ${limits.mythic} pieces can be Mythic in ${limits.name}, this has ${mythic}.` : `No Mythic gear in ${limits.name}.`);
+  if (limits.mythic !== null && mythic > limits.mythic) out.push(limits.mythic ? `Only ${limits.mythic} piece${limits.mythic === 1 ? '' : 's'} can be Mythic in ${limits.name}, this has ${mythic}.` : `No Mythic gear in ${limits.name}.`);
   const shop = new Set(shopItemsFor(data, lo).map((i) => i.id));
   const equipped = gearIds(e.gear);
   // Pets' items may be put anywhere; the ones left out go in the first free spots when the battle starts.

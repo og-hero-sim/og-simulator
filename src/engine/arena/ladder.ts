@@ -5,6 +5,7 @@
  */
 import type { GameData } from '../loader';
 import { type OwnBuild, decodeOwnBuild } from './account';
+import { type ArenaDraws, readDraws } from './draw';
 import { eloOf } from './elo';
 
 export interface LadderBuild {
@@ -38,6 +39,8 @@ export interface LadderFile {
   waiting: number;
   /** Matchups still to fight, also ones fought again after an update of the simulator. */
   left: number;
+  /** The arena puzzles drawn from the ladder, of the last days, today and (in the evening) tomorrow. */
+  days?: ArenaDraws;
 }
 
 /** Ratings and order (best first) from a table of win shares (0 to 1), row against column. The ratings are worked out from all results together (elo.ts), so one new build moves everyone it should. */
@@ -55,7 +58,7 @@ export function readLadder(raw: unknown): LadderFile | null {
   const f = raw as LadderFile | null;
   if (!f || f.v !== 2 || !isText(f.updated) || !isNumber(f.fights) || !Array.isArray(f.builds) || !isNumber(f.waiting) || !isNumber(f.left)) return null;
   const whole = (b: LadderBuild) => !!b && isText(b.code) && isText(b.name) && (b.rating === null || isNumber(b.rating)) && Array.isArray(b.wins) && b.wins.length === f.builds.length && b.wins.every(isNumber);
-  return { ...f, builds: keepBuilds(f.builds, whole) };
+  return { ...f, builds: keepBuilds(f.builds, whole), days: readDraws(f.days) };
 }
 
 function keepBuilds(builds: LadderBuild[], keep: (b: LadderBuild) => boolean): LadderBuild[] {
