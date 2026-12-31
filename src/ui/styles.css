@@ -2167,9 +2167,20 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 .ladder-worst { flex: 1; min-width: 0; height: 22px; overflow: hidden; white-space: nowrap; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; font-size: calc(12px * var(--fs, 1)); font-variant-numeric: tabular-nums; }
 .ladder-worst > span:not(.muted) { display: inline-flex; align-items: center; gap: 2px; }
 .ladder-worst img { width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; }
+.entry-stats { display: grid; gap: 8px; margin-top: 10px; }
+.entry-stats > * { display: grid; grid-template-columns: 86px 1fr; align-items: center; gap: 8px; }
+.entry-stats > label { grid-template-columns: 86px 48px minmax(60px, 1fr) 48px 56px; }
+.entry-stats label > :is(small:first-of-type, b) { text-align: right; }
+.entry-stats input[type='range'] { width: 100%; accent-color: var(--accent); }
+.entry-stats { font-variant-numeric: tabular-nums; }
+.ladder-entry .bad { color: var(--error); }
+.ladder-entry .entry-stats + div { margin-top: 10px; }
+.ladder-entry .code-box { width: 100%; margin-bottom: 8px; }
 .ladder-cost { flex: none; white-space: nowrap; }
+.ladder-cost b { font-weight: 600; }
+.ladder-cost .over { color: var(--warn); }
 .ladder-cost img { width: 14px; height: 14px; vertical-align: -2px; }
-@media (max-width: 820px) { .ladder-text { width: 100%; } .ladder-tools .slot-popout .ladder-gear { width: auto; } .ladder-mine { justify-items: stretch; } .ladder-ranges { grid-template-columns: minmax(0, 1fr); } .ladder-cards { overflow: visible; } .ladder-news { margin-left: 0; } .ladder-body { gap: 8px; } .ladder-pics .best-row { --slot: 22px; } .ladder-pics .best-pics { gap: 2px; } .ladder-card footer { gap: 6px; } }
+@media (max-width: 820px) { .ladder-text { width: 100%; } .ladder-tools .slot-popout .ladder-gear { width: auto; } .ladder-mine { justify-items: stretch; } .ladder-ranges { grid-template-columns: minmax(0, 1fr); } .ladder-cards { overflow: visible; } .ladder-news { margin-left: 0; } .ladder-body { gap: 8px; } .ladder-pics .best-row { --slot: 22px; } .ladder-pics .best-pics { gap: 2px; } .ladder-card footer { flex-wrap: wrap; gap: 6px; } .ladder-worst { flex-basis: 100%; } .ladder-cost { flex: 1; } }
 
 /* The Build page with boxes a player moved (ArrangeLayer.tsx): every box gets its place in px from App.tsx. */
 .arrange-toggle { margin-left: 6px; }

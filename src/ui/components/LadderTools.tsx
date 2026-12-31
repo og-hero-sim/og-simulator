@@ -16,7 +16,7 @@ const SLOTS: { slot: Gear['slot']; name: string }[] = [
   { slot: 'glove', name: 'Gloves' },
 ];
 
-export function LadderTools({ data, search, onSearch, shown, all }: { data: GameData; search: LadderSearch; onSearch: (s: LadderSearch) => void; shown: number; all: number }) {
+export function LadderTools({ data, search, onSearch, shown, all, onEnter }: { onEnter: () => void; data: GameData; search: LadderSearch; onSearch: (s: LadderSearch) => void; shown: number; all: number }) {
   const [open, setOpen] = useState<'mine' | 'filters' | null>(null);
   const set = (s: Partial<LadderSearch>) => onSearch({ ...search, ...s });
   const ranges = Object.keys(search.ranges).length;
@@ -46,6 +46,7 @@ export function LadderTools({ data, search, onSearch, shown, all }: { data: Game
       </span>
       {popout('mine', 'My Mythics', Number(search.mine.on), 'Only builds your Mythic gear can make', <MyMythics data={data} mine={search.mine} onMine={(mine) => set({ mine })} />)}
       {popout('filters', 'Filters', ranges, 'A lowest and highest for every number', <Ranges ranges={search.ranges} onRanges={(r) => set({ ranges: r })} />)}
+      <button onClick={onEnter} title="Paste a build's code, set its HP and ATK, and get the command that adds it">Enter a build</button>
       {filtersOn(search) > 0 && (
         <>
           <button onClick={() => onSearch({ ...search, text: '', ranges: NO_SEARCH.ranges, mine: { ...search.mine, on: false } })} title="Show every build again. Your Mythics stay saved">

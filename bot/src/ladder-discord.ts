@@ -2,56 +2,24 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
-import { type OwnBuild, decodeOwnBuild, encodeOwnBuild, withPlus } from '../../src/engine/arena/account';
-import { ARENA_CODE, decodeEntry, encodeLeagueBuild } from '../../src/engine/arena/code';
-import { type ArenaEntry, RANDOM, entryIssues, fromArenaBuild, leagueList, limitsOf } from '../../src/engine/arena/league';
-import { arenaSeedParts } from '../../src/engine/arena/puzzle';
+import { decodeOwnBuild } from '../../src/engine/arena/account';
+import { askFirst, chanceText, realismOf, tooDear } from '../../src/engine/arena/realism';
+import { encodeLeagueBuild } from '../../src/engine/arena/code';
+import { RANDOM, fromArenaBuild, leagueList } from '../../src/engine/arena/league';
 import type { GameData } from '../../src/engine/loader';
-import { tidyWork } from '../../src/ui/state/puzzleBag';
-import { ownFromCode } from '../../src/ui/state/puzzleCodes';
+import { readBuildCode } from '../../src/ui/state/puzzleCodes';
 import type { CommandCall, Suggestion } from './commands';
 import { type Ladder, plain } from './ladder';
 import { pack } from './mod';
 
-export type ReadBuild = { ok: true; league: string; code: string; /** What the hero can't have, left out. */ left: string[] } | { ok: false; why: string };
-
-/** The same build always written the same way, so it can't join twice: the pets' items where the battle would put them. `plus`: with its weapon at that +x. */
-function oneWay(data: GameData, b: OwnBuild, plus: number | null): string | null {
-  const account = plus === null ? b.account : withPlus(data, b.account, b.entry, plus);
-  return account && encodeOwnBuild(data, account, tidyWork(data, b.limits, { entry: b.entry, stored: [] }).entry);
-}
-
-/** One code: a link or code of the Puzzle page (with its league's stars and gear), or a normal build code with its profile (with that profile's own). */
-export function readBuildCode(data: GameData, text: string, plus: number | null = null): ReadBuild {
-  const done = (code: string, left: string[] = []): ReadBuild => {
-    const b = decodeOwnBuild(data, code);
-    if (!b) return { ok: false, why: "the hero can't have this build" };
-    const one = oneWay(data, b, plus);
-    if (!one) return { ok: false, why: `its weapon can't be +${plus}` };
-    const read = decodeOwnBuild(data, one);
-    return read ? { ok: true, league: read.league, code: one, left } : { ok: false, why: "it can't be written as a code" };
-  };
-  const league = (id: string, entry: ArenaEntry | null): ReadBuild => {
-    if (!entry) return { ok: false, why: 'part of the code is missing' };
-    const limits = id === RANDOM ? null : limitsOf(data, id);
-    if (!limits) return { ok: false, why: 'it is from the random league, which changes every day' };
-    const issues = entryIssues(data, limits, entry);
-    return issues.length ? { ok: false, why: issues.slice(0, 3).join(' ') } : done(encodeLeagueBuild(id, entry));
-  };
-  const own = /OGC1\.[a-z0-9.-]+/i.exec(text);
-  if (own) return done(`OGC1${own[0].slice(4).toLowerCase()}`);
-  const known = /OGL1\.([a-z0-9]{1,20})\.([a-z0-9-]+)/i.exec(text);
-  if (known) return league(known[1]!.toLowerCase(), decodeEntry(known[2]!.toLowerCase()));
-  const puzzle = ARENA_CODE.exec(text.toLowerCase().replace('oga1.', 'OGA1.'))?.[0].split('.');
-  if (puzzle) return league(arenaSeedParts(puzzle[1]!)?.league ?? RANDOM, decodeEntry(puzzle[3]!));
-  try {
-    const { code, left, bare } = ownFromCode(data, text);
-    if (bare) return { ok: false, why: 'a normal build code needs its profile in it, or its stars, skill links and blessings are missing. Tick the profile when you export' };
-    return done(code, left);
-  } catch (e) {
-    return { ok: false, why: `it can't be read (${plain(String((e as Error)?.message ?? e)).slice(0, 120)})` };
-  }
-}
+const priceOf = (data: GameData, code: string) => {
+  const b = decodeOwnBuild(data, code)!;
+  return { tooDear: tooDear(data, b.limits, b.entry) };
+};
+const realOf = (data: GameData, code: string) => {
+  const b = decodeOwnBuild(data, code)!;
+  return realismOf(data, b.limits, b.entry);
+};
 
 /** The puzzles' own builds of a league, with their names. */
 const puzzleBuilds = (data: GameData, league: string, plus: number | null) =>
@@ -81,22 +49,31 @@ export function ladderCommand({ sub, opts }: CommandCall, d: { ladder: Ladder; d
   if (sub === 'add') {
     const codes = [...new Set((opts.codes ?? '').split(/\s+/).filter(Boolean))];
     const read = codes.map((c) => readBuildCode(data, c, plus));
-    const good = read.flatMap((r) => (r.ok ? [r] : []));
+    // What no run can pay for never joins; what hardly any run gets joins once somebody says it's right (owner, 2026-12-30).
+    const why = (c: (typeof read)[number]): string | null => (c.ok ? priceOf(data, c.code).tooDear : `${c.why}`);
+    const prices = new Map(read.flatMap((r) => (r.ok && !why(r) ? [[r.code, realOf(data, r.code)] as const] : [])));
+    const asks = read.flatMap((r) => (r.ok && opts.sure !== 'yes' && prices.has(r.code) && askFirst(data, prices.get(r.code)!) ? [r] : []));
+    const good = read.flatMap((r) => (r.ok && prices.has(r.code) && !asks.includes(r) ? [r] : []));
+    const real = (code: string) => { const x = prices.get(code)!; return `${x.cost} coins (about ${x.suggested} is the most to aim for), ${Math.round(100 * x.realism)}% achievable, realistic score ${Math.round(100 * x.chance)}%`; };
     const alone = codes.length === 1;
     const clean = (t: string | undefined) => (t ? plain(t).trim().slice(0, 40) : '');
     const { added, there, full } = ladder.add(good.map((r) => ({ league: r.league, code: r.code, name: alone ? clean(opts.name) : '', player: clean(opts.player) || null })), d.who);
     const leftOut = (code: string) => good.find((g) => g.code === code)!.left;
     return pack([
       added.length ? `Added ${added.length} build${added.length === 1 ? '' : 's'} to the build ladder. I'll post here when ${added.length === 1 ? 'it has' : 'they have'} fought everyone.${wait()}` : 'Nothing was added.',
-      ...added.map((r) => `- ${ladder.title(r)} ${leftOut(r.code).length ? `, without ${plain(leftOut(r.code).join(', '))}: the hero can't have that` : ''}`),
+      ...added.map((r) => `- ${ladder.title(r)} ${`: ${real(r.code)}`}${leftOut(r.code).length ? `, without ${plain(leftOut(r.code).join(', '))}: the hero can't have that` : ''}`),
       ...there.map((r) => `- Already there: ${ladder.title(r)}`),
       ...(full ? [`- No room for ${full} more: take some out with \`/ladder remove\`, or raise \`max_builds\` in the bot's settings.`] : []),
-      ...read.flatMap((r, i) => (r.ok ? [] : [`- ${alone ? 'The code' : `Code ${i + 1}`} didn't work: ${r.why}.`])),
+      ...read.flatMap((r, i) => (why(r) ? [`- ${alone ? 'The code' : `Code ${i + 1}`} ${r.ok ? "isn't added" : "didn't work"}: ${plain(why(r)!)}.`] : [])),
+      ...(asks.length ? [`**Are you sure?** ${asks.length === 1 ? 'This build is' : 'These builds are'} hardly ever possible, so ${asks.length === 1 ? "it isn't" : "they aren't"} added yet:`] : []),
+      ...asks.flatMap((r) => [`- ${real(r.code)}: ${chanceText(data, prices.get(r.code)!)}. To add it anyway:`, `\`\`\`\n/ladder add codes:${r.code} sure:yes${plus === null ? '' : ` plus:${plus}`}${alone && opts.name ? ` name:${clean(opts.name)}` : ''}${clean(opts.player) ? ` player:${clean(opts.player)}` : ''}\n\`\`\``]),
     ]);
   }
   if (sub === 'puzzle-builds') {
-    const { added, there, full } = ladder.add(leagueList(data).filter((l) => l.id !== RANDOM && l.id === (opts.league ?? l.id)).flatMap((l) => puzzleBuilds(data, l.id, plus)), d.who);
-    return [`Added ${added.length} puzzle builds.${there.length ? ` ${there.length} were there already.` : ''}${full ? ` No room for ${full} more.` : ''}${wait()}`];
+    const all = leagueList(data).filter((l) => l.id !== RANDOM && l.id === (opts.league ?? l.id)).flatMap((l) => puzzleBuilds(data, l.id, plus));
+    const fine = all.filter((b) => !priceOf(data, b.code).tooDear);
+    const { added, there, full } = ladder.add(fine, d.who);
+    return [`Added ${added.length} puzzle builds.${all.length > fine.length ? ` Left out ${all.length - fine.length} that cost more coins than a run can ever bring in.` : ''}${there.length ? ` ${there.length} were there already.` : ''}${full ? ` No room for ${full} more.` : ''}${wait()}`];
   }
   if (sub === 'remove') {
     const gone = /^\d+$/.test(opts.build ?? '') ? ladder.remove(Number(opts.build)) : null;

@@ -14,8 +14,29 @@ rules:
   # Everyone's HP, ATK and Initial Block, the same in every league: only how they compare matters. The middle of two real accounts
   # (owner, 2026-12-30: "are you using real stat ratios youve seen"): ATK is 16.9% and 16.6% of the HP, Initial Block 24.9% and 30.4%.
   stats: { hp: 1M, atk: 167K, initial_block: 277K }
+  # HP, ATK and Initial Block of a build with an account of its own (the build ladder), for the gear it wears. Measured on 9 stat screens
+  # of two real accounts (2026-12-30), exact to 0.2%: a stat = its base x (100% + `other_pct` + the gear's own lines, like "HP +25%") x gear levels.
+  #   HP lines raise Initial Block just as much. Shield and glove levels raise only HP, weapon and ring levels only ATK, none of them Block.
+  # `stats` above are those of a build with `gear_pct` of lines and levels in the middle.
+  gear_stats:
+    other_pct: 72.8            # from everything that isn't gear, the account without blessings
+    gear_pct: 75
+    hp_levels: [1, 1.4]        # all gear at level 1, and the highest seen: shield 100, gloves 80 and 80
+    atk_levels: [1, 1.34]      # weapon 100, rings 80 and 80
   blessing_roll_pct: 50        # [UNVERIFIED] everyone's blessings sit in the middle of what their rarity can roll
   same_build_pct: 80           # [UNVERIFIED] this much of two bags the same = the same build: credit stays with whoever had it first
+  # A suggested most a build should cost, by class: never a hard limit (owner, 2026-12-30: "for each build we need a suggested max coin limit
+  # ish for each class", "not a hard limit tho"). What a good player brings home with the class's best 1 in 10 builds, to the nearest 10
+  # (simulated shopping trips for the builds here and the strong builds; a test tells when it's out of date).
+  class_coins: { warrior: 100, ranger: 100, wizard: 90 }
+  # What the build ladder refuses (owner, 2026-12-30: "if the coin cost is impossible by your understanding mr claude, block that shit. we
+  # just allowed a 211 coin mage build"; about 167: "i highly doubt" it). [UNVERIFIED] The luckiest of 100 simulated trips brings home up to
+  # 137 coins' worth and the trips don't play a 5-star Mimic perfectly (a real player rerolled about twice as often), so there's room on top.
+  coins_most: 160
+  # The realistic score: in how many of 100 trips a good player ends up with at least this much of the build's value (the rest is swapped for
+  # what the shop had) [UNVERIFIED]. Below `ask_below_pct` the ladder asks first (owner: "if its below 5% add a confirm before adding").
+  close_enough_pct: 75
+  ask_below_pct: 5
   best_target_pct: 50          # [UNVERIFIED] how often the league's best build is the day's target; other days it's one of the others
   builds_max: 16               # [UNVERIFIED] builds in a league; the weakest leave when a player's joins
   builds_simulator: 4          # [UNVERIFIED] of those, how many the simulator's own keep once players' builds need the room

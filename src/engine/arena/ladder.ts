@@ -24,7 +24,7 @@ export interface LadderBuild {
 
 /**
  * One list for everyone (the owner, 2026-12-30: "You need to merge the 3 catalogues ... and just score each build"): strong and weak
- * accounts fight each other with the same HP, ATK and Block.
+ * accounts fight each other, with HP, ATK and Block as their gear gives them (account.ts).
  */
 export interface LadderFile {
   v: 2;

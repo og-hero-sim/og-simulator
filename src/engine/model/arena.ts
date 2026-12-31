@@ -36,9 +36,18 @@ export const ArenaLeaguesFileSchema = z
         other_fights: z.number().int().positive().multipleOf(2),
         /** Everyone's HP, ATK and Initial Block, before the HP blessings a build picks. */
         stats: BasicStatsSchema,
+        /** What gear and its levels do to those stats, for builds with an account of their own (account.ts). */
+        gear_stats: z.object({ other_pct: z.number().min(0), gear_pct: z.number().min(0), hp_levels: z.tuple([z.number().positive(), z.number().positive()]), atk_levels: z.tuple([z.number().positive(), z.number().positive()]) }).strict(),
         /** Where in its rarity's range everyone's blessing is: 0 the lowest, 100 the highest. */
         blessing_roll_pct: z.number().min(0).max(100),
         same_build_pct: z.number().min(0).max(100),
+        /** A suggested most a build of each class should cost, in coins. Only shown. */
+        class_coins: z.object({ warrior: z.number().int().positive(), ranger: z.number().int().positive(), wizard: z.number().int().positive() }).strict(),
+        /** The most a build can cost to join the build ladder. */
+        coins_most: z.number().int().positive(),
+        /** The realistic score: trips that end with at least this % of the build's value. Below `ask_below_pct` of them, adding it asks first. */
+        close_enough_pct: z.number().min(1).max(100),
+        ask_below_pct: z.number().min(0).max(100),
         best_target_pct: z.number().min(0).max(100),
         builds_max: z.number().int().positive(),
         builds_simulator: z.number().int().min(0),
