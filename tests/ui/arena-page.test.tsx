@@ -429,6 +429,7 @@ describe("a day's puzzle drawn from the build ladder (owner, 2026-12-31)", () =>
     expect(await screen.findByText(drawnPuzzle.target.name)).toBeTruthy();
     expect(drawnPuzzle.target.name).toContain('Drawn');
     expect(said).toEqual([]);
+    await waitFor(() => expect(readArena(seed, arenaCheck(drawnPuzzle))).toBeTruthy());
     expect(readArena(seed, arenaCheck(drawnPuzzle))!.now.hero).toBe(drawnPuzzle.others[0]!.entry.hero);
     // Another league without a draw that day has its own builds.
     fireEvent.click(screen.getByRole('tab', { name: 'Platinum' }));

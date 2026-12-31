@@ -329,7 +329,7 @@ describe("players' builds in a league", () => {
     const text = arenaFile(file, all, { from: '2027-01-05', before: arenaBuildsOn(data, '2027-01-04') });
     const { data: later, issues: found } = read(text);
     expect(found.filter((i) => /arena/.test(i.file ?? ''))).toEqual([]);
-    expect(later.arena_builds.find((b) => b.by)).toMatchObject({ by: 'Ana "the best"', league: 'platinum', hero: own.hero });
+    expect(later.arena_builds.find((b) => b.by === player.by)).toMatchObject({ by: 'Ana "the best"', league: 'platinum', hero: own.hero });
     const day = (d: typeof data, l: string, s: string) => arenaCheck(arenaPuzzle(d, arenaDailySeed(l, s))!);
     for (const l of [...LEAGUES, 'random']) expect(day(later, l, '2027-01-04')).toBe(day(data, l, '2027-01-04'));
     expect(day(later, 'platinum', '2027-01-05')).not.toBe(day(data, 'platinum', '2027-01-05'));
@@ -340,7 +340,7 @@ describe("players' builds in a league", () => {
   it('a nearly known build, or one that breaks the limits, stays out', { timeout: 60_000 }, () => {
     // Platinum has one Mythic piece at most.
     const mythic = { ...player, entry: { ...player.entry, mythic: gearIds(player.entry.gear).slice(0, 2) } };
-    expect(withPlayers(data, 'platinum', [{ by: 'copy', entry: own }], 2).some((b) => b.by)).toBe(false);
+    expect(withPlayers(data, 'platinum', [{ by: 'copy', entry: own }], 2).some((b) => b.by === 'copy')).toBe(false);
     expect(standings(data, 'platinum', [mythic], { fights: 2 })).toEqual([]);
     expect(standings(data, 'platinum', [player], { fights: 2 })).toHaveLength(1);
   });
