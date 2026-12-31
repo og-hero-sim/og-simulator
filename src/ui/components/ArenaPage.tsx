@@ -38,7 +38,7 @@ import { enginePool } from '../workers/pool';
 import { Bag, BuildPics, winTone, twoRows } from './ArenaPics';
 import { CheckButton } from './CheckButton';
 import { ArenaSlots, heroPic } from './ArenaSlots';
-import { BASE_SIZE, BIG_SIZE, BagGrid, marginFor, rarityColor, setCellSize, useCellSize } from './BagGrid';
+import { BASE_SIZE, BIG_SIZE, BagGrid, MARGIN, rarityColor, setCellSize, useCellSize } from './BagGrid';
 import { BattlePicker } from './BattlePicker';
 import { BagPreview } from './BagPreview';
 import { ExportCodeDialog, ImportCodeDialog, copyText } from './CodeDialogs';
@@ -342,7 +342,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Ar
   const box = useRef<HTMLDivElement>(null);
   const cell = useCellSize();
   const [store, setStore] = useState({ below: true, cells: 3 });
-  const margin = marginFor(loadout.bag.width, loadout.bag.height, [...loadout.layout.items.values()].flatMap((i) => i.cells as Cell[]));
+  const margin = MARGIN;
   const [across, tall] = [loadout.bag.width + 2 * margin, loadout.bag.height + 2 * margin];
   useLayoutEffect(() => {
     const el = box.current;

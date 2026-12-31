@@ -120,7 +120,7 @@
   footprint: ".# / ## / ##"
   stats: {damage: {ratio: 2.5, scales_with: atk}, cooldown: 3.2, accuracy: 75}
   effect_text: "On Hit: 70% chance to Stun the enemy for 1s."
-  value: 10
+  value: 9
   value_unknown: false
   merges_into: []
   components: [combat_hammer, boulder]
@@ -133,6 +133,8 @@
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
   notes: Effects batch 3 (awaiting review).
+  corrections:
+    - {field: value, wiki: 10, source: observed, verified: true}
 
 - id: torch
   name: Torch
@@ -883,20 +885,20 @@
   tags: [weapon, sword]
   class_restriction: [warrior]
   footprint: .o. / o#o / o#o / .o.
-  stats: {damage: {ratio: 1.1, scales_with: atk}, cooldown: 1.8, accuracy: 90}
-  effect_text: "Start of Battle: Increase [dot] Weapon DMG by 30%."
-  value: 8
+  stats: {damage: {ratio: 1.1, scales_with: atk}, cooldown: 1.8, accuracy: 85}
+  effect_text: "Start of Battle: [dot] Weapon deal an additional 0.3x ATK DMG."
+  value: 7
   value_unknown: false
   merges_into: [heros_longsword, piggycalibur]
   components: [training_sword, whetstone]
   effects:
-    - text: "Start of Battle: Increase [dot] Weapon DMG by 30%."
+    - text: "Start of Battle: [dot] Weapon deal an additional 0.3x ATK DMG."
       trigger: battle_start
       uses_dots: true
       target: items_under_dots
       filter: {tags_any: [weapon]}
       action: add_stat_pct
-      stat: damage_pct
+      stat: atk_dmg_pct
       amount: 30
   effects_status: complete
   image: items/gladius.png
@@ -904,7 +906,12 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
-  notes: Effects batch 1 (awaiting review). Complete.
+  notes: |-
+    In game (a player's Codex screenshot and chapter video, 2026-12-30): Rare, 7 coins, 85%, "[dot] Weapon deal an additional 3.80M DMG" beside its own 13.96M, so 0.3x ATK next to 1.1x ATK. It is a flat amount: other DMG bonuses on the weapon don't raise it, and it doesn't grow with the weapon's own damage.
+  corrections:
+    - {field: value, wiki: 8, source: observed, verified: true}
+    - {field: stats.accuracy, wiki: 90, source: observed, verified: true}
+    - {field: effect_text, wiki: "Start of Battle: Increase [dot] Weapon DMG by 30%.", source: observed, verified: true}
 
 - id: heros_longsword
   name: Hero's Longsword
@@ -1309,7 +1316,7 @@
   rarity: epic
   tags: [weapon, spear]
   class_restriction: [warrior]
-  footprint: .#. / .#. / o#o / .#.
+  footprint: .#. / .#. / .#. / o#o
   stats: {damage: {ratio: 2.8, scales_with: atk}, cooldown: 2.4, accuracy: 80}
   effect_text: "On Hit: Remove 1.2x Block. This item and [dot] Weapon gain 10% haste."
   value: 20
@@ -1333,6 +1340,9 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
+  notes: Its dots are beside the lowest slot (the owner and a player's screenshot, 2026-12-29).
+  corrections:
+    - {field: footprint, wiki: ".#. / .#. / o#o / .#.", source: observed, verified: true}
 
 - id: bloodstained_dagger
   name: Bloodstained Dagger

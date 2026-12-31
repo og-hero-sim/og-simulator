@@ -44,5 +44,5 @@ it('Raid: the Pets box is greyed and says so, and the bag has no egg sacks; Chap
   goTo('Build', 'Chapters');
   expect(eggs()).toBe(before);
   expect(slots().getByRole('switch', { name: /Activate/ })).toBeTruthy();
-  expect(screen.queryByText(/● unsaved/)).toBeNull();
+  expect(screen.queryByText(/unsaved/)).toBeNull();
 }, 30000);

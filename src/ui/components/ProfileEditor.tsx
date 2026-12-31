@@ -8,7 +8,7 @@ import { formatIssue } from '../../engine/loader';
 import type { LoadoutIssue } from '../../engine/loadout';
 import { CLASSES, type Profile } from '../../engine/model';
 import { formatShown, parseAbbrev } from '../../engine/numbers';
-import { IssueLine } from './StatsPanel';
+import { type IssueAction, IssueLine } from './StatsPanel';
 import { AbbrevInput, ArtifactStars, BlessingsEditor, sortPets } from './SetupEditors';
 import { IconText } from '../keywordIcons';
 import { skinSkillText } from '../state/skinText';
@@ -29,6 +29,8 @@ interface Props {
   profile: Profile;
   issues: Issue[];
   loadoutIssues: LoadoutIssue[];
+  onGoToIssue?: (i: LoadoutIssue) => void;
+  fixesForIssue?: (i: LoadoutIssue) => IssueAction[];
   /** Editing the typed-in enemy's account (saved with the build it belongs to). */
   editingEnemy?: boolean;
   /**
@@ -103,7 +105,7 @@ export function StatsEditor({ profile, onChange, scaleFrom, label = '' }: { data
   );
 }
 
-export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEnemy = false, showStats = editingEnemy, onChange }: Props) {
+export function ProfileEditor({ data, profile, issues, loadoutIssues, onGoToIssue, fixesForIssue, editingEnemy = false, showStats = editingEnemy, onChange }: Props) {
   const update = (fn: (p: Profile) => void) => {
     const next = structuredClone(profile);
     fn(next);
@@ -145,7 +147,7 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, editingEne
             </div>
           ))}
           {loadoutIssues.map((i, k) => (
-            <IssueLine key={`l${k}`} issue={i} />
+            <IssueLine key={`l${k}`} issue={i} actions={fixesForIssue?.(i)} onGo={onGoToIssue && (() => (/^blessing_/.test(i.code) && i.ref ? setOpenHero(i.ref) : onGoToIssue(i)))} />
           ))}
           {heroesByClass.map(([c, hs]) => (
             <div key={c} className="hero-class">

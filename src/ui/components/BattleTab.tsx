@@ -1174,7 +1174,7 @@ function TwoHeroes({ data, profile, heroId, partnerId, onPartner, onProfile }: {
       <div className="row small">
         <span className="muted" style={{ width: 90 }}>Second hero</span>
         {onPartner ? (
-          <HeroSelect data={data} owned={owned} value={partnerId} onChange={onPartner} label="Second hero" placeholder="— pick a second hero —" exclude={heroId} onProfile={onProfile} />
+          <HeroSelect data={data} owned={owned} value={partnerId} onChange={onPartner} label="Second hero" placeholder="— pick a second hero —" exclude={heroId} {...(hero ? { noClass: hero.class } : {})} onProfile={onProfile} />
         ) : partner ? (
           <b>{partner.name}</b>
         ) : (

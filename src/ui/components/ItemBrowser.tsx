@@ -147,7 +147,7 @@ interface Order {
 }
 
 const orderLabel = (o: Order) =>
-  o.rarity ? `${o.rarity[0]!.toUpperCase()}${o.rarity.slice(1)} only` : o.sort === 'value' ? 'Value (low → high)' : o.sort === 'rarity' ? 'Rarity (common → legendary)' : 'Alphabetical';
+  o.rarity ? `${o.rarity[0]!.toUpperCase()}${o.rarity.slice(1)} only` : o.sort === 'value' ? 'Value' : o.sort === 'rarity' ? 'Rarity' : 'Alphabetical';
 
 /** Sort menu: Alphabetical, Value, Rarity (click: all, common → legendary; hover or ▸: one rarity only). */
 export function SortMenu({ value, onChange }: { value: Order; onChange: (o: Order) => void }) {
@@ -195,11 +195,11 @@ export function SortMenu({ value, onChange }: { value: Order; onChange: (o: Orde
             Alphabetical
           </button>
           <button role="menuitemradio" aria-checked={isOn({ sort: 'value', rarity: '' })} onMouseEnter={() => setSub(false)} onClick={() => pick({ sort: 'value', rarity: '' })}>
-            Value (low → high)
+            Value
           </button>
           <div className="menu-row" onMouseEnter={() => setSub(true)}>
             <button role="menuitemradio" aria-checked={value.sort === 'rarity'} onClick={() => pick({ sort: 'rarity', rarity: '' })}>
-              Rarity (common → legendary)
+              Rarity
             </button>
             <button className="sub-arrow" aria-label="One rarity only" aria-haspopup="menu" aria-expanded={sub} onClick={() => setSub((x) => !x)}>
               ▸
@@ -207,7 +207,7 @@ export function SortMenu({ value, onChange }: { value: Order; onChange: (o: Orde
             {sub && (
               <div className="menu submenu" role="menu" aria-label="Rarity">
                 <button role="menuitemradio" aria-checked={isOn({ sort: 'rarity', rarity: '' })} onClick={() => pick({ sort: 'rarity', rarity: '' })}>
-                  All, common → legendary
+                  All
                 </button>
                 {ITEM_RARITIES.map((r) => (
                   <button key={r} role="menuitemradio" aria-checked={value.rarity === r} onClick={() => pick({ sort: 'rarity', rarity: r })}>

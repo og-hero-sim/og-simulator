@@ -109,7 +109,7 @@ describe('turning an item', () => {
 describe('Build page', () => {
   it('the bag buttons are pictures with a name', async () => {
     await start();
-    for (const name of ['Screenshot → bag', 'Bag → screenshot', 'Clear all']) {
+    for (const name of ['Import', 'Export', 'New build', 'Bag → screenshot', 'Clear all']) {
       const b = screen.getByRole('button', { name });
       expect(b.textContent).toBe('');
       expect(b.querySelector('img, svg'), name).toBeTruthy();

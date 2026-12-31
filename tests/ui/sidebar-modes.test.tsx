@@ -145,7 +145,7 @@ describe('sidebar', () => {
     await screen.findByLabelText('Hero for this build', {}, { timeout: 10000 });
     goTo('Build', 'Chapters');
     expect(screen.queryByLabelText('Double up (2 heroes)')).toBeNull();
-    expect(screen.getByText(/also has Fighter as a second hero/)).toBeTruthy();
+    expect(screen.queryByText(/as a second hero/)).toBeNull();
     for (const mode of ['Endless Tower', 'Double Up', 'Testing']) {
       goTo('Build', mode);
       expect(screen.getByRole('region', { name: 'Hero' }).querySelector<HTMLSelectElement>('select[aria-label="Second hero"]')!.value, mode).toBe('fighter');

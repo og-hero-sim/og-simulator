@@ -30,10 +30,11 @@ import { withSpawns } from '../state/puzzleBag';
 import { arrangementFromCode, puzzleBuildCode } from '../state/puzzleCodes';
 import { readPuzzle, savePuzzle, today } from '../state/puzzles';
 import { itemLook, itemWorth } from '../state/worth';
+import { canAnimate } from '../leaving';
 import { useMedia } from '../useMedia';
 import { driveOptimizer } from '../workers/drive';
 import { enginePool } from '../workers/pool';
-import { BASE_SIZE, BIG_SIZE, BagGrid, marginFor, setCellSize, useCellSize } from './BagGrid';
+import { BASE_SIZE, BIG_SIZE, BagGrid, MARGIN, setCellSize, useCellSize } from './BagGrid';
 import { ArenaPage } from './ArenaPage';
 import { BagPreview } from './BagPreview';
 import { BestBuilds } from './BestBuilds';
@@ -113,6 +114,14 @@ export function PuzzlePage({ data, say, link = null }: { data: GameData; say: (t
   };
   const tryIt = (league: string, entry: ArenaEntry) => (setTryOut({ league, entry, n: (tryOut?.n ?? 0) + 1 }), show('arena'));
   const forThis = firstKind(link) === kind ? link : null;
+  // The page itself first, the puzzle right after it: building the puzzle took a slow computer half a second, and the
+  // click on Puzzle seemed to do nothing (Discord report, 2026-12-30).
+  const [ready, setReady] = useState(() => !canAnimate());
+  useEffect(() => {
+    if (ready) return;
+    let next = requestAnimationFrame(() => (next = requestAnimationFrame(() => setReady(true))));
+    return () => cancelAnimationFrame(next);
+  }, [ready]);
   return (
     <div className="main puzzle fit-page">
       <div className="tabs puzzle-kinds" role="tablist" aria-label="Puzzles">
@@ -122,10 +131,10 @@ export function PuzzlePage({ data, say, link = null }: { data: GameData; say: (t
           </button>
         ))}
       </div>
-      {kind === 'placement' && <PlacementPuzzle data={data} say={say} link={forThis} />}
-      {kind === 'arena' && <ArenaPage key={tryOut?.n ?? 0} data={data} say={say} link={tryOut ? null : forThis} tryOut={tryOut} />}
-      {kind === 'best' && <BestBuilds data={data} say={say} onTry={tryIt} />}
-      {kind === 'ladder' && <BuildLadder data={data} onTry={tryIt} />}
+      {ready && kind === 'placement' && <PlacementPuzzle data={data} say={say} link={forThis} />}
+      {ready && kind === 'arena' && <ArenaPage key={tryOut?.n ?? 0} data={data} say={say} link={tryOut ? null : forThis} tryOut={tryOut} />}
+      {ready && kind === 'best' && <BestBuilds data={data} say={say} onTry={tryIt} />}
+      {ready && kind === 'ladder' && <BuildLadder data={data} onTry={tryIt} />}
     </div>
   );
 }
@@ -346,7 +355,7 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
   const phone = useMedia('(max-width: 820px)');
   const cell = useCellSize();
   const [below, setBelow] = useState(false);
-  const margin = marginFor(loadout.bag.width, loadout.bag.height, [...loadout.layout.items.values()].flatMap((i) => i.cells));
+  const margin = MARGIN;
   const across = loadout.bag.width + 2 * margin;
   const down = loadout.bag.height + 2 * margin;
   useLayoutEffect(() => {

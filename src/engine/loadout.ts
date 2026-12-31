@@ -23,8 +23,10 @@ export interface LoadoutIssue {
   message: string;
   instanceIds?: string[];
   cells?: { x: number; y: number }[];
-  /** The gear piece, skin or pet the check is about, when it isn't a bag item (for its one-click fixes). */
+  /** The gear piece, skin, pet or hero the check is about, when it isn't a bag item (for its one-click fixes). */
   ref?: string;
+  /** The skill link it's about (`ref` is the hero who has it). */
+  link?: string;
 }
 
 export interface Loadout {

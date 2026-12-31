@@ -1,5 +1,5 @@
 /** A box with a title and a chevron in its top-right corner to fold it away (remembered in this browser). */
-import { type CSSProperties, type ReactNode, useState, useSyncExternalStore } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 
 const KEY = 'og-sim/folded/';
 
@@ -25,6 +25,34 @@ export function useFolded(ids: readonly string[]): string {
   );
 }
 
+/** Folded boxes that something else opens (a check's "Show me where"), or all of them read again (imported settings). */
+const reopen = new Set<() => void>();
+export function rereadFolded() {
+  for (const f of reopen) f();
+  for (const f of folds) f();
+}
+/** Opens a box if it's folded, brings it into view and lights its edge for a moment. */
+export function showBox(id: string) {
+  try {
+    if (localStorage.getItem(KEY + id) === '1') localStorage.setItem(KEY + id, '0');
+  } catch {
+    /* a convenience only */
+  }
+  rereadFolded();
+  // The page it's on may only be drawn now.
+  let tries = 20;
+  const find = () => {
+    const el = document.querySelector<HTMLElement>(`[data-tour="${id}"]`);
+    if (!el || !el.offsetParent) return void (tries-- > 0 && setTimeout(find, 50));
+    el.scrollIntoView?.({ block: 'nearest' });
+    el.classList.remove('shown-here');
+    void el.offsetWidth; // starts the animation again
+    el.classList.add('shown-here');
+    setTimeout(() => el.classList.remove('shown-here'), 2000);
+  };
+  setTimeout(find, 0);
+}
+
 interface Props {
   /** Remembers whether it's folded; no id = can't be folded. */
   id?: string;
@@ -47,6 +75,12 @@ interface Props {
 
 export function Panel({ id, title, aside, tools, className = '', defaultFolded = false, clickHead = false, tourId, style, children }: Props) {
   const [folded, setFolded] = useState(() => (id ? readFolded(id, defaultFolded) : false));
+  useEffect(() => {
+    if (!id) return;
+    const read = () => setFolded(readFolded(id, defaultFolded));
+    reopen.add(read);
+    return () => void reopen.delete(read);
+  }, [id, defaultFolded]);
   const toggle = () => {
     try {
       if (id) localStorage.setItem(KEY + id, folded ? '0' : '1');

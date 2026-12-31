@@ -2087,8 +2087,10 @@ class Battle implements EffectApi {
         if (copies[0] !== owner) return;
         chance = copies.reduce((sum, o) => sum + (o.effects.find((e) => e.index === index)!.effect.chance_pct ?? 0), 0);
       }
-      // Stun Rate (Electrostatic Force, Meteor Hammer): + points on chances to Stun.
-      if (effect.action === 'apply_status' && effect.status === 'stun') chance += this.stat(this.sides[owner.side], 'stun_rate');
+      // Stun Rate (Electrostatic Force, Meteor Hammer) and an enemy's Stun Resist pushed below 0 (Guard's Gloves) are added
+      // up and raise the chance itself: 45% with +20% and -25% is 45% x 1.45 = 65.2% (in-game cards, 2026-12-30).
+      if (effect.action === 'apply_status' && effect.status === 'stun')
+        chance *= 1 + (this.stat(this.sides[owner.side], 'stun_rate') + Math.max(0, -this.combatStat(this.opponent(owner), 'stun_resistance'))) / 100;
       const key = effect.roll_group ? `${owner.id}~${effect.roll_group}` : null;
       const cached = !!key && !!this.rollCache?.has(key);
       const p = Math.min(100, chance);

@@ -1,5 +1,5 @@
 /** Overgeared Hero backpack simulator — local web UI (SPEC §8). */
-import { type ComponentProps, type CSSProperties, Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentProps, type CSSProperties, type ReactNode, Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { parse as parseYaml, stringify } from 'yaml';
 import { findFirstFit, findNearestFit, footprintOf, isUsable, occupantsAt, placeFootprint } from '../engine/bag';
 import { buildSynergyReport } from '../engine/effects/synergy';
@@ -24,7 +24,7 @@ import { unzipFiles } from './state/zip';
 import { type CodeParts, decodeBuildCode, encodeBuildCode, mergeCodeParts } from '../engine/saves/buildCode';
 import { PHONE, useMedia } from './useMedia';
 import { TestStats, TestStatsChip, type StatTotals } from './components/TestStats';
-import { BASE_SIZE, BIG_SIZE, BagGrid, marginFor, rarityColor, setCellSize, spriteOf, useCellSize } from './components/BagGrid';
+import { BASE_SIZE, BIG_SIZE, BagGrid, MARGIN, rarityColor, setCellSize, spriteOf, useCellSize } from './components/BagGrid';
 import { RemoveOverlay, useDragOff } from './components/DragOff';
 import { TrashIcon } from './components/BuildPicker';
 import { ANCHORS, MESSAGE_PLACES, ITEM_CLICKS, type ItemClick, otherClicks, COMPACT_FIT, COMPACT_MAX, COMPACT_MIN, DEFAULT_SETTINGS, DEFAULT_WARN_COLORS, luminance, DEFAULT_THEME_COLORS, DEFAULT_LINK_COLOR, FONT_AREAS, FONT_MAX, FONT_MIN, type FontScale, RARITY_LOOKS, type RarityLook, type Settings, getSettings, setSettings, useSettings } from './settings';
@@ -55,7 +55,7 @@ import { type EditTarget, ItemEditor } from './components/ItemEditor';
 import { BuildPicker } from './components/BuildPicker';
 import { ArrangeLayer } from './components/ArrangeLayer';
 import { type BoxId, placeBoxes, usualPlaces } from './arrange';
-import { Panel, useFolded } from './components/Panel';
+import { Panel, useFolded, showBox } from './components/Panel';
 import { maxedProfile, unmaxProfile } from './state/maxAll';
 import { ColorEditor } from './colorEdit';
 import { type BoxView, useBoxView } from './components/SlotTiles';
@@ -65,10 +65,14 @@ import { PuzzlePage } from './components/PuzzlePage';
 import { puzzleSeedFromHash } from '../engine/placement/code';
 import { ProfileEditor } from './components/ProfileEditor';
 import { type IssueAction, IssuesPanel, ItemStats } from './components/StatsPanel';
-import { type FixContext, fixAll, fixesFor } from './state/issueFixes';
+import { type FixContext, fixAll, fixesFor, placeOfIssue } from './state/issueFixes';
 import { itemLook, itemWorth } from './state/worth';
 import { buildDataRefs, buildFlags } from './state/dataFlags';
-import { Guide, guideDone } from './components/Guide';
+import { LandingPage, guideDone } from './components/Landing';
+import { SiteFooter } from './components/SiteFooter';
+import { useLeaving } from './leaving';
+import { copyText } from './components/CodeDialogs';
+import { applySettings, readSettingsCode, settingsCode } from './settingsCode';
 import { APP_TOUR, Tour } from './components/Tour';
 import {
   type KeyAction,
@@ -90,7 +94,6 @@ import {
   withIds,
 } from './state/layoutOps';
 import { ScreenshotImport } from './components/ScreenshotImport';
-import { ShotIcon } from './components/ShotIcon';
 import { pictureIn } from './screenshotImport';
 import { NumInput } from './components/NumInput';
 import { type FloatBox, floatBox, floatBoxBeside, sameBox } from './itemFloat';
@@ -125,6 +128,12 @@ export const DEFAULT_PROFILE: Profile = {
   equipped_skins: [],
   skin_quests_done: [],
 };
+
+/** The menu over the page slides out before it goes; the sidebar beside the page makes room at once. */
+function useMenuLeaving(shown: boolean, overPage: boolean): [boolean, boolean] {
+  const [there, leaving] = useLeaving(shown);
+  return overPage ? [!!there, leaving] : [shown, false];
+}
 
 const FULL_MASK = () => new Array(48).fill(1) as number[];
 
@@ -322,6 +331,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
   const [message, setMessage] = useState<{ text: string; error?: boolean; brief?: boolean; action?: { label: string; run: () => void } } | null>(null);
   // A plain message and a brief warning go away by themselves; an error or one with a button stays until it's closed.
+  const [shownMessage, messageLeaving] = useLeaving(message);
   useEffect(() => {
     if (!message || (message.error && !message.brief) || message.action) return;
     const t = setTimeout(() => setMessage(null), message.brief ? BRIEF_MS : MESSAGE_MS);
@@ -334,6 +344,10 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   /** The Data tab opened from the Build tab's note: only what this build uses. */
   const [dataFocus, setDataFocus] = useState(false);
   const [showGuide, setShowGuide] = useState(() => !guideDone.get());
+  const closeLanding = () => {
+    guideDone.set(true);
+    setShowGuide(false);
+  };
   /** The tutorial: asking whether to start it, then running. */
   const [askTour, setAskTour] = useState(false);
   const [touring, setTouring] = useState(false);
@@ -891,9 +905,19 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       const keep = l.setup?.hero?.id === heroId ? l.setup.hero : heroId ? { id: heroId, stars: 0, links: [], skin: null } : undefined;
       const { hero: _old, ...rest } = l.setup ?? {};
       // The second hero of a double-up build can't also be the main hero.
-      const partner = l.partner_hero && l.partner_hero !== heroId ? l.partner_hero : undefined;
+      const second = l.partner_hero && l.partner_hero !== heroId ? l.partner_hero : undefined;
+      // Nor one of the same class (user, 2026-12-29).
+      const partner = second && heroId && data && !data.config?.dual_hero.same_class && data.heroes.get(second)?.class === data.heroes.get(heroId)?.class ? undefined : second;
       return { ...l, hero: heroId ?? undefined, partner_hero: partner, setup: { ...rest, ...(keep ? { hero: keep } : {}) } };
     });
+  /** The second hero becomes the first one, whose skill link opens at 4★ instead of 8★ (user, 2026-12-29: "You can pick the order"). */
+  const swapHeroes = () => {
+    const [first, second] = [layout.hero, layout.partner_hero];
+    if (!first || !second || !profile) return;
+    // The skins the build brings stay: they're saved with the first hero.
+    editMyProfile({ ...structuredClone(profile), active_hero: second });
+    editLayout((l) => ({ ...l, partner_hero: first }), false);
+  };
   /** My current build, as an enemy build (a starting point for the enemy). */
   const myBuild = (): EnemyBuild => ({
     profile: structuredClone({ ...(profile ?? DEFAULT_PROFILE), active_hero: layout.hero ?? profile?.active_hero ?? null }),
@@ -1571,6 +1595,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   };
 
   // ---------------------------------------------------------------- render
+  const overPage = mobile || small;
+  const [sidebarShown, sidebarLeaving] = useMenuLeaving(overPage ? menuOpen : !settings.sidebarHidden, overPage);
   if (loadError) {
     return (
       <div className="panel" style={{ margin: 24 }}>
@@ -1584,7 +1610,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   // 2026-12-12). Wide windows: they grow into the room the window has, so the bag keeps up with the item list instead of
   // leaving the space under it empty (tester, 2026-12-25). Only the window decides, never what's in the bag.
   const SIZE_NOW = useCellSize();
-  const bagCellsAcross = loadout ? loadout.bag.width + 2 * marginFor(loadout.bag.width, loadout.bag.height, [...loadout.layout.items.values()].flatMap((i) => i.cells)) : 0;
+  const bagCellsAcross = loadout ? loadout.bag.width + 2 * MARGIN : 0;
   const bagCellsDown = loadout ? bagCellsAcross - loadout.bag.width + loadout.bag.height : 0;
   useLayoutEffect(() => {
     const el = bagBoxRef.current;
@@ -1672,6 +1698,28 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                 </Panel>
               );
   })();
+  /** What the keys do with what's selected: one line, the rest in its tooltip. */
+  const selectionHint = (): ReactNode => {
+    if (extra.length > 0) {
+      const keys = 'Drag one to move them all together (space while dragging turns the group); arrows move them, space turns them round their middle, Delete or Ctrl+X removes, Ctrl+D copies them. Ctrl+click adds or takes one out; Shift+click two corners, or Shift+drag, selects a rectangle. A move that doesn\'t fit is refused.';
+      return (
+        <span title={keys}>
+          <b>{extra.length + 1} items selected</b> {keys}
+        </span>
+      );
+    }
+    if (!selectedStored && !selectedPlacement) return null;
+    const hint = selectedStored
+      ? 'In the storage: drag it into the bag. Space or another click rotates it, Delete removes it. Ctrl+D copies it.'
+      : 'Arrows move it, space or another click rotates it (space works while dragging too), Delete or Ctrl+X removes it (or drag it out of this box). Ctrl+D copies it, Ctrl+Z undoes.';
+    return (
+      <span className="bag-sel-line" title={hint}>
+        {settings.showSelectedName && <b className="selected-name">{selectedName}</b>}
+        {selectedPlacement?.supply && <span className="badge">starting equipment</span>}
+        {hint}
+      </span>
+    );
+  };
   // One-click fixes on the checks (tester, 2026-12-14): Fix all applies each check's only fix; where there are
   // several (move it or store it, buy it or remove it…) the player picks on the check.
   const fixCtx: FixContext = {
@@ -1688,6 +1736,17 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     if (profileFix) updateBag(profileFix);
   };
   const issueActions = (i: LoadoutIssue): IssueAction[] => fixesFor(i, fixCtx).map((f) => ({ label: f.label, run: () => runFixes(f.layout, f.profile) }));
+  /** To what a check is about: its page or step, then its box lights up and its item is selected. */
+  const goToIssue = (i: LoadoutIssue) => {
+    const at = placeOfIssue(i);
+    goStep(at.step);
+    if (at.item) {
+      setSelected(at.item);
+      setExtra([]);
+      setQuiet(null);
+    }
+    showBox(at.box);
+  };
   const fixAllIssues = () => {
     const r = fixAll(issues, fixCtx);
     runFixes(r.layout, r.profile);
@@ -1725,7 +1784,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   // The storage box: as tall as the bag (with its 1-cell border), level with it, about a third as wide.
   // As tall as the bag's own cells and level with them (the border around the bag isn't counted); wide enough
   // for items at full size.
-  const bagMargin = marginFor(loadout.bag.width, loadout.bag.height, [...loadout.layout.items.values()].flatMap((i) => i.cells));
+  const bagMargin = MARGIN;
   const cell = SIZE_NOW;
   // Phones: a wide, low strip under the bag instead of a tall box beside it (tester, 2026-12-12).
   const storageH = (mobile ? Math.min(4, loadout.bag.height) : loadout.bag.height) * cell;
@@ -1866,6 +1925,26 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
           )}
         </>}
         nav={navInBox ? pageNav : undefined}
+        shareButtons={
+          tab === 'bag' && (
+            <span className="copy-wrap">
+              <button
+                className="bar-icon"
+                aria-label="Bag → screenshot"
+                disabled={bagLayout.placements.length === 0}
+                title="Bag → screenshot: copy a picture of this bag to the clipboard (Export also saves it as a file)"
+                onClick={() => void copyBagPicture()}
+              >
+                <img className="bag-tool-pic" src={copyIcon()} alt="" />
+              </button>
+              {copied !== null && (
+                <span key={copied} className="copied-note" role="status">
+                  Copied!
+                </span>
+              )}
+            </span>
+          )
+        }
         extraButtons={
           <>
             {!editingEnemy && <TestStatsChip tests={testStats} onRevert={() => setTestStats({})} />}
@@ -1937,7 +2016,6 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     </Panel>
   );
 
-  const sidebarShown = mobile || small ? menuOpen : !settings.sidebarHidden;
   const rail = !mobile && (small || settings.sidebarHidden);
   // Phones: a tool picked from the menu closes it, so it isn't left lying over the page.
   const fromMenu = (run: () => void) => () => {
@@ -2008,6 +2086,18 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   return (
     <StoreContext.Provider value={store}>
     <DragLayer />
+    {showGuide && tab === 'bag' && !askTour && (
+      <LandingPage
+        heroes={[...data.heroes.values()].filter((h) => h.icon).map((h) => ({ name: h.name, icon: assetUrl(h.icon) }))}
+        empty={(account?.heroes.length ?? 0) === 0}
+        onProfile={() => {
+          closeLanding();
+          openProfile();
+        }}
+        onTour={() => setAskTour(true)}
+        onClose={closeLanding}
+      />
+    )}
     <div className={`app${settings.animateRotation ? ' anim-rot' : ''}${tab === 'bag' && !mobile ? ' locked' : ''}`} style={{ ['--rot-ms' as string]: `${settings.rotationMs}ms` }}>
       {showSettings && <SettingsDialog settings={settings} onClose={() => setShowSettings(false)} />}
       <ColorEditor />
@@ -2030,12 +2120,12 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
           )}
         </div>
       )}
-      {message && (
-        <div className={`message-toast panel small at-${settings.messagePlace}${message.error ? ' field-error' : ''}`} role="status">
-          <span>{message.text}</span>
-          {message.action && (
-            <button className="small" onClick={message.action.run}>
-              {message.action.label}
+      {shownMessage && (
+        <div className={`message-toast panel small at-${settings.messagePlace}${shownMessage.error ? ' field-error' : ''}${messageLeaving ? ' leaving' : ''}`} role="status">
+          <span>{shownMessage.text}</span>
+          {shownMessage.action && (
+            <button className="small" onClick={shownMessage.action.run}>
+              {shownMessage.action.label}
             </button>
           )}
           <button className="icon-button" aria-label="Dismiss the message" onClick={() => setMessage(null)}>
@@ -2053,24 +2143,18 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
           page={tab}
           dataErrors={dataErrors}
           tools={sideTools}
+          leaving={sidebarLeaving}
+          onAbout={() => {
+            setMenuOpen(false);
+            goStep('items');
+            setShowGuide(true);
+          }}
           onHide={() => (mobile || small ? setMenuOpen(false) : setSettings({ sidebarHidden: true }))}
           onGo={goPage}
         />
       )}
       <div className="content">
       {navOnPage && !navInBox && <div className="page-nav panel">{pageNav}</div>}
-      {showGuide && tab === 'bag' && (
-        <Guide
-          empty={(account?.heroes.length ?? 0) === 0}
-          savedIn={store.kind === 'browser' ? 'this browser' : 'the project folder (profile/ and layouts/)'}
-          onProfile={openProfile}
-          onTour={() => setAskTour(true)}
-          onClose={() => {
-            guideDone.set(true);
-            setShowGuide(false);
-          }}
-        />
-      )}
       {askTour && (
         <Dialog
           title="Take the tour?"
@@ -2299,7 +2383,15 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
             <Panel
               id="battle.bag"
               title="Bag"
-              aside={`${loadout.layoutData.placements.length} placed${bagLayout.storage?.length ? ` · ${bagLayout.storage.length} stored` : ''}`}
+              className="bag-panel"
+              // The keys for what's selected stand beside the title, so the bag never moves (user, 2026-12-14); with
+              // nothing selected there's no text (owner, 2026-12-29: "Just remove the random flavor text here pls").
+              aside={
+                <>
+                  {loadout.layoutData.placements.length} placed{bagLayout.storage?.length ? ` · ${bagLayout.storage.length} stored` : ''}
+                  <span className="bag-status">{selectionHint()}</span>
+                </>
+              }
               tools={
                 enemyBuild && (
                   <span className="tabs whose" role="radiogroup" aria-label="Whose build" title="Which bag this box edits: yours, or your opponent's (it has its own bag, hero, gear and pets)">
@@ -2313,38 +2405,19 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                 )
               }
             >
-              <div className="bag-status small">
-                {extra.length > 0 ? (
-                  <div className="muted" title="Ctrl+click adds or takes one out; Shift+click two corners, or Shift+drag, selects a rectangle. Drag one to move them all together (space while dragging turns the group); arrows move them, space turns them round their middle, Delete or Ctrl+X removes, Ctrl+D copies them. A move that doesn't fit is refused.">
-                    <b>{extra.length + 1} items selected</b> (Ctrl+click adds or takes one out; Shift+click two corners, or Shift+drag, selects a rectangle). Drag one to move them all together (space while dragging turns the group); arrows move them, space turns them round their middle, Delete or Ctrl+X removes, Ctrl+D copies them. A move that doesn't fit is refused.
-                  </div>
-                ) : selectedStored || selectedPlacement ? (
-                  // One line, name first, like every other state of this box, so the bag never moves when an item
-                  // is selected (user, 2026-12-14: "it shifts the boxes around"). The whole hint is in the tooltip.
-                  (() => {
-                    const hint = selectedStored
-                      ? 'In the storage: drag it into the bag. Space or another click rotates it, Delete removes it. Ctrl+D copies it.'
-                      : 'Arrows move it, space or another click rotates it (space works while dragging too), Delete or Ctrl+X removes it (or drag it out of this box). Ctrl+D copies it, Ctrl+Z undoes.';
-                    return (
-                      <div className="muted bag-sel-line" title={hint}>
-                        {settings.showSelectedName && <b className="selected-name">{selectedName}</b>}
-                        {selectedPlacement?.supply && <span className="badge">starting equipment</span>}
-                        {hint}
-                      </div>
-                    );
-                  })()
-                ) : maskEdit ? (
-                  <div>Click cells to open or close them.</div>
-                ) : enhanceEdit ? (
-                  <div>
-                    Click the {enhancer?.count === 1 ? 'slot' : `${enhancer?.count ?? ''} slots`} {enhancer?.skill ?? 'the hero skill'} enhanced this run
-                    {enhancer ? ` (${enhancer.label})` : ''}: they're random in game.
-                    {enhancer && (bagLayout.enhanced_cells?.length ?? 0) >= enhancer.count && ' To move a mark, click it off first.'}
-                  </div>
-                ) : (
-                  <div className="muted bag-hint">Click an item in the list to put it in the bag, or drag it in. Click an item in the bag to select it.</div>
-                )}
-              </div>
+              {(maskEdit || enhanceEdit) && !extra.length && !selectedStored && !selectedPlacement && (
+                <div className="bag-editing small">
+                  {maskEdit ? (
+                    <div>Click cells to open or close them.</div>
+                  ) : (
+                    <div>
+                      Click the {enhancer?.count === 1 ? 'slot' : `${enhancer?.count ?? ''} slots`} {enhancer?.skill ?? 'the hero skill'} enhanced this run
+                      {enhancer ? ` (${enhancer.label})` : ''}: they're random in game.
+                      {enhancer && (bagLayout.enhanced_cells?.length ?? 0) >= enhancer.count && ' To move a mark, click it off first.'}
+                    </div>
+                  )}
+                </div>
+              )}
               {/* Items move with our own pointer drag only, never the browser's: pressing here drops any text selection, which
                   the browser would otherwise drag as a faded picture of the whole bag (user's screenshot, 2026-12-14). */}
               <div className="bag-and-storage" onDragStart={(e) => e.preventDefault()} onPointerDownCapture={() => window.getSelection()?.removeAllRanges()}>
@@ -2424,28 +2497,9 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                     <input type="checkbox" checked={!settings.hideSpawns} onChange={(e) => setSettings({ hideSpawns: !e.target.checked })} /> Pet spawns
                   </label>
                 )}
-                {/* Pictures only, at the right (Discord suggestion, 2026-12-28): a screenshot into the bag, the bag as a
-                    picture on the clipboard, and the bin. */}
+                {/* At the right (Discord suggestion, 2026-12-28). A screenshot into the bag is under Import, and the bag as a
+                    picture beside Export, in the Build box (Discord suggestion, 2026-12-29). */}
                 <span className="bag-icons">
-                  <button className="bag-tool icon-only" aria-label="Screenshot → bag" onClick={() => setShotImport({ blob: null })} title="Screenshot → bag: read a bag from a game screenshot (or paste one with Ctrl+V)">
-                    <ShotIcon dir="in" />
-                  </button>
-                  <span className="copy-wrap">
-                    <button
-                      className="bag-tool icon-only"
-                      aria-label="Bag → screenshot"
-                      disabled={bagLayout.placements.length === 0}
-                      title="Bag → screenshot: copy a picture of this bag to the clipboard (Export also saves it as a file)"
-                      onClick={() => void copyBagPicture()}
-                    >
-                      <img className="bag-tool-pic" src={copyIcon()} alt="" />
-                    </button>
-                    {copied !== null && (
-                      <span key={copied} className="copied-note" role="status">
-                        Copied!
-                      </span>
-                    )}
-                  </span>
                   <button ref={clearButton} className="bag-tool icon-only" aria-label="Clear all" title="Clear all: empty the bag" disabled={!bagLayout.placements.length && !storedOwn} onClick={() => (setClearStorage(!bagLayout.placements.length), setAskClear(true))}>
                     <img className="bag-tool-pic" src={trashIcon()} alt="" />
                   </button>
@@ -2467,6 +2521,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                   onSelect={setSelected}
                   actionsFor={issueActions}
                   onFixAll={fixAllIssues}
+                  onGo={goToIssue}
                   floatOver={wideBuild ? '[data-tour="battle.items"]' : undefined}
                   extra={
                     flags.length > 0 && (
@@ -2573,12 +2628,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                   if (editingEnemy) setBagProfile({ ...bagProfile, active_hero: id });
                   else setBuildHero(id);
                 }} update={updateBag} account={!editingEnemy} infoInHead={!mobile} onProfile={editingEnemy ? undefined : openProfile}
-                {...(editingEnemy || !dualAllowed ? {} : { partnerId: layout.partner_hero ?? null, onPartner: (id: string | null) => editLayout((l) => ({ ...l, partner_hero: id ?? undefined })), partnerOptional: modeSection === 'testing' })} />
-              {!editingEnemy && !dualAllowed && layout.partner_hero && (
-                <div className="small muted" style={{ marginTop: 4 }}>
-                  This build also has {data.heroes.get(layout.partner_hero)?.name ?? layout.partner_hero} as a second hero: two heroes only play in Endless Tower, Double Up and Testing, so they sit out here.
-                </div>
-              )}
+                {...(editingEnemy || !dualAllowed ? {} : { partnerId: layout.partner_hero ?? null, onPartner: (id: string | null) => editLayout((l) => ({ ...l, partner_hero: id ?? undefined })), partnerOptional: modeSection === 'testing', onSwap: swapHeroes })} maxed={!editingEnemy && maxAll} />
             </Panel>
             </div>
             {mobile ? (
@@ -2762,6 +2812,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
             issues={profileIssues}
             // Only what's about the account (the build's own checks are in the Build tab).
             loadoutIssues={issues.filter((i) => /^(blessing_|link_)/.test(i.code))}
+            onGoToIssue={goToIssue}
+            fixesForIssue={issueActions}
             editingEnemy={editingEnemy}
             // My HP / ATK / Block are in the Battle tab's "You" box; phones don't show that box, so they stay here.
             showStats={editingEnemy || mobile}
@@ -3174,10 +3226,69 @@ function SettingsDialog({ settings, onClose }: { settings: Settings; onClose: ()
             <span>Show the selected item's name in the Bag box</span>
           </label>
         </section>
+        <ShareSettingsCard settings={settings} />
         <KeybindsCard settings={settings} />
       </div>
       <div className="small muted" style={{ marginTop: 8 }}>Changes apply at once and are kept in this browser.</div>
     </Dialog>
+  );
+}
+
+/** My settings and page layout as a code, and somebody else's in place of mine (Discord suggestion, 2026-12-29). */
+function ShareSettingsCard({ settings }: { settings: Settings }) {
+  const [text, setText] = useState('');
+  const [note, setNote] = useState<{ text: string; undo?: string } | null>(null);
+  const read = text.trim() ? readSettingsCode(text) : null;
+  return (
+    <section className="settings-card" aria-label="Share settings">
+      <h3 title="Colours, text size, keybinds, where the Build page's boxes are and which are folded. No builds, nothing of your account.">Share settings and layout</h3>
+      <div className="row">
+        <button
+          className="small"
+          onClick={() => {
+            const code = settingsCode(settings);
+            void copyText(code).then((ok) => {
+              if (!ok) setText(code);
+              setNote({ text: ok ? 'Copied: send the code to anyone.' : "Copying isn't allowed here: copy the code below." });
+            });
+          }}
+        >
+          Copy mine
+        </button>
+        {note && (
+          <span className="small muted" role="status">
+            {note.text}
+          </span>
+        )}
+        {note?.undo && (
+          <button
+            className="small"
+            onClick={() => {
+              applySettings(readSettingsCode(note.undo!)!);
+              setNote({ text: 'Your own settings are back.' });
+            }}
+          >
+            Undo
+          </button>
+        )}
+      </div>
+      <div className="row share-paste">
+        <input type="text" aria-label="Settings code" placeholder="Paste a settings code" value={text} onChange={(e) => setText(e.target.value)} />
+        <button
+          className="small primary"
+          disabled={!read}
+          onClick={() => {
+            const undo = settingsCode(settings);
+            applySettings(read!);
+            setText('');
+            setNote({ text: 'Now using these settings.', undo });
+          }}
+        >
+          Use it
+        </button>
+      </div>
+      {text.trim() && !read && <div className="field-error small">That isn't a settings code.</div>}
+    </section>
   );
 }
 
@@ -3289,18 +3400,6 @@ function KeybindsCard({ settings }: { settings: Settings }) {
         ))}
       </div>
     </section>
-  );
-}
-
-/**
- * The credit line the official Overgeared Hero fan kit requires on public fan content, and a note that this is a
- * fan-made tool (the kit's rules forbid looking official). See data/SOURCES.md, 2026-12-12.
- */
-export function SiteFooter() {
-  return (
-    <footer className="site-footer small muted">
-      Fan-made tool, not made or endorsed by 5minlab. Uses images from the official Overgeared Hero fan kit. © 5minlab Corp. All rights reserved.
-    </footer>
   );
 }
 

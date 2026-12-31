@@ -84,19 +84,20 @@ describe('data not confirmed in game', () => {
 });
 
 describe('the app', () => {
-  it('a new account gets the guide; "Got it" hides it for good and "?" brings it back', async () => {
+  it('a new account gets the landing page; opening the simulator hides it for good, and the name in the sidebar brings it back', async () => {
     const store = browserStore(localStorage);
     const first = render(<App store={store} />);
-    expect(await screen.findByRole('region', { name: 'How to use the simulator' }, { timeout: 10000 })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Start in the Profile tab' }));
+    expect(await screen.findByRole('region', { name: 'What this is' }, { timeout: 10000 })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add my heroes' }));
     expect(currentPage()).toBe('Profile');
-    goTo('Build');
-    fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
-    expect(screen.queryByRole('region', { name: 'How to use the simulator' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'OG Backpack Simulator' }));
+    expect(screen.getByRole('region', { name: 'What this is' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Open the simulator' }));
+    expect(screen.queryByRole('region', { name: 'What this is' })).toBeNull();
     first.unmount();
     render(<App store={store} />);
     await screen.findByLabelText('Hero for this build', {}, { timeout: 10000 });
-    expect(screen.queryByRole('region', { name: 'How to use the simulator' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'What this is' })).toBeNull();
     // Closed for good: the top bar has a Tutorial button instead, which asks before starting the tour.
     fireEvent.click(screen.getByRole('button', { name: 'Tutorial' }));
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Take the tour?' })).getByRole('button', { name: 'Cancel' }));
@@ -106,7 +107,7 @@ describe('the app', () => {
   it('the tour walks through every tab, and can be skipped at any step', async () => {
     const store = browserStore(localStorage);
     render(<App store={store} />);
-    await screen.findByRole('region', { name: 'How to use the simulator' }, { timeout: 10000 });
+    await screen.findByRole('region', { name: 'What this is' }, { timeout: 10000 });
     expect(screen.queryByRole('button', { name: 'Tutorial' })).toBeNull(); // the card is still open
     fireEvent.click(screen.getByRole('button', { name: 'Take the tour' }));
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Take the tour?' })).getByRole('button', { name: 'Start the tour' }));
@@ -147,7 +148,7 @@ describe('the app', () => {
   it('the profile can be filled in during the tour, and the end offers to export the account', async () => {
     const store = browserStore(localStorage);
     render(<App store={store} />);
-    await screen.findByRole('region', { name: 'How to use the simulator' }, { timeout: 10000 });
+    await screen.findByRole('region', { name: 'What this is' }, { timeout: 10000 });
     fireEvent.click(screen.getByRole('button', { name: 'Take the tour' }));
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Take the tour?' })).getByRole('button', { name: 'Start the tour' }));
     const tour = () => within(screen.getByRole('dialog', { name: 'Tutorial' }));
@@ -167,7 +168,7 @@ describe('the app', () => {
   it('during the tour the hero popup works, and Next lights up once something was changed (user, 2026-12-12)', async () => {
     const store = browserStore(localStorage);
     render(<App store={store} />);
-    await screen.findByRole('region', { name: 'How to use the simulator' }, { timeout: 10000 });
+    await screen.findByRole('region', { name: 'What this is' }, { timeout: 10000 });
     fireEvent.click(screen.getByRole('button', { name: 'Take the tour' }));
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Take the tour?' })).getByRole('button', { name: 'Start the tour' }));
     const tour = () => within(screen.getByRole('dialog', { name: 'Tutorial' }));

@@ -229,12 +229,11 @@ export function rarityPaint(color: string, o: { gear: boolean; selected: boolean
   return { background: plain, edge: null };
 }
 
-/** Cells of margin needed so every item cell outside the bag can still be drawn (dots further out aren't drawn). */
-export function marginFor(width: number, height: number, cells: readonly Cell[]): number {
-  let m = 1;
-  for (const c of cells) m = Math.max(m, -c.x, -c.y, c.x - (width - 1), c.y - (height - 1));
-  return Math.min(m, MAX_MARGIN);
-}
+/**
+ * Cells of room around the bag. Always the same: an item that sticks out further is drawn over what's beside the bag,
+ * and the bag stays where it is (Discord report, 2026-12-29: the grid moved and shrank while turning a broom at the top).
+ */
+export const MARGIN = 1;
 
 export function BagGrid(p: Props) {
   const { loadout, issues, selected } = p;
@@ -278,7 +277,6 @@ export function BagGrid(p: Props) {
   const [preview, setPreview] = useState<Landing | null>(null);
   const previewKey = useRef('');
   // Only item cells outside the bag widen the border around it, not dots (turning an item mustn't shift the bag).
-  const MARGIN = useMemo(() => marginFor(bag.width, bag.height, [...layout.items.values()].flatMap((i) => i.cells)), [bag, layout]);
   // Phones: every bag shrinks to the width it has, on every page. The Build page measures its own box, storage included.
   const wrap = useRef<HTMLDivElement>(null);
   const phone = useMedia('(max-width: 820px)');
@@ -317,7 +315,7 @@ export function BagGrid(p: Props) {
       setCellSize(null, owner);
     };
   }, [phone, p.fit, across, down]);
-  const drawn = (c: Cell) => c.x >= -MARGIN && c.y >= -MARGIN && c.x < bag.width + MARGIN && c.y < bag.height + MARGIN;
+  const drawn = (c: Cell) => c.x >= -MAX_MARGIN && c.y >= -MAX_MARGIN && c.x < bag.width + MAX_MARGIN && c.y < bag.height + MAX_MARGIN;
   const px = (n: number) => (n + MARGIN) * SIZE;
 
 
@@ -580,6 +578,8 @@ export function BagGrid(p: Props) {
         ref={ref}
         className="bag"
         tabIndex={0}
+        // An item moved from under the pointer with the keys never says it was left.
+        onMouseLeave={() => p.onHover(null)}
         role="grid"
         aria-label="Backpack"
         style={{ width, height, ['--cell-size' as string]: `${SIZE}px`, ...(look ? { ['--enh' as string]: look.color } : {}) }}

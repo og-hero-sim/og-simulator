@@ -119,6 +119,7 @@ dual_hero:
   pet_activation_points: 5       # pet points for the run
   skins_per_hero: 1              # each hero wears 1 skin (one it fits); the skin's skill works for the build
   exclusive_items_in_shop: either  # either = both heroes' exclusive items can be in the shop | main
+  same_class: false              # the two heroes are of different classes (user, 2026-12-29)
   # Each hero gets one skill link slot: the first hero picked at 4 stars, the second at 8 stars.
   link_slot_stars: { main: 4, partner: 8 }
 
