@@ -202,6 +202,36 @@ describe('Discord flow (fake Discord, fake Claude)', () => {
     expect(store.getSubmission(id)!.thread_id).toBeNull();
   });
 
+  it('a thread that could not be deleted is tried again, and #mod-channel hears about it once', async () => {
+    const d = fakeDiscord();
+    const store = new Store();
+    const id = store.createSubmission('u1', false, null);
+    store.update(id, { status: 'cancelled', thread_id: 'th1' });
+    const modSent: string[] = [];
+    let error: unknown = new Error('Service Unavailable');
+    const room = { ...d.thread, name: 'Monster #1', delete: async () => (error ? Promise.reject(error) : d.thread.delete()) };
+    const mod = { send: async (x: { content: string }) => void modSent.push(x.content) };
+    const client = { ...d.client, channels: { fetch: async (x: string) => (x === 'mod' ? mod : room) } };
+    const bot = new Bot({ cfg, data, store, claude: fakeClaude(null).client, client: client as never, fetchBytes: async () => new Uint8Array(), dataDir: null, listingChannelId: 'list', modChannelId: 'mod', log: () => {} });
+    const late = Date.now() + 3600_000;
+    await bot.closeDue(late);
+    await bot.closeDue(late + 5000);
+    error = new Error('Bad Gateway');
+    await bot.closeDue(late + 11 * 60_000);
+    expect(store.getSubmission(id)!.thread_id).toBe('th1');
+    expect(modSent).toEqual(['⚠️ Error while closing thread Monster #1: Service Unavailable']);
+    error = null;
+    await bot.closeDue(late + 22 * 60_000);
+    expect(d.deleted).toEqual(['th1']);
+    expect(store.getSubmission(id)!.thread_id).toBeNull();
+    // Deleted by somebody else, and the bot's memory doesn't know yet.
+    store.update(id, { thread_id: 'th1' });
+    error = Object.assign(new Error('Unknown Channel'), { code: 10003 });
+    await bot.closeDue(late + 33 * 60_000);
+    expect(store.getSubmission(id)!.thread_id).toBeNull();
+    expect(modSent).toHaveLength(1);
+  });
+
   it('posts a new listing only when the old one was deleted', async () => {
     const d = fakeDiscord();
     const store = new Store();

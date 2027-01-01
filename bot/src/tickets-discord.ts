@@ -205,8 +205,10 @@ export class Tickets {
     }
   }
 
-  /** Threads that couldn't be looked up, by submission: not asked for again before this time. */
+  /** Threads that couldn't be looked up or closed, by submission: not asked for again before this time. */
   private closeAgain = new Map<number, number>();
+  /** Threads #mod-channel was told about: after that, only the server log is. */
+  private closeTold = new Set<string>();
 
   /** Deletes (or locks) the threads of saved and cancelled submissions once their time is up. */
   async closeDue(now = Date.now()): Promise<void> {
@@ -216,7 +218,10 @@ export class Tickets {
       try {
         const th = (await this.ctx.client.channels.fetch(row.thread_id!)) as Room | null;
         if (!th) throw new Error("Discord doesn't say which server it is in");
-        await this.close(th);
+        if (!(await this.close(th))) {
+          this.closeAgain.set(row.id, now + 10 * 60_000);
+          continue;
+        }
       } catch (e) {
         // Unknown Channel: somebody deleted it already. After anything else the thread is still there.
         if ((e as { code?: number }).code !== 10003) {
@@ -411,14 +416,21 @@ export class Tickets {
     this.ctx.store.set(key, (msg as Message).id);
   }
 
-  private async close(thread: Room) {
+  /** False: it's still there, and closeDue tries again. */
+  private async close(thread: Room): Promise<boolean> {
     try {
       if (this.ctx.cfg.discord.after_done === 'delete') await thread.delete();
       // Kept: the player can still read it but not write.
       else if ('permissionOverwrites' in thread) await thread.permissionOverwrites.edit(this.load(Number(this.ctx.store.byThread(thread.id)?.id))?.userId ?? thread.guild.id, { SendMessages: false });
       else await thread.edit({ locked: true, archived: true });
+      return true;
     } catch (e) {
-      await this.tell.error(`closing thread ${thread.name}`, e);
+      // Unknown Channel: somebody deleted it already, which discord.js's memory of channels didn't know.
+      if ((e as { code?: number }).code === 10003) return true;
+      if (this.closeTold.has(thread.id)) this.ctx.log(`closing thread ${thread.name}: ${errorText(e)}`);
+      else await this.tell.error(`closing thread ${thread.name}`, e);
+      this.closeTold.add(thread.id);
+      return false;
     }
   }
 
