@@ -1,4 +1,5 @@
 /** The phone view's top bar (menu and steps) and its Back / Next buttons. */
+import { StepBar } from '../components/StepBar';
 import { STEPS } from './steps';
 import type { Navigation } from './useNavigation';
 
@@ -10,13 +11,7 @@ export function PhoneBar({ nav: { tab, step, goStep, menuOpen, setMenuOpen } }: 
         ☰
       </button>
       {STEPS.some((x) => x.tab === tab) ? (
-        <nav className="steps" aria-label="Steps">
-          {STEPS.map((x, i) => (
-            <button key={x.id} aria-current={step === x.id ? 'step' : undefined} className={step === x.id ? 'active' : ''} onClick={() => goStep(x.id)}>
-              {i + 1}. {x.label}
-            </button>
-          ))}
-        </nav>
+        <StepBar steps={STEPS} step={step} onGo={goStep} />
       ) : (
         <h1>OG Backpack Simulator</h1>
       )}

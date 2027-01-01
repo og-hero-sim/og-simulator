@@ -240,7 +240,7 @@ export function BattlePanel({
 
   const opponent = (
     <>
-      <div className="form-grid" style={{ gridTemplateColumns: '110px 1fr' }}>
+      <div className="form-grid foe-form">
         <label>Enemy</label>
         <select
           aria-label="Enemy"

@@ -1,0 +1,33 @@
+/* Nothing moves when an item is picked, and every word fits: what the widths of phones and short windows need on top. */
+
+/* Item details that stand in the page under the other boxes (phones, and the Build page under 1481px): one size whatever the item, so
+   tapping another one moves nothing (owner, 2027-01-01: "item details shifting around mobile ui"). A longer text scrolls inside. */
+@media (max-width: 1480px) {
+  .main.build .panel.item-panel { height: min(380px, 60vh); box-sizing: border-box; display: flex; flex-direction: column; }
+  .main.build .panel.item-panel.compare { height: min(640px, 80vh); }
+  .main.build .item-panel > .panel-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .main.build .item-panel .item-dock { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .main.build .item-panel:not(.compare) .item-drawer.docked { max-height: none; min-height: 0; overflow: auto; }
+  .main.build .item-dock-empty { flex: 1; justify-content: center; text-align: center; }
+}
+@media (max-width: 820px) {
+  .main.puzzle .panel.item-panel { height: min(380px, 60vh); box-sizing: border-box; display: flex; flex-direction: column; }
+  .main.puzzle .item-panel > .panel-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .main.puzzle .item-panel .item-dock { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .main.puzzle .item-panel .item-drawer.docked { max-height: none !important; min-height: 0; overflow: auto; }
+  .main.puzzle .item-dock-empty { flex: 1; justify-content: center; text-align: center; }
+}
+
+/* Skins without a Pets box beside them (an opponent's profile): wider, so a long skin name fits on two lines. */
+@media (min-width: 1100px) and (max-width: 1499px) and (min-height: 600px) { .profile-page.fit-page:not(:has(.profile-pets)) { grid-template-columns: minmax(0, 12fr) minmax(0, 12fr) minmax(0, 7fr); } }
+@media (min-width: 821px) and (max-height: 719px) { .puzzle-work.tiles .puzzle-work-did { letter-spacing: -0.05em; } .puzzle-work.tiles .puzzle-work-did img { width: 12px; height: 12px; } }
+/* The narrowest phones (360px): nothing on two lines or past its box. */
+.list.compact.costs .list-row { container-type: inline-size; }
+@container (max-width: 27px) { .list-row .cost img { display: none; } }
+@container (max-width: 340px) { .rp-note { font-size: calc(10px * var(--fs, 1)); gap: 1px; padding: 0 1px; } }
+@media (max-width: 400px) {
+  .chip-group { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .hero-stars .ps-button .ps-name, .blessings .ps-button .ps-name { min-width: 0; }
+  .stat-tiles.small-tiles .stat-tile { padding: 5px 6px; }
+  .stat-tiles.small-tiles .stat-tile-head { gap: 4px; letter-spacing: 0.02em; }
+}

@@ -636,7 +636,7 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Pets
   verified: false
-  notes: "Seen at 2★ (2 gems → base 3). Heal 435.4K ≈ 0.1 × HP; 4★ 217.7K ≈ 0.05 × HP. Like Hunting Hawk, the skill's 30% and the 2★ 30% add (60% Debuff Resist at 2★). Ownership: [All] Total HP +9% (2★)."
+  notes: "Seen at 2★ (2 gems → base 3). Heal 435.4K ≈ 0.1 × HP; 4★ 217.7K ≈ 0.05 × HP. Debuff Resist is 30% at every star (the owner, 2026-10-18: Flora 2★ with two Legendary Forest Keeper's Gloves showed 70%). Ownership: [All] Total HP +9% (2★)."
   corrections:
     - {field: skill.text, wiki: "Every 4s: Heal _x_ HP and Cleanse 10 random debuff(s).", source: observed, verified: true}
     - field: star_effects

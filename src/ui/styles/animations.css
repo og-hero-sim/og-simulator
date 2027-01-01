@@ -17,7 +17,7 @@
 .rp-weapon { position: relative; display: grid; place-items: center; border-radius: 6px; background: var(--cell); box-shadow: inset 0 0 0 2px var(--panel-2); overflow: hidden; }
 .rp-weapon.acting { z-index: 4; background: color-mix(in srgb, var(--accent) 45%, var(--cell)); }
 .rp-over { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
-.rp-item-pop { position: absolute; display: inline-flex; align-items: center; gap: 1px; font-weight: 800; font-size: calc(13px * var(--fs, 1)); color: #fff; white-space: nowrap; text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 5px #000; transform: translate(-50%, calc(-50% - 22px * var(--a))); opacity: calc(1.6 - 1.6 * var(--a)); }
+.rp-item-pop { position: absolute; display: inline-flex; align-items: center; gap: 1px; font-weight: 800; font-size: calc(13px * var(--fs, 1)); color: #fff; white-space: nowrap; text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 5px #000; transform: translate(-50%, calc(-50% - 22px * var(--a) - 17px * var(--under, 0))); opacity: calc(1.6 - 1.6 * var(--a)); }
 .rp-fighters { position: relative; z-index: 6; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 .rp-fighter { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .rp-fighter.player .rp-name, .rp-lanes-who.player { color: #7cc4ff; }
@@ -102,6 +102,12 @@
   .rp-fighters { width: 100%; }
   .replay { scroll-margin-top: 70px; }
   .rp-body { height: 120px; }
+  /* Three numbers fit over the picture: a fourth would lie on the name. */
+  .rp-pop { font-size: calc(15px * var(--fs, 1)); }
+  .rp-pop.crit { font-size: calc(18px * var(--fs, 1)); }
+  .rp-pop:nth-last-child(n + 4) { display: none; }
+  .rp-item-pop { gap: 0; font-size: calc(11px * var(--fs, 1)); }
+  .rp-item-pop img { width: 10px !important; height: 10px !important; }
   .rp-lane-head { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 1px; padding: 2px 4px 4px; font-size: calc(11px * var(--fs, 1)); }
   .rp-note { gap: 2px; padding: 0 2px; font-size: calc(11px * var(--fs, 1)); }
   .rp-note small { display: none; }

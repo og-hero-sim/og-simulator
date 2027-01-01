@@ -57,6 +57,8 @@ table.stats tr.sel { background: var(--bg); }
 /* forms */
 .form-grid { display: grid; grid-template-columns: 200px 1fr; gap: 4px 10px; align-items: center; }
 .form-grid label { color: var(--muted); }
+.foe-form { grid-template-columns: 110px minmax(0, 1fr); }
+@media (max-width: 820px) { .foe-form { grid-template-columns: 72px minmax(0, 1fr); } }
 .page { padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 .page.wide { grid-template-columns: 300px minmax(0, 1fr); }
 .hero-card { border: 1px solid var(--border); border-radius: 6px; padding: 8px; margin-bottom: 8px; }

@@ -51,7 +51,7 @@ export function useShortcuts({ tab, selected, setSelected, setPinned, undo, dupl
       if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.key === ' ') return;
       const t = e.target as HTMLElement | null;
       if (t?.closest?.('input, textarea, select, [contenteditable="true"]') || document.querySelector('.dialog-backdrop')) return;
-      const box = document.querySelector<HTMLInputElement>('.main.build .items-box input[placeholder="Search by name…"]');
+      const box = document.querySelector<HTMLInputElement>('.main.build .items-box input[aria-label="Search items"], .main.build .items-box input[aria-label="Search starting equipment"]');
       if (!box) return;
       e.preventDefault();
       box.focus();

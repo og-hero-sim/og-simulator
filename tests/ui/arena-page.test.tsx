@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeArena, encodeArena } from '../../src/engine/arena/code';
-import { entryIssues, fromArenaBuild, isSameBuild, limitsOf, loadoutOf, mythicPieces, sideOf } from '../../src/engine/arena/league';
+import { entryIssues, fromArenaBuild, limitsOf, loadoutOf, mythicPieces, sideOf } from '../../src/engine/arena/league';
 import { realismOf } from '../../src/engine/arena/realism';
 import { arenaCheck, arenaFight, arenaPuzzle, arenaScore, scoreOf } from '../../src/engine/arena/puzzle';
 import { dragonGem } from '../../src/ui/assets';

@@ -361,7 +361,7 @@ export function BuildPicker(p: Props) {
   const list = (
     <div className={`picker-list${previews ? ' previews' : ''}`} role="listbox" aria-label="Saved builds" style={listStyle}>
       <div className="picker-top">
-        <SearchInput className="picker-search" placeholder="Search by name, gear, item or pet…" aria-label="Search builds" value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
+        <SearchInput className="picker-search" placeholder="Name, gear or item…" title="Finds builds by their name, hero, gear, items and pets" aria-label="Search builds" value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
         {p.listButtons}
       </div>
       <div className="picker-items">

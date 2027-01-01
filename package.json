@@ -14,6 +14,7 @@
     "check-data": "tsx tools/check-data.ts",
     "code-table": "tsx tools/code-table.ts",
     "docs-rules": "tsx tools/docs-rules.ts",
+    "ask": "tsx tools/knowledge/ask.ts",
     "strong-builds": "tsx tools/placement/strong-builds.ts",
     "real-builds": "tsx tools/placement/real-builds.ts",
     "train-placement": "tsx tools/placement/train.ts",
@@ -24,6 +25,8 @@
     "preview": "vite preview",
     "site": "vite build && vite preview",
     "ui-check": "tsx tools/ui-check/run.ts",
+    "ready": "tsx tools/ready.ts",
+    "suggestions": "node --use-env-proxy --import tsx tools/suggestions/forum.ts",
     "bench": "tsx tools/bench/bench.ts",
     "build:wasm": "cargo build --release --manifest-path rust/Cargo.toml --target wasm32-unknown-unknown && node -e \"require('fs').copyFileSync('rust/target/wasm32-unknown-unknown/release/og_screenshot.wasm','src/engine/screenshot/og_screenshot.wasm')\""
   },

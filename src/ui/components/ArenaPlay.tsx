@@ -451,6 +451,12 @@ export function ArenaPlay({ data, puzzle, shown, onSeed, say }: { data: GameData
             <PuzzleBreakdown data={data} loadout={loadout} work={fought.work} room={phone ? Infinity : room} onPoint={setPointed} />
           </Panel>
         )}
+        {/* Always there on phones, at one size: picking an item moves nothing (owner, 2027-01-01). */}
+        {phone && !(cardStats && card) && (
+          <Panel title="Item" className="item-panel">
+            <div className="small muted item-dock-empty">Tap an item to see its details here.</div>
+          </Panel>
+        )}
         {cardStats && card && (
           <Panel title="Item" className="item-panel has-item" style={{ ['--rc' as string]: itemLook(shownIn, card)?.color } as CSSProperties}>
             <div className="item-dock">

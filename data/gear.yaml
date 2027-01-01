@@ -87,7 +87,7 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Gear
   verified: false
-  notes: "Gear effects batch 1. All lines from the owner's in-game screen (2026-12-24). Rare's 3 Spike is the base \"Gain 3 Spike\". The Mythic line's exact workings aren't known yet: read as one more activation after the ring's own (the owner is asking players)."
+  notes: "Gear effects batch 1. All lines from the owner's in-game screen (2026-12-24). Rare's 3 Spike is the base \"Gain 3 Spike\". Mythic (the owner, 2026-12-25, checked with a player who has it): any Spike activation counts, the extra one doesn't roll again, and two rings add up to 100%."
   corrections:
     - {field: rarity_effects.rare, wiki: "Decrease Cooldown by 1.5s. On Hit, inflict 3 Spike.", source: observed, verified: true}
     - {field: rarity_effects.mythic, wiki: 50% chance to Activate Spike 2 time(s)., source: observed, verified: true}

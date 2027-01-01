@@ -92,7 +92,7 @@ jobs:
       fail-fast: false
       matrix:
         # Every size of SCREENS in tools/ui-check/flows.ts.
-        screen: [wide, short, laptop, phone]
+        screen: [wide, short, laptop, phone, small-phone]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

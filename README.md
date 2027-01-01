@@ -40,6 +40,8 @@ straight into `data/<category>.yaml` (on the hosted site they stay in the browse
 
 Where things are: `npm run map` lists every file with what it is for, `npm run map -- storage` the ones about a word, and
 `npm run map -- --who runBattle` who uses a function.
+`npm run ask -- "does Blizzard seal gear?"` looks a game question up in everything the project knows (`data/`, the docs, comments in the
+code) and says how sure each answer is and where it stands.
 
 | Command | What it does |
 |---|---|

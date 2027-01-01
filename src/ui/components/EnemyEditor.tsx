@@ -102,18 +102,18 @@ export function EnemyEditor({
           <div className="muted">HP, ATK, Block and attacks come from the build.{!isPlayer && ' The resistances, immunities and starting statuses below still apply.'}</div>
         </div>
       )}
-      <div className="form-grid" style={{ gridTemplateColumns: '110px 1fr' }}>
+      <div className="form-grid foe-form">
         <label>Name</label>
         <input aria-label="Enemy name" value={enemy.name} onChange={(e) => onChange({ name: e.target.value })} />
         <label>Enemy is</label>
         <select
           aria-label="Enemy is"
-          title="Player = PvP: both sides' base HP and Block ×20, both berserk, Final DMG in PvP applies"
+          title="A player means PvP: both sides' base HP and Block ×20, both berserk, Final DMG in PvP applies"
           value={kindInfo?.modePvp ? 'player' : (kindInfo?.auto ?? enemyKind(enemy))}
           onChange={(e) => onChange({ kind: e.target.value as 'monster' | 'player' })}
         >
           <option value="monster">a monster</option>
-          <option value="player">a player (PvP: HP and Block ×20 for both)</option>
+          <option value="player">a player (PvP)</option>
         </select>
         {kindInfo?.modePvp && enemy.kind === 'monster' && (
           <div className="issue warning small" style={{ gridColumn: '1 / -1' }}>

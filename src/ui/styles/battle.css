@@ -97,12 +97,16 @@ details.detailed-stats > summary { cursor: pointer; font-weight: 600; }
 
 /* Phones: the steps, one section at a time. */
 .steps { display: flex; gap: 4px; overflow-x: auto; padding: 6px 12px; background: var(--panel); border-bottom: 1px solid var(--border); scrollbar-width: thin; }
+.steps.more { mask-image: linear-gradient(270deg, transparent, #000 28px); }
+.phone-bar .steps { scroll-snap-type: x mandatory; }
+.phone-bar .steps button { scroll-snap-align: start; }
 .steps button { white-space: nowrap; flex: none; }
 .steps button.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .step-nav { position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; background: var(--panel); border-top: 1px solid var(--border); z-index: 20; }
 
 /* While a bag's item is held: drop it on the item lists to remove it. */
 .items-box { position: relative; }
+.remove-overlay > span { padding: 4px 14px; border-radius: 999px; background: rgba(12, 14, 20, 0.88); white-space: nowrap; }
 .remove-overlay { position: fixed; z-index: 250; pointer-events: none; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 8px; background: rgba(220, 38, 38, 0.32); border: 2px dashed var(--error); color: #fff; font-size: calc(20px * var(--fs, 1)); font-weight: 700; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
 .settings-rarity { margin: 4px 0 8px; }
 .box-select { position: absolute; z-index: 9; border: 1px dashed #38bdf8; background: rgba(56, 189, 248, 0.12); pointer-events: none; }

@@ -118,6 +118,8 @@ describe('the Stats tab', () => {
   const cooldown = () => within(screen.getByRole('table', { name: 'Items with these stats' })).getAllByRole('row')[1]!.children[2]!.textContent;
   it('changes the numbers until it is reverted, and never the save', async () => {
     const store = await start();
+    // The app saves the account in its own layout a moment after it opens: compare from there on.
+    await waitFor(async () => expect(await store.readAccount()).toContain('equipped_skins'), { timeout: 5000 });
     const saved = `${await store.readBuild('bows')}${await store.readAccount()}`;
     fireEvent.click(screen.getByRole('tab', { name: 'Stats' }));
     const before = cooldown();

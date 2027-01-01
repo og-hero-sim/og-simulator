@@ -114,8 +114,9 @@ export function BattleReplay({ result, data, heroes, enemies }: { result: Battle
       <div className="rp-over">
         {now.itemPops
           .filter((p) => frame[s].items.includes(p.item))
-          .map((p) => (
-            <span key={p.key} className="rp-item-pop" data-at={p.item} style={{ ...placeOf(bag, frame, s, p.item, cell), '--a': age(p.age) } as CSSProperties}>
+          .map((p, _, all) => (
+            // '--under': how many newer ones the same item has, so each keeps a line of its own.
+            <span key={p.key} className="rp-item-pop" data-at={p.item} style={{ ...placeOf(bag, frame, s, p.item, cell), '--a': age(p.age), '--under': all.filter((q, k) => q.item === p.item && (q.age < p.age || (q.age === p.age && k > all.indexOf(p)))).length } as CSSProperties}>
               +{stacks(p.amount)}
               <StatusIcon data={data} id={p.status} size={14} />
             </span>
