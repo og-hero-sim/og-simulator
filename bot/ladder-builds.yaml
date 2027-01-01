@@ -77,3 +77,20 @@
   code: OGC1.master.9a-545050505050-77-666-55-55555-2s2s.0e9-0da03j-00r00r-07u07u--0bd0c9096-01f07r-0da61203j35100r72000r73007u53007u5200hh1510hh4300hh2200hh5000hh6400hh1410hh41003e0000bl0400bl0310ip3000ip0110gp7100bl74002q3100bl601027210027340027540027550-0eb09r09r09r08t-0ea0ju
 - name: "Rose: Poison Broom (Maxed)"
   code: OGC1.master.9a-545050505050-77-666-55-55555-2s2s.0e9-05e03j-0bw0bw-071071--0bd0ii06v-01f040-05e20103j1100bw2100bw41007122107142102q00002q70002q0510bl0300bl13008m52008m43008m6300bl2300bl33008j5000ij1000ij3200ij4400ij5400ij6400ij7400ij3500ij4500ij5500ij6500ij750-09r09r09r08t09r-0ea0ju
+
+# Bags top players really brought to the arena, read from a video and pictures the owner sent (2026-12-31: "add the relevant builds to the
+# ladder"). Items, places, gear and pets are as seen. Stars, rarities, weapon level and gear levels aren't shown, so they are at the Master
+# league's most like the maxed builds above; blessings are the best of a few sets tried against the ladder, and skill links and the skins
+# that couldn't be read are filled in too. No player names here.
+# 159 coins, over the 130 suggested for a Wizard: the number 1 player really brought it.
+- name: "Trixie: Blizzard + 5 Hats"
+  code: OGC1.master.9z-545050505050-77-666-55-55555-2s2s.0hv-05x03j-00r00r-0ac0ac--0bd0j40em-0b10ev-05x0000bq10003j20106p40007d60107d71107d63207d5420j91120i23100hr5130f80300gb1310f92400ac3410ac44100r35000r450-09r09r09r09r00l-0hx0b4
+# The build the one above beat in the video.
+- name: "Raven: 6 Black Feathers + Burn"
+  code: OGC1.master.9a-545050505050-77-666-55-55555-2s2s.0dn-0da03j-00r00r-07u07u--0bd0960c9-0de00f-01t00001t10001t20001t30001t40001t50003e02003j0300ep23006t43007u53007u5400da62000r73000r7400h90520av550-0dq09r09r09r09r-0do0b4
+- name: "Rose: 4 Mithril Shield Stall"
+  code: OGC1.master.9a-545050505050-77-666-55-55555-2s2s.0e9-0gc03j-0e20e2-03o071--0bd06v0em-0ha040-0gc23003j74003o0200711400e20400e23400g14000g16000g15200bl4200bl7200bl5400bl6400a12100a11200a13200gl441-0ec0eb023023023-0ea0b4
+- name: "Trixie: Blizzard + 5 Staffs"
+  code: OGC1.master.9a-545050505050-77-666-55-55555-2s2s.0hv-0da03j-00r00r-07u07u--0bd07p0em-0b10ev-0da30203j40007u33007u34000r14000r2400i25300hr4120je5030je4300hm6130hm7400hm55106p7210j912203n000-09r09r09r09r023-0hx0b4
+- name: "Trixie: Blizzard + Ice Shield"
+  code: OGC1.master.9a-545050505050-77-666-55-55555-2s2s.0hv-0gc03j-00r00r-071071--0bd06v0em-0b10ev-0gc73003j00007154007155000r64000r6500i231000i2300hr5130ja4000je20200q4300hm25103n72003n6300j90220f8050-09r09r09r033033-0hx0b4

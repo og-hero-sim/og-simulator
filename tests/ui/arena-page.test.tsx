@@ -400,7 +400,7 @@ describe('Best builds', () => {
     fireEvent.click(platinum.getByRole('button', { name: 'Try it' }));
     expect(screen.getByRole('tab', { name: 'Platinum' }).getAttribute('aria-selected')).toBe('true');
     const second = data.arena_builds.filter((b) => b.league === 'platinum')[1]!;
-    expect(screen.getByRole('listitem', { name: new RegExp(`^Hero: ${data.heroes.get(second.hero)!.name}`) })).toBeTruthy();
+    expect(await screen.findByRole('listitem', { name: new RegExp(`^Hero: ${data.heroes.get(second.hero)!.name}`) })).toBeTruthy();
   }, 40000);
 
   it('says how realistic each best build is', () => {
