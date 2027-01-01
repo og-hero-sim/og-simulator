@@ -41,6 +41,7 @@
 /* Two lines high from the start, so filling the bag moves nothing. */
 .puzzle-result { margin-left: auto; min-height: 50px; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; line-height: 1.1; }
 .puzzle-score { font-size: calc(30px * var(--fs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
+.puzzle-left { white-space: nowrap; }
 .puzzle-score.part { color: var(--muted); }
 .puzzle-bar.now.part > * { background: var(--muted); }
 .puzzle-score.beat { color: var(--ok); }

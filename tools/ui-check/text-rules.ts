@@ -268,7 +268,9 @@ export function measureText(): Problem[] {
     const gap = next.all.left - r.right;
     if (!/[\p{L}\p{N}]/u.test(next.words)) continue; // dots and dashes have a height of their own
     // On the height of its own line, or in the middle of all the lines beside it.
-    const beside = lines.filter((l) => l.el === next.el || (row.contains(l.el) && Math.abs(l.all.left - next.all.left) < 2));
+    let column: Element = next.el;
+    while (!column.parentElement!.contains(img)) column = column.parentElement!;
+    const beside = lines.filter((l) => l.el === next.el || (!column.contains(img) && column.contains(l.el)) || (row.contains(l.el) && Math.abs(l.all.left - next.all.left) < 2));
     const from = (top: number, bottom: number) => (r.top + r.bottom - top - bottom) / 2;
     const own = from(next.all.top, next.all.bottom);
     const all = from(Math.min(...beside.map((l) => l.all.top)), Math.max(...beside.map((l) => l.all.bottom)));
