@@ -158,3 +158,12 @@ describe('versionNumber', () => {
       expect(readFileSync(`.github/workflows/${file}`, 'utf8'), file).toMatch(/actions\/checkout@v4\n\s+with:\n(?:(?!\s+- ).*\n)*?\s+fetch-depth: 0/);
   });
 });
+
+describe('no pull requests in Discord (owner, 2027-01-01)', () => {
+  it('leaves out links and numbers of pull requests', () => {
+    const body = '## Patch notes\n- New pets (PR #70), see https://github.com/og-hero-sim/og-simulator/pull/70';
+    const said = messagesForPullRequest({ number: 70, title: 'x', body, merged_at: null }).join('\n');
+    expect(said).toContain('New pets (an update)');
+    expect(said).not.toMatch(/github|70/);
+  });
+});
