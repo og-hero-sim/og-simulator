@@ -115,3 +115,4 @@ export function buildCodes({ dataRef, saves, loadouts: { enemyBuild, enemyName }
   };
   return { makeMyCode, doImportCode, makeEnemyCode, doImportEnemyCode, doImportOpponent };
 }
+export type BuildCodes = ReturnType<typeof buildCodes>;

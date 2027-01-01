@@ -84,3 +84,4 @@ export function useAccountFiles({ store, game: { dataRef, refresh }, saves, mess
   };
   return { importing, setImporting, askExport, setAskExport, doExportAccount, doPickAccountFile, doImportAccount };
 }
+export type AccountFiles = ReturnType<typeof useAccountFiles>;

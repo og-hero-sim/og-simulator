@@ -9,7 +9,7 @@ import { expect, it } from 'vitest';
 const ui = join(__dirname, '..', '..', 'src', 'ui');
 /** Developer pages: players don't see them. */
 const DEVELOPER = ['components/ItemEditor.tsx', 'components/EffectForm.tsx', 'components/EnemyItemEditor.tsx', 'components/MonsterMaker.tsx', 'components/DataPanel.tsx'];
-const LEFT: Record<string, number> = { 'App.tsx': 1, 'app/SettingsDialog.tsx': 2, 'components/BattlePanel.tsx': 9, 'components/BattleTab.tsx': 4, 'components/ItemBrowser.tsx': 2, 'components/OptimizePanel.tsx': 1, 'components/PicSelect.tsx': 1, 'components/ProfileEditor.tsx': 5, 'components/SetupEditors.tsx': 5 };
+const LEFT: Record<string, number> = { 'app/BagBox.tsx': 1, 'app/SettingsDialog.tsx': 2, 'components/BattlePanel.tsx': 9, 'components/BattleTab.tsx': 4, 'components/ItemBrowser.tsx': 2, 'components/OptimizePanel.tsx': 1, 'components/PicSelect.tsx': 1, 'components/ProfileEditor.tsx': 5, 'components/SetupEditors.tsx': 5 };
 
 it('no new browser dropdowns on player pages', () => {
   const now: Record<string, number> = {};

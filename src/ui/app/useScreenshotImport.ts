@@ -25,3 +25,4 @@ export function useScreenshotImport({ tab, layoutName, editingEnemy }: { tab: Pa
   }, [tab, shotImport]);
   return { shotImport, setShotImport, unsureRarity, setUnsureRarity };
 }
+export type ScreenshotImportState = ReturnType<typeof useScreenshotImport>;

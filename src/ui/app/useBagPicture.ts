@@ -26,3 +26,4 @@ export function useBagPicture({ loadout, layoutName, say }: { loadout: Loadout |
   };
   return { copied, copyBagPicture, downloadBagPicture };
 }
+export type BagPicture = ReturnType<typeof useBagPicture>;

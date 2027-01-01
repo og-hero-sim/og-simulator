@@ -148,3 +148,4 @@ export function useBuildFiles({ store, data, saves, loadouts: { enemyBuild, enem
   };
   return { previewOn, togglePreview, previewTexts, buildContents, loadPreviews, doSaveEnemyBuild, doDeleteLayout, doSaveLayout, doRename };
 }
+export type BuildFiles = ReturnType<typeof useBuildFiles>;

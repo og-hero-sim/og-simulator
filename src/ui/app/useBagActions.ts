@@ -285,3 +285,4 @@ export function useBagActions({ data, loadouts, editBag, selection, itemBox, say
     swapGear, placeAllGear, withAllGear, reclassBag, dropTarget, onKey, onDrop, onStore, onTrash, lookBuild,
   };
 }
+export type BagActions = ReturnType<typeof useBagActions>;
