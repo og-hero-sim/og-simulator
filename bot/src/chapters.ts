@@ -2,7 +2,7 @@
 import type { BotConfig } from './config';
 
 type Rules = BotConfig['chapters'];
-export type ChapterKind = 'tutorial' | 'boss_rush' | 'gauntlet' | 'normal';
+type ChapterKind = 'tutorial' | 'boss_rush' | 'gauntlet' | 'normal';
 
 export interface ChapterWave {
   chapter: number;
@@ -11,7 +11,7 @@ export interface ChapterWave {
 
 export const keyOf = (cw: ChapterWave) => `${cw.chapter}-${cw.wave}`;
 
-export function isBossRush(r: Rules, ch: number): boolean {
+function isBossRush(r: Rules, ch: number): boolean {
   const b = r.boss_rush;
   return b.chapters.includes(ch) || (ch >= b.from && ch % b.every === 0);
 }
@@ -72,7 +72,7 @@ export function twins(r: Rules, ch: number): number[] {
 }
 
 /** Twins that have the same wave (boss rush and normal chapters differ in waves, so the wave must exist there). */
-export function twinWaves(r: Rules, cw: ChapterWave): ChapterWave[] {
+function twinWaves(r: Rules, cw: ChapterWave): ChapterWave[] {
   return twins(r, cw.chapter)
     .filter((c) => cw.wave <= wavesIn(r, c))
     .map((c) => ({ chapter: c, wave: cw.wave }));
@@ -85,7 +85,7 @@ export function allChapterWaves(r: Rules): ChapterWave[] {
   return out;
 }
 
-export interface DuplicateCheck {
+interface DuplicateCheck {
   /** Exact chapter-wave already documented: refuse. */
   exact: boolean;
   /** Documented twins (same monsters, other chapter): warn and link. */

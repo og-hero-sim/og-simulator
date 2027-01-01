@@ -4,7 +4,7 @@
  * updates; `/text reset` goes back to the default below.
  */
 
-export interface TextDef {
+interface TextDef {
   text: string;
   /** Discord's limit for this spot. */
   max: number;
@@ -76,7 +76,7 @@ export const DEFAULT_TEXTS = {
   'ask.fix': { text: "What's wrong? Type it, and send better screenshots if you have them. Then press **Done** and I'll read it again.", max: 1800, where: 'After "Something is wrong"' },
 } satisfies Record<string, TextDef>;
 
-export type TextKey = keyof typeof DEFAULT_TEXTS;
+type TextKey = keyof typeof DEFAULT_TEXTS;
 export const TEXT_KEYS = Object.keys(DEFAULT_TEXTS) as TextKey[];
 export const isTextKey = (k: string): k is TextKey => k in DEFAULT_TEXTS;
 

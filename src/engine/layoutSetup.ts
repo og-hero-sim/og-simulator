@@ -8,7 +8,7 @@
  */
 import type { LayoutData, Profile } from './model';
 
-export type LayoutSetup = NonNullable<LayoutData['setup']>;
+type LayoutSetup = NonNullable<LayoutData['setup']>;
 
 /** The setup to save with a build: its hero (or the active one), the gear, the pets it brings and the skins. */
 export function setupFromProfile(profile: Profile, heroId?: string | null): LayoutSetup {

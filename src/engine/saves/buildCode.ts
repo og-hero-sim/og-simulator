@@ -36,7 +36,7 @@ export interface CodeParts {
 /** What Export puts in by default (user, 2026-11-24): build, gear, pets and skins. */
 export const DEFAULT_PARTS: CodeParts = { build: true, gear: true, pets: true, skins: true, battle: false };
 
-export interface DecodedCode {
+interface DecodedCode {
   /** The save-format version the code was made with. */
   version: number;
   parts: CodeParts;

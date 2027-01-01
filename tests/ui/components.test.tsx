@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildSynergyReport } from '../../src/engine/effects/synergy';
 import { aggregateStats } from '../../src/engine/stats';
@@ -9,8 +9,8 @@ import type { DragItem } from '../../src/ui/drag';
 import { BattlePanel } from '../../src/ui/components/BattlePanel';
 import { combatData, combatLoadout } from '../combat-fixture';
 import { ItemBrowser } from '../../src/ui/components/ItemBrowser';
-import { BuildStats, PetsEditor, petPoints } from '../../src/ui/components/SetupEditors';
-import { StatsPanel } from '../../src/ui/components/StatsPanel';
+import { BuildStats } from '../../src/ui/components/BuildStats';
+import { PetsEditor, petPoints } from '../../src/ui/components/PetsEditor';
 import { ItemDrawer } from '../../src/ui/components/ItemDrawer';
 import { makeData, makeLoadout, makeProfile, PROFILE } from '../helpers';
 

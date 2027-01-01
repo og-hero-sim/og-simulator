@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { Id } from './common';
 
-export const StrongBuildSchema = z
+const StrongBuildSchema = z
   .object({
     /** What it deals most of its damage with: an item or a status. */
     name: z.string().min(1),
@@ -23,7 +23,7 @@ export type StrongBuild = z.infer<typeof StrongBuildSchema>;
 export const StrongBuildsFileSchema = z.object({ builds: z.array(StrongBuildSchema) }).strict();
 
 /** data/real_builds.yaml — builds people really play: today's puzzles deal their items (tools/placement/real-builds.ts). */
-export const RealBuildSchema = StrongBuildSchema.omit({ by_hand: true })
+const RealBuildSchema = StrongBuildSchema.omit({ by_hand: true })
   .extend({
     /** In the puzzles from this day on, so a build that's added never changes the days before. */
     since: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),

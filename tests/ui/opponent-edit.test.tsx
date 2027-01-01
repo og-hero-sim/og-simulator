@@ -14,7 +14,7 @@ vi.mock('../../src/ui/api', () => ({
   deleteManualEntry: vi.fn(),
 }));
 import { App } from '../../src/ui/App';
-import { SideSummary } from '../../src/ui/components/BattleTab';
+import { SideSummary } from '../../src/ui/components/SideSummary';
 import { browserStore, lastBuild } from '../../src/ui/saves';
 import { DEFAULT_SETTINGS, setSettings } from '../../src/ui/settings';
 import { blessingValue } from '../../src/ui/state/blessingText';

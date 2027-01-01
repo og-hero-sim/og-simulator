@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { parse, stringify } from 'yaml';
 import { describe, expect, it } from 'vitest';
 import { runBattle } from '../../src/engine/combat/battle';
-import { syncSpawnPlacements, wantedSpawns, withPetSpawns } from '../../src/engine/combat/setup';
+import { syncSpawnPlacements, wantedSpawns, withPetSpawns } from '../../src/engine/combat/spawns';
 import { applySetup, setupFromProfile } from '../../src/engine/layoutSetup';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import type { LayoutData } from '../../src/engine/model';

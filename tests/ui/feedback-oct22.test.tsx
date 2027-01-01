@@ -13,7 +13,7 @@ import { loadGameDataFromDir, readDataDir } from '../../src/engine/loader-node';
 import { buildLoadout } from '../../src/engine/loadout';
 import { LayoutSchema } from '../../src/engine/model';
 import { freshSeed } from '../../src/engine/rng';
-import { currentPage, goTo } from './nav';
+import { goTo } from './nav';
 
 const ROOT = join(__dirname, '..', '..');
 vi.mock('../../src/ui/api', () => ({

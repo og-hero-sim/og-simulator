@@ -9,11 +9,12 @@ import { type DragItem, type DragLook, beginDrag, byFinger, dragJustEnded, playD
 import { defFor, looseColor, turnedCells } from '../state/bagEdit';
 import { type KeyAction, type Stored, keyAction } from '../state/layoutOps';
 import { useSettings } from '../settings';
-import { SIZE, type SpriteInfo, useCellSize, rarityPaint, spriteOf, spriteScale } from './BagGrid';
+import { SIZE, useCellSize, rarityPaint } from './BagGrid';
+import { type SpriteInfo, spriteOf, spriteScale } from './Sprite';
 import { TrashIcon } from './BuildPicker';
 
 /** Stored items are drawn at the bag's size (user, 2026-10-20). */
-export const STORAGE_SCALE = 1;
+const STORAGE_SCALE = 1;
 
 export interface StoredView {
   id: string;

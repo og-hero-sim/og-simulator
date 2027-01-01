@@ -7,7 +7,7 @@ import type { GameData } from '../../engine/loader';
 import type { Profile } from '../../engine/model';
 
 /** Skins go up to 5★ (profile schema). */
-export const SKIN_MAX_STARS = 5;
+const SKIN_MAX_STARS = 5;
 
 const maxes = (data: GameData) => ({ hero: data.config!.heroes.max_stars, pet: data.config!.pets.max_stars, skin: SKIN_MAX_STARS });
 

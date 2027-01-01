@@ -71,13 +71,14 @@ The simulator is a web app, published as a **static site on GitHub Pages** at ht
 src/engine/
   bag.ts          # bag mask, shapes, rotation, placement, item-dot resolution
   model/          # zod schemas, one per category, plus config, profile and layout
-  loader.ts
+  loader.ts, loader-*.ts  # the game data read, merged and checked
   accountStats.ts # my stats, calculated from gear, blessings, auras, artifacts and relics
   stats.ts        # stat aggregation per item
   validate.ts     # the build's checks
   saves/          # saved files, migrations, build codes, monster codes
   screenshot/     # reading a bag from a screenshot
   optimize.ts
+  optimizer/      # the optimizer's scoring, item roles, bag arranging and moves
   arena/          # arena puzzles: leagues, scores, codes, the best starting equipment
   economy.ts      # what a shop reroll brings in
   placement/      # placement puzzles, their codes and scores, and the learned placement table
@@ -86,7 +87,12 @@ src/engine/
   combat/         # tick-based battle simulation, battle modes
   workers/        # what the Web Workers run
   rng.ts
-src/ui/           # React app
+src/ui/           # React app; App.tsx puts the pages together
+  app/            # what App.tsx uses: state hooks (use*.ts), the Build page's boxes, dialogs, settings
+  components/     # the other pages and the parts they share
+  state/          # rules without any React
+  styles/         # the stylesheet, one file per part, in the order styles.css lists them
+  workers/        # starts the Web Workers
 src/server/       # saves to files when run locally
 src/cli.ts
 bot/              # Discord bot: chapter monsters, suggestions, videos, puzzles (own README)
@@ -116,7 +122,7 @@ data/
   images/, assets/  # pictures (wiki, my screenshots, the official fan kit)
 profile/profile.yaml  # my account, when run locally (ignored by git)
 layouts/          # saved builds, when run locally (ignored by git)
-tests/            # engine/, ui/, data/, server/, privacy/, fixtures/
+tests/            # engine/, ui/, data/, server/, privacy/, health/ (no dead code), fixtures/
 ```
 
 Each database entry is complete, like a wiki page: the wiki's data with my in-game corrections already applied (corrections win). Where an entry differs from the wiki, its `corrections` list keeps the wiki's value (`field`, `wiki`, `source`, `verified`), and the Data tab lists them all. `old_ids` keeps ids an entry had before a rename, so old saves still load. New wiki data is added to the databases directly (reported and logged in `data/SOURCES.md`). Until 2026-11-07 the data was split into `wiki/` and `manual/` layers; their comments are kept in `docs/data-history.md`.

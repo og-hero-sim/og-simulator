@@ -1,6 +1,6 @@
 /** Pet / skin spawns as real, movable bag items (user, 2026-11-06), one of each pet, fixed unique blessing values. */
 import { describe, expect, it } from 'vitest';
-import { syncSpawnPlacements, withPetSpawns } from '../../src/engine/combat/setup';
+import { syncSpawnPlacements, withPetSpawns } from '../../src/engine/combat/spawns';
 import { buildLoadout } from '../../src/engine/loadout';
 import { validateLoadout } from '../../src/engine/validate';
 import { DATA_, combatLoadout } from '../combat-fixture';

@@ -6,11 +6,11 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-export interface Answer {
+interface Answer {
   content: string;
   files?: { name: string; data: Buffer }[];
 }
-export type Ask = (say: (a: Answer) => Promise<void>) => Promise<void>;
+type Ask = (say: (a: Answer) => Promise<void>) => Promise<void>;
 
 export class Requests {
   private busy = false;

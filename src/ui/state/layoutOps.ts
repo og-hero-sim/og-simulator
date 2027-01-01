@@ -24,7 +24,7 @@ export function withIds(layout: LayoutData): UiLayout {
 const allIds = (l: UiLayout) => new Set([...l.placements, ...(l.storage ?? [])].map((x) => x.id));
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 
-export function newInstanceId(used: Set<string>, itemId: string): string {
+function newInstanceId(used: Set<string>, itemId: string): string {
   let n = 1;
   while (used.has(`${itemId}#${n}`)) n++;
   const id = `${itemId}#${n}`;

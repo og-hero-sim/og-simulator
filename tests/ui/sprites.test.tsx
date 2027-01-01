@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
-import { BagGrid, spriteOf } from '../../src/ui/components/BagGrid';
+import { BagGrid } from '../../src/ui/components/BagGrid';
+import { spriteOf } from '../../src/ui/components/Sprite';
 import { combatData, combatLoadout } from '../combat-fixture';
 
 afterEach(cleanup);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { runBattle } from '../../src/engine/combat/battle';
 import { resolveEnemies } from '../../src/engine/combat/montecarlo';
-import { withPetSpawns } from '../../src/engine/combat/setup';
+import { withPetSpawns } from '../../src/engine/combat/spawns';
 import type { BattleEvent } from '../../src/engine/combat/types';
 import type { Combatant } from '../../src/engine/combat/types';
 import { addStacks, expireStacks, removeStacks, setNonStacking } from '../../src/engine/statuses/runtime';

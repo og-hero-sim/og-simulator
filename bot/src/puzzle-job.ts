@@ -68,7 +68,7 @@ export interface ArenaResult extends ArenaFacts {
   same: { league: string } | { seen: number } | null;
 }
 
-export interface ArenaJoined {
+interface ArenaJoined {
   /** data/arena_builds.yaml as it was here, and as it should become. */
   before: string;
   after: string;

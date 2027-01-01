@@ -3,20 +3,21 @@
  * data/arena_builds.yaml. Used by `npm run arena-builds` and by the Discord bot, which adds each day's top players' builds
  * (owner, 2026-12-29: "we need to add top user builds from each day as some of the new meta competitors").
  */
+import { bagLines } from '../bagLines';
 import { runBattle } from '../combat/battle';
 import type { ArenaDay, GameData } from '../loader';
 import type { ArenaBuild } from '../model';
-import { type Breakdown, addToBreakdown } from '../optimize';
+import { type Breakdown, addToBreakdown } from '../optimizer/score';
 import { opponentOf } from '../placement/score';
 import { ratingsOf } from './groups';
-import { type ArenaEntry, type Limits, arenaRules, bagLines, entryIssues, fromArenaBuild, gearIds, limitsOf, loadoutOf, sameShare, sideOf } from './league';
+import { type ArenaEntry, type Limits, arenaRules, entryIssues, fromArenaBuild, gearIds, limitsOf, loadoutOf, sameShare, sideOf } from './league';
 import { winShare } from './puzzle';
 import { costOf, realismOf, suggestedCoins, tooDear } from './realism';
 
 /** Two builds of the simulator's with this much in common count as one. */
 const ALIKE = 0.7;
 /** Fights per pair for a league's order (the owner, 2026-12-30: "make it 100", so nothing is picked for lucky fights). */
-export const PAIR_FIGHTS = 100;
+const PAIR_FIGHTS = 100;
 /** The same when the bot adds players' builds on its slow server: every build still has over 100 fights in all. */
 const QUICK_FIGHTS = 20;
 
@@ -111,7 +112,7 @@ export function describe(data: GameData, league: string, limits: Limits, f: Foun
 }
 
 export const leagueBuilds = (data: GameData, league: string) => data.arena_builds.filter((b) => b.league === league);
-export const asFound = (b: ArenaBuild): Found => ({ entry: fromArenaBuild(b), ...(b.by ? { by: b.by } : {}), old: b });
+const asFound = (b: ArenaBuild): Found => ({ entry: fromArenaBuild(b), ...(b.by ? { by: b.by } : {}), old: b });
 
 /** A league with players' builds added. The fights there are already aren't fought again: only the new builds'. */
 export function withPlayers(data: GameData, league: string, players: readonly { entry: ArenaEntry; by: string }[], fights = QUICK_FIGHTS): ArenaBuild[] {

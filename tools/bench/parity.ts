@@ -20,7 +20,7 @@ const hash = (x: unknown) => createHash('sha1').update(JSON.stringify(x)).digest
 
 for (let n = 0; n < N; n++) {
   const occ = new Set<string>();
-  const placements: { id: string; item: string; x: number; y: number; rotation: Rotation; supply: boolean }[] = n === 0 ? [...layout.placements] as never : [];
+  const placements: { id?: string; item: string; x: number; y: number; rotation: Rotation; supply: boolean }[] = n === 0 ? [...layout.placements] : [];
   const want = 6 + rng.int(14);
   for (let tries = 0; n > 0 && tries < 400 && placements.length < want; tries++) {
     const d = pool[rng.int(pool.length)]!;

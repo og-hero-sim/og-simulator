@@ -4,23 +4,17 @@ import { describe, expect, it } from 'vitest';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { loadGameData } from '../../src/engine/loader';
 import { buildLoadout } from '../../src/engine/loadout';
-import { optimize, tryLayout } from '../../src/engine/optimize';
+import { tryLayout } from '../../src/engine/optimizer/arrange';
 import { PUZZLE_CODE, dailySeed, dayOf, decodePuzzle, encodePuzzle, isPuzzleSeed, puzzleCheck } from '../../src/engine/placement/code';
 import { type ScoredLayout, learn } from '../../src/engine/placement/learn';
 import { type Puzzle, REAL_FROM, fromStrongBuild, makePuzzle } from '../../src/engine/placement/puzzle';
-import { puzzleEnemy, puzzleOptimize, puzzleResult, puzzleScore } from '../../src/engine/placement/score';
+import { puzzleResult, puzzleScore } from '../../src/engine/placement/score';
 import { connections, layoutWorth, searchByTable } from '../../src/engine/placement/table';
-import { TRYOUT, correct } from '../../src/engine/placement/tryouts';
 import { Rng } from '../../src/engine/rng';
 import { orderScore } from '../../tools/placement/order';
 import { dealUntil } from '../puzzles';
 
 const { data } = loadGameDataFromDir(join(__dirname, '../../data'));
-const run = <T, R>(g: Generator<T, R>) => {
-  let r = g.next();
-  while (!r.done) r = g.next();
-  return r.value;
-};
 const seeds = ['daily-2026-12-29', 'a', 'b', 'c', 'd'];
 
 describe('puzzles', () => {
@@ -254,7 +248,7 @@ describe('the placement table', () => {
     const w = data.placement!.damage;
     const lo = buildLoadout(data, p.profile, p.layout);
     const fixed = p.layout.placements[0]!;
-    const found = searchByTable(data, w, lo, p.layout.placements, new Rng(1), { keep: 5, fixed: new Set([fixed.id!]) });
+    const found = searchByTable(w, lo, p.layout.placements, new Rng(1), { keep: 5, fixed: new Set([fixed.id!]) });
     expect(found).toHaveLength(5);
     for (const f of found) {
       const there = tryLayout(data, p.profile, p.layout, f.placements)!;

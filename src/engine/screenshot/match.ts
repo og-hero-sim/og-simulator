@@ -55,7 +55,7 @@ export interface Recognized {
 /** How items are drawn in the screenshot: like the game, or scaled to fit their cells like this simulator. */
 export type SpriteScale = 'game' | 'fit';
 /** Share of the footprint box a sprite fills in this simulator (BagGrid SPRITE_FILL). */
-export const SIM_FILL = 0.9;
+const SIM_FILL = 0.9;
 
 export interface MatchOptions {
   spriteScale: SpriteScale;
@@ -67,7 +67,7 @@ export interface MatchOptions {
   margin: number;
 }
 
-export const DEFAULT_MATCH: MatchOptions = { spriteScale: 'game', minScore: 0.6, confidentScore: 0.7, margin: 0.05 };
+const DEFAULT_MATCH: MatchOptions = { spriteScale: 'game', minScore: 0.6, confidentScore: 0.7, margin: 0.05 };
 
 /** Pixels per cell for the fine pass and the coarse first pass. */
 const FINE = 16;
@@ -358,7 +358,7 @@ export interface FoundMatch {
 }
 
 /** The bag resampled to `res` px per cell. */
-export function boardOf(img: RgbaImage, grid: Grid, res = FINE): RgbaImage {
+function boardOf(img: RgbaImage, grid: Grid, res = FINE): RgbaImage {
   return resampleArea(img, grid.x, grid.y, grid.cols * grid.pitch, grid.rows * grid.pitch, grid.cols * res, grid.rows * res);
 }
 

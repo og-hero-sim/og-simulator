@@ -128,7 +128,7 @@ export type ItemStatPct = (typeof ITEM_STAT_PCTS)[number];
 /** event_item = the item whose event set off the trigger (e.g. the spell that was just activated). */
 export const EffectTarget = z.enum(['items_under_dots', 'self_item', 'all_items', 'event_item', 'player', 'enemy']);
 
-export const ItemFilter = z
+const ItemFilter = z
   .object({
     tags_any: z.array(Id).optional(),
     tags_all: z.array(Id).optional(),

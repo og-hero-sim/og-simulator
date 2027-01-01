@@ -5,6 +5,7 @@
  * margin round the box counts as inside), on Escape, on ✕, or at once on a click anywhere else (tester, 2026-12-15).
  */
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { Lock } from './Pic';
 
 /**
  * How long the popout waits after the mouse leaves before it closes (user, 2026-12-14: it closed unless the mouse
@@ -12,7 +13,7 @@ import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode 
  */
 export const POPOUT_CLOSE_MS = 600;
 
-export type PicOption = { value: string; label: string; src?: string; color?: string; badge?: string; corner?: string; disabled?: boolean; locked?: boolean; title?: string };
+type PicOption = { value: string; label: string; src?: string; color?: string; badge?: string; corner?: string; disabled?: boolean; locked?: boolean; title?: string };
 
 /** Pictures in even rows: one row up to 14, else two rows of (nearly) the same length (user, 2026-12-13). */
 const evenCols = (n: number) => (n > 14 ? Math.ceil(n / 2) : Math.max(1, n));
@@ -37,10 +38,7 @@ export function PicGrid({ label, options, value, onPick, onNone, noneLabel = 'No
           {o.corner && <span className="gear-pic-s" aria-hidden="true">{o.corner}</span>}
           {o.badge && <span className="pic-badge" aria-hidden="true">{o.badge}</span>}
           {o.locked && (
-            <svg className="pic-lock" viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor" />
-              <path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" strokeWidth="1.8" />
-            </svg>
+            <Lock className="pic-lock" />
           )}
         </button>
       ))}

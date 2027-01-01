@@ -8,7 +8,7 @@ import { shownRating } from '../../engine/arena/groups';
 import { realismOf, realismText } from '../../engine/arena/realism';
 import type { GameData } from '../../engine/loader';
 import type { ArenaBuild } from '../../engine/model';
-import { coinIcon, navIcon } from '../assets';
+import { coinIcon } from '../assets';
 import { heroPic } from './ArenaSlots';
 import { rarityColor } from './BagGrid';
 import { Bag, BuildPics, PicRow, type Shown, twoRows, winTone } from './ArenaPics';

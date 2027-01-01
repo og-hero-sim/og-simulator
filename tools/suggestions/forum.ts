@@ -18,9 +18,9 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const API = 'https://discord.com/api/v10';
-export const MAX_REPLY = 2000;
-export const STATES = ['building', 'asked', 'live', 'declined', 'owner'] as const;
-export type PostState = (typeof STATES)[number];
+const MAX_REPLY = 2000;
+const STATES = ['building', 'asked', 'live', 'declined', 'owner'] as const;
+type PostState = (typeof STATES)[number];
 
 export interface Config {
   forum: string;

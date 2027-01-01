@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadProfile } from '../../src/engine/loader';
 import { loadGameDataFromDir, readDataDir } from '../../src/engine/loader-node';
 import { buildLoadout } from '../../src/engine/loadout';
-import { solidLayout, syncSpawnPlacements, withoutSpawnPlacements, withPetSpawns } from '../../src/engine/combat/setup';
+import { solidLayout, syncSpawnPlacements, withoutSpawnPlacements, withPetSpawns } from '../../src/engine/combat/spawns';
 import { findFirstFit, footprintOf } from '../../src/engine/bag';
 import { landing } from '../../src/ui/state/bagEdit';
 import type { DragItem } from '../../src/ui/drag';
@@ -24,7 +24,7 @@ vi.mock('../../src/ui/api', () => ({
   deleteManualEntry: vi.fn(),
 }));
 import { App } from '../../src/ui/App';
-import { PetsEditor } from '../../src/ui/components/SetupEditors';
+import { PetsEditor } from '../../src/ui/components/PetsEditor';
 import { browserStore, lastBuild } from '../../src/ui/saves';
 import { DEFAULT_SETTINGS, getSettings, setSettings } from '../../src/ui/settings';
 

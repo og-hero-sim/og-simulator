@@ -5,7 +5,7 @@
 import { type CSSProperties, useMemo, useState } from 'react';
 import { type ArenaEntry, type Limits, SKIN_SLOTS, blessingChoices, blessingOf, blessingText, gearIds, linkChoices, linkInfo, mythicPieces, sideOf, skinChoices, loadoutOf } from '../../engine/arena/league';
 import type { GameData, Gear, Hero } from '../../engine/loader';
-import { activeSkins } from '../../engine/combat/setup';
+import { activeSkins } from '../../engine/combat/skillSources';
 import { CLASSES } from '../../engine/model';
 import { assetUrl, classIcon, dragonGem, petCostIcon } from '../assets';
 import { skinSkillText } from '../state/skinText';
@@ -13,15 +13,16 @@ import { imageUrl } from '../staticData';
 import { TrashIcon } from './BuildPicker';
 import { IconText } from '../keywordIcons';
 import { rarityColor } from './BagGrid';
-import { blessingHow, blessingSimulated, petCost, sortPets } from './SetupEditors';
+import { blessingHow, blessingSimulated } from './BlessingsEditor';
+import { petCost, sortPets } from './PetsEditor';
 import { Chips, PicGrid, PicGroups, SlotHost } from './SlotPopout';
 import { type SlotTile, SlotTiles, useOpenSlot } from './SlotTiles';
+import { cap } from '../words';
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const heroPic = (h: Hero) => (h.icon ? assetUrl(h.icon) : classIcon(h.class));
 export const gearPic = (g: Gear | undefined) => (g?.icon ? imageUrl(g.icon) : undefined);
 
-export interface ArenaEdits {
+interface ArenaEdits {
   onHero: (id: string) => void;
   onGear: (slot: Gear['slot'], index: number, to: string | null) => void;
   onMythic: (id: string, on: boolean) => void;

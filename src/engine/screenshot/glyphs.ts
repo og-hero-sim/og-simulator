@@ -7,7 +7,7 @@ export const GLYPH_SIZE = 24;
 export const GLYPH_UP = 20;
 export const GLYPH_DOWN = 7;
 /** Letter → [first inked column from the pen, columns, how far the pen moves on, ink row by row: 0-f, and g-z for 1-20 empty pixels]. */
-export type GlyphTable = Readonly<Record<string, readonly [number, number, number, string]>>;
+type GlyphTable = Readonly<Record<string, readonly [number, number, number, string]>>;
 export const GLYPHS: { readonly text: GlyphTable; readonly title: GlyphTable } = {
   text: {
     "0": [1,13,15.14,"zzh6cdfec71i2cfffffffd2hafffffffffcg2fffc414bfff47fff5i3fff8afffkeffbbffdkcffdcffckbffddffckbffecffckbffecffdkbffdbffekdffc9fff2i1fffa5fff9i8fff7gdfffa8afffe1g6fffffffff8i5bfffffc6m3431zzzzh"],

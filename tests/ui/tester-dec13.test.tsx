@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildLoadout } from '../../src/engine/loadout';
-import { DEFAULT_SETTINGS, getSettings, setSettings } from '../../src/ui/settings';
+import { DEFAULT_SETTINGS, setSettings } from '../../src/ui/settings';
 import { turnInBag, turnedCells, defFor } from '../../src/ui/state/bagEdit';
 import { withIds, type UiLayout } from '../../src/ui/state/layoutOps';
 import { setPointerCell } from '../../src/ui/state/pointerCell';

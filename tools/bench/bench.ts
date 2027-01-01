@@ -17,7 +17,7 @@ import jpeg from 'jpeg-js';
 import { PNG } from 'pngjs';
 import { runBattle } from '../../src/engine/combat/battle';
 import { resolveEnemies, runMonteCarlo } from '../../src/engine/combat/montecarlo';
-import type { EnemyInput } from '../../src/engine/combat/setup';
+import type { EnemyInput } from '../../src/engine/combat/enemy';
 import { applySetup } from '../../src/engine/layoutSetup';
 import type { GameData } from '../../src/engine/loader';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
@@ -29,17 +29,17 @@ import { type RgbaImage, catalogFrom, findBags, recognizeItems } from '../../src
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-export interface BenchSizes {
+interface BenchSizes {
   monteCarloRuns: number;
   loadoutBuilds: number;
   optimizer: { seeds: number; iterations: number };
   screenshotRepeats: number;
 }
 
-export const NORMAL: BenchSizes = { monteCarloRuns: 1000, loadoutBuilds: 300, optimizer: { seeds: 20, iterations: 60 }, screenshotRepeats: 3 };
-export const QUICK: BenchSizes = { monteCarloRuns: 20, loadoutBuilds: 10, optimizer: { seeds: 2, iterations: 3 }, screenshotRepeats: 1 };
+const NORMAL: BenchSizes = { monteCarloRuns: 1000, loadoutBuilds: 300, optimizer: { seeds: 20, iterations: 60 }, screenshotRepeats: 3 };
+const QUICK: BenchSizes = { monteCarloRuns: 20, loadoutBuilds: 10, optimizer: { seeds: 2, iterations: 3 }, screenshotRepeats: 1 };
 
-export interface BenchResult {
+interface BenchResult {
   name: string;
   /** Total wall time, ms. */
   ms: number;
@@ -85,11 +85,11 @@ export function loadInputs(): { data: GameData; profile: Profile; layout: Layout
   if (monster) opponents.push({ name: monster.name ?? monster.id, enemy: resolveEnemies(data, { mode: 'stage', enemy: monster.id }, undefined) });
   // A player opponent, as the Optimize page uses: the starter build itself (a mirror match), so scores vary by seed.
   const mirror = { ...MIRROR, build: { profile, placements: build.layout.placements, ...(build.layout.bag ? { bag: build.layout.bag } : {}), ...(build.layout.enhanced_cells ? { enhanced_cells: build.layout.enhanced_cells } : {}) } };
-  opponents.push({ name: 'Mirror (starter build)', enemy: resolveEnemies(data, { mode: 'stage', enemy: mirror } as never, undefined) });
+  opponents.push({ name: 'Mirror (starter build)', enemy: resolveEnemies(data, { mode: 'stage', enemy: mirror }, undefined) });
   return { data, profile, layout: build.layout, enemies, opponents };
 }
 
-function readImage(path: string): RgbaImage {
+export function readImage(path: string): RgbaImage {
   if (path.endsWith('.png')) {
     const p = PNG.sync.read(readFileSync(path));
     return { width: p.width, height: p.height, data: new Uint8ClampedArray(p.data) };

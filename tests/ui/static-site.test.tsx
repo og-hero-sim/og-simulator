@@ -16,7 +16,7 @@ import { seedStarter } from '../../src/ui/starter';
 import { accountArchive, readAccountArchive } from '../../src/ui/state/accountArchive';
 import { unzipFiles } from '../../src/ui/state/zip';
 import { bundledData, imageUrl } from '../../src/ui/staticData';
-import { currentPage, goTo } from './nav';
+import { goTo } from './nav';
 
 const DATA = join(__dirname, '..', '..', 'data');
 const onDisk = readDataDir(DATA);

@@ -16,9 +16,7 @@ import { settleReshaped } from './reshape';
 import type { GameData } from '../loader';
 import { type SaveNote, parseSalvaging } from './salvage';
 
-export { SAVE_VERSION, DEFAULT_BASIC_STATS, accountToProfile, profileToAccount, buildFileToLayout, layoutToBuildFile, statsUnset, sameStats } from './files';
-export type { AccountFile, BuildFile } from './files';
-export { versionOf } from './migrate';
+export { SAVE_VERSION, accountToProfile, profileToAccount, layoutToBuildFile, } from './files';
 export type { SaveNote } from './salvage';
 
 type Raw = Record<string, unknown>;
@@ -37,7 +35,20 @@ const newer = (v: number, what: string, notes: SaveNote[]) => {
   if (v > SAVE_VERSION) notes.push({ level: 'warning', message: `${what} was saved by a newer version of the simulator (format ${v}, this one reads ${SAVE_VERSION}); settings it doesn't know are left out.` });
 };
 
-export interface AccountLoad {
+/** What turns a file of each version into the next one's format. */
+type Steps = Readonly<Record<number, (raw: Raw) => Raw>>;
+
+/** The steps that are the same for the account and for builds. */
+const SHARED_STEPS: Steps = { 3: v3toV4, 4: v4toV5, 5: v5toV6, 6: v6toV7, 7: v7toV8, 8: v8toV9, 11: v11toV12, 12: v12toV13 };
+
+/** The file in this version's format, one version at a time (every version before it has its step). */
+function migrated(raw: unknown, steps: Steps): unknown {
+  let now = raw;
+  for (let v = 1; v < SAVE_VERSION; v++) if (isObj(now) && versionOf(now) === v) now = steps[v]!(now);
+  return now;
+}
+
+interface AccountLoad {
   /** The account as the engine's Profile (no build setup in it). */
   profile: Profile;
   /** The version-1 profile the account came from, if it did: version-1 builds are completed from it. */
@@ -54,20 +65,15 @@ export function readAccount(text: string | null | undefined): AccountLoad {
   let raw = readYaml(text, 'The account file', notes);
   const version = versionOf(raw);
   newer(version, 'The account file', notes);
-  // From version 1 straight to 3: version 2's note ("saved with each build") no longer applies.
-  if (version === 1 && isObj(raw)) raw = accountV1toV2(raw, []);
-  if (versionOf(raw) === 2 && isObj(raw)) raw = accountV2toV3(raw, notes);
-  if (versionOf(raw) === 3 && isObj(raw)) raw = v3toV4(raw);
-  if (versionOf(raw) === 4 && isObj(raw)) raw = v4toV5(raw);
-  if (versionOf(raw) === 5 && isObj(raw)) raw = v5toV6(raw);
-  if (versionOf(raw) === 6 && isObj(raw)) raw = v6toV7(raw);
-  if (versionOf(raw) === 7 && isObj(raw)) raw = v7toV8(raw);
-  if (versionOf(raw) === 8 && isObj(raw)) raw = v8toV9(raw);
-  if (versionOf(raw) === 9 && isObj(raw)) raw = accountV9toV10(raw);
-  if (versionOf(raw) === 10 && isObj(raw)) raw = accountV10toV11(raw);
-  if (versionOf(raw) === 11 && isObj(raw)) raw = v11toV12(raw);
-  if (versionOf(raw) === 12 && isObj(raw)) raw = v12toV13(raw);
-  if (versionOf(raw) === 13 && isObj(raw)) raw = accountV13toV14(raw);
+  raw = migrated(raw, {
+    ...SHARED_STEPS,
+    // From version 1 straight to 3: version 2's note ("saved with each build") no longer applies.
+    1: (r) => accountV1toV2(r, []),
+    2: (r) => accountV2toV3(r, notes),
+    9: accountV9toV10,
+    10: accountV10toV11,
+    13: accountV13toV14,
+  });
   const file = parseSalvaging(AccountFileSchema, raw, notes, 'Account');
   return { profile: accountToProfile(file), migratedFromV1: file.migrated_from_v1 ?? null, version, notes };
 }
@@ -76,7 +82,7 @@ export function writeAccount(profile: Profile, migratedFromV1: Raw | null): stri
   return stringify(profileToAccount(profile, migratedFromV1), { lineWidth: 0 });
 }
 
-export interface BuildLoad {
+interface BuildLoad {
   layout: LayoutData;
   version: number;
   notes: SaveNote[];
@@ -92,20 +98,15 @@ export function readBuild(text: string, ctx: { v1Profile?: Raw | null; data?: Ga
   let raw = readYaml(text, what, notes);
   const version = versionOf(raw);
   newer(version, what, notes);
-  if (version === 1 && isObj(raw)) raw = buildV1toV2(raw, ctx.v1Profile ?? null, notes);
-  if (versionOf(raw) === 2 && isObj(raw)) raw = buildV2toV3(raw, notes);
-  if (versionOf(raw) === 3 && isObj(raw)) raw = v3toV4(raw);
-  if (versionOf(raw) === 4 && isObj(raw)) raw = v4toV5(raw);
-  if (versionOf(raw) === 5 && isObj(raw)) raw = v5toV6(raw);
-  if (versionOf(raw) === 6 && isObj(raw)) raw = v6toV7(raw);
-  if (versionOf(raw) === 7 && isObj(raw)) raw = v7toV8(raw);
-  if (versionOf(raw) === 8 && isObj(raw)) raw = v8toV9(raw);
   const reshaped: ReshapedPlacement[] = [];
-  if (versionOf(raw) === 9 && isObj(raw)) raw = buildV9toV10(raw, notes, reshaped, what);
-  if (versionOf(raw) === 10 && isObj(raw)) raw = buildV10toV11(raw);
-  if (versionOf(raw) === 11 && isObj(raw)) raw = v11toV12(raw);
-  if (versionOf(raw) === 12 && isObj(raw)) raw = v12toV13(raw);
-  if (versionOf(raw) === 13 && isObj(raw)) raw = buildV13toV14(raw, notes, reshaped, what);
+  raw = migrated(raw, {
+    ...SHARED_STEPS,
+    1: (r) => buildV1toV2(r, ctx.v1Profile ?? null, notes),
+    2: (r) => buildV2toV3(r, notes),
+    9: (r) => buildV9toV10(r, notes, reshaped, what),
+    10: buildV10toV11,
+    13: (r) => buildV13toV14(r, notes, reshaped, what),
+  });
   const file = parseSalvaging(BuildFileSchema, raw, notes, what);
   const layout = buildFileToLayout(file);
   return { layout: ctx.data ? settleReshaped(layout, reshaped, ctx.data, notes, what) : layout, version, notes };
@@ -137,5 +138,4 @@ export function writeBuild(layout: LayoutData): string {
     });
   return stringify(out, { lineWidth: 0 });
 }
-export { adoptLegacy, hasLegacy } from './legacy';
-export type { Adopted } from './legacy';
+export { adoptLegacy, } from './legacy';

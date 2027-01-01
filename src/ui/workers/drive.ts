@@ -3,9 +3,10 @@
  * battles sent to the worker pool when there is one (speed-up plan step A1). If the pool fails, the battles run
  * on the page instead, with the same results.
  */
-import type { BattleRequest, OptimizeProgress, OptimizeResult, ScoredBattle } from '../../engine/optimize';
+import type { BattleRequest, OptimizeProgress, OptimizeResult } from '../../engine/optimize';
+import type { ScoredBattle } from '../../engine/optimizer/score';
 
-export interface DriveHooks {
+interface DriveHooks {
   onProgress?: (p: OptimizeProgress) => void;
   /** Checked after each slice: true ends the run with what it has (onStopped). */
   shouldStop?: () => boolean;

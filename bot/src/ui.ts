@@ -38,11 +38,11 @@ interface Button {
   custom_id?: string;
   url?: string;
 }
-export interface Row {
+interface Row {
   type: 1;
   components: Button[];
 }
-export interface View {
+interface View {
   content: string;
   embeds?: { title?: string; description: string; color: number }[];
   components: Row[];
@@ -52,12 +52,12 @@ export interface View {
 
 /** Sample screenshots for step by step (owner: one per step, for players who haven't done this before). */
 // Owner: make it blatantly obvious, so one example per modifier and per item (the tapped one outlined in yellow).
-export const SAMPLES: Partial<Record<string, string[]>> = {
+const SAMPLES: Partial<Record<string, string[]>> = {
   enemy: ['enemy-1.jpg', 'enemy-2.jpg'],
   cards: ['item-1.jpg', 'item-2.jpg', 'item-3.jpg', 'item-4.jpg'],
   power: ['victory.jpg'],
 };
-export const samplePath = (name: string) => fileURLToPath(new URL(`../samples/${name}`, import.meta.url));
+const samplePath = (name: string) => fileURLToPath(new URL(`../samples/${name}`, import.meta.url));
 
 const button = (label: string, custom_id: string, style = Style.Secondary): Button => ({ type: 2, style, label, custom_id });
 /** About how wide a button is on a phone, in units of one letter: its text, plus 4 for the space around it. */
@@ -81,7 +81,7 @@ export function buttonRows<B extends { label: string }>(...buttons: B[]): { type
 }
 
 /** Discord's message limit. */
-export const MAX_MESSAGE = 2000;
+const MAX_MESSAGE = 2000;
 
 /** Discord's limit for one embed's text. */
 export const MAX_EMBED = 4096;
@@ -307,7 +307,7 @@ function runView(t: Ticket, cfg: BotConfig, b: (action: string, label: string, s
 }
 
 /** The reading, for the player to check. */
-export function summary(t: Ticket): string {
+function summary(t: Ticket): string {
   const lines = [`**Chapter ${t.cw ? keyOf(t.cw) : '?'}**${t.reading?.chapter_name ? ` · ${t.reading.chapter_name}` : ''}${t.gauntlet ? ' · gauntlet' : ''}`];
   for (const m of t.built ?? []) {
     const power = m.power === null ? '?' : `${fmt(m.power)}${m.powerEstimated ? ' (estimated)' : ''}`;

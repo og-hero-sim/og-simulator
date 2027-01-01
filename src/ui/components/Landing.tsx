@@ -1,25 +1,13 @@
 /** The landing page: shown on a first visit until one of its buttons is picked; the name in the sidebar brings it back. */
 import { navIcon } from '../assets';
 import { SiteFooter } from './SiteFooter';
+import { forget, remember, remembered } from '../remember';
 
 const KEY = 'og-sim/guide-done';
 
 export const guideDone = {
-  get: (): boolean => {
-    try {
-      return localStorage.getItem(KEY) === '1';
-    } catch {
-      return false;
-    }
-  },
-  set: (done: boolean) => {
-    try {
-      if (done) localStorage.setItem(KEY, '1');
-      else localStorage.removeItem(KEY);
-    } catch {
-      /* a convenience only */
-    }
-  },
+  get: (): boolean => remembered(KEY) === '1',
+  set: (done: boolean) => (done ? remember(KEY, '1') : forget(KEY)),
 };
 
 interface Props {

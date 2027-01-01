@@ -20,6 +20,7 @@ import { PHONE, useMedia } from '../useMedia';
 import type { GameMode } from '../../engine/model';
 import { navIcon } from '../assets';
 import { MODES } from './Sidebar';
+import { useCloseOutside } from '../closeOutside';
 
 interface Props {
   builds: string[];
@@ -92,13 +93,13 @@ type Ask =
   | { kind: 'import-leave'; code: string; useAccount: boolean }
   | { kind: 'export' };
 
-export const DownloadIcon = () => (
+const DownloadIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
     <path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z" fill="currentColor" />
   </svg>
 );
 /** Into the tray (Import) or out of it (Export). */
-export const TrayIcon = ({ dir }: { dir: 'in' | 'out' }) => (
+const TrayIcon = ({ dir }: { dir: 'in' | 'out' }) => (
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
     <path d={dir === 'in' ? 'M12 3.5v11.5M7.5 10.8L12 15l4.5-4.2' : 'M12 15V3.5M7.5 7.7L12 3.5l4.5 4.2'} />
@@ -114,7 +115,7 @@ export const TrashIcon = () => (
     <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor" />
   </svg>
 );
-export const PencilIcon = () => (
+const PencilIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
     <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" fill="currentColor" />
   </svg>
@@ -250,18 +251,10 @@ export function BuildPicker(p: Props) {
   }, [p.hotkeys]);
 
   useEffect(() => {
-    if (!open) return;
-    p.onOpenList?.();
-    const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    window.addEventListener('mousedown', close);
-    window.addEventListener('keydown', esc);
-    return () => {
-      window.removeEventListener('mousedown', close);
-      window.removeEventListener('keydown', esc);
-    };
+    if (open) p.onOpenList?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+  useCloseOutside(open, box, setOpen);
 
   const done = () => {
     setAsk(null);

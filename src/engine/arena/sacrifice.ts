@@ -20,7 +20,7 @@ export interface Sacrifice {
 }
 
 /** Bag cells taken, one bit each: y * 8 + x. */
-export type Covered = bigint;
+type Covered = bigint;
 
 /** `tiles`: the bag from the top, # = a marked slot. Null when nothing covers them. */
 export function sacrificeFor(tiles: readonly string[], items: readonly Item[]): Sacrifice | null {

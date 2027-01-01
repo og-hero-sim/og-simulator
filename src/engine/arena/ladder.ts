@@ -8,7 +8,7 @@ import { type OwnBuild, decodeOwnBuild } from './account';
 import { type ArenaDraws, readDraws } from './draw';
 import { eloOf } from './elo';
 
-export interface LadderBuild {
+interface LadderBuild {
   /** The whole build with its stars, rarities and weapon level (account.ts). */
   code: string;
   name: string;

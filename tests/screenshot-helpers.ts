@@ -40,7 +40,7 @@ export interface FakeItem {
 }
 
 /** The sprite in greys (its brightness times `k`). */
-export function greyed(img: RgbaImage, k: number): RgbaImage {
+function greyed(img: RgbaImage, k: number): RgbaImage {
   const out = { width: img.width, height: img.height, data: img.data.slice() };
   for (let i = 0; i < out.data.length; i += 4) {
     const l = (0.299 * out.data[i]! + 0.587 * out.data[i + 1]! + 0.114 * out.data[i + 2]!) * k;

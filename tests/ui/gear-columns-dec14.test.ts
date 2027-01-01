@@ -1,10 +1,8 @@
 /** Compact Gear box in three columns, as wide as the boxes above it (user, 2026-12-14). */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { stylesheet } from '../css';
 
-const css = readFileSync(join(__dirname, '..', '..', 'src', 'ui', 'styles.css'), 'utf8');
-const lines = (sel: string) => css.split('\n').filter((l) => l.trim().startsWith(sel));
+const lines = (sel: string) => stylesheet.split('\n').filter((l) => l.trim().startsWith(sel));
 
 describe('compact Gear box', () => {
   it('lays the 6 slots out as 3 columns of 2: weapon over shield, rings, gloves', () => {
@@ -14,7 +12,7 @@ describe('compact Gear box', () => {
     expect(grid[0]).toMatch(/grid-template-rows: repeat\(2, var\(--slot, 52px\)\)/);
     expect(grid[0]).toMatch(/grid-auto-flow: column/);
     // No other rule puts the gear back in two columns.
-    expect(css).not.toMatch(/\.slot-tiles\.gear-grid[^{]*\{[^}]*grid-template-columns: repeat\(2/);
+    expect(stylesheet).not.toMatch(/\.slot-tiles\.gear-grid[^{]*\{[^}]*grid-template-columns: repeat\(2/);
   });
   it('spaces its slots like the Pets row (52px slots, 6px apart, centred)', () => {
     expect(lines('.slot-tile {')[0]).toMatch(/width: var\(--slot, 52px\); height: var\(--slot, 52px\)/);

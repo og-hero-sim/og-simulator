@@ -7,7 +7,7 @@
 import { z } from 'zod';
 import { Abbrev, Id } from './common';
 
-export const ChapterMonsterItemSchema = z
+const ChapterMonsterItemSchema = z
   .object({
     name: z.string().min(1),
     rarity: z.string().optional(),

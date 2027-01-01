@@ -138,7 +138,7 @@ describe('reading a submission', () => {
   it('gauntlet: 4 monsters on rounds 5-8, power of 1-3 estimated from the weapon catalogue', async () => {
     const store = new Store();
     store.finish(store.createSubmission('x', false, 0), [], [{ name: 'Snowball', damage: 100, power: 1000 }]);
-    const mon = (name: string, dmg: string, power: string | null) => ({
+    const mon = (name: string, power: string | null) => ({
       ...reading.monsters[0]!,
       name,
       power,
@@ -147,7 +147,7 @@ describe('reading a submission', () => {
     const g: Reading = {
       ...reading,
       wave: 5,
-      monsters: [mon('One', '1', null), mon('Two', '1', null), mon('Three', '1', null), mon('Four', '1', '4K')],
+      monsters: [mon('One', null), mon('Two', null), mon('Three', null), mon('Four', '4K')],
       items: ['One', 'Two', 'Three', 'Four'].map((n, i) => ({ ...reading.items[0]!, name: `${n} Ball`, damage: `${(i + 1) * 100}` })),
     };
     // Teach the catalogue the per-monster weapons.

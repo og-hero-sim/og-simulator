@@ -79,18 +79,18 @@ export const AccountFileSchema = z
     migrated_from_v1: z.record(z.unknown()).optional(),
   })
   .strict();
-export type AccountFile = z.infer<typeof AccountFileSchema>;
+type AccountFile = z.infer<typeof AccountFileSchema>;
 
 /** kept (version 12): lasting spawns from earlier rounds (Large Venomous Spiders); left out = 0. */
-export const BuildPetSchema = z.object({ id: Id, active: z.boolean().default(true), kept: z.number().int().nonnegative().optional() }).strict();
+const BuildPetSchema = z.object({ id: Id, active: z.boolean().default(true), kept: z.number().int().nonnegative().optional() }).strict();
 /** quest_forced (version 5): the skill is on even if the bag doesn't meet its quest now. */
-export const BuildSkinSchema = z.object({ id: Id, quest_done: z.boolean().default(false), quest_forced: z.boolean().optional() }).strict();
+const BuildSkinSchema = z.object({ id: Id, quest_done: z.boolean().default(false), quest_forced: z.boolean().optional() }).strict();
 
 /**
  * What a version-2 build saved per build that's account-wide since version 3: kept when it's read (it wins over
  * the account's, so the build plays as it did) until the app moves it into the account. Never written.
  */
-export const LegacySetupSchema = z
+const LegacySetupSchema = z
   .object({
     blessings: HeroBlessingsSchema.optional(),
     pets: z.array(z.object({ id: Id, stars: z.number().int().nonnegative() }).strict()).optional(),
@@ -130,7 +130,7 @@ export const BuildFileSchema = z
     legacy: LegacySetupSchema.optional(),
   })
   .strict();
-export type BuildFile = z.infer<typeof BuildFileSchema>;
+type BuildFile = z.infer<typeof BuildFileSchema>;
 
 /** The account as the engine's Profile: no hero picked, no gear / pets brought / skins equipped (a build's setup brings those). */
 export function accountToProfile(a: AccountFile): Profile {

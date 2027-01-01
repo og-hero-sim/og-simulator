@@ -9,7 +9,8 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, normalize, sep } from 'node:path';
 import { parse } from 'yaml';
-import { CATEGORIES, type SourceFile } from '../engine/loader';
+import { CATEGORIES } from '../engine/loader-read';
+import type { SourceFile } from '../engine/loader';
 import { readDataDir } from '../engine/loader-node';
 import { BUILD_NAME_RE, BUILD_NAME_RULE } from '../engine/saves/names';
 import { removeDatabaseEntry, upsertDatabaseEntry } from '../engine/database';
@@ -24,7 +25,7 @@ export class FileApiError extends Error {
   }
 }
 
-export interface Snapshot {
+interface Snapshot {
   data: SourceFile[];
   profile: string | null;
   layouts: string[];

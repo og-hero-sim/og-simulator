@@ -8,7 +8,7 @@ import type { LayoutData, Profile } from '../model';
 import { sameStats, statsUnset } from './files';
 import type { SaveNote } from './salvage';
 
-export interface Adopted {
+interface Adopted {
   account: Profile;
   layout: LayoutData;
   notes: SaveNote[];
@@ -17,7 +17,7 @@ export interface Adopted {
 }
 
 /** The build's own values, if it has any (older files). */
-export function hasLegacy(layout: LayoutData): boolean {
+function hasLegacy(layout: LayoutData): boolean {
   const s = layout.setup;
   return !!s && (!!s.hero?.blessings || !!s.basic_stats || !!s.skins?.length || !!s.pets?.some((p) => p.stars !== undefined));
 }
@@ -32,7 +32,7 @@ const sameBlessings = (a: Profile['heroes'][number]['blessings'], b: Profile['he
  * Equipped skins are the hero's (account-wide) since 2026-12-13: a build saved before that brings its skins
  * into the hero it plays, once, when that hero has none saved yet. The build keeps its copy (older apps read it).
  */
-export function adoptBuildSkins(account: Profile, layout: LayoutData): Profile | null {
+function adoptBuildSkins(account: Profile, layout: LayoutData): Profile | null {
   const s = layout.setup;
   const heroId = layout.hero ?? s?.hero?.id;
   const i = account.heroes.findIndex((h) => h.id === heroId);

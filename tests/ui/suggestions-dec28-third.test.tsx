@@ -12,12 +12,11 @@ vi.mock('../../src/ui/api', () => ({
   saveManualEntry: vi.fn(),
   deleteManualEntry: vi.fn(),
 }));
-import { switchKey, withSwitched } from '../../src/ui/battleSwitches';
 import { App } from '../../src/ui/App';
 import { BuildPicker } from '../../src/ui/components/BuildPicker';
 import { MaxFoeButton } from '../../src/ui/components/MaxFoe';
 import { ProfileEditor } from '../../src/ui/components/ProfileEditor';
-import { maxBlessing } from '../../src/ui/components/SetupEditors';
+import { maxBlessing } from '../../src/ui/components/BlessingsEditor';
 import { buildContentNames } from '../../src/ui/state/buildContents';
 import { isMaxed } from '../../src/ui/state/maxAll';
 import { petsFromScreenshot } from '../../src/ui/state/layoutOps';

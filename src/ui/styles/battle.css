@@ -1,0 +1,186 @@
+/* Battle results: my breakdown and the opponent's side by side. */
+/* Battle breakdown: fighter tabs, then Overview / Hits & crits / one tab per modifier, rows open to a drill-down. */
+.bd { margin-top: 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px; background: var(--panel); }
+.bd-sides { margin-bottom: 8px; }
+.bd-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.bd-luck { display: inline-flex; align-items: center; gap: 6px; }
+.bd-tabs { display: flex; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--border); margin-bottom: 6px; scrollbar-width: thin; }
+.bd-tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--muted); white-space: nowrap; padding: 6px 10px; display: inline-flex; align-items: center; gap: 6px; }
+.bd-tabs button:hover { color: var(--text); background: transparent; }
+.bd-tabs button.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+.bd-tabluck { margin: 4px 0 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.bd-table { width: 100%; }
+.bd-row { cursor: pointer; }
+.bd-row:hover td { background: var(--accent-soft); }
+.bd-row.open td { background: var(--accent-soft); font-weight: 600; }
+.bd-drill > td { background: var(--panel-2); padding: 8px 12px 10px 24px !important; }
+.bd-sub { width: auto; min-width: 50%; }
+.luck { display: inline-block; min-width: 22px; padding: 0 5px; border-radius: 999px; font-size: calc(11px * var(--fs, 1)); font-weight: 700; line-height: 17px; text-align: center; font-variant-numeric: tabular-nums; border: 1px solid transparent; }
+.luck.good { color: #6fd08c; background: rgba(111, 208, 140, 0.14); border-color: rgba(111, 208, 140, 0.35); }
+.luck.mid { color: var(--muted); background: var(--panel-2); border-color: var(--border); }
+.luck.bad { color: var(--error); background: var(--error-bg); border-color: color-mix(in srgb, var(--error) 35%, transparent); }
+.luck.none { color: var(--muted); }
+.tabs button.active .luck { background: rgba(0, 0, 0, 0.18); color: inherit; border-color: transparent; }
+.bd-name { display: inline-flex; align-items: center; gap: 6px; }
+.bd-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; vertical-align: middle; margin-right: 4px; }
+.bd-name .bd-icon { margin-right: 0; }
+.bd-icon img { max-width: 100%; max-height: 100%; image-rendering: pixelated; object-fit: contain; }
+.bd-icon.bd-status { width: 20px; height: 20px; }
+.bd-icon.bd-status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.bd-drill-row { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.bb-row { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-end; margin: 6px 0 10px; }
+.bb { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.bb-bag .sprite img { image-rendering: pixelated; }
+.bb-item { position: absolute; background: color-mix(in srgb, var(--panel-2) 70%, var(--text) 8%); border-radius: 2px; }
+.bb-dim { position: absolute; z-index: 3; background: color-mix(in srgb, var(--panel) 62%, transparent); pointer-events: none; }
+.bb-mark { position: absolute; z-index: 3; border-radius: 2px; pointer-events: none; }
+.bb-mark.foe { background: var(--error); }
+.bb-mark.own { background: var(--accent); }
+.bb-label { position: absolute; z-index: 4; display: flex; align-items: flex-end; justify-content: center; cursor: default; border-radius: 3px; padding-bottom: 2px; box-sizing: border-box; }
+.bb-label.foe { outline: 2px solid var(--error); outline-offset: -1px; }
+.bb-label.own { outline: 2px solid var(--accent); outline-offset: -1px; }
+.bb-label span { font-size: calc(10px * var(--fs, 1)); font-weight: 700; padding: 0 4px; border-radius: 4px; background: rgba(0, 0, 0, 0.72); color: #fff; white-space: nowrap; line-height: 15px; }
+.bb-hit { position: absolute; z-index: 4; }
+.bb-source { position: absolute; z-index: 5; outline: 2px solid var(--accent); outline-offset: -1px; border-radius: 3px; box-shadow: 0 0 10px var(--accent); pointer-events: none; }
+button.link { border: none; background: none; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+button.link:hover { background: none; }
+table.stats.compact td, table.stats.compact th { padding: 2px 3px; }
+table.stats.compact td:last-child { font-size: calc(11px * var(--fs, 1)); color: var(--muted); }
+
+/* Profile: the heroes take less room than the pets, skins and auras; every hero row is the same height. */
+.profile-page { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+@media (max-width: 820px) { .profile-page { grid-template-columns: minmax(0, 1fr); } }
+details.hero-card { padding: 0; margin-bottom: 4px; }
+details.hero-card > summary { padding: 5px 8px; min-height: 36px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; cursor: pointer; }
+details.hero-card[open] > :not(summary) { margin-left: 8px; margin-right: 8px; }
+details.hero-card[open] { padding-bottom: 8px; }
+
+/* Battle tab. */
+.try-out { margin-top: 6px; }
+.try-out.changed { background: var(--warn-bg); border-radius: 6px; padding: 4px 6px; }
+.chapter-box { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.chapter-format { display: flex; flex-direction: column; gap: 4px; }
+/* One line of the in-game wave map: 4 waves, the boss last. */
+.chapter-line { display: grid; grid-template-columns: 42px repeat(5, 52px); align-items: center; gap: 4px; }
+.chapter-line-label { font-size: calc(11px * var(--fs, 1)); }
+.chapter-format button.chip { background: none; color: inherit; cursor: pointer; justify-content: center; padding: 1px 4px; }
+.chapter-format button.chip.unknown { color: var(--error); }
+.chapter-format button.chip.on { background: none; outline: 2px solid var(--accent); }
+.chip.boss { font-weight: 600; }
+.chip { font-size: calc(11px * var(--fs, 1)); padding: 1px 6px; border-radius: 10px; border: 1px solid var(--border); }
+.chip.unknown { color: var(--error); border-color: color-mix(in srgb, var(--error) 50%, transparent); }
+.chip.on { outline: 2px solid var(--accent); }
+details.detailed-stats { margin-top: 8px; }
+details.detailed-stats > summary { cursor: pointer; font-weight: 600; }
+.editable-bag .bag-wrap { display: flex; justify-content: center; }
+/* A small tile in the empty space beside the "You" bag (Meow! carried ATK); above the bag when there's no room beside it. */
+.bag-with-side { container-type: inline-size; }
+.bag-with-side-in { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 6px; }
+.bag-with-side-in > .editable-bag { grid-column: 2; }
+.bag-with-side-in > .carried-atk { grid-column: 3; justify-self: start; width: 104px; margin-top: 4px; }
+@container (max-width: 560px) {
+  .bag-with-side-in { grid-template-columns: minmax(0, 1fr); }
+  .bag-with-side-in > .editable-bag { grid-column: 1; }
+  .bag-with-side-in > .carried-atk { grid-column: 1; grid-row: 1; justify-self: end; margin-top: 0; }
+}
+.carried-atk .stat-tile { padding: 4px 7px; }
+.carried-atk .stat-tile-head span { white-space: nowrap; }
+.carried-atk .carried-value { display: flex; align-items: center; gap: 1px; font-size: calc(15px * var(--fs, 1)); }
+.carried-atk .stat-tile-value .carried-value input { flex: none; width: 70px !important; text-align: right; padding: 1px 3px; }
+.carried-atk .field-error { white-space: normal; }
+
+/* Optimize: settings as label | control rows, help under them. */
+.opt-grid { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 6px 10px; align-items: center; }
+.opt-grid > label { color: var(--muted); }
+.opt-grid .help { grid-column: 1 / -1; margin-top: -2px; }
+.opt-placeholder { border: 2px dashed var(--border); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+
+/* Phones: the steps, one section at a time. */
+.steps { display: flex; gap: 4px; overflow-x: auto; padding: 6px 12px; background: var(--panel); border-bottom: 1px solid var(--border); scrollbar-width: thin; }
+.steps.more { mask-image: linear-gradient(270deg, transparent, #000 28px); }
+.phone-bar .steps { scroll-snap-type: x mandatory; }
+.phone-bar .steps button { scroll-snap-align: start; }
+.steps button { white-space: nowrap; flex: none; }
+.steps button.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.step-nav { position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; background: var(--panel); border-top: 1px solid var(--border); z-index: 20; }
+
+/* While a bag's item is held: drop it on the item lists to remove it. */
+.items-box { position: relative; }
+.remove-overlay > span { padding: 4px 14px; border-radius: 999px; background: rgba(12, 14, 20, 0.88); white-space: nowrap; }
+.remove-overlay { position: fixed; z-index: 250; pointer-events: none; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 8px; background: rgba(220, 38, 38, 0.32); border: 2px dashed var(--error); color: #fff; font-size: calc(20px * var(--fs, 1)); font-weight: 700; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
+.settings-rarity { margin: 4px 0 8px; }
+.box-select { position: absolute; z-index: 9; border: 1px dashed #38bdf8; background: rgba(56, 189, 248, 0.12); pointer-events: none; }
+.spawn-ghost { position: absolute; width: var(--cell-size); height: var(--cell-size); border: 2px dashed; border-radius: 4px; background: rgba(255, 255, 255, 0.05); pointer-events: none; z-index: 1; }
+.bag .sprite[data-item^="ghost:"] { opacity: 0.4; pointer-events: none; }
+.dot.drop-dot { z-index: 8; }
+.bag-tools { gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.bag-icons { display: inline-flex; gap: 6px; margin-left: auto; }
+.bag-foot { justify-content: space-between; margin-top: 8px; }
+.bag-foot .build-value { margin: 0; }
+.need-enemy > .panel { border-color: #facc15 !important; box-shadow: 0 0 0 2px #facc15; }
+.need-enemy-note { border: 1px solid #facc15; background: rgba(250, 204, 21, 0.12); }
+.remove-overlay svg { width: 32px; height: 32px; }
+
+/* Settings. */
+.icon-button.gear { color: var(--muted); }
+.icon-button.gear:hover { color: var(--text); }
+.settings-pivot { margin: 4px 0; justify-content: space-between; flex-wrap: wrap; }
+
+/* Items turning smoothly (Settings). In the bag, BagGrid swings the whole item round one point. */
+.anim-rot .stored-item img { transition: transform var(--rot-ms); }
+/* A number box left empty or unfinished (NumInput): it keeps its last number until something is typed. */
+input.num-warn { border-color: var(--warn); outline: 1px dashed var(--warn); outline-offset: 1px; }
+/* Search boxes with a clear button (SearchInput). */
+.search-box { position: relative; display: flex; min-width: 0; }
+.search-box > input { flex: 1; min-width: 0; padding-right: 24px; }
+.search-box .search-clear { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); border: none; background: transparent; color: var(--muted); padding: 0 6px; line-height: 1; cursor: pointer; font-size: calc(12px * var(--fs, 1)); }
+.search-box .search-clear:hover { color: var(--text); }
+/* Number keys pick the first ten rows of the item list (user, 2026-11-24). */
+.list-row .hotkey { flex: none; width: 14px; text-align: right; font-size: calc(11px * var(--fs, 1)); font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }
+.list-row .hotkey.none { visibility: hidden; }
+/* Build codes (Export / Import dialogs). */
+.code-box { width: 100%; box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: calc(12px * var(--fs, 1)); word-break: break-all; resize: vertical; margin-top: 6px; }
+.code-parts { border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; margin: 6px 0; display: grid; gap: 3px; }
+.code-parts legend { padding: 0 4px; }
+/* Item details (2026-11-24): header with the item's picture on its rarity colour, stat rows that open to show why,
+   then what it does and what boosts it. --rc is the item's rarity colour. */
+.item-drawer { padding: 0 0 10px; width: min(340px, calc(100vw - 24px)); }
+.idr-head { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--border); background: linear-gradient(90deg, color-mix(in srgb, var(--rc) 22%, transparent), transparent 75%), var(--panel); border-top: 3px solid var(--rc); border-radius: 8px 8px 0 0; position: sticky; top: 0; z-index: 1; }
+.idr-icon { flex: none; width: 44px; height: 44px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--rc) 30%, var(--panel)); border: 2px solid var(--rc); font-weight: 700; font-size: calc(18px * var(--fs, 1)); }
+.idr-icon img { max-width: 38px; max-height: 38px; image-rendering: pixelated; }
+.idr-title { flex: 1; min-width: 0; }
+.idr-title h2 { margin: 0; font-size: calc(15px * var(--fs, 1)); line-height: 1.2; }
+.idr-sub { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.idr-rarity { font-size: calc(11px * var(--fs, 1)); font-weight: 700; color: var(--rc); text-transform: uppercase; letter-spacing: 0.04em; margin-right: 2px; }
+.idr-tag { font-size: calc(10px * var(--fs, 1)); padding: 0 6px; border-radius: 999px; background: var(--bg); border: 1px solid var(--border); color: var(--muted); }
+.idr-close { flex: none; align-self: flex-start; }
+.idr-note, .idr-worth { padding: 6px 12px 0; }
+.idr-coin { font-weight: 700; }
+.idr-section { padding: 8px 12px 0; }
+.idr-section h3 { margin: 4px 0 6px; font-size: calc(11px * var(--fs, 1)); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.idr-row { border-bottom: 1px solid var(--border); }
+.idr-row:last-child { border-bottom: none; }
+.idr-row > summary, div.idr-row { display: grid; grid-template-columns: 1fr auto 74px; align-items: baseline; gap: 8px; padding: 5px 2px; list-style: none; }
+.idr-row > summary { cursor: pointer; }
+.idr-row > summary::-webkit-details-marker { display: none; }
+.idr-row > summary .idr-label::before { content: '▸'; display: inline-block; width: 12px; color: var(--muted); transition: transform 0.15s; }
+.idr-row[open] > summary .idr-label::before { transform: rotate(90deg); }
+div.idr-row .idr-label { padding-left: 12px; }
+.idr-row > summary:hover { background: var(--bg); border-radius: 4px; }
+.idr-val { font-weight: 700; font-size: calc(13px * var(--fs, 1)); font-variant-numeric: tabular-nums; text-align: right; }
+.idr-start { font-size: calc(12px * var(--fs, 1)); font-variant-numeric: tabular-nums; color: var(--muted); }
+.idr-start.up { color: #0ea5e9; font-weight: 600; }
+.idr-why { padding: 2px 4px 8px 14px; color: var(--muted); }
+.idr-parts { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
+.idr-parts li { font-size: calc(12px * var(--fs, 1)); }
+.idr-plus { color: var(--ok); font-weight: 600; font-variant-numeric: tabular-nums; display: inline-block; min-width: 46px; }
+.idr-minus { color: var(--error); font-weight: 600; font-variant-numeric: tabular-nums; display: inline-block; min-width: 46px; }
+.idr-effects { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.idr-effects li { padding: 6px 8px; border-radius: 6px; background: var(--bg); border-left: 3px solid var(--rc); font-size: calc(12px * var(--fs, 1)); line-height: 1.35; }
+.idr-targets { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; }
+.idr-chip { display: inline-block; font-size: calc(11px * var(--fs, 1)); padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); white-space: nowrap; }
+.idr-chip.muted { background: transparent; border-style: dashed; color: var(--muted); }
+.idr-textonly { margin-top: 6px; padding: 6px 8px; border-radius: 6px; background: var(--warn-bg); color: var(--warn); }
+
+/* Fan kit credit (required on public fan content). */
+.site-footer { padding: 12px; text-align: center; border-top: 1px solid var(--border); margin-top: 16px; }

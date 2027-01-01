@@ -6,7 +6,8 @@
 import { matches } from './keybinds';
 import { type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import type { Cell, Rotation } from '../engine/bag';
-import { SIZE, Sprite, type SpriteInfo, rarityPaint } from './components/BagGrid';
+import { SIZE, rarityPaint } from './components/BagGrid';
+import { Sprite, type SpriteInfo } from './components/Sprite';
 import { type Anchor, getSettings, useSettings } from './settings';
 
 export interface DragItem {
@@ -28,14 +29,14 @@ export interface DragItem {
   supply?: boolean;
 }
 
-export interface DragState extends DragItem {
+interface DragState extends DragItem {
   x: number;
   y: number;
   /** Degrees turned since it was picked up (so a turn animates the short way round). */
   spin: number;
 }
 
-export interface DropTarget {
+interface DropTarget {
   accepts: (d: DragItem) => boolean;
   /** The held item moved over this target (or was turned there). */
   over?: (d: DragItem, x: number, y: number) => void;

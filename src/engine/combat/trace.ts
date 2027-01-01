@@ -14,7 +14,7 @@
  * from the effect's action (effectCategory), so new actions get a tab without engine changes.
  */
 import type { ItemEffect } from '../model';
-import type { Side } from './types';
+import type { CombatItem, Combatant, Side } from './types';
 
 export type RollKind = 'chance' | 'accuracy' | 'crit' | 'proc' | 'resist' | 'extra_hits';
 
@@ -120,6 +120,9 @@ export interface TargetRef {
   side: Side;
   kind: TraceTarget['kind'];
 }
+
+export const fighterRef = (c: Combatant): TargetRef => ({ key: `fighter:${c.side}:${c.name}`, name: c.name, side: c.side, kind: 'fighter' });
+export const itemRef = (it: CombatItem): TargetRef => ({ key: it.id, name: it.name, side: it.side, kind: 'item' });
 
 export class BattleTrace {
   private readonly entries = new Map<string, TraceEntry>();

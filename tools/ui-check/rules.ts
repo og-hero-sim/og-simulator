@@ -77,7 +77,7 @@ export interface Problem {
   detail: string;
 }
 
-export interface MeasureOptions {
+interface MeasureOptions {
   /** This page must fit the window: no page scrollbar, nothing past the edges. */
   locked: boolean;
 }

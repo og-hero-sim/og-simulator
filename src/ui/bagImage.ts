@@ -7,7 +7,7 @@
 import { isUsable } from '../engine/bag';
 import type { Loadout } from '../engine/loadout';
 import { SIM_CELL, SIM_RARITY } from '../engine/screenshot/grid';
-import { SPRITE_FILL, anchorOf, spriteNudge } from './components/BagGrid';
+import { SPRITE_FILL, anchorOf, spriteNudge } from './components/Sprite';
 import { footprintOf } from '../engine/bag';
 import { type Settings, getSettings } from './settings';
 import { imageUrl } from './staticData';
@@ -25,7 +25,7 @@ const SIDES: [Side, number, number][] = [['top', 0, -1], ['right', 1, 0], ['bott
 type Looks = Pick<Settings, 'itemLook' | 'itemOpacity' | 'gearLook' | 'gearOpacity'>;
 
 /** Where each thing is drawn (also used by the tests, which can't draw). */
-export interface BagPicture {
+interface BagPicture {
   width: number;
   height: number;
   cells: { x: number; y: number; size: number; colour: string }[];

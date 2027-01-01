@@ -6,7 +6,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-export interface TourStep {
+interface TourStep {
   /** The tab to show for this step. */
   tab?: string;
   /** [data-tour] of the area to highlight; none = a card in the middle. */

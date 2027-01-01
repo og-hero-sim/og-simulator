@@ -8,6 +8,7 @@ import { assetUrl, dragonGem } from '../assets';
 import { gearPic, heroPic } from './ArenaSlots';
 import { rarityColor } from './BagGrid';
 import { BagPreview } from './BagPreview';
+import { cap } from '../words';
 
 /** The league's builds as faces, six in a row or more: they never take a third row, which the breakdown under them needs. */
 export const twoRows = (n: number) => ({ '--per': Math.max(6, Math.ceil(n / 2)) }) as CSSProperties;
@@ -92,7 +93,6 @@ export function BuildPics({ data, limits, entry, levels }: { data: GameData; lim
     </>
   );
 }
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The bag as big as the room between the name and the gear. */
 export function Bag({ loadout }: { loadout: Loadout }) {

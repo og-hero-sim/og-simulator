@@ -36,7 +36,7 @@ const BOX_STEP = 174;
 const MAX_BOXES = 5;
 const TEXT_PX = 39.5;
 
-export interface BlessingBox {
+interface BlessingBox {
   x: number;
   y: number;
   w: number;
@@ -85,7 +85,7 @@ function inLine(boxes: { mid: number; h: number }[]): { start: number; step: num
 }
 
 /** The blessing boxes, top to bottom: bands of the box colour, about 8 times as wide as high. */
-export function findBlessingBoxes(img: RgbaImage): { boxes: BlessingBox[]; scale: number; screen: Screen } {
+function findBlessingBoxes(img: RgbaImage): { boxes: BlessingBox[]; scale: number; screen: Screen } {
   const none = { boxes: [], scale: 0, screen: OWN_SCREEN };
   const { width: W, height: H, data } = img;
   const box = new Uint8Array(W * H);

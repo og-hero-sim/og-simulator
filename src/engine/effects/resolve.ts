@@ -6,7 +6,7 @@ import { resolveDots } from '../bag';
 import type { Loadout, PlacedEntry } from '../loadout';
 import { type ItemEffect, RARITIES, type Rarity, COMBAT_ONLY_ITEM_STATS } from '../model';
 
-export interface EffectApplication {
+interface EffectApplication {
   /** Instance id of the item the effect belongs to. */
   source: string;
   /** Index into the source's `effects`. */
@@ -30,13 +30,15 @@ export function activeEffects(entry: PlacedEntry): { effect: ItemEffect; index: 
     });
 }
 
-export function matchesFilter(filter: ItemEffect['filter'], entry: PlacedEntry): boolean {
+function matchesFilter(filter: ItemEffect['filter'], entry: PlacedEntry): boolean {
   if (!filter) return true;
   const tags = entry.def.tags;
   if (filter.tags_any && !filter.tags_any.some((t) => tags.includes(t))) return false;
   if (filter.tags_all && !filter.tags_all.every((t) => tags.includes(t))) return false;
   if (filter.rarity) {
-    if (entry.kind !== 'item' || !('rarity' in entry.def) || !filter.rarity.includes(entry.def.rarity as never)) return false;
+    if (entry.kind !== 'item' || !('rarity' in entry.def)) return false;
+    const { rarity } = entry.def;
+    if (!filter.rarity.some((r) => r === rarity)) return false;
   }
   if (filter.class) {
     const cls = entry.kind === 'item' && 'class_restriction' in entry.def ? entry.def.class_restriction : [];
@@ -88,7 +90,7 @@ function canApply(target: PlacedEntry, status: string, strict = false): boolean 
 }
 
 /** Instance ids an effect of `sourceId` reaches. */
-export function resolveTargets(loadout: Loadout, sourceId: string, effect: ItemEffect): string[] {
+function resolveTargets(loadout: Loadout, sourceId: string, effect: ItemEffect): string[] {
   const pick = (ids: string[]) =>
     ids.filter((id) => {
       const e = loadout.entries.get(id);

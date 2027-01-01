@@ -4,7 +4,6 @@
  * click on one shows where it comes from; and one connected box (tester: the "Item" title and the card inside it
  * looked disconnected, a box in a box).
  */
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,6 +19,7 @@ vi.mock('../../src/ui/api', () => ({
 import { App } from '../../src/ui/App';
 import { browserStore, lastBuild } from '../../src/ui/saves';
 import { DEFAULT_SETTINGS, setSettings } from '../../src/ui/settings';
+import { stylesheet } from '../css';
 
 afterEach(cleanup);
 beforeEach(() => {
@@ -75,11 +75,10 @@ describe('the Item box is one connected box', () => {
   }, 45000);
 
   it('styles: no frame or inset on the card, the rarity colour along the top, title and card header share one tint', () => {
-    const css = readFileSync(join(ROOT, 'src', 'ui', 'styles.css'), 'utf8');
-    const rule = (sel: string) => css.split('\n').filter((l) => l.startsWith(sel + ' {')).join('\n');
+    const rule = (sel: string) => stylesheet.split('\n').filter((l) => l.startsWith(sel + ' {')).join('\n');
     expect(rule('.panel.item-panel.has-item')).toMatch(/padding: 0/);
     expect(rule('.panel.item-panel.has-item:not(.compare)')).toMatch(/border-top: 3px solid var\(--rc\)/);
     expect(rule('.panel.item-panel.has-item .item-drawer.docked')).toMatch(/border: none/);
-    expect(css).toMatch(/\.panel\.item-panel\.has-item:not\(\.compare\) > \.panel-head,\n\.panel\.item-panel\.has-item:not\(\.compare\) \.idr-head \{ background/);
+    expect(stylesheet).toMatch(/\.panel\.item-panel\.has-item:not\(\.compare\) > \.panel-head,\n\.panel\.item-panel\.has-item:not\(\.compare\) \.idr-head \{ background/);
   });
 });

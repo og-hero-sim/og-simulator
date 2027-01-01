@@ -4,7 +4,6 @@
  * item doesn't open its details (user, 2026-12-14).
  */
 import { join } from 'node:path';
-import { readFileSync } from 'node:fs';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readDataDir } from '../../src/engine/loader-node';
@@ -20,6 +19,7 @@ import { App } from '../../src/ui/App';
 import { browserStore, lastBuild } from '../../src/ui/saves';
 import { setSettings } from '../../src/ui/settings';
 import { FLOAT_GAP, floatBox, sameBox } from '../../src/ui/itemFloat';
+import { stylesheet } from '../css';
 
 afterEach(cleanup);
 beforeEach(() => {
@@ -52,10 +52,9 @@ describe('where the Item box floats', () => {
   });
 
   it('the stylesheet pins it in place on wide screens and no longer puts it over the Items box', () => {
-    const css = readFileSync(join(ROOT, 'src/ui/styles.css'), 'utf8');
-    expect(css).toMatch(/\.main\.build\.slim-left > \.item-float \{ position: fixed;/);
-    expect(css).not.toMatch(/\.main\.build\.slim-left > \.item-float \{ grid-column: 3;/);
-    expect(css).not.toMatch(/peek-list/);
+    expect(stylesheet).toMatch(/\.main\.build\.slim-left > \.item-float \{ position: fixed;/);
+    expect(stylesheet).not.toMatch(/\.main\.build\.slim-left > \.item-float \{ grid-column: 3;/);
+    expect(stylesheet).not.toMatch(/peek-list/);
   });
 });
 

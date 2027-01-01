@@ -7,7 +7,7 @@ import type { BattleResult } from '../../engine/combat/types';
 import type { GameData } from '../../engine/loader';
 import { BattleBreakdown } from './BattleBreakdown';
 
-export interface BattleChip {
+interface BattleChip {
   /** Absent where there's nothing to win (a target dummy). */
   won?: boolean;
   /** On the chip: how long it took, or the damage. */

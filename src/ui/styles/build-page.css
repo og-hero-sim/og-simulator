@@ -1,0 +1,236 @@
+/* No page scrolling (user, 2026-12-13, from the tester): on wide screens the Build page is fixed to the screen;
+   only the item list scrolls inside its box. Three-column screens only for now (narrower ones still scroll). */
+@media (min-width: 1481px) {
+  .app.locked { height: 100vh; min-height: 0; overflow: hidden; }
+  .app.locked .shell { min-height: 0; align-items: stretch; }
+  .app.locked .shell > .sidebar { min-height: 0; overflow: hidden; }
+  .app.locked .shell > .content { min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .app.locked .site-footer { display: none; }
+  .app.locked .main.build { flex: 1; min-height: 0; grid-template-rows: auto minmax(0, 1fr); align-items: stretch; }
+  .app.locked .main.build > .build-setup, .app.locked .main.build > .build-bag, .app.locked .main.build > .build-items { min-height: 0; }
+  .app.locked .main.build > .build-items { display: flex; flex-direction: column; overflow: hidden; }
+  .app.locked .main.build > .build-items > .panel, .app.locked .main.build > .build-items > * > .panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .app.locked .main.build .build-items .list { max-height: none; flex: 1; min-height: 0; overflow: auto; }
+  .app.locked .main.build .build-items .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app.locked .main.build .build-items .filters.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .app.locked .main.build .build-items .filters > * { min-width: 0; }
+  /* The Item box: its title takes a fixed row, its details open over the boxes below. */
+}
+/* The Build box stops at the bag column; the Items box goes up to the top (user, 2026-12-13). */
+@media (min-width: 1481px) {
+  .main.build > .build-strip { grid-column: 1 / 3; grid-row: 1; }
+  .main.build > .build-items { grid-column: 3; grid-row: 1 / 3; }
+}
+/* Slots line up and sit centred in their box (user, 2026-12-13): skins over links in two columns, like the gear. */
+.slot-tiles.skin-slots, .slot-tiles.link-slots { display: grid; grid-template-columns: repeat(2, var(--slot, 52px)); justify-content: center; }
+/* Gear in three columns (user, 2026-12-14): weapon over shield, ring over ring, glove over glove; pictures and
+   spacing like the Pets row (52px, 6px apart). */
+.slot-tiles.gear-grid { display: grid; grid-template-columns: repeat(3, var(--slot, 52px)); grid-template-rows: repeat(2, var(--slot, 52px)); grid-auto-flow: column; gap: 6px; justify-content: center; }
+.slot-tiles.pet-slots { justify-content: center; }
+/* A clicked slot's inputs open over the column (full width), not inside the narrow box (user, 2026-12-13).
+   Pets are at the bottom, so theirs open upwards. */
+/* The Item box's row: the height of its title bar. */
+@media (min-width: 1481px) {
+  /* List view doesn't fit the locked page: that column scrolls by itself (compact view fits). */
+  .app.locked .main.build > .build-setup.has-list { overflow-y: auto; }
+}
+
+.warn-text { color: var(--warn); }
+/* Just a "Storage" label while it's empty (user, 2026-12-13: it's a box, people know what it does). */
+.storage-hint { justify-content: center; font-weight: 600; letter-spacing: 0.04em; }
+
+/* Compact boxes below the list ones (user, 2026-12-13): Gear on the left, Skins over Skill links on the right,
+   the two right boxes the same size; without compact Gear, Skins and Skill links sit side by side. */
+.slots-cluster { position: relative; display: flex; gap: var(--gap, 12px); align-items: stretch; }
+.slots-cluster > .setup-gear { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.slots-cluster > .setup-gear > .panel { flex: 1; }
+.slots-cluster > .cluster-right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--gap, 12px); }
+.slots-cluster.no-gear > .cluster-right { flex-direction: row; }
+.slots-cluster > .cluster-right > * { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.slots-cluster > .cluster-right > * > .panel { flex: 1; }
+.slots-cluster .panel-head h2 { white-space: nowrap; }
+.slots-cluster .slot-open { position: absolute; left: 0; right: 0; z-index: 25; margin-top: 4px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--accent); border-radius: var(--radius-sm); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
+.setup-pets { position: relative; }
+.setup-pets .slot-open.slot-open-up { position: absolute; left: 0; right: 0; z-index: 25; top: auto; bottom: 100%; margin: 0 0 6px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--accent); border-radius: var(--radius-sm); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
+/* A locked link slot keeps the same brightness and says the stars it opens at. */
+.slot-tile.slot-link.dim { opacity: 1; }
+.slot-tile.slot-link.dim img { opacity: 0.35; }
+
+/* Wide screens: the setup column keeps its width and the Items box takes the rest (more when the sidebar is
+   hidden, user 2026-12-13); the bag column is as wide as its buttons row, so their right edges line up. */
+@media (min-width: 1481px) {
+  .main.build { grid-template-columns: minmax(340px, 400px) max-content minmax(300px, 1fr); }
+  .main.build > .build-bag > .panel[data-tour='battle.bag'] { width: max-content; max-width: 100%; }
+}
+/* The setup column's boxes never squash when it scrolls (the Item box's row went to 0 and covered the Hero box). */
+.build-setup > * { flex-shrink: 0; }
+/* Small boxes side by side: room for the title, its count and the view switch. */
+.slots-cluster > .cluster-right { flex-grow: 1.25; }
+.slots-cluster .panel-head { gap: 4px; }
+.slots-cluster .panel-tools { gap: 2px; }
+.slots-cluster .view-toggle button { padding: 2px 5px; }
+
+/* Pets in a raid: greyed out, nothing to click (owner, 2026-12-25). */
+.pets-off .slot-tile { filter: grayscale(1); opacity: 0.55; cursor: default; }
+/* A locked link slot: a lock on it and the stars it opens at; open slots show neither (user, 2026-12-13). */
+.slot-lock { position: absolute; width: 18px; height: 18px; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #f2f4ff; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7)); pointer-events: none; }
+/* Compact Pets in one line: title, the three slots, the view switch (user, 2026-12-13: no dead space). */
+.setup-pets.compact > .panel { display: flex; align-items: center; gap: 10px; }
+.setup-pets.compact > .panel > .panel-head { display: contents; }
+.setup-pets.compact > .panel > .panel-head > h2 { order: 0; flex: none; }
+.setup-pets.compact > .panel > .panel-body { order: 1; flex: 1; min-width: 0; }
+.setup-pets.compact > .panel > .panel-head > .panel-tools { order: 2; }
+.setup-pets.compact .slot-tiles.pet-slots { margin-bottom: 0; }
+
+/* Wide screens: the Item box isn't a row of its own; it floats over the top of the left column while an item
+   is shown (user, 2026-12-13). */
+.main.build > .item-float { grid-column: 1; grid-row: 2; align-self: start; position: relative; height: 0; z-index: 30; }
+.main.build > .item-float > .panel { position: absolute; top: 0; left: 0; right: 0; max-height: calc(100vh - 140px); overflow: auto; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); border-color: var(--accent); }
+/* The item list ends inside its box with its own bottom edge and scrolls there (it ran off the screen). */
+@media (min-width: 1481px) {
+  .app.locked .main.build > .build-items > .items-box { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .app.locked .main.build > .build-items .panel-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .app.locked .main.build > .build-items .panel-body > :not(.list, .test-stats) { flex: none; }
+}
+/* Slim scrollbars in the theme's accent colour everywhere, no default grey chrome (user, 2026-12-13). */
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent) 75%, transparent) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--accent) 75%, transparent); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); background-clip: padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* Pet cost as the game shows it: blue gems on each pet, and the total as gem + used / max (user, 2026-12-13). */
+.slot-cost { position: absolute; left: 3px; top: 3px; display: flex; gap: 1px; pointer-events: none; }
+.slot-cost img { width: 8px; height: 8px; image-rendering: pixelated; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)); }
+.pet-points { display: inline-flex; align-items: center; gap: 4px; color: #6fd8ff; font-weight: 700; }
+.pet-points img { width: 12px; height: 12px; image-rendering: pixelated; }
+.pet-points.over { color: var(--error); }
+.kept-spawns { align-items: center; }
+.kept-spawns img { width: 24px; height: 24px; image-rendering: pixelated; }
+/* Checks as a pill right of the build value (user, 2026-12-13); its list opens over the page. */
+.checks-wrap { position: relative; margin-left: 14px; margin-right: auto; display: inline-flex; }
+.checks-wrap:has(+ .place-gear) { margin-right: 0; }
+.place-gear { margin-left: 10px; margin-right: auto; padding: 2px 10px; border-radius: 999px; }
+.checks-pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--panel-2); cursor: pointer; line-height: 1; }
+.checks-pill:hover, .checks-pill.open { border-color: var(--accent); }
+.checks-pill.has-errors { border-color: color-mix(in srgb, var(--error) 60%, var(--border-strong)); background: color-mix(in srgb, var(--error) 10%, var(--panel-2)); }
+.checks-pill.has-warnings { border-color: color-mix(in srgb, var(--warn) 60%, var(--border-strong)); background: color-mix(in srgb, var(--warn) 10%, var(--panel-2)); }
+.checks-pill .check-counts { gap: 8px; }
+.checks-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; width: min(640px, calc(100vw - 16px)); max-height: 50vh; overflow: auto; overscroll-behavior: contain; padding: 10px 12px; background: var(--panel); border: 1px solid var(--accent); border-radius: var(--radius-sm); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column; gap: 4px; }
+.checks-pop-title { font-weight: 700; margin-bottom: 2px; display: flex; align-items: center; gap: 10px; position: sticky; top: -10px; margin-top: -10px; padding: 10px 0 6px; background: var(--panel); z-index: 1; }
+.checks-pop-title .warn-text { font-weight: 400; }
+.checks-pop-title .checks-fix-all { margin-left: auto; padding: 2px 12px; }
+/* A check's fixes on their own line under its text; several = pick one (tester, 2026-12-14). */
+.issue .issue-fixes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 5px; }
+.issue .issue-fixes .issue-fix { margin-left: 0; }
+.issue-fixes-or { color: var(--muted); }
+.issue.choose { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+/* Wide screens: Skins, Skill links and Pets under the bag (user, 2026-12-13), as wide as the bag column (they
+   don't widen it); list views first, then compact Skins beside Skill links, then Pets. */
+@media (min-width: 1481px) {
+  .app.locked .main.build > .build-bag { display: flex; flex-direction: column; min-height: 0; }
+  .app.locked .main.build > .build-bag > * { flex-shrink: 0; }
+  /* Only if list views don't fit: this part scrolls, never the page. */
+}
+
+/* Skins list view: one tight line per skin so the list fits under the bag (user, 2026-12-13). */
+.skin-list .skin-pic.pic-frame { width: 32px; height: 32px; }
+.skin-list > div { margin-top: 2px !important; }
+.skin-list .skin-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.skin-list .check-line { gap: 6px; }
+/* The item tabs and the list/grid switch share one row (no row of its own for the switch, user 2026-12-13). */
+.build-items .tabs { flex-wrap: wrap; align-items: center; row-gap: 6px; }
+.build-items .tabs button[role='tab'] { padding-left: 10px; padding-right: 10px; white-space: nowrap; }
+.build-items .tabs .view-toggle { flex: none; }
+
+/* Compact Gear and Pets need little width: the left column shrinks to them and the Items box takes the rest
+   (user, 2026-12-13). The hero's class / stars / supply line goes under the picker; Pets back on two lines. */
+@media (min-width: 1481px) {
+  .main.build.slim-left { grid-template-columns: 290px max-content minmax(300px, 1fr); }
+  .main.build.slim-left .setup-hero .row { flex-wrap: wrap; row-gap: 4px; }
+  /* The hero with their stars on one line; with two heroes a line above says which one. */
+  .main.build.slim-left .setup-hero .hero-select { flex: 1 1 110px; min-width: 0; }
+  .main.build.slim-left .setup-hero .pic-select.hero-stars { flex: 0 0 auto; }
+  .main.build.slim-left .setup-hero .stack { gap: 0; }
+  .main.build.slim-left .setup-hero .hero-slot-label { flex: 1 0 100%; width: auto; }
+  .main.build.slim-left .setup-pets.compact > .panel { display: block; }
+  .main.build.slim-left .setup-pets.compact > .panel > .panel-head { display: flex; }
+}
+.skin-popup { width: min(560px, 94vw); max-height: 86vh; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.skin-popup .skin-list > div { margin-top: 4px !important; }
+
+/* Wide Build page (user, 2026-12-13): a narrow left column of Hero, Pets, Skins, Skill links, each title above
+   its slots, ending level with the bag box; Gear in its own row under both columns. */
+.setup-pets.compact > .panel { display: block; }
+.setup-pets.compact > .panel > .panel-head { display: flex; }
+@media (min-width: 1481px) {
+  .main.build.slim-left { grid-template-columns: 236px max-content minmax(300px, 1fr); }
+  .main.build > .build-items { grid-row: 1 / -1; }
+  .app.locked .main.build.slim-left { grid-template-rows: auto auto minmax(0, 1fr); }
+  .main.build.slim-left > .build-setup { display: flex; flex-direction: column; align-self: stretch; }
+  .main.build.slim-left > .build-setup > .setup-pets,
+  .main.build.slim-left > .build-setup > .setup-skins,
+  .main.build.slim-left > .build-setup > .setup-links { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .main.build.slim-left > .build-setup > * > .panel { flex: 1; display: flex; flex-direction: column; }
+  .main.build.slim-left > .build-setup > * > .panel > .panel-body { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .main.build.slim-left > .build-bag { align-self: stretch; }
+  .main.build.slim-left > .build-bag > .bag-box { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .main.build.slim-left > .build-bag > .bag-box > .panel { flex: 1; }
+  /* contain: it spans the bag column and must never widen it (its pictures pushed the Items box off screen). */
+  .main.build > .build-gear { grid-column: 1 / 3; grid-row: 3; align-self: start; position: relative; min-height: 0; max-height: 100%; overflow-y: auto; contain: inline-size; }
+  .main.build > .build-gear.compact { overflow: visible; }
+  /* Compact Gear: the game's 2×3 slots; a clicked slot's pictures and settings open beside them (user, 2026-12-13). */
+  .build-gear.compact > .setup-gear > .panel > .panel-body { display: flex; align-items: flex-start; gap: 18px; }
+  .build-gear.compact .slot-tiles.gear-grid { margin: 0; flex: none; }
+  .build-gear.compact .slot-open { position: static; flex: 1; min-width: 0; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+  /* List Gear: its rows in two columns. */
+  .build-gear.list > .setup-gear > .panel > .panel-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; align-items: start; }
+}
+
+/* Gear pictures to pick from, in the image view (user, 2026-12-13: never a text list there). */
+.gear-pics { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.gear-pic { position: relative; width: 48px; height: 48px; padding: 4px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--panel-2); display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; cursor: pointer; }
+.gear-pic img { max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; object-fit: contain; image-rendering: pixelated; }
+.gear-pic:hover { border-color: var(--accent); }
+.gear-pic.picked { border-color: var(--rc, var(--accent)); box-shadow: inset 0 0 0 2px var(--rc, var(--accent)); }
+.gear-pic-s { position: absolute; top: 1px; right: 1px; font-size: calc(10px * var(--fs, 1)); }
+.gear-pic-none { font-size: calc(18px * var(--fs, 1)); color: var(--muted); }
+.gear-pic-name { font-size: calc(9px * var(--fs, 1)); line-height: 1.1; overflow: hidden; }
+.gear-pick-name { font-size: calc(14px * var(--fs, 1)); }
+/* Under the bag the pictures and a picked piece's settings must fit the screen: smaller pictures, settings flow
+   on as few lines as they need. */
+.build-gear.compact .gear-pics { gap: 4px; margin-bottom: 4px; flex-basis: 100%; }
+.build-gear.compact .gear-pic { width: 40px; height: 40px; padding: 3px; }
+.build-gear.compact .gear-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; row-gap: 4px; }
+.build-gear.compact .gear-row > div[style] { margin: 0 !important; }
+@media (min-width: 1481px) {
+  .main.build > .build-gear > .setup-gear > .panel { padding-top: 8px; padding-bottom: 10px; }
+  .main.build > .build-gear > .setup-gear > .panel > .panel-head { margin-bottom: 4px; }
+  .main.build > .build-gear { margin-top: -4px; }
+}
+/* The floating Item box opens over the left side (sidebar + Hero/Pets/Skins/Skill links/Gear), up to the bag's
+   edge: never over the item list or the bag (user, 2026-12-14). app/useItemBox.ts sets its place (itemFloat.ts). Only the box
+   itself catches the mouse; the space under it stays usable. */
+@media (min-width: 1481px) {
+  .main.build.slim-left > .item-float { position: fixed; z-index: 30; pointer-events: none; display: flex; flex-direction: column; }
+  .main.build.slim-left > .item-float > .panel { position: static; pointer-events: auto; min-height: 0; max-height: 100%; overflow: auto; }
+}
+.build-gear.compact .gear-pics { display: grid; grid-template-columns: repeat(var(--cols, 14), 40px); }
+@media (min-width: 1481px) {
+  .main.build.slim-left > .item-float .item-drawer.docked { max-height: none; }
+}
+/* Gear box: just the 2×3 slots; it's only as wide as it needs, the
+   picker pops out beside it (user, 2026-12-13). */
+@media (min-width: 1481px) {
+  .main.build > .build-gear.compact { justify-self: start; contain: none; overflow: visible; max-width: 100%; }
+  .build-gear.compact > .setup-gear > .panel > .panel-body { align-items: center; }
+  /* Exactly as wide as the Hero / Pets / Skins / Skill links boxes above it, slots centred (user, 2026-12-14). */
+  .main.build.slim-left .build-gear.compact { grid-column: 1; justify-self: stretch; }
+  .main.build.slim-left .build-gear.compact > .setup-gear > .panel > .panel-body { justify-content: center; }
+  /* Its picker opens beside the box, not over the box's right edge. */
+  .main.build.slim-left .build-gear.compact > .setup-gear > .panel { position: relative; }
+  .main.build.slim-left .build-gear.compact .gear-host { position: static; }
+  .main.build.slim-left .build-gear.compact .gear-host .slot-popout::before { width: 64px; }
+}

@@ -11,7 +11,7 @@ const VIEW_KEYS = /^og-sim\/(box-view|folded)\/[a-z._-]{1,40}$/;
 /** About the numbers or a tool that's on, not about how the site looks. */
 const NOT_SHARED: (keyof Settings)[] = ['maxEverything', 'colorEdit'];
 
-export interface SharedSettings {
+interface SharedSettings {
   settings: Partial<Settings>;
   views: Record<string, string>;
 }

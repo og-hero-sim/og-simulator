@@ -30,4 +30,3 @@ export const TrainingSchema = z
     block: z.number().int().min(0),
   })
   .strict();
-export type Training = z.infer<typeof TrainingSchema>;

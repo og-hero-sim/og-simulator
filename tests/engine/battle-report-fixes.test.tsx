@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** Overkill not counted, activations/triggers in reports, tagged inflict blessings, one of each supply, draggable unplaced item. */
 import { join } from 'node:path';
-import { cleanup, createEvent, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runBattle } from '../../src/engine/combat/battle';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';

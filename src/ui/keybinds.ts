@@ -6,12 +6,12 @@
  * A shortcut is written like "Ctrl+Shift+E": Ctrl (⌘ on a Mac counts as Ctrl), Alt, Shift, then the key. Letters
  * and digits are read from the key's place on the keyboard, so Alt and Shift don't change them.
  */
-import { NAMES, cleanKeybinds, normalizeCombo } from './keybindsCore';
+import { NAMES, normalizeCombo } from './keybindsCore';
 import { getSettings } from './settings';
 
-export { cleanKeybinds, normalizeCombo };
+export { normalizeCombo };
 
-export interface KeyActionDef {
+interface KeyActionDef {
   id: string;
   label: string;
   group: string;
@@ -59,7 +59,7 @@ const DEFS = new Map(KEY_ACTIONS.map((a) => [a.id, a]));
 export type KeyLike = { key: string; code?: string; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean; shiftKey?: boolean };
 
 /** The key itself, without modifiers ("" for a modifier key alone). */
-export function keyName(e: KeyLike): string {
+function keyName(e: KeyLike): string {
   if (['Control', 'Meta', 'Alt', 'Shift', 'AltGraph', 'OS'].includes(e.key)) return '';
   const code = e.code ?? '';
   const m = /^Key([A-Z])$/.exec(code) ?? /^Digit([0-9])$/.exec(code) ?? /^Numpad([0-9])$/.exec(code);

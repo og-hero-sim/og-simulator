@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { Id } from './common';
 
-export const StatDefSchema = z
+const StatDefSchema = z
   .object({
     id: Id,
     name: z.string().min(1),

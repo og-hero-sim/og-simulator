@@ -23,7 +23,7 @@ interface Drawing {
   leagues: Record<string, { from: Candidate[]; /** Win shares by "i|j". */ won: Record<string, number> }>;
 }
 /** The ladder's builds that have fought everyone, best first. */
-export interface Ranked {
+interface Ranked {
   name: string;
   by?: string;
   build: OwnBuild;

@@ -5,7 +5,7 @@
  * sizes, enhanced slots by hero skill, the Sort menu, filters on starting equipment, and the Battle tab.
  */
 import { join } from 'node:path';
-import { cleanup, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { parse } from 'yaml';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadProfile } from '../../src/engine/loader';

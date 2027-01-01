@@ -228,7 +228,7 @@ describe('builds with the same weakness share their weight (owner)', () => {
 
   it('ranks a league: the counter of a crowd goes below a build that does well against every kind', () => {
     // 0 beats the crowd 2-6 always and loses to 1 and 7; 1 wins most fights against everything.
-    const t = Array.from({ length: 8 }, (_, i) => Array.from({ length: 8 }, (_, j) => 0.5));
+    const t = Array.from({ length: 8 }, () => Array.from({ length: 8 }, () => 0.5));
     const set = (i: number, j: number, w: number) => ((t[i]![j] = w), (t[j]![i] = 1 - w));
     for (const c of [2, 3, 4, 5, 6]) set(0, c, 1), set(1, c, 0.7);
     set(0, 1, 0.1), set(0, 7, 0.1), set(1, 7, 0.7);

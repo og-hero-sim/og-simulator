@@ -6,7 +6,7 @@
 import type { Item, Skin } from './loader';
 import type { Loadout } from './loadout';
 
-export interface QuestStatus {
+interface QuestStatus {
   status: 'met' | 'not_met' | 'run' | 'none';
   /** e.g. "Creature value 17 / 30". */
   detail: string;

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { battleFlags, statApplies } from '../../src/engine/combat/relevance';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { loadProfile } from '../../src/engine/loader';
-import { SideSummary } from '../../src/ui/components/BattleTab';
+import { SideSummary } from '../../src/ui/components/SideSummary';
 
 afterEach(cleanup);
 

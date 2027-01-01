@@ -15,7 +15,7 @@ const BASE: SourceFile[] = [
 const prov = 'source: manual, verified: true';
 
 /** Test items: footprints, tags and effects chosen to exercise the engine. */
-export const ITEMS = `
+const ITEMS = `
 - { id: sword, name: Sword, rarity: common, tags: [weapon, sword], class_restriction: [warrior], footprint: "# / #", stats: { damage: { ratio: 1, scales_with: atk }, cooldown: 2, accuracy: 80 }, value: 4, ${prov} }
 - { id: pup, name: Pup, rarity: rare, tags: [weapon, creature], footprint: "#", stats: { damage: { ratio: 2, scales_with: atk }, cooldown: 3, accuracy: 85, crit_chance: 10, hits: 2 }, value: 4, ${prov} }
 - { id: bow, name: Bow, rarity: rare, tags: [weapon, bow], class_restriction: [ranger], footprint: "#", stats: { damage: { ratio: 1, scales_with: atk }, cooldown: 1, accuracy: 55 }, value: 4, ${prov} }
@@ -47,7 +47,7 @@ export const ITEMS = `
 - { id: egg, name: Egg, rarity: common, kind: pet_spawn, tags: [creature], footprint: "#", value: 0, ${prov} }
 `;
 
-export const HEROES = `
+const HEROES = `
 - id: alpha
   name: Alpha
   class: warrior
@@ -78,20 +78,20 @@ export const HEROES = `
   ${prov.replace(', ', '\n  ')}
 `;
 
-export const GEAR = `
+const GEAR = `
 - { id: blade, name: Blade, slot: weapon, tags: [weapon, sword], footprint: "##o", basic_attack: { damage: { ratio: 1, scales_with: atk }, cooldown: 2, accuracy: 90 }, effects: [{ trigger: battle_start, uses_dots: true, target: items_under_dots, action: add_stat_pct, stat: haste_pct, amount: 10, gear_min_rarity: epic }], ${prov} }
 - { id: band, name: Band, slot: ring, ${prov} }
 - { id: buckler_gear, name: Buckler, slot: shield, footprint: "#", ${prov} }
 `;
 
-export const BLESSINGS = `
+const BLESSINGS = `
 - { id: all_dmg, name: All DMG, kind: common, stat: all_dmg_increase, unit: pct, values: { epic: { min: 6, max: 10 } }, ${prov} }
 - { id: sword_dmg, name: "[Sword] DMG", kind: class, class: warrior, target_tags: [sword], unit: pct, values: { rare: { min: 6, max: 9 } }, ${prov} }
 - { id: bow_dmg, name: "[Bow] DMG", kind: class, class: ranger, unit: pct, values: { rare: { min: 6, max: 9 } }, ${prov} }
 - { id: alpha_bonus, name: Alpha bonus, kind: unique, hero: alpha, unit: pct, values: { legendary: { value: 25 } }, ${prov} }
 `;
 
-export const PETS = `
+const PETS = `
 - { id: wolf, name: Wolf, rarity: legendary, activation_cost: 3, skill: { name: Howl, text: "" }, star_effects: [{ stars: 1, text: "Activation cost is decreased by 1.", activation_cost_delta: -1 }], role: battle, ${prov} }
 - { id: cat, name: Cat, rarity: rare, activation_cost: 3, skill: { name: Purr, text: "" }, role: battle, ${prov} }
 - { id: rockpet, name: Rock Pet, rarity: rare, activation_cost: 2, skill: { name: Sit, text: "" }, role: battle, ignored: true, ${prov} }

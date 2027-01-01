@@ -6,11 +6,12 @@ import { cleanKeybinds } from './keybindsCore';
  * and the others each have their own choice), and how the rarity colour shows behind items and gear.
  */
 import { useSyncExternalStore } from 'react';
+import { remember, remembered } from './remember';
 
 /** A corner of the item's cells, or their centre: what stays put when it turns. */
 export type Anchor = 'center' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 /** While held, it can also turn around the cursor. */
-export type Pivot = 'cursor' | Anchor;
+type Pivot = 'cursor' | Anchor;
 export const ANCHORS: Anchor[] = ['center', 'top-left', 'top-right', 'bottom-left', 'bottom-right'];
 /** How an item's rarity colour shows behind its picture: a full background, a ring round its cells, or not at all. */
 export type RarityLook = 'full' | 'ring' | 'none';
@@ -96,7 +97,7 @@ export interface Settings {
 }
 /** The speeds of the battle animations. */
 export const ANIMATION_SPEEDS = [0.1, 0.25, 0.5, 1, 2];
-export type MessagePlace = 'top-right' | 'bottom-right' | 'bottom';
+type MessagePlace = 'top-right' | 'bottom-right' | 'bottom';
 export const MESSAGE_PLACES: MessagePlace[] = ['top-right', 'bottom-right', 'bottom'];
 export const COMPACT_MIN = 3;
 /** Pictures per row: whatever fits every item on one screen (fitCols.ts), the default (user, 2026-12-24). */
@@ -117,7 +118,7 @@ export function clickAction(setting: ItemClick, mods: { ctrl?: boolean; shift?: 
   return mods.ctrl ? ctrl : mods.shift ? shift : setting;
 }
 
-export interface WarnColors {
+interface WarnColors {
   warn: string;
   error: string;
 }
@@ -141,7 +142,7 @@ export interface ColorRule {
   value: string;
 }
 
-export interface ThemeColors {
+interface ThemeColors {
   /** Background: the page; panels and inputs are shades of it. */
   base: string;
   /** Highlight: buttons, the selected tab, links (gold by default). */
@@ -204,12 +205,7 @@ type Stored = Record<string, unknown> & { v?: number };
 
 /** The stored object as it is, unknown keys and all; null when there is nothing (or nothing readable). */
 function readStored(): Stored | null {
-  let text: string | null = null;
-  try {
-    text = globalThis.localStorage?.getItem(KEY) ?? null;
-  } catch {
-    return null;
-  }
+  const text = remembered(KEY);
   if (text === null) return null;
   try {
     const raw = JSON.parse(text) as unknown;
@@ -218,16 +214,12 @@ function readStored(): Stored | null {
     /* fall through */
   }
   // Unreadable: keep it aside rather than lose it.
-  try {
-    globalThis.localStorage?.setItem(BACKUP_KEY, text);
-  } catch {
-    /* a convenience only */
-  }
+  remember(BACKUP_KEY, text);
   return null;
 }
 
 /** Brings an older stored copy up to the current format. Each step only renames or reshapes; nothing is dropped. */
-export function migrateSettings(raw: Stored): Stored {
+function migrateSettings(raw: Stored): Stored {
   const out: Stored = { ...raw };
   // v0 (no version) → v1: same keys; the version is just recorded from now on.
   if (!(typeof out.v === 'number' && out.v >= 1)) out.v = 1;
@@ -310,7 +302,7 @@ function fromStored(stored: Stored | null): Settings {
 let current: Settings = load();
 
 /** Puts the chosen palette on the page (styles.css: dark by default, [data-theme='light'] for light). */
-export function applyTheme(s: Settings = current) {
+function applyTheme(s: Settings = current) {
   const root = globalThis.document?.documentElement;
   if (!root) return;
   // Text sizes: styles.css multiplies every font size by these.
@@ -361,7 +353,7 @@ export const luminance = (hex: string) => {
 };
 
 /** The page's colour variables (styles.css) made from the two colours: surfaces are shades of the background. */
-export function themeVars({ base, accent }: ThemeColors): Record<string, string> {
+function themeVars({ base, accent }: ThemeColors): Record<string, string> {
   const light = luminance(base) > 0.45;
   const toward = light ? '#000000' : '#ffffff';
   const text = light ? '#1d2330' : '#e8ebf1';
@@ -392,11 +384,7 @@ export function setSettings(patch: Partial<Settings>) {
   const next: Stored = { ...stored, ...(JSON.parse(JSON.stringify(patch)) as Stored), v: Math.max(SETTINGS_VERSION, typeof stored.v === 'number' ? stored.v : 0) };
   current = fromStored(next);
   applyTheme();
-  try {
-    globalThis.localStorage?.setItem(KEY, JSON.stringify(next));
-  } catch {
-    /* a convenience only */
-  }
+  remember(KEY, JSON.stringify(next));
   listeners.forEach((l) => l());
 }
 

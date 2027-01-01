@@ -3,7 +3,7 @@
  * same change can go to the opponent and to a bag arrangement being tried out on it.
  */
 import { footprintOf } from '../../engine/bag';
-import { solidLayout } from '../../engine/combat/setup';
+import { solidLayout } from '../../engine/combat/spawns';
 import type { GameData } from '../../engine/loader';
 import { buildLoadout, nextGearDef } from '../../engine/loadout';
 import type { EnemyBuild, Profile } from '../../engine/model';
@@ -12,7 +12,7 @@ import { gearLanding, missingGear } from './bagEdit';
 import { reclassMask } from './bagSizes';
 import { type UiLayout, addPlacement, addStored, removePlacement, removeStored, withIds } from './layoutOps';
 
-export const bagOf = (b: EnemyBuild): UiLayout => withIds({ placements: b.placements, bag: b.bag, enhanced_cells: b.enhanced_cells, storage: b.storage });
+const bagOf = (b: EnemyBuild): UiLayout => withIds({ placements: b.placements, bag: b.bag, enhanced_cells: b.enhanced_cells, storage: b.storage });
 
 const withBag = (b: EnemyBuild, l: UiLayout): EnemyBuild => ({
   ...b,
