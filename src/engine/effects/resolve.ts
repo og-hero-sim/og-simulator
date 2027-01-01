@@ -36,7 +36,9 @@ function matchesFilter(filter: ItemEffect['filter'], entry: PlacedEntry): boolea
   if (filter.tags_any && !filter.tags_any.some((t) => tags.includes(t))) return false;
   if (filter.tags_all && !filter.tags_all.every((t) => tags.includes(t))) return false;
   if (filter.rarity) {
-    if (entry.kind !== 'item' || !('rarity' in entry.def) || !filter.rarity.includes(entry.def.rarity as never)) return false;
+    if (entry.kind !== 'item' || !('rarity' in entry.def)) return false;
+    const { rarity } = entry.def;
+    if (!filter.rarity.some((r) => r === rarity)) return false;
   }
   if (filter.class) {
     const cls = entry.kind === 'item' && 'class_restriction' in entry.def ? entry.def.class_restriction : [];

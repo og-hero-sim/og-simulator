@@ -1,7 +1,7 @@
 /** What the optimizer makes of a build's battles: match scores, where its damage comes from, and what it's good and bad at. */
 import type { BattleResult } from '../combat/types';
 import { buildSynergyReport } from '../effects/synergy';
-import type { GameData, Item } from '../loader';
+import type { Item } from '../loader';
 import type { Loadout } from '../loadout';
 import { aggregateStats } from '../stats';
 
@@ -158,7 +158,7 @@ export function summarize(name: string, matches: MatchScore[], breakdown: Breakd
 }
 
 /** Strengths, the worst matchup's threats and the weakest shop items of a scored build. */
-export function diagnose(data: GameData, lo: Loadout, opponents: OpponentSummary[]): Diagnosis {
+export function diagnose(lo: Loadout, opponents: OpponentSummary[]): Diagnosis {
   const my: Record<string, number> = {};
   const items: Breakdown['items'] = {};
   for (const o of opponents) {
@@ -185,7 +185,6 @@ export function diagnose(data: GameData, lo: Loadout, opponents: OpponentSummary
       return { id: e.instanceId, name: e.def.name, contribution: s ? s.damage + s.healing + s.block + (s.statuses + s.moved) * stackWorth : 0 };
     })
     .sort((a, b) => a.contribution - b.contribution);
-  void data;
   return {
     strengths: shares(my).slice(0, 5),
     worst: worstOpp ? { opponent: worstOpp.name, score: worstOpp.meanScore, threats: shares(worstOpp.breakdown.foeDamage).slice(0, 5) } : null,

@@ -300,7 +300,7 @@ export function* optimize(
       meanScore: wmean(sums.map((s) => s.meanScore), weights),
       objective: wmean(sums.map((s) => (byDamage || opts.balance === false ? s.meanScore : balanced(s.meanScore))), weights),
       winRate: wmean(sums.map((s) => s.winRate), weights),
-      diagnosis: diagnose(data, lo, sums),
+      diagnosis: diagnose(lo, sums),
       links: totalLinks(lo),
       accepted: false,
       ...(opts.runLabel !== undefined ? { run: opts.runLabel } : {}),

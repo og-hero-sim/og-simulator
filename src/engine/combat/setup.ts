@@ -8,7 +8,8 @@ import { type Loadout, buildBlessings, buildHeroIds, buildHeroNames, buildLoadou
 import { statBoostsItem } from '../model';
 import { parseAbbrev, resolveRatio } from '../numbers';
 import { aggregateStats, blessingTagBonus } from '../stats';
-import { activeSkins, carriesOverAtk, heroSkillSources, petSkillSources, skinSkillSources, zeroDynamic } from './skillSources';
+import { zeroDynamic } from './item';
+import { activeSkins, carriesOverAtk, heroSkillSources, petSkillSources, skinSkillSources } from './skillSources';
 import { withPetSpawns } from './spawns';
 import type { CombatItem, CombatSkill, Combatant } from './types';
 

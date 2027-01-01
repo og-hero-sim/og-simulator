@@ -3,9 +3,12 @@ import type { Skin } from '../loader';
 import { type Loadout, activeLinks, buildBlessings, buildHeroes, skinAvailable, skinWearers } from '../loadout';
 import type { ItemEffect } from '../model';
 import { checkSkinQuest } from '../skinQuests';
+import { effectsOnlyItem } from './item';
 import type { CombatItem } from './types';
 
-export const zeroDynamic = () => ({ haste_pct: 0, damage_pct: 0, accuracy_pct: 0, crit_chance_pct: 0, crit_damage_pct: 0, skill_damage_pct: 0, block_dmg_pct: 0, atk_dmg_pct: 0, atk_ratio_pct: 0 });
+/** A hero skill, pet or skin as an effect owner outside the bag. */
+const skillSource = (id: string, itemId: string, name: string, effects: CombatItem['effects']): CombatItem =>
+  effectsOnlyItem({ id, itemId, name, side: 'player', kind: 'skill', tags: [], critDamagePct: 0, dotTargets: [], effects });
 
 /**
  * The active hero's skills in battle: both of their own skills plus the skills linked into their
@@ -49,34 +52,7 @@ export function heroSkillSources(loadout: Loadout, warnings: string[] = []): Com
         obj[last] = m.op === 'add' ? cur + b.value : m.op === 'add_pct_of_one' ? cur + b.value / 100 : cur * (1 + b.value / 100);
       }
     }
-    out.push({
-      id: `skill:${id}`,
-      itemId: id,
-      name: `${o.heroName}: ${o.skill.name}`,
-      side: 'player',
-      kind: 'skill',
-      tags: [],
-      damage: null,
-      baseCooldown: null,
-      staticHastePct: 0,
-      accuracy: null,
-      critChancePct: 0,
-      critDamagePct: 0,
-      hits: 1,
-      maxAttacks: null,
-      alwaysHit: false,
-      effects: effects.map((effect, index) => ({ effect, index })),
-      effectValues: {},
-      dotTargets: [],
-      skill: null,
-      inflictMultiplier: {},
-      temporary: false,
-      origin: null,
-      progress: 0,
-      attacks: 0,
-      dynamic: zeroDynamic(),
-      sealedUntil: 0,
-    });
+    out.push(skillSource(`skill:${id}`, id, `${o.heroName}: ${o.skill.name}`, effects.map((effect, index) => ({ effect, index }))));
   }
   return out;
 }
@@ -133,34 +109,7 @@ export function skinSkillSources(loadout: Loadout, warnings: string[] = []): Com
     }
     const effects = skin.effects.map((effect, index) => ({ effect, index })).filter(({ effect }) => (effect.min_stars ?? 0) <= stars && (effect.max_stars ?? Infinity) >= stars);
     if (effects.length === 0) continue;
-    out.push({
-      id: `skin:${skin.id}`,
-      itemId: skin.id,
-      name: `${skin.name}: ${skin.skill!.name}`,
-      side: 'player',
-      kind: 'skill',
-      tags: [],
-      damage: null,
-      baseCooldown: null,
-      staticHastePct: 0,
-      accuracy: null,
-      critChancePct: 0,
-      critDamagePct: 0,
-      hits: 1,
-      maxAttacks: null,
-      alwaysHit: false,
-      effects,
-      effectValues: {},
-      dotTargets: [],
-      skill: null,
-      inflictMultiplier: {},
-      temporary: false,
-      origin: null,
-      progress: 0,
-      attacks: 0,
-      dynamic: zeroDynamic(),
-      sealedUntil: 0,
-    });
+    out.push(skillSource(`skin:${skin.id}`, skin.id, `${skin.name}: ${skin.skill!.name}`, effects));
   }
   return out;
 }
@@ -173,34 +122,7 @@ export function petSkillSources(loadout: Loadout): CombatItem[] {
     if (!pet || !p.active || pet.ignored) continue;
     const effects = pet.effects.map((effect, index) => ({ effect, index })).filter(({ effect }) => (effect.min_stars ?? 0) <= p.stars && (effect.max_stars ?? Infinity) >= p.stars);
     if (effects.length === 0) continue;
-    out.push({
-      id: `pet:${pet.id}`,
-      itemId: pet.id,
-      name: `${pet.name}: ${pet.skill.name}`,
-      side: 'player',
-      kind: 'skill',
-      tags: [],
-      damage: null,
-      baseCooldown: null,
-      staticHastePct: 0,
-      accuracy: null,
-      critChancePct: 0,
-      critDamagePct: 0,
-      hits: 1,
-      maxAttacks: null,
-      alwaysHit: false,
-      effects,
-      effectValues: {},
-      dotTargets: [],
-      skill: null,
-      inflictMultiplier: {},
-      temporary: false,
-      origin: null,
-      progress: 0,
-      attacks: 0,
-      dynamic: zeroDynamic(),
-      sealedUntil: 0,
-    });
+    out.push(skillSource(`pet:${pet.id}`, pet.id, `${pet.name}: ${pet.skill.name}`, effects));
   }
   return out;
 }

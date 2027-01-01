@@ -17,7 +17,7 @@ import type { Cell } from './bag';
 import { crossCheck, placeable } from './loader-checks';
 import { clone, isPlainObject, mergeEntry, refsOf } from './loader-merge';
 import { type Category, type RawEntry, CATEGORIES, readEntries, readYaml, zodIssues } from './loader-read';
-import { loadArenaBuilds, loadArenaLeagues, loadChapterMonsters, loadConfig, loadPlacementTable, loadRealBuilds, loadStats, loadStrongBuilds, loadTraining } from './loader-tables';
+import { TABLES } from './loader-tables';
 import {
   type ArenaBuild, type ArenaLeagues, type AuraData, type BlessingData, type ChapterMonster, type Config, type EnemyData, type EnemyTraitData,
   type GearData, type HeroData, type ItemData, type PetData, type PlacementTable, type Profile, type RealBuild, type RelicData, type SkinData,
@@ -209,40 +209,9 @@ export function loadGameData(files: readonly SourceFile[]): LoadResult {
 
   for (const file of sorted) {
     if (!/\.ya?ml$/i.test(file.path)) continue;
-    if (file.path === 'stats.yaml') {
-      loadStats(file, data, issues);
-      continue;
-    }
-    if (file.path === 'config.yaml') {
-      loadConfig(file, data, issues);
-      continue;
-    }
-    if (file.path === 'training.yaml') {
-      loadTraining(file, data, issues);
-      continue;
-    }
-    if (file.path === 'chapter_monsters.yaml') {
-      loadChapterMonsters(file, data, issues);
-      continue;
-    }
-    if (file.path === 'placement_table.yaml') {
-      loadPlacementTable(file, data, issues);
-      continue;
-    }
-    if (file.path === 'arena_leagues.yaml') {
-      loadArenaLeagues(file, data, issues);
-      continue;
-    }
-    if (file.path === 'arena_builds.yaml') {
-      loadArenaBuilds(file, data, issues);
-      continue;
-    }
-    if (file.path === 'strong_builds.yaml') {
-      loadStrongBuilds(file, data, issues);
-      continue;
-    }
-    if (file.path === 'real_builds.yaml') {
-      loadRealBuilds(file, data, issues);
+    const table = TABLES.get(file.path);
+    if (table) {
+      table(file, data, issues);
       continue;
     }
     const db = /^([a-z_]+)(?:\.ya?ml|\/[^/]+)$/.exec(file.path);

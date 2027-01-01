@@ -4,7 +4,7 @@ import { type Loadout, buildLoadout } from '../loadout';
 import { type EnemyData, ItemEffectSchema } from '../model';
 import { parseAbbrev } from '../numbers';
 import { buildPlayer } from './setup';
-import { zeroDynamic } from './skillSources';
+import { effectsOnlyItem, zeroDynamic } from './item';
 import type { CombatItem, Combatant } from './types';
 
 /** An enemy from data/enemies or typed into a layout. */
@@ -138,34 +138,19 @@ export function buildEnemy(enemy: EnemyInput, defaultCritDmg: number, boss = ene
   }));
   const weaponIds = new Map((enemy.attacks ?? []).map((a, i) => [a.name, items[i]!.id]));
   (enemy.tools ?? []).forEach((tool, i) =>
-    items.push({
-      id: `${prefix}:tool${i + 1}`,
-      itemId: `enemy_tool_${i + 1}`,
-      name: tool.name,
-      side: 'enemy',
-      kind: 'enemy_attack',
-      tags: ['tool'],
-      damage: null,
-      baseCooldown: null,
-      staticHastePct: 0,
-      accuracy: null,
-      critChancePct: 0,
-      critDamagePct: defaultCritDmg,
-      hits: 1,
-      maxAttacks: null,
-      alwaysHit: false,
-      effects: tool.effects.map((effect, index) => ({ effect, index })),
-      effectValues: {},
-      dotTargets: tool.dots.map((name) => weaponIds.get(name)!),
-      skill: null,
-      inflictMultiplier: {},
-      temporary: false,
-      origin: null,
-      progress: 0,
-      attacks: 0,
-      dynamic: zeroDynamic(),
-      sealedUntil: 0,
-    }),
+    items.push(
+      effectsOnlyItem({
+        id: `${prefix}:tool${i + 1}`,
+        itemId: `enemy_tool_${i + 1}`,
+        name: tool.name,
+        side: 'enemy',
+        kind: 'enemy_attack',
+        tags: ['tool'],
+        critDamagePct: defaultCritDmg,
+        effects: tool.effects.map((effect, index) => ({ effect, index })),
+        dotTargets: tool.dots.map((name) => weaponIds.get(name)!),
+      }),
+    ),
   );
   return {
     enemy: {
