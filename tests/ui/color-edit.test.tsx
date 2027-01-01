@@ -74,6 +74,25 @@ describe('colour mode', () => {
     expect(getSettings().colorEdit).toBe(false);
   });
 
+  it('Ctrl+click on another part loads the colour of the kind chosen (Text, not Background); choosing one keeps the pick open', () => {
+    render(
+      <>
+        <button style={{ color: 'rgb(1, 2, 3)', backgroundColor: 'rgb(200, 0, 0)' }}>Save</button>
+        <button style={{ color: 'rgb(4, 5, 6)', backgroundColor: 'rgb(0, 200, 0)' }}>Load</button>
+        <ColorEditor />
+      </>,
+    );
+    act(() => setSettings({ colorEdit: true }));
+    const shown = () => (screen.getByLabelText('New colour') as HTMLInputElement).value;
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }), { ctrlKey: true });
+    expect(shown()).toBe('#c80000');
+    fireEvent.click(screen.getByRole('radio', { name: 'Text' }));
+    expect(screen.getByRole('dialog', { name: 'Recolour' })).toBeTruthy();
+    expect(shown()).toBe('#010203');
+    fireEvent.click(screen.getByRole('button', { name: 'Load' }), { ctrlKey: true });
+    expect(shown()).toBe('#040506');
+  });
+
   it('kept across reloads; broken rules are dropped', async () => {
     localStorage.setItem('og-sim/settings', JSON.stringify({ colorRules: [{ sel: 'button.primary', prop: 'color', value: '#123456' }, { sel: 'x } body {', prop: 'color', value: '#000000' }, { sel: 'a', prop: 'width', value: '#000000' }] }));
     vi.resetModules();
