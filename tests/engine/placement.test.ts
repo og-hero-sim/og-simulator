@@ -13,6 +13,7 @@ import { connections, layoutWorth, searchByTable } from '../../src/engine/placem
 import { TRYOUT, correct } from '../../src/engine/placement/tryouts';
 import { Rng } from '../../src/engine/rng';
 import { orderScore } from '../../tools/placement/order';
+import { dealUntil } from '../puzzles';
 
 const { data } = loadGameDataFromDir(join(__dirname, '../../data'));
 const run = <T, R>(g: Generator<T, R>) => {
@@ -69,7 +70,7 @@ describe('puzzles', () => {
 });
 
 describe('opponents', () => {
-  const wins = Array.from({ length: 30 }, (_, i) => `w${i}`).map((s) => makePuzzle(data, s)).filter((p) => p.goal === 'win').slice(0, 8);
+  const wins = dealUntil(data, 'w', (p) => p.goal === 'win', 8, 30);
 
   it('are strong builds of several kinds that fit their bag, Spike included', () => {
     const names = data.strong_builds.map((b) => b.name);

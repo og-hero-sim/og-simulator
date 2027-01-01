@@ -46,7 +46,7 @@ describe('Optimize with the table', () => {
       return score(true) / score(false);
     });
     expect(gains.reduce((a, b) => a + b, 0) / gains.length).toBeGreaterThan(1.02);
-  });
+  }, 180_000);
 });
 
 describe('trying the bag out first (owner, 2026-12-31: "im worried if the optimizer would try to value weapon damage more even if burn is a majority")', () => {

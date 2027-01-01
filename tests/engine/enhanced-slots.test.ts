@@ -4,19 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { bestSlots, enhancerOf, slotIssue, toggleEnhancedCell } from '../../src/engine/enhanced';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { buildLoadout } from '../../src/engine/loadout';
-import { makePuzzle } from '../../src/engine/placement/puzzle';
 import { decodePuzzle, encodePuzzle } from '../../src/engine/placement/code';
+import { dealUntil } from '../puzzles';
 
 const { data } = loadGameDataFromDir(join(__dirname, '../../data'));
-/** The first puzzle whose hero has the skill. One at a time: dealing a puzzle fights, so making many takes minutes. */
-function withSlots() {
-  for (let i = 0; i < 300; i++) {
-    const q = makePuzzle(data, `slot-${i}`);
-    if (enhancerOf(data, q.profile, q.layout.hero)) return q;
-  }
-  throw new Error('no puzzle with enhanced slots');
-}
-const p = withSlots();
+const p = dealUntil(data, 'slot-', (q) => !!enhancerOf(data, q.profile, q.layout.hero))[0]!;
 const count = enhancerOf(data, p.profile, p.layout.hero)!.count;
 
 describe('enhanced slots', () => {
