@@ -47,6 +47,7 @@ export class Puzzles {
 
   private now = () => this.d.now?.() ?? Date.now();
   private today = () => new Date(this.now()).toISOString().slice(0, 10);
+  private yesterday = () => new Date(this.now() - 86_400_000).toISOString().slice(0, 10);
   private idOf = (part: Part) => idOf(this.d.store, part);
   /** True once `/puzzles setup` has run. */
   ready = () => NEEDED.every((c) => this.idOf(c));
@@ -276,7 +277,7 @@ export class Puzzles {
     store.set('puzzle:arena-posted', day);
     const leagues = await this.leagues(day);
     if (!leagues.length) return;
-    const yesterday = new Date(this.now() - 86_400_000).toISOString().slice(0, 10);
+    const yesterday = this.yesterday();
     const best = leagues.map((l) => [l.league, arenaDayBoard(store, yesterday, l.league)] as const).filter(([, b]) => b.length);
     const names = await this.names(best.map(([, b]) => b[0]!.userId));
     const winners = new Map(best.map(([l, b]) => [l, rankedLines(b.slice(0, 1), names, 1)[0]!]));
@@ -294,7 +295,7 @@ export class Puzzles {
     if (!github || !cfg.arena.join_per_day || store.get('puzzle:arena-joined') === day || this.now() < this.joinAt) return;
     // Marked first, like the post: a failure is told once.
     store.set('puzzle:arena-joined', day);
-    const yesterday = new Date(this.now() - 86_400_000).toISOString().slice(0, 10);
+    const yesterday = this.yesterday();
     const top = (await this.leagues(day)).filter((l) => l.league !== RANDOM).flatMap((l) => store.arenaTop(yesterday, l.league, cfg.arena.join_from, cfg.arena.join_per_day));
     const names = await this.names(top.map((t) => t.user_id));
     const r = await joinTopBuilds({ store, run, ...github }, top.map((t) => ({ code: t.code, user_id: t.user_id, by: (names.get(t.user_id) ?? 'a player').replace(/\s+/g, ' ').trim() })), day, this.now());
@@ -378,7 +379,7 @@ export class Puzzles {
     try {
       const r = await this.d.run({ seed: dailySeed(day), seedBase: 0, fights: 0 });
       if (!r.ok) throw new Error(`today's puzzle could not be made (${r.why})`);
-      const yesterday = new Date(this.now() - 86_400_000).toISOString().slice(0, 10);
+      const yesterday = this.yesterday();
       const best = dayBoard(store, yesterday);
       const winners = rankedLines(best, await this.names(best.slice(0, 3).map((x) => x.userId)), 3);
       await (await this.channel('daily'))!.send({ ...dailyPost(site, day, r.puzzle, winners), allowedMentions: { parse: [] } } as never);

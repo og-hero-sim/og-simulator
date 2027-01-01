@@ -6,6 +6,7 @@ import { ApplicationCommandOptionType as Type, ApplicationCommandType, ChannelTy
 import type { Ticket } from './session';
 import type { Store, StoredMonster } from './store';
 import { DEFAULT_TEXTS, TEXT_KEYS, getOverrides } from './texts';
+import { cut } from './words';
 
 /** A command somebody ran: `/credit post` is { name: 'credit', sub: 'post' }. Users and channels come as their id. */
 export interface CommandCall {
@@ -127,7 +128,6 @@ export interface Suggestion {
 
 /** Discord shows at most 25, with names of up to 100 characters. */
 const MAX = 25;
-const cut = (t: string) => (t.length > 100 ? `${t.slice(0, 99)}…` : t);
 
 /** One line per submission: `#12 66-1 Young Frostfang`. */
 function bySubmission(rows: readonly StoredMonster[]): Suggestion[] {

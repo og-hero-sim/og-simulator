@@ -9,6 +9,7 @@ import type { Ticket } from './session';
 import { dayOf, type ItemNote, monthOf, type Store, type StoredMonster, type UsageTotals } from './store';
 import { buttonRows } from './ui';
 import { DEFAULT_TEXTS, TEXT_KEYS, checkText, getOverrides, isTextKey, setOverrides, txt } from './texts';
+import { cut } from './words';
 
 export type ModAction = 'approve' | 'reject' | 'undo' | 'explain';
 const MOD_ID = (submission: number, action: ModAction) => `ogb:mod:${submission}:${action}`;
@@ -20,7 +21,6 @@ export function parseModButton(customId: string): { submission: number; action: 
 
 /** Discord allows 5 boxes per popup: the first 5 unclear items (more are rare; /pending shows them all). */
 export function explainModal(submission: number, notes: readonly ItemNote[]) {
-  const cut = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
   return {
     custom_id: `ogb:explain:${submission}`,
     title: `Explain unclear text (#${submission})`,

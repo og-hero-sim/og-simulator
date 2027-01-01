@@ -20,6 +20,7 @@ import type { LadderAnswer, LadderFacts, LadderJob } from './ladder-job';
 import { pack } from './mod';
 import type { LadderRunner } from './ladder-runner';
 import type { LadderPair, LadderRow, Store } from './store';
+import { errorText } from './words';
 
 const PUBLISHED = 'ladder:published';
 const SPEED = 'ladder:ms-per-pair';
@@ -170,7 +171,7 @@ export class Ladder {
         } catch (e) {
           const times = (this.failed.get(todo.key) ?? 0) + 1;
           this.failed.set(todo.key, times);
-          if (!(await this.blame(todo.job, times, String((e as Error)?.message ?? e)))) await problem('fighting for the build ladder', e);
+          if (!(await this.blame(todo.job, times, errorText(e)))) await problem('fighting for the build ladder', e);
         }
         await this.tellResults();
       }

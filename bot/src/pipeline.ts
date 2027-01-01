@@ -44,14 +44,24 @@ interface ReadOutcome {
 
 const EMPTY: Reading = { chapter: null, wave: null, wave_total: null, chapter_name: null, monsters: [], items: [], problems: [] };
 
-/** Where a submission's screenshots are kept on the server. */
-const submissionDir = (dataDir: string, id: number) => join(dataDir, 'submissions', String(id));
+/** Where a submission's screenshots are kept on the server (made when it isn't there yet). */
+function submissionDir(dataDir: string, id: number): string {
+  const dir = join(dataDir, 'submissions', String(id));
+  mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+/** Writes a picture into its submission's folder, numbered in the order they came; returns the file. */
+function savePicture(dir: string, name: string, bytes: Uint8Array): string {
+  const file = join(dir, `${readdirSync(dir).length + 1}-${name.replace(/[^\w.-]/g, '_')}`);
+  writeFileSync(file, bytes);
+  return file;
+}
 
 /** Downloads pictures as soon as they arrive, so the ticket can be read again after its thread is gone. */
 export async function keepPictures(deps: Pick<Deps, 'dataDir' | 'fetchBytes'>, id: number, pictures: Picture[]): Promise<Picture[]> {
   if (!deps.dataDir) return pictures;
   const dir = submissionDir(deps.dataDir, id);
-  mkdirSync(dir, { recursive: true });
   const out: Picture[] = [];
   for (const p of pictures) {
     if (p.file) {
@@ -59,10 +69,7 @@ export async function keepPictures(deps: Pick<Deps, 'dataDir' | 'fetchBytes'>, i
       continue;
     }
     try {
-      const bytes = await deps.fetchBytes(p.url);
-      const file = join(dir, `${readdirSync(dir).length + 1}-${p.name.replace(/[^\w.-]/g, '_')}`);
-      writeFileSync(file, bytes);
-      out.push({ ...p, file });
+      out.push({ ...p, file: savePicture(dir, p.name, await deps.fetchBytes(p.url)) });
     } catch {
       out.push(p); // read from the URL later (or reported then)
     }
@@ -87,13 +94,7 @@ export async function readTicket(deps: Deps, t: Ticket, rereadOf?: number): Prom
       if (p.file && existsSync(p.file)) bytes = readFileSync(p.file);
       else {
         bytes = await deps.fetchBytes(p.url);
-        if (deps.dataDir) {
-          const dir = submissionDir(deps.dataDir, t.id);
-          mkdirSync(dir, { recursive: true });
-          const file = join(dir, `${readdirSync(dir).length + 1}-${p.name.replace(/[^\w.-]/g, '_')}`);
-          writeFileSync(file, bytes);
-          p.file = file;
-        }
+        if (deps.dataDir) p.file = savePicture(submissionDir(deps.dataDir, t.id), p.name, bytes);
       }
       const img = decodeImage(bytes);
       images.set(i + 1, img);

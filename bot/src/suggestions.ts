@@ -6,6 +6,7 @@
  *
  * This file is the Discord-free part (what goes in the file); suggestions-discord.ts reads the forum and sends it.
  */
+import { errorText, oneLine, plural } from './words';
 import { type ZipEntry, zip, zipOverhead } from './zip';
 
 /** The suggestions section of config.yaml. */
@@ -68,9 +69,7 @@ export function imageExt(f: ForumFile): string | null {
 
 const MB = 1024 * 1024;
 const OWNER = '[OWNER]';
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const quote = (t: string) => t.split('\n').map((l) => `> ${l}`).join('\n');
-const oneLine = (t: string) => t.replace(/\s+/g, ' ').trim();
 /** Names are the players' own text: nobody can call themselves [OWNER]. */
 const plainName = (t: string) => oneLine(t).replace(/[[\]]/g, '');
 const when = (t: number) => `${new Date(t).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
@@ -131,7 +130,7 @@ export async function buildExport(forum: Forum, o: ExportOptions): Promise<Expor
       pictures.push({ name: path, data });
       return `- Picture: ${path}`;
     } catch (e) {
-      const why = String((e as Error)?.message ?? e).slice(0, 120);
+      const why = errorText(e).slice(0, 120);
       problems.push(`Picture missing from ${where}: ${why}`);
       return `- Picture MISSING (${why}): ${f.url}`;
     }

@@ -23,6 +23,7 @@ import { type ModAction, changeText, explainLine, explainModal, loadTexts, parse
 import { SuggestionBoard } from './suggestion-board';
 import { CLEAR } from './suggestions-done';
 import { Tickets } from './tickets-discord';
+import { errorText } from './words';
 
 export class Bot {
   private tickets: Tickets;
@@ -194,7 +195,7 @@ export class Bot {
 
   /** An error: to the server log in full, and to #mod-channel in short (the same one at most every 10 minutes). */
   async error(where: string, e: unknown, now = Date.now()): Promise<void> {
-    const msg = String((e as Error)?.message ?? e).split('\n')[0]!.slice(0, 400);
+    const msg = errorText(e).split('\n')[0]!.slice(0, 400);
     this.ctx.log(`${where}: ${(e as Error)?.stack ?? e}`);
     const key = `${where}|${msg}`;
     const last = this.recentErrors.get(key);

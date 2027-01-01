@@ -6,6 +6,7 @@ import type { Client, ForumChannel, Message, MessageSnapshot, ThreadChannel } fr
 import type { LivePost } from './leaderboard';
 import { type FinishedPost, isDoneReply } from './suggestions-done';
 import { type Forum, type ForumFile, type ForumMessage, type ForumPost, type SuggestionsConfig, buildExport, exportMessage } from './suggestions';
+import { errorText } from './words';
 
 /** The suggestions forum, as the bot needs it. */
 export interface SuggestionForum {
@@ -146,7 +147,7 @@ export async function reactIn(t: ThreadChannel, m: Message, emoji: string): Prom
   }
 }
 
-const why = (e: unknown) => String((e as Error)?.message ?? e).slice(0, 120);
+const why = (e: unknown) => errorText(e).slice(0, 120);
 const postUrl = (t: ThreadChannel) => `https://discord.com/channels/${t.guildId}/${t.id}`;
 
 /**
