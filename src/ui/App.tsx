@@ -32,6 +32,7 @@ import { FIXED_SHORTCUTS, KEY_ACTIONS, comboOf, conflicts, keysFor, matches, reb
 import { type DragItem, DragLayer, beginDrag, dragJustEnded, useDragLook, useDropTarget } from './drag';
 import { type Landing, dropInBag, dropInBin, firstSpot, gearLanding, groupLanding, keyOnGroup, keyOnSelected, landing, lookOf, missingGear, stashedIds, turnedCells } from './state/bagEdit';
 import { ColumnDrag } from './components/ColumnDrag';
+import { StepBar } from './components/StepBar';
 import { Bin, Storage, type StoredView, storedView } from './components/Storage';
 import { enhancerOf, toggleEnhancedCell } from '../engine/enhanced';
 import { bagSizesFor, reclassMask, sizeOf } from './state/bagSizes';
@@ -1187,7 +1188,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.key === ' ') return;
       const t = e.target as HTMLElement | null;
       if (t?.closest?.('input, textarea, select, [contenteditable="true"]') || document.querySelector('.dialog-backdrop')) return;
-      const box = document.querySelector<HTMLInputElement>('.main.build .items-box input[placeholder="Search by name…"]');
+      const box = document.querySelector<HTMLInputElement>('.main.build .items-box input[aria-label="Search items"], .main.build .items-box input[aria-label="Search starting equipment"]');
       if (!box) return;
       e.preventDefault();
       box.focus();
@@ -2132,13 +2133,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
             ☰
           </button>
           {STEPS.some((x) => x.tab === tab) ? (
-            <nav className="steps" aria-label="Steps">
-              {STEPS.map((x, i) => (
-                <button key={x.id} aria-current={step === x.id ? 'step' : undefined} className={step === x.id ? 'active' : ''} onClick={() => goStep(x.id)}>
-                  {i + 1}. {x.label}
-                </button>
-              ))}
-            </nav>
+            <StepBar steps={STEPS} step={step} onGo={goStep} />
           ) : (
             <h1>OG Backpack Simulator</h1>
           )}

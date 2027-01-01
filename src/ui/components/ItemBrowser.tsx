@@ -230,7 +230,7 @@ function Filters({ f, set, tags, data, kinds = true, heroes = true, classLocked 
     // No Kind filter any more: the list only has shop items (pet and skin spawns left it, user 2026-12-14).
     <div className={`filters${kinds && !classLocked ? ' three' : ''}`}>
       <SearchInput
-        placeholder="Search by name…"
+        placeholder="Search…"
         value={f.text}
         onChange={(e) => set({ text: e.target.value })}
         aria-label={kinds ? 'Search items' : 'Search starting equipment'}

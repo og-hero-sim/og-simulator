@@ -10,6 +10,7 @@ import { LADDER_URL } from '../../src/ui/state/ladder';
 import { TOO_DEAR } from '../../tests/arena-price-codes';
 import { sampleLadder } from './ladder-sample';
 import { measure, type Problem } from './rules';
+import { measureText } from './text-rules';
 
 export interface Screen {
   name: string;
@@ -17,14 +18,18 @@ export interface Screen {
   height: number;
   /** Wide enough that the Build page must fit without scrolling (styles.css: min-width 1481px). */
   locked: boolean;
+  /** Shows the phone page: steps at the top, one box under the other. */
+  phone: boolean;
 }
 
 /** The sizes real players sent screenshots from. `short` is a 1080p laptop at 125% zoom with the browser's bars. */
 export const SCREENS: Screen[] = [
-  { name: 'wide', width: 1906, height: 925, locked: true },
-  { name: 'short', width: 1536, height: 695, locked: true },
-  { name: 'laptop', width: 1366, height: 768, locked: false },
-  { name: 'phone', width: 390, height: 844, locked: false },
+  { name: 'wide', width: 1906, height: 925, locked: true, phone: false },
+  { name: 'short', width: 1536, height: 695, locked: true, phone: false },
+  { name: 'laptop', width: 1366, height: 768, locked: false, phone: false },
+  { name: 'phone', width: 390, height: 844, locked: false, phone: true },
+  // The narrowest phones still around (most Android phones are 360 to 412 wide).
+  { name: 'small-phone', width: 360, height: 640, locked: false, phone: true },
 ];
 
 export interface Shot {
@@ -231,7 +236,7 @@ async function tryFold(page: Page, take: Take) {
 
 /** A held item is as big as the same item in the bag, and turning it keeps it at the pointer. */
 async function tryHold(page: Page, screen: Screen, take: Take) {
-  if (screen.name === 'phone') return;
+  if (screen.phone) return;
   const cell = await box(page, '.bag .item-cell');
   const [x, y] = [cell.x + 5, cell.y + cell.height - 8];
   await page.mouse.move(x, y);
@@ -419,7 +424,7 @@ async function tryOpponent(page: Page, screen: Screen, take: Take) {
   await foe.locator('.blessing-line, .blessing-slots.on-page .blessing-slot').first().click();
   await take('battle-opponent-blessings');
   await page.keyboard.press('Escape');
-  if (screen.name !== 'phone') return;
+  if (!screen.phone) return;
   await page.getByRole('button', { name: 'Open in the Build page' }).click();
   await take('opponent-build-page', { extra: (await page.locator('.bag:visible').count()) ? [] : [{ rule: 'page-error', what: 'opponent build page', detail: 'the page is empty' }] });
 }
@@ -428,11 +433,11 @@ async function tryOpponent(page: Page, screen: Screen, take: Take) {
 export async function raidResult(page: Page, screen: Screen, take: Take) {
   await page.waitForSelector('.bag', { state: 'attached' });
   await goTo(page, 'Raid', 'Build');
-  if (screen.name === 'phone') await page.locator('nav.steps button', { hasText: 'Pets' }).click();
+  if (screen.phone) await page.locator('nav.steps button', { hasText: 'Pets' }).click();
   await page.locator('.pets-off:visible').scrollIntoViewIfNeeded();
   await take('raid-build-no-pets');
   await goTo(page, 'Raid', 'Battle');
-  if (screen.name === 'phone') await page.locator('nav.steps button', { hasText: 'Opponent' }).click();
+  if (screen.phone) await page.locator('nav.steps button', { hasText: 'Opponent' }).click();
   const boss = page.getByText('How hard it hits').first();
   await boss.waitFor();
   await boss.evaluate((el) => el.scrollIntoView({ block: 'center' }));
@@ -441,7 +446,7 @@ export async function raidResult(page: Page, screen: Screen, take: Take) {
   await page.locator('.attack-facts:visible', { hasText: 'Cast time' }).waitFor();
   await take('raid-boss-weapon');
   await page.locator('button.attack-chip:visible', { hasText: 'Rampaging Claw' }).click();
-  if (screen.name === 'phone') await page.locator('nav.steps button', { hasText: 'Fight' }).click();
+  if (screen.phone) await page.locator('nav.steps button', { hasText: 'Fight' }).click();
   await page.locator('input[aria-label="Runs"]:visible').fill('100');
   await page.getByRole('button', { name: 'Run 100 battles' }).click();
   const range = page.locator('.stat-range:visible');
@@ -478,7 +483,7 @@ async function phoneTour(page: Page, take: Take) {
 
 /** Everything the check does on one screen size. `take` measures and photographs what's on screen now. */
 export async function tour(page: Page, screen: Screen, take: Take) {
-  if (screen.name === 'phone') {
+  if (screen.phone) {
     await phoneTour(page, take);
     await page.locator('nav.steps button', { hasText: 'Items & bag' }).click();
     await tryClear(page, take);
@@ -528,7 +533,7 @@ export async function tour(page: Page, screen: Screen, take: Take) {
 
 /** An item moved over others, the check about it and its way there; two heroes; the settings as a code (players, 2026-12-30). */
 export async function checksAndShare(page: Page, screen: Screen, take: Take) {
-  const phone = screen.name === 'phone';
+  const phone = screen.phone;
   const step = async (name: string) => phone && page.locator('nav.steps button', { hasText: name }).click();
   await page.waitForSelector('.bag', { state: 'attached' });
   await step('Items & bag');
@@ -579,7 +584,7 @@ export const manyBuilds: Record<string, string> = Object.fromEntries(
  * heading, the bag pictures stay inside the window, and on a phone the page behind the open list stands still.
  */
 export async function buildList(page: Page, screen: Screen, take: Take) {
-  const phone = screen.name === 'phone';
+  const phone = screen.phone;
   await page.waitForSelector('.bag', { state: 'attached' });
   if (phone) await page.locator('nav.steps button', { hasText: 'Items' }).click();
   const button = page.locator('.picker-button:visible').first();
@@ -626,7 +631,7 @@ export async function buildList(page: Page, screen: Screen, take: Take) {
 /** The windows of the build list: starting over with unsaved changes, naming a build with its game mode, the list itself. */
 export async function buildWindows(page: Page, screen: Screen, take: Take) {
   await page.waitForSelector('.bag', { state: 'attached' });
-  if (screen.name === 'phone') await page.locator('nav.steps button', { hasText: 'Hero' }).click();
+  if (screen.phone) await page.locator('nav.steps button', { hasText: 'Hero' }).click();
   const picker = page.locator('.build-picker:visible').first();
   await picker.locator('.picker-button').click();
   await page.getByRole('listbox', { name: 'Saved builds' }).getByRole('button', { name: /^Rename / }).first().click();
@@ -634,17 +639,17 @@ export async function buildWindows(page: Page, screen: Screen, take: Take) {
   await take('build-rename-mode');
   await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
   await goTo(page, 'Raid', 'Build');
-  if (screen.name === 'phone') await page.locator('nav.steps button', { hasText: 'Hero' }).click();
+  if (screen.phone) await page.locator('nav.steps button', { hasText: 'Hero' }).click();
   await picker.locator('.picker-button').click();
   await page.locator('.picker-heading').first().waitFor();
   await take('build-list-modes');
   await page.keyboard.press('Escape');
   // Something changed, then New build: every choice of that window shows.
-  if (screen.name === 'phone') await page.locator('nav.steps button', { hasText: 'Items' }).click();
+  if (screen.phone) await page.locator('nav.steps button', { hasText: 'Items' }).click();
   await page.locator('.bag .item-cell').first().scrollIntoViewIfNeeded();
   await page.locator('.bag .item-cell').first().click();
   await page.keyboard.press('Delete');
-  if (screen.name === 'phone') await page.locator('nav.steps button', { hasText: 'Hero' }).click();
+  if (screen.phone) await page.locator('nav.steps button', { hasText: 'Hero' }).click();
   await picker.getByRole('button', { name: 'New build' }).click();
   const buttons = page.locator('.dialog-actions button');
   const boxes = await buttons.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width) })));
@@ -658,7 +663,7 @@ export async function buildWindows(page: Page, screen: Screen, take: Take) {
 export async function fightResult(page: Page, screen: Screen, take: Take) {
   await page.waitForSelector('.bag', { state: 'attached' });
   await goTo(page, 'Chapters', 'Battle');
-  if (screen.name === 'phone') {
+  if (screen.phone) {
     await page.locator('nav.steps button', { hasText: 'Opponent' }).click();
     await page.locator('.mode-picks').waitFor();
     await take('mode-picks');
@@ -674,7 +679,7 @@ export async function fightResult(page: Page, screen: Screen, take: Take) {
 
 /** The battle animations (owner, 2026-12-31): the switch, a fight against a build stopped at a few moments, then a raid. */
 export async function animations(page: Page, screen: Screen, take: Take) {
-  const phone = screen.name === 'phone';
+  const phone = screen.phone;
   await page.waitForSelector('.bag', { state: 'attached' });
   const step = async (name: string) => phone && page.locator('nav.steps button', { hasText: name }).click();
   const replay = page.locator('.replay:visible');
@@ -730,7 +735,7 @@ export async function animations(page: Page, screen: Screen, take: Take) {
 
 /** The border between the bag and the items dragged both ways. */
 export async function columnBorder(page: Page, screen: Screen, take: Take) {
-  if (screen.name === 'phone') return;
+  if (screen.phone) return;
   await page.waitForSelector('.bag .item-cell');
   await page.getByRole('button', { name: 'Hide sidebar' }).click();
   const border = page.locator('.column-drag');
@@ -780,7 +785,7 @@ async function touched(page: Page, bag: string): Promise<Problem[]> {
 
 /** The Build page's bag under a finger. (The arena puzzle's is in its own flow.) */
 export async function touchBuild(page: Page, screen: Screen, take: Take) {
-  if (screen.name !== 'phone') return;
+  if (!screen.phone) return;
   await page.locator('nav.steps button', { hasText: 'Items' }).click();
   await page.locator('.bag .item-cell:visible').first().waitFor();
   await take('build-touch', { extra: await touched(page, '.build-bag') });
@@ -808,7 +813,7 @@ export async function puzzle(page: Page, screen: Screen, take: Take) {
   const bag = await box(page, '.puzzle-bag .bag');
   await page.locator('.puzzle-bag .stored-item').first().click();
   const after = await box(page, '.puzzle-bag .bag');
-  const moved = Math.max(Math.abs(after.x - bag.x), screen.name === 'phone' ? 0 : Math.abs(after.y - bag.y));
+  const moved = Math.max(Math.abs(after.x - bag.x), screen.phone ? 0 : Math.abs(after.y - bag.y));
   await take('puzzle-item', { locked: screen.width >= 1100, extra: moved > 1 ? [{ rule: 'bag-moves', what: 'selecting an item', detail: `the bag moved ${Math.round(moved)}px` }] : [] });
   // Dragged from the storage into the bag.
   const item = await box(page, '.puzzle-bag .stored-item');
@@ -881,7 +886,7 @@ export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
   // The owner, twice: "massive ahh bag and tiny ahh shop". The shop's box is the wider one, its pictures at least as big as the bag's squares.
   const [room, shop, tile] = [await box(page, '.arena-room'), await box(page, '.arena-shop'), await box(page, '.arena-shop .list-row')];
   const square = (await box(page, '.arena-room .bag .cell')).width;
-  const tiny = screen.name !== 'phone' && (shop.width < room.width || tile.width < square);
+  const tiny = !screen.phone && (shop.width < room.width || tile.width < square);
   await take('arena', { locked, extra: tiny ? [{ rule: 'puzzle', what: 'the shop beside the bag', detail: `shop ${Math.round(shop.width)} wide, bag box ${Math.round(room.width)}; pictures ${Math.round(tile.width)}, bag squares ${Math.round(square)}` }] : [] });
   // A search and its end: the pictures come back as big as they were.
   const search = page.locator('.arena-shop').getByPlaceholder(/^Search/);
@@ -899,7 +904,7 @@ export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
   await page.locator('.arena-room .item-cell').first().click();
   await take('arena-item', { locked, extra: await same('selecting an item') });
   // Into the storage and back out of the way: the bag stays where it is.
-  if (screen.name !== 'phone') {
+  if (!screen.phone) {
     const from = await box(page, '.arena-room .item-cell');
     const store = await box(page, '.arena-room .storage');
     await page.mouse.move(from.x + 5, from.y + 5);
@@ -909,14 +914,15 @@ export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
     await take('arena-stored', { locked, extra: [...(await same('putting an item in the storage')), ...((await page.locator('.arena-room .stored-item').count()) ? [] : [{ rule: 'puzzle' as const, what: 'dragging into the storage', detail: 'nothing landed there' }])] });
     await page.getByRole('button', { name: 'Undo' }).click();
   }
-  if (screen.name === 'phone') await take('arena-touch', { extra: await touched(page, '.arena-room') });
+  if (screen.phone) await take('arena-touch', { extra: await touched(page, '.arena-room') });
   // One item out: there's room again, and the score is worked out anew.
   await page.getByRole('button', { name: 'Remove' }).click();
   await take('arena-changed', { locked, extra: await same('taking an item out') });
   // Dragged off the bag onto the page's first box: out too.
   const items = () => page.evaluate(() => new Set([...document.querySelectorAll('.arena-room .item-cell')].map((e) => e.getAttribute('title') ?? e.className)).size + document.querySelectorAll('.arena-room .item-cell').length);
   const had = await items();
-  await page.evaluate(() => window.scrollTo(0, 200));
+  // On a phone both have to be in the window: the bag low in it, the first box right above.
+  await page.evaluate((phone) => window.scrollTo(0, phone ? scrollY + document.querySelector('.arena-room .item-cell')!.getBoundingClientRect().top - innerHeight * 0.8 : 200), screen.phone);
   const held = await box(page, '.arena-room .item-cell');
   const off = await box(page, '.puzzle-side .panel');
   await page.mouse.move(held.x + 5, held.y + 5);
@@ -1054,14 +1060,14 @@ export async function firstVisit(page: Page, screen: Screen, take: Take) {
   // The hero picker while no heroes are saved.
   await page.keyboard.press('Escape');
   await tour.getByRole('button', { name: 'Skip tour' }).click();
-  if (screen.name === 'phone') await page.locator('nav.steps button', { hasText: 'Hero' }).click();
+  if (screen.phone) await page.locator('nav.steps button', { hasText: 'Hero' }).click();
   await page.locator('.setup-hero .hero-select .ps-button').first().click();
   await take('no-heroes', { locked: screen.locked });
 }
 
 /** The Gear box as a list, the way new players get it. (Phones always have the list: the tour has it.) */
 export async function gearList(page: Page, screen: Screen, take: Take) {
-  if (screen.name === 'phone') return;
+  if (screen.phone) return;
   await page.waitForSelector('.bag .item-cell');
   await take('build-gear-list', { locked: screen.locked, extra: screen.locked ? await fillsWindow(page) : [] });
 }
@@ -1083,15 +1089,54 @@ export async function zoomed(page: Page, screen: Screen, take: Take) {
   await take('zoom-300-menu');
 }
 
+/**
+ * Measures what's on screen, then everything further down: the page and each list is scrolled through, because a player does too.
+ * All of it is put back afterwards.
+ */
 export async function look(page: Page, locked: boolean): Promise<Problem[]> {
   await settle(page);
-  return page.evaluate(measure, { locked });
+  const found = [...(await page.evaluate(measure, { locked })), ...(await page.evaluate(measureText))];
+  const stops = await page.evaluate(() => {
+    const open = [...document.querySelectorAll('[role=dialog], .slot-popout, .menu, [role=listbox]')].filter((e) => (e as HTMLElement).checkVisibility());
+    const all = [document.scrollingElement!, ...document.querySelectorAll('body *')] as HTMLElement[];
+    const rolls = all.filter((el) => {
+      if (el === document.scrollingElement) return !open.length && el.scrollHeight > innerHeight + 20;
+      if (el.scrollHeight <= el.clientHeight + 20 || el.clientHeight < 60 || !/auto|scroll/.test(getComputedStyle(el).overflowY)) return false;
+      return el.checkVisibility() && (!open.length || open.some((o) => o.contains(el) || el.contains(o)));
+    });
+    return rolls.map((el, i) => {
+      el.dataset.uiCheckRoll = String(i);
+      // A long list has the same rows all the way: its start and end are enough.
+      return Math.min(6, Math.ceil(el.scrollHeight / (el === document.scrollingElement ? innerHeight - 140 : el.clientHeight)));
+    });
+  });
+  for (const [i, n] of stops.entries()) {
+    const mark = `[data-ui-check-roll="${i}"]`;
+    // null: the page drew that list again meanwhile, so there's nothing left to scroll.
+    const was = await page.evaluate((m) => document.querySelector(m)?.scrollTop ?? null, mark);
+    if (was === null) continue;
+    for (let k = 0; k < n; k++) {
+      await page.evaluate(([m, part]) => {
+        const e = document.querySelector(m);
+        e?.scrollTo({ top: part * (e.scrollHeight - (e === document.scrollingElement ? innerHeight : e.clientHeight)), behavior: 'instant' });
+      }, [mark, n > 1 ? k / (n - 1) : 0] as const);
+      await page.waitForTimeout(30);
+      found.push(...(await page.evaluate(measureText)));
+    }
+    await page.evaluate(([m, top]) => {
+      const e = document.querySelector<HTMLElement>(m);
+      e?.scrollTo({ top, behavior: 'instant' });
+      delete e?.dataset.uiCheckRoll;
+    }, [mark, was] as const);
+  }
+  const once = new Map(found.map((p) => [`${p.rule}: ${p.what}`, p]));
+  return [...once.values()];
 }
 
 /** What can be tried out and hidden: costs, typed-over stats, the switches and the stats on the Battle page, messages (28 Dec suggestions). */
 export async function tryOuts(page: Page, screen: Screen, take: Take) {
   const build = { locked: screen.locked };
-  const phone = screen.name === 'phone';
+  const phone = screen.phone;
   await page.waitForSelector('.bag', { state: 'attached' });
   const step = async (label: string) => phone && (await page.locator('nav.steps button', { hasText: label }).click());
   await step('Items & bag');
@@ -1164,4 +1209,91 @@ export async function tryOuts(page: Page, screen: Screen, take: Take) {
   await take('profile-fits', { extra: long.length ? [{ rule: 'page-scroll', what: 'Profile', detail: long.join(', ') }] : [] });
   await goTo(page, 'Arena', 'Build');
   await tryScreenshot(page, screen, take);
+}
+
+/** What may not move: every box and everything that can be pressed, outside the item details themselves. */
+const STEADY = '.main .panel, .main h2, .main button, .main input, .main select, .main .bag, .main .storage, .puzzle-bag';
+
+/** Remembers where everything is on the page (not in the window: the page may scroll to what's tapped). */
+export const markPlaces = (page: Page) =>
+  page.evaluate((all) => {
+    const places = new Map<Element, { x: number; y: number; w: number; h: number }>();
+    for (const el of document.querySelectorAll(all)) {
+      if (!(el as HTMLElement).checkVisibility() || el.closest('.item-dock, .item-float, .list, .bag *, .storage *, .message-toast')) continue;
+      const r = el.getBoundingClientRect();
+      places.set(el, { x: r.x, y: r.y + scrollY, w: r.width, h: r.height });
+    }
+    Object.assign(window, { uiCheckPlaces: places });
+  }, STEADY);
+
+/** What moved or changed size since then. */
+export const movedSince = (page: Page, doing: string, phone: boolean): Promise<Problem[]> =>
+  page.evaluate(({ what, phone }) => {
+    const out: { rule: 'shifts'; what: string; detail: string }[] = [];
+    const places = (window as unknown as { uiCheckPlaces: Map<Element, { x: number; y: number; w: number; h: number }> }).uiCheckPlaces;
+    let first: Element | null = null;
+    for (const [el, was] of places) {
+      if (!el.isConnected || !(el as HTMLElement).checkVisibility()) continue;
+      const r = el.getBoundingClientRect();
+      const [dx, dy] = [r.x - was.x, r.y + scrollY - was.y];
+      // On a computer the details have a column end or a layer of their own; on a phone the page ends where they end.
+      const grown = el.matches(phone ? '.panel' : '.panel:not(.item-panel)') ? Math.max(Math.abs(r.height - was.h), Math.abs(r.width - was.w)) : 0;
+      if (Math.max(Math.abs(dx), Math.abs(dy), grown) <= 1.5) continue;
+      // The box that moved says it all; what's in it moved with it.
+      if (first?.contains(el)) continue;
+      first = el;
+      const name = (el.matches('.panel') ? el.querySelector('h2')?.firstChild?.textContent : null) ?? el.getAttribute('aria-label') ?? el.textContent!.trim().slice(0, 30);
+      out.push({ rule: 'shifts', what: `${what}: ${el.tagName.toLowerCase()}.${el.classList[0] ?? ''} "${name.replace(/\d+/g, '#').trim()}"`, detail: grown > 1.5 ? `grew from ${Math.round(was.w)}×${Math.round(was.h)} to ${Math.round(r.width)}×${Math.round(r.height)}` : `moved ${Math.round(dx)}px sideways, ${Math.round(dy)}px down` });
+      if (out.length >= 4) break;
+    }
+    return out;
+  }, { what: doing, phone });
+
+/** Taps several different items: only the details change, and nothing around them (or the page under the finger) moves. */
+async function steady(page: Page, screen: Screen, cells: string, where: string): Promise<Problem[]> {
+  const ids = [...new Set(await page.locator(cells).evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.item ?? '')))].filter(Boolean);
+  const pick = ids.filter((_, i) => i % Math.max(1, Math.floor(ids.length / 7)) === 0).slice(0, 7);
+  const out: Problem[] = [];
+  for (const id of pick) {
+    const cell = page.locator(`${cells}[data-item="${id}"]`).first();
+    await cell.scrollIntoViewIfNeeded();
+    const scrolled = await page.evaluate(() => scrollY);
+    await markPlaces(page);
+    // Another item may lie over the middle of an L-shaped one.
+    if (!(await cell.click({ timeout: 1500 }).then(() => true, () => false))) continue;
+    await page.waitForTimeout(250);
+    out.push(...(await movedSince(page, `picking an item (${where})`, screen.phone)));
+    const now = await page.evaluate(() => scrollY);
+    if (Math.abs(now - scrolled) > 1) out.push({ rule: 'shifts', what: `picking an item (${where}): the page`, detail: `scrolled ${Math.round(now - scrolled)}px by itself` });
+  }
+  return out.filter((p, i) => out.findIndex((q) => q.what === p.what) === i);
+}
+
+/** Item details never move the page (owner, 2027-01-01: "item details shifting around mobile ui"): Build, the arena puzzle, the placement puzzle. */
+export async function itemDetails(page: Page, screen: Screen, take: Take) {
+  await page.waitForSelector('.bag', { state: 'attached' });
+  if (screen.phone) await page.locator('nav.steps button', { hasText: 'Items' }).click();
+  await page.locator('.bag .item-cell:visible').first().waitFor();
+  await take('details-build', { extra: await steady(page, screen, '.build-bag .item-cell', 'Build') });
+  if (screen.phone) {
+    // From the item list, with its message "… is in the bag".
+    const rows = page.locator('.items-box .list .list-row');
+    const extra: Problem[] = [];
+    for (const i of [0, 7, 20]) {
+      await rows.nth(i).scrollIntoViewIfNeeded();
+      await markPlaces(page);
+      await rows.nth(i).click();
+      await page.waitForTimeout(250);
+      extra.push(...(await movedSince(page, 'putting an item in the bag (Build)', true)));
+    }
+    await page.locator('.item-panel').scrollIntoViewIfNeeded();
+    await take('details-bought', { extra });
+  }
+  await page.route(LADDER_URL, (r) => r.fulfill({ status: 404, body: '' }));
+  for (const [hash, cells, name] of [['arena-diamond-2026-12-31', '.arena-room .item-cell', 'arena'], ['r-2', '.puzzle-bag .stored-item', 'puzzle']] as const) {
+    await page.evaluate((h) => (location.hash = `#puzzle=${h}`), hash);
+    await page.reload();
+    await page.locator(cells).first().waitFor();
+    await take(`details-${name}`, { extra: await steady(page, screen, cells, name) });
+  }
 }

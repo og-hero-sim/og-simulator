@@ -146,7 +146,7 @@ describe('finding a saved build by what is in it', () => {
     render(<BuildPicker builds={['one', 'two']} active="one" dirty={false} contents={{ one: ['Steak'], two: ['Primal Flame', 'Geezer'] }} onLoad={vi.fn()} onSave={vi.fn()} onDelete={vi.fn()} onNew={vi.fn()} makeCode={vi.fn() as never} onImportCode={vi.fn() as never} />);
     fireEvent.click(document.querySelector('.picker-button, [aria-haspopup="listbox"]')!);
     const find = (q: string) => {
-      fireEvent.change(screen.getByPlaceholderText(/^Search by name/), { target: { value: q } });
+      fireEvent.change(screen.getByPlaceholderText(/^Name, gear/), { target: { value: q } });
       return [...document.querySelectorAll('.picker-name')].map((b) => b.textContent);
     };
     for (const q of ['primal', 'pf', 'geez']) expect(find(q).some((t) => t!.startsWith('two')), q).toBe(true);

@@ -3,8 +3,8 @@
  * measures the layout and saves a picture of every page.
  *
  *   npm run ui-check                      every screen size
- *   npm run ui-check -- --screen short    one size (wide, short, laptop, phone)
- *   npm run ui-check -- --flow puzzle    only one part (the names are in the list below), while working on it
+ *   npm run ui-check -- --screen short    one size (wide, short, laptop, phone, small-phone)
+ *   npm run ui-check -- --flow puzzle     only some parts (the names are in the list below, with commas), while working on it
  *   npm run ui-check -- --out before      save the pictures in ui-shots/before (default: ui-shots/now)
  *   npm run ui-check -- --repo ../other   check another checkout with this checkout's rules
  *   npm run ui-check -- --accept          rewrite known.json (only the owner decides that a problem may stay)
@@ -13,13 +13,13 @@
  * list only gets shorter.
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, preview } from 'vite';
 import type { Page } from 'playwright-core';
 import { openBrowser } from './browser';
-import { animations, arenaPuzzles, arranged, buildLadder, checksAndShare, buildWindows, fightResult, firstVisit, gearList, look, columnBorder, buildList, manyBuilds, puzzle, raidResult, touchBuild, tryOuts, returning, type Screen, SCREENS, tour, zoomed } from './flows';
+import { animations, arenaPuzzles, arranged, buildLadder, checksAndShare, itemDetails, buildWindows, fightResult, firstVisit, gearList, look, columnBorder, buildList, manyBuilds, puzzle, raidResult, touchBuild, tryOuts, returning, type Screen, SCREENS, tour, zoomed } from './flows';
 import { FIX, type Problem } from './rules';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -58,7 +58,7 @@ mkdirSync(out, { recursive: true });
 const found = new Map<string, Problem[]>();
 
 async function visit(screen: Screen, storage: Record<string, string>, flow: (page: Page, screen: Screen, take: Parameters<typeof tour>[2]) => Promise<void>) {
-  const context = await browser!.newContext({ viewport: { width: screen.width, height: screen.height }, hasTouch: screen.name === 'phone' });
+  const context = await browser!.newContext({ viewport: { width: screen.width, height: screen.height }, hasTouch: screen.phone });
   // tsx names the functions it compiles with a helper that isn't there in the page.
   await context.addInitScript({ content: 'globalThis.__name = (f) => f;' });
   await context.addInitScript((s) => {
@@ -73,8 +73,10 @@ async function visit(screen: Screen, storage: Record<string, string>, flow: (pag
   let last = 'start';
   const take: Parameters<typeof tour>[2] = async (name, { locked = false, extra = [] } = {}) => {
     last = name;
+    const began = Date.now();
     const problems = [...extra, ...(await look(page, locked)), ...errors.splice(0).map((m): Problem => ({ rule: 'page-error', what: m.slice(0, 80), detail: 'in the console' }))];
     found.set(`${screen.name}/${name}`, problems);
+    if (process.env.UI_CHECK_TIMES) console.log(`${screen.name}/${name}: measured in ${Date.now() - began} ms`);
     await page.screenshot({ path: join(out, `${screen.name}-${name}.png`) });
   };
   try {
@@ -88,29 +90,40 @@ async function visit(screen: Screen, storage: Record<string, string>, flow: (pag
   await context.close();
 }
 
+/** Every part on every size. The long waits (Optimize's own work) start first, and a few run at once. */
+const jobs = screens.flatMap((screen) => {
+  const flows: [string, Record<string, string>, typeof tour][] = [
+    ['puzzle', returning('compact'), puzzle],
+    ['tour', returning('compact'), tour],
+    // With a fixed number of pictures per row in Settings, as the owner has: that's for the Build page's wide box.
+    ['arena', returning('compact', { compactCols: 14 }), arenaPuzzles],
+    ['gearList', returning('list'), gearList],
+    ['zoomed', returning('compact'), zoomed],
+    ['raidResult', returning('compact'), raidResult],
+    ['buildWindows', returning('compact'), buildWindows],
+    ['fightResult', returning('compact'), fightResult],
+    ['animations', returning('compact'), animations],
+    ['columnBorder', returning('compact'), columnBorder],
+    ['buildList', { ...returning('compact'), ...manyBuilds }, buildList],
+    ['firstVisit', {}, firstVisit],
+    ['tryOuts', returning('compact'), tryOuts],
+    ['touchBuild', returning('compact'), touchBuild],
+    ['checks', returning('compact'), checksAndShare],
+    ['itemDetails', returning('compact'), itemDetails],
+    ['ladder', returning('compact'), buildLadder],
+    ['arranged', returning('compact'), arranged],
+  ];
+  return flows.filter(([name]) => !flowOnly || flowOnly.split(',').includes(name)).map(([name, storage, flow]) => ({ name, run: () => visit(screen, storage, flow) }));
+});
+if (!jobs.length) {
+  console.error(`No part "${flowOnly}".`);
+  process.exit(2);
+}
+const order = (j: { name: string }) => ['puzzle', 'arena', 'tour'].indexOf(j.name) >>> 0;
+jobs.sort((a, b) => order(a) - order(b));
 await Promise.all(
-  screens.map(async (screen) => {
-    const flows: [string, Record<string, string>, typeof tour][] = [
-      ['tour', returning('compact'), tour],
-      ['gearList', returning('list'), gearList],
-      ['zoomed', returning('compact'), zoomed],
-      ['raidResult', returning('compact'), raidResult],
-      ['buildWindows', returning('compact'), buildWindows],
-      ['fightResult', returning('compact'), fightResult],
-      ['animations', returning('compact'), animations],
-      ['columnBorder', returning('compact'), columnBorder],
-      ['buildList', { ...returning('compact'), ...manyBuilds }, buildList],
-      ['firstVisit', {}, firstVisit],
-      ['tryOuts', returning('compact'), tryOuts],
-      ['touchBuild', returning('compact'), touchBuild],
-      ['checks', returning('compact'), checksAndShare],
-      ['puzzle', returning('compact'), puzzle],
-      // With a fixed number of pictures per row in Settings, as the owner has: that's for the Build page's wide box.
-      ['arena', returning('compact', { compactCols: 14 }), arenaPuzzles],
-      ['ladder', returning('compact'), buildLadder],
-      ['arranged', returning('compact'), arranged],
-    ];
-    for (const [name, storage, flow] of flows) if (!flowOnly || flowOnly === name) await visit(screen, storage, flow);
+  Array.from({ length: Math.max(2, Math.min(6, availableParallelism() + 1)) }, async () => {
+    for (let job = jobs.shift(); job; job = jobs.shift()) await job.run();
   }),
 );
 await browser.close();

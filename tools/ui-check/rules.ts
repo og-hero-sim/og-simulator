@@ -27,6 +27,13 @@ export type RuleId =
   | 'tiny-items'
   | 'dead-space'
   | 'phone-on-computer'
+  | 'text-overlap'
+  | 'text-off-screen'
+  | 'text-cut'
+  | 'text-past-box'
+  | 'text-covered'
+  | 'word-broken'
+  | 'shifts'
   | 'page-error';
 
 /** What to do about each one. Printed with every failure, so nobody has to look the rule up. */
@@ -52,6 +59,13 @@ export const FIX: Record<RuleId, string> = {
   'items-scroll': 'With one class, every item must show without scrolling the list (fitCols.ts).',
   'dead-space': 'The Build page fills a wide window: the bag, the Gear box and the item list all end at its bottom. Let the bag grow into the room (growCellSize), do not leave it empty.',
   'phone-on-computer': 'Zooming in on a computer must not open the phone page (PHONE in useMedia.ts).',
+  'text-overlap': 'Two texts are drawn on top of each other. Give each its own room: let the row wrap (flex-wrap), or a grid column with minmax(0, 1fr).',
+  'text-off-screen': 'These words leave the window. Let them wrap, or give their box min-width: 0 so it can get narrower.',
+  'text-cut': 'These words are sliced off. Make room for them. Only a long name may be shortened: text-overflow: ellipsis, with the whole name in its title.',
+  'text-past-box': 'The words are bigger than the pill, button, field or box they are in. Let the box grow with them (no fixed width or height), or give them a shorter text.',
+  'text-covered': 'Something lies on these words. Move one of the two.',
+  'word-broken': 'The box is too narrow for one of its words. Make it wider or the word shorter; never break a word in two.',
+  shifts: 'Nothing on the page may move when an item is tapped or its details change. Reserve the room, or put the details where nothing is below them.',
   'page-error': 'The page threw an error. Fix that first; the picture can not be trusted.',
 };
 
@@ -218,6 +232,8 @@ export function measure({ locked }: MeasureOptions): Problem[] {
     const r = b.getBoundingClientRect();
     for (const el of row.querySelectorAll('span')) {
       if (b.contains(el) || el.contains(b) || el.closest('button') || getComputedStyle(el).position === 'absolute' || !visible(el)) continue;
+      const pop = el.closest('.slot-popout, [role=dialog], .menu'); // a popout lies over the page on purpose
+      if (pop && !pop.contains(b)) continue;
       for (const t of el.childNodes) {
         if (t.nodeType !== 3 || !t.textContent!.trim()) continue;
         const range = document.createRange();

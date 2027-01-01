@@ -551,6 +551,12 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
             <PuzzleBreakdown data={data} loadout={loadout} work={seen.r.work} room={phone ? Infinity : room} onPoint={setPointed} />
           </Panel>
         )}
+        {/* Always there on phones, at one size: picking an item moves nothing (owner, 2027-01-01). */}
+        {phone && !(cardStats && card) && (
+          <Panel title="Item" className="item-panel">
+            <div className="small muted item-dock-empty">Tap an item to see its details here.</div>
+          </Panel>
+        )}
         {cardStats && card && (
           <Panel title="Item" className="item-panel has-item" style={{ ['--rc' as string]: itemLook(shownIn, card)?.color } as CSSProperties}>
             <div className="item-dock">
@@ -607,9 +613,10 @@ function Play({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Pu
             top={below || phone ? 0 : cell / 2}
           />
         </div>
-        {phone && selected && (
+        {phone && (
+          // Always there, so picking an item moves nothing (owner, 2027-01-01).
           <div className="row puzzle-turn">
-            <button onClick={() => onKey('rotate')}>Rotate</button>
+            <button disabled={!selected} onClick={() => onKey('rotate')}>Rotate</button>
           </div>
         )}
       </div>

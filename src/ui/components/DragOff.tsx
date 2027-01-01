@@ -34,8 +34,15 @@ export function RemoveOverlay({ scope, text = 'Remove item' }: { scope: Scope; t
   if (!d || d.kind === 'item' || d.scope !== scope) return null;
   const r = otherBoxAt(scope, d.x, d.y, dragUnder())?.getBoundingClientRect();
   if (!r) return null;
+  // Only its part in the window, or the words are somewhere off the screen on a phone. Keeps clear of the phone's bar at the top.
+  const over = document.querySelector('.phone-bar')?.getBoundingClientRect().bottom ?? 0;
+  const top = Math.max(r.top, over);
+  const left = Math.max(r.left, 0);
+  const height = Math.min(r.bottom, window.innerHeight) - top;
+  const width = Math.min(r.right, window.innerWidth) - left;
+  if (r.width > 0 && (height < 30 || width < 30)) return null;
   return (
-    <div className="remove-overlay" aria-hidden="true" style={{ left: r.left, top: r.top, width: r.width, height: r.height }}>
+    <div className="remove-overlay" aria-hidden="true" style={{ left, top, width, height }}>
       <TrashIcon />
       <span>{text}</span>
     </div>
