@@ -89,7 +89,7 @@ export function loadInputs(): { data: GameData; profile: Profile; layout: Layout
   return { data, profile, layout: build.layout, enemies, opponents };
 }
 
-function readImage(path: string): RgbaImage {
+export function readImage(path: string): RgbaImage {
   if (path.endsWith('.png')) {
     const p = PNG.sync.read(readFileSync(path));
     return { width: p.width, height: p.height, data: new Uint8ClampedArray(p.data) };

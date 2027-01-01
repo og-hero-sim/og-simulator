@@ -47,3 +47,13 @@ lists, statuses by behaviour, no breakdown for runs nobody reads) and cached scr
 Tried and left out: dropping clearly worse optimizer builds early (only 3-5% fewer battles, since the search keeps
 most changes) and a Rust/WebAssembly pixel comparison (identical results but only ~15% faster than TypeScript;
 the patch is kept in the project files, `speed-up/rust-screenshot-kernel.patch`).
+
+## Did a change alter a result?
+
+Write the output of both to files before the change, run them again after it and `diff`: every line must be the same.
+
+- `npx tsx tools/bench/parity.ts 40`: random bags against the three bench opponents (seconds).
+- `npx tsx tools/bench/parity-wide.ts [part ...]`: everything the engine gives out (about two minutes): arena fights between
+  real builds, every item and gear piece in random builds, raids, gauntlets, typed-in monsters, the rule settings the other way
+  round, the replay's frames, Monte Carlo totals, the optimizer, puzzles and arena scores, stats, the loaded data, save files,
+  build codes and screenshots. After a data change its output is different, of course: compare on the same data.
