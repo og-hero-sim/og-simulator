@@ -48,6 +48,20 @@ Tried and left out: dropping clearly worse optimizer builds early (only 3-5% few
 most changes) and a Rust/WebAssembly pixel comparison (identical results but only ~15% faster than TypeScript;
 the patch is kept in the project files, `speed-up/rust-screenshot-kernel.patch`).
 
+## Second speed-up (2027-01-01)
+
+CPU time, median of 5 alternating runs of the code before and after, one thread, same results (see below).
+
+| Job | Change |
+|---|---|
+| Optimizer | -66% (spots that can't fit are ruled out before the bag is built) |
+| Arena fights between real builds | -31% |
+| Monte Carlo, starter build | -18% |
+| Battle with log | -29% |
+
+What's left: reading the game data is about 75% YAML parsing (the `yaml` library), and a screenshot is about 88% the
+pixel comparison, in TypeScript and in WebAssembly alike (WebAssembly is about 20% faster).
+
 ## Did a change alter a result?
 
 Write the output of both to files before the change, run them again after it and `diff`: every line must be the same.

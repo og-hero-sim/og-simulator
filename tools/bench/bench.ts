@@ -85,7 +85,7 @@ export function loadInputs(): { data: GameData; profile: Profile; layout: Layout
   if (monster) opponents.push({ name: monster.name ?? monster.id, enemy: resolveEnemies(data, { mode: 'stage', enemy: monster.id }, undefined) });
   // A player opponent, as the Optimize page uses: the starter build itself (a mirror match), so scores vary by seed.
   const mirror = { ...MIRROR, build: { profile, placements: build.layout.placements, ...(build.layout.bag ? { bag: build.layout.bag } : {}), ...(build.layout.enhanced_cells ? { enhanced_cells: build.layout.enhanced_cells } : {}) } };
-  opponents.push({ name: 'Mirror (starter build)', enemy: resolveEnemies(data, { mode: 'stage', enemy: mirror } as never, undefined) });
+  opponents.push({ name: 'Mirror (starter build)', enemy: resolveEnemies(data, { mode: 'stage', enemy: mirror }, undefined) });
   return { data, profile, layout: build.layout, enemies, opponents };
 }
 

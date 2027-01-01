@@ -117,14 +117,14 @@ ${notes}` : notes;
   if (idx < 0) {
     const fresh = (one.contents as typeof seq).items[0] as { spaceBefore?: boolean };
     fresh.spaceBefore = seq.items.length > 0;
-    seq.items.push(fresh as never);
+    seq.items.push(fresh);
   }
   else {
     const old = seq.items[idx] as { commentBefore?: string | null };
     const fresh = (one.contents as typeof seq).items[0] as { commentBefore?: string | null };
     fresh.commentBefore = old.commentBefore ?? null;
     (fresh as { spaceBefore?: boolean }).spaceBefore = (old as { spaceBefore?: boolean }).spaceBefore;
-    seq.items[idx] = fresh as never;
+    seq.items[idx] = fresh;
   }
   const out = doc.toString({ lineWidth: 0, flowCollectionPadding: false });
   return text ? out : databaseHeader(category) + '\n' + out;

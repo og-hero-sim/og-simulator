@@ -267,6 +267,8 @@ class Battle implements EffectApi {
   private scaledBonuses: { target: CombatItem; owner: CombatItem; effect: ItemEffect }[] = [];
   /** One chance roll per (item, roll_group) while an event is handled. */
   private rollCache: Map<string, boolean> | null = null;
+  /** The bonus at the Berserk stacks asked for last (both sides' go up together). */
+  private berserkNow = NO_BERSERK;
   private listenerCache: Partial<Record<Side, EffectIndex>> = {};
   /** The "On Weapon Hit: x% chance to Attack" effects that rolled already for the attack whose hit is being handled. */
   private rolledThisAttack = new Set<string>();
@@ -767,7 +769,9 @@ class Battle implements EffectApi {
   }
 
   private berserk(c: Combatant): BerserkBonus {
-    return c.berserkEnabled ? berserkBonus(c.berserkStacks, this.cfg.berserk) : NO_BERSERK;
+    if (!c.berserkEnabled) return NO_BERSERK;
+    if (this.berserkNow.stacks !== c.berserkStacks) this.berserkNow = berserkBonus(c.berserkStacks, this.cfg.berserk);
+    return this.berserkNow;
   }
 
   // ---------------------------------------------------------------- item stats in combat
@@ -862,7 +866,9 @@ class Battle implements EffectApi {
   }
 
   combatStat(c: Combatant, id: string): number {
-    return (c.combatStats[id] ?? 0) + c.timedStats.filter((s) => s.stat === id).reduce((a, s) => a + s.amount, 0);
+    let timed = 0;
+    for (const s of c.timedStats) if (s.stat === id) timed += s.amount;
+    return (c.combatStats[id] ?? 0) + timed;
   }
 
   /** The item's total haste now, in %: Item Haste, haste from effects, Swift and Berserk. */
