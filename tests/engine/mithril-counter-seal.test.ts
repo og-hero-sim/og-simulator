@@ -1,6 +1,8 @@
 /**
- * Mithril Shield against Blizzard (the owner, 2026-12-31): "make sure it gets counter sealed by mithril shield right after it hits,
- * so it seals 3 but then gets locked for a bit if the mithril shield rng hits".
+ * Mithril Shield against Blizzard, as a recording shows it (2027-01-01, 14 Blizzards that hit): Blizzard seals 3 items and
+ * inflicts its Freeze when it hits. If Mithril Shield's roll comes up, that Blizzard is Sealed first, so the hit does neither.
+ * A miss and a hit on an Invincible enemy do neither either. Before that the owner said (2026-12-31): "make sure it gets counter
+ * sealed by mithril shield right after it hits".
  */
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -14,44 +16,50 @@ import { combatLoadout, combatProfile } from '../combat-fixture';
 const SHIELDS = [0, 1, 2, 3, 4, 5].map((x) => ({ id: `shield${x}`, item: 'mithril_shield', x, y: 1, rotation: 0 as const, supply: false }));
 
 /** The real items, with Mithril Shield's chance set to always (100) or never (0). Two Training Staffs cast the same Blizzard together at 4s. */
-function firstVolley(chance: number, shields: number) {
+function firstVolley(chance: number, shields: number, itemAccuracy = 85) {
   const { data } = loadGameDataFromDir(join(__dirname, '../../data'));
   for (const e of data.items.get('mithril_shield')!.effects!) if (e.trigger === 'before_attacked') e.chance_pct = chance;
-  const me = combatLoadout(['ultimate_magic_blizzard@0,1', 'training_staff@0,2', 'training_staff@1,1'], 'accuracy: 1000, crit_rate: 0', data);
+  data.items.get('ultimate_magic_blizzard')!.stats!.accuracy = itemAccuracy;
+  const me = combatLoadout(['ultimate_magic_blizzard@0,1', 'training_staff@0,2', 'training_staff@1,1'], 'accuracy: 100, crit_rate: 0', data);
   const enemy = playerEnemy('Foe', { profile: combatProfile('', data), placements: SHIELDS.slice(0, shields) });
   const { log } = runBattle(me, resolveEnemies(data, { mode: 'arena', enemy }), { mode: 'arena', log: true, seed: 1 });
   const events = log.filter((e) => e.t > 0 && e.t < 5);
-  const fromBlizzard = (e: BattleEvent) => !!e.source?.startsWith('ultimate_magic_blizzard');
+  const mine = events.filter((e) => e.source?.startsWith('ultimate_magic_blizzard'));
+  const times = (type: BattleEvent['type'], detail = /./) => mine.filter((e) => e.type === type && detail.test(e.detail!)).map((e) => e.t);
   return {
-    casts: events.filter((e) => e.type === 'activation' && fromBlizzard(e)).length,
-    sealsBeforeHit: events.slice(0, events.findIndex((e) => e.type === 'hit' && fromBlizzard(e))).flatMap((e) => (e.type === 'status' && / seals /.test(e.detail!) ? [e.source!] : [])),
-    sealedShields: events.filter((e) => fromBlizzard(e) && / seals /.test(e.detail!)).map((e) => /seals (.+) for 1\.8s/.exec(e.detail!)![1]!),
-    counters: events.filter((e) => e.side === 'enemy' && /seals Ultimate Magic: Blizzard for 0\.6s/.test(e.detail ?? '')).map((e) => /^(.+): seals/.exec(e.detail!)![1]!),
-    sealEnds: events.filter((e) => fromBlizzard(e) && /Seal ends/.test(e.detail!)).map((e) => e.t),
+    started: times('attack'),
+    hits: times('hit'),
+    misses: times('miss'),
+    seals: times('status', / seals .+ for 1\.8s/),
+    freeze: times('status', /freeze on/),
+    counters: events.filter((e) => e.side === 'enemy' && /seals Ultimate Magic: Blizzard for 0\.6s/.test(e.detail ?? '')).length,
   };
 }
 
 describe('Mithril Shield and Blizzard', () => {
-  it('Blizzard seals its 3 first, then the shields it left alone seal it for 0.6s, so the second staff cannot cast it', () => {
-    const r = firstVolley(100, 6);
-    expect(r.sealsBeforeHit).toEqual(Array(3).fill('ultimate_magic_blizzard0'));
-    expect(new Set(r.sealedShields).size).toBe(3);
-    expect(r.counters).toHaveLength(3);
-    expect(r.counters.filter((s) => r.sealedShields.includes(s))).toEqual([]);
-    expect(r.casts).toBe(1);
-    expect(r.sealEnds).toEqual([4.6]);
-  });
-
-  it('when the roll misses, nothing seals Blizzard and both staffs cast it', () => {
+  it('Blizzard seals 3 items and inflicts Freeze when it hits, 0.4s after it was set off', () => {
     const r = firstVolley(0, 6);
-    expect(r.counters).toEqual([]);
-    expect(r.casts).toBe(2);
+    expect(r.started).toEqual([4, 4]);
+    expect(r.hits).toEqual([4.4, 4.42]);
+    expect(r.seals).toEqual([4.4, 4.4, 4.4, 4.42, 4.42, 4.42]);
+    expect(r.freeze).toEqual([4.4, 4.42]);
+    expect(r.counters).toBe(0);
   });
 
-  it('shields that Blizzard has just sealed cannot answer', () => {
-    const r = firstVolley(100, 3);
-    expect(r.sealedShields.slice(0, 3)).toHaveLength(3);
-    expect(r.counters).toEqual([]);
-    expect(r.casts).toBe(2);
+  it('a Blizzard that Mithril Shield answers still deals its damage, but seals nothing and inflicts no Freeze', () => {
+    const r = firstVolley(100, 1);
+    expect(r.counters).toBeGreaterThan(0);
+    // The second one was in the air already when the first was answered: it lands too, and does nothing else.
+    expect(r.hits).toEqual([4.4, 4.42]);
+    expect(r.seals).toEqual([]);
+    expect(r.freeze).toEqual([]);
+  });
+
+  it('a miss seals nothing and inflicts no Freeze', () => {
+    const r = firstVolley(0, 6, -1000); // the lowest chance to hit there is: with this seed the first hits and the second misses
+    expect(r.hits).toEqual([4.4]);
+    expect(r.misses).toEqual([4.42]);
+    expect(r.seals).toEqual([4.4, 4.4, 4.4]);
+    expect(r.freeze).toEqual([4.4]);
   });
 });
