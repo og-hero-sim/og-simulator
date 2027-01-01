@@ -184,10 +184,23 @@ describe('editing the texts', () => {
     expect(textModal('nope')).toMatch(/No text called/);
     // Saved: a restart keeps it.
     setOverrides({});
-    loadTexts(store);
+    loadTexts(store, () => {});
     expect(txt('ask.junk')).toBe('How many junk items?\nType a number.');
     expect(await run('text reset', { name: 'ask.junk' }, store)).toMatch(/back to the original/);
     expect(txt('ask.junk')).toBe(DEFAULT_TEXTS['ask.junk'].text);
+  });
+
+  it('keeps damaged saved texts under another key and logs it', () => {
+    for (const damaged of ['{"ask.junk":"How ma', 'null']) {
+      const store = new Store();
+      const logs: string[] = [];
+      store.set('texts', damaged);
+      loadTexts(store, (m) => void logs.push(m));
+      expect(txt('ask.junk')).toBe(DEFAULT_TEXTS['ask.junk'].text);
+      expect(logs).toEqual([expect.stringMatching(/^The moderators' saved texts are damaged .*texts:damaged/)]);
+      changeText('ask.junk', 'New text', store);
+      expect(store.get('texts:damaged')).toBe(damaged);
+    }
   });
 
   it('changes popup texts, within Discord limits', async () => {

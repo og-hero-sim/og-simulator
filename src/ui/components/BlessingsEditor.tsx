@@ -1,6 +1,6 @@
 /** A hero's Dragon's Blessings: the list in the Profile tab and the popup box in the Build tab. */
 import { IconText } from '../keywordIcons';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { PHONE, useMedia } from '../useMedia';
 import { Chips, SlotHost } from './SlotPopout';
 import type { GameData, Hero } from '../../engine/loader';
@@ -81,6 +81,16 @@ export function BlessingsEditor({ hero, owned, data, update, account = false, op
   const level = owned.blessings?.level ?? cfg.blessings.default_level;
   const slots = cfg.blessings.max_per_hero;
   const equipped = owned.blessings?.equipped ?? [];
+  // A key per row that stays with it when one above is removed, so a row never takes over the removed one's typing.
+  // Only on the page: blessings can repeat and have no id of their own, and none is saved.
+  const rowKeys = useRef<number[]>([]);
+  const nextKey = useRef(0);
+  while (rowKeys.current.length < equipped.length) rowKeys.current.push(nextKey.current++);
+  rowKeys.current.length = equipped.length;
+  const removeRow = (i: number) => {
+    rowKeys.current.splice(i, 1);
+    edit((h) => void h.blessings!.equipped.splice(i, 1));
+  };
   const choices = [...data.blessings.values()].filter((b) => b.kind === 'common' || (b.kind === 'class' && b.class === hero.class) || (b.kind === 'unique' && b.hero === hero.id));
   if (popout) return <BlessingsPopout hero={hero} owned={owned} profile={profile} data={data} update={update} account={account} choices={choices} level={level} slots={slots} />;
   return (
@@ -94,7 +104,7 @@ export function BlessingsEditor({ hero, owned, data, update, account = false, op
         const range = def?.values[b.rarity];
         const setB = (patch: Partial<typeof b>) => edit((h) => void (h.blessings!.equipped[i] = { ...b, ...patch }));
         return (
-          <div key={i} className="blessing-row small" style={{ ['--rc' as string]: rarityColor(b.rarity) }}>
+          <div key={rowKeys.current[i]} className="blessing-row small" style={{ ['--rc' as string]: rarityColor(b.rarity) }}>
             <PicSelect
               label="Blessing"
               value={b.id}
@@ -145,7 +155,7 @@ export function BlessingsEditor({ hero, owned, data, update, account = false, op
             {def && <MaxBlessing def={def} now={b} onMax={setB} />}
             {def && !blessingSimulated(def) && <span className="badge warn">not simulated</span>}
             {def?.manual_note && <span className="badge" title={def.manual_note}>see note</span>}
-            <button className="icon-btn" onClick={() => edit((h) => void h.blessings!.equipped.splice(i, 1))} aria-label="Remove blessing">
+            <button className="icon-btn" onClick={() => removeRow(i)} aria-label="Remove blessing">
               ✕
             </button>
           </div>

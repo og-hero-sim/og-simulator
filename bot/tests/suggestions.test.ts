@@ -152,7 +152,7 @@ describe('/suggestions', () => {
   it('only the owner can be pinged in Discord, whatever the message says', async () => {
     const sent: { content: string; allowedMentions: { parse: string[]; users?: string[] } }[] = [];
     const suggestions = { ...cfg.suggestions, reviewer_ids: [OWNER] };
-    const bot = new Bot({ cfg: { ...cfg, suggestions }, store: {}, client: { user: { id: BOT } }, modChannelId: 'mod', listingChannelId: 'list', log: () => {}, suggestionsForum: forumOf([post('1', [message('a')])]), fetchBytes: async () => new Uint8Array([1]) } as never);
+    const bot = new Bot({ cfg: { ...cfg, suggestions }, store: new Store(), client: { user: { id: BOT } }, modChannelId: 'mod', listingChannelId: 'list', log: () => {}, suggestionsForum: forumOf([post('1', [message('a')])]), fetchBytes: async () => new Uint8Array([1]) } as never);
     await slash(bot, { id: 'mod', send: async (m: never) => void sent.push(m) }, 'suggestions');
     expect(sent.map((m) => m.allowedMentions)).toEqual([{ parse: [], users: [] }, { parse: [], users: [OWNER] }]);
   });

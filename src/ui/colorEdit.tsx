@@ -119,8 +119,7 @@ export function ColorEditor() {
       window.removeEventListener('mousedown', block, true);
       window.removeEventListener('click', onClick, true);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [colorEdit]);
+  }, [colorEdit, prop]);
 
   if (!colorEdit) return null;
   const sel = pick ? (scope === 'this' ? exactSelector(pick.el) : similarSelector(pick.el)) : '';

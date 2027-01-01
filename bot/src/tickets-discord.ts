@@ -21,6 +21,7 @@ import { explainLine, reviewButtons } from './mod';
 import { finishTicket, keepPictures, readTicket } from './pipeline';
 import { type Input, type Picture, type Ticket, advance, afterReading, handle, newRun, newTicket, runPlan } from './session';
 import { type CheckMode, ID, checkChapter, checkChapterWave, checkModal, closeRow, listingView, modNote, parseTicketButton, redoRow, ticketView } from './ui';
+import { errorText } from './words';
 
 const BUTTON_INPUT: Record<string, Extract<Input, { kind: 'button' }>['id']> = {
   yes: 'yes',
@@ -110,8 +111,8 @@ export class Tickets {
         const msg = await ch.messages.fetch(id);
         await msg.edit({ ...view, allowedMentions: { parse: [] } } as never);
         return;
-      } catch {
-        /* deleted: post a new one */
+      } catch (e) {
+        if ((e as { code?: number }).code !== 10008) throw e; // Unknown Message: deleted, so post a new one
       }
     }
     const msg = await ch.send({ ...view, allowedMentions: { parse: [] } } as never);
@@ -204,12 +205,31 @@ export class Tickets {
     }
   }
 
+  /** Threads that couldn't be looked up or closed, by submission: not asked for again before this time. */
+  private closeAgain = new Map<number, number>();
+  /** Threads #mod-channel was told about: after that, only the server log is. */
+  private closeTold = new Set<string>();
+
   /** Deletes (or locks) the threads of saved and cancelled submissions once their time is up. */
   async closeDue(now = Date.now()): Promise<void> {
     const d = this.ctx.cfg.discord;
     for (const row of this.ctx.store.closable(now - d.close_after_min * 60_000, now - d.cancel_close_sec * 1000)) {
-      const th = (await this.ctx.client.channels.fetch(row.thread_id!).catch(() => null)) as Room | null;
-      if (th) await this.close(th);
+      if ((this.closeAgain.get(row.id) ?? 0) > now) continue;
+      try {
+        const th = (await this.ctx.client.channels.fetch(row.thread_id!)) as Room | null;
+        if (!th) throw new Error("Discord doesn't say which server it is in");
+        if (!(await this.close(th))) {
+          this.closeAgain.set(row.id, now + 10 * 60_000);
+          continue;
+        }
+      } catch (e) {
+        // Unknown Channel: somebody deleted it already. After anything else the thread is still there.
+        if ((e as { code?: number }).code !== 10003) {
+          this.closeAgain.set(row.id, now + 10 * 60_000);
+          this.ctx.log(`Can't look up the thread of submission #${row.id} to close it, trying again in 10 minutes: ${errorText(e)}`);
+          continue;
+        }
+      }
       this.ctx.store.update(row.id, { thread_id: null });
     }
   }
@@ -255,6 +275,11 @@ export class Tickets {
     return { t, room };
   }
 
+  /** Reads the ticket's pictures; what goes wrong on the bot's side is reported. */
+  private read(t: Ticket, rereadOf?: number) {
+    return readTicket({ ...this.ctx, problem: (where, e) => this.tell.error(where, e) }, t, rereadOf);
+  }
+
   private async apply(id: number, input: Input, thread: Room) {
     const t = this.load(id);
     if (!t) return;
@@ -280,7 +305,7 @@ export class Tickets {
     if (t.step.kind === 'reading') {
       let res;
       try {
-        res = await readTicket(this.ctx, t);
+        res = await this.read(t);
       } catch (e) {
         await this.tell.error(`reading submission #${t.id} (its screenshots are saved: \`/retry\` ${t.id} once it's fixed)`, e);
         return this.run({ ...t, step: { kind: 'cancelled', reason: 'something went wrong while reading. Your screenshots are saved and a moderator has been told, so you don\'t need to send them again.' } }, thread);
@@ -289,7 +314,7 @@ export class Tickets {
       if (res.stop) {
         return this.run({ ...t, ...(res.cw ? { cw: res.cw } : {}), step: { kind: 'cancelled', reason: res.stop } }, thread);
       }
-      return this.run(afterReading(t, { cw: res.cw, missing: res.missing, reading: res.reading, built: res.built, problems: res.problems }), thread);
+      return this.run(afterReading(t, { cw: res.cw, missing: res.missing, reading: res.reading, built: res.built, problems: res.problems, failed: res.failed }), thread);
     }
     if (t.step.kind === 'done') {
       finishTicket(this.ctx.store, t);
@@ -358,7 +383,7 @@ export class Tickets {
     let answer = '';
     await this.serial(n, async () => {
       const pictures = await keepPictures(this.ctx, n, t.pictures);
-      const res = await readTicket(this.ctx, { ...t, pictures, step: { kind: 'reading' } }, n);
+      const res = await this.read({ ...t, pictures, step: { kind: 'reading' } }, n);
       if (res.stop) return void (answer = `#${n}: ${res.stop}`);
       if (!res.built.length || !(res.cw ?? t.cw)) return void (answer = `#${n}: no monster could be built. ${[...res.missing, ...res.problems].join(' ')}`.trim());
       const done: Ticket = { ...t, pictures, cw: res.cw ?? t.cw, reading: res.reading, built: res.built, problems: res.problems, step: { kind: 'done' } };
@@ -391,14 +416,21 @@ export class Tickets {
     this.ctx.store.set(key, (msg as Message).id);
   }
 
-  private async close(thread: Room) {
+  /** False: it's still there, and closeDue tries again. */
+  private async close(thread: Room): Promise<boolean> {
     try {
       if (this.ctx.cfg.discord.after_done === 'delete') await thread.delete();
       // Kept: the player can still read it but not write.
       else if ('permissionOverwrites' in thread) await thread.permissionOverwrites.edit(this.load(Number(this.ctx.store.byThread(thread.id)?.id))?.userId ?? thread.guild.id, { SendMessages: false });
       else await thread.edit({ locked: true, archived: true });
+      return true;
     } catch (e) {
-      await this.tell.error(`closing thread ${thread.name}`, e);
+      // Unknown Channel: somebody deleted it already, which discord.js's memory of channels didn't know.
+      if ((e as { code?: number }).code === 10003) return true;
+      if (this.closeTold.has(thread.id)) this.ctx.log(`closing thread ${thread.name}: ${errorText(e)}`);
+      else await this.tell.error(`closing thread ${thread.name}`, e);
+      this.closeTold.add(thread.id);
+      return false;
     }
   }
 

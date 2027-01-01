@@ -106,6 +106,7 @@ tools/
   arena/          # looks for the best build of every arena league
   wiki-dump/      # the quick script that produced docs/wiki-data
   bench/, screenshot-bench/  # speed and screenshot-reader benchmarks
+  code-map.ts     # `npm run map`: every file with what it is for, and who uses a function
   privacy-check.mjs, hooks/  # stops private words from being published
   wiki-scraper/   # [LATER, optional] full scraper, own spec (SCRAPER_SPEC.md)
 data/

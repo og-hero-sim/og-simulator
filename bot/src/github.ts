@@ -11,6 +11,9 @@ interface GitHubOptions {
   fetch?: typeof fetch;
 }
 
+/** GitHub says it isn't there (every other error means "don't know"). */
+export const notThere = (e: unknown) => /: 404 /.test(String(e));
+
 export class GitHub {
   private f: typeof fetch;
   constructor(private o: GitHubOptions) {
@@ -46,7 +49,7 @@ export class GitHub {
       const r = await this.call<{ content: string; sha: string }>('GET', `/contents/${path}?ref=${encodeURIComponent(ref)}`);
       return { text: Buffer.from(r.content, 'base64').toString('utf8'), sha: r.sha };
     } catch (e) {
-      if (/: 404 /.test(String(e))) return null;
+      if (notThere(e)) return null;
       throw e;
     }
   }

@@ -15,6 +15,23 @@ describe('no pull requests in Discord', () => {
     expect(withoutPulls(fine)).toBe(fine);
   });
 
+  it('takes out "PR: 70" and every number of a list', () => {
+    for (const t of ['PR: 70', 'PR: #70', 'PRs 70 and 71', 'PRs #70, #71 and #72', 'PRs: 70, 71', 'PRs 70,71,72', 'pull requests 70 & 71', 'PR 70/71', 'Pull request no. 70'])
+      expect(withoutPulls(t), t).toBe('an update');
+    expect(withoutPulls('PR 70, 15% more damage')).toBe('an update, 15% more damage');
+    // Only the plural makes a list of bare numbers: after one PR the next number means something else.
+    expect(withoutPulls('PR 70, 3 new pets')).toBe('an update, 3 new pets');
+    expect(withoutPulls('PR 70 and 5 new items')).toBe('an update and 5 new items');
+    expect(withoutPulls('pull request #70 & 5 new items')).toBe('an update & 5 new items');
+    for (const t of ['PR #70 and #71', 'PR 70, #71', 'PR #70/#71', 'PR #70 / #71']) expect(withoutPulls(t), t).toBe('an update');
+    expect(withoutPulls('PRs 70 and 71: 3 new pets')).toBe('an update: 3 new pets');
+  });
+
+  it('takes the number out of an error GitHub gave for a pull request', () => {
+    for (const path of ['GET /pulls/70', 'PATCH /pulls/70', 'POST /issues/70/assignees'])
+      expect(withoutPulls(`⚠️ Error while making the data PR: GitHub ${path}: 502 Bad gateway`)).toBe('⚠️ Error while making the data PR: GitHub: 502 Bad gateway');
+  });
+
   it('cleans what discord.js really sends: text, embeds and buttons', async () => {
     const bodies: string[] = [];
     const client = new Client({

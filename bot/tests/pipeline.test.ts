@@ -1,5 +1,5 @@
 import { decodeMonsterCode } from '../../src/engine/saves/monsterCode';
-import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -7,8 +7,8 @@ import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { loadConfig } from '../src/config';
 import { buildRequest, costUsd, fromWire, type Reading } from '../src/extract';
 import { prepareShot, decodeImage } from '../src/images';
-import { finishTicket, readTicket, type Deps } from '../src/pipeline';
-import { type Ticket, newTicket } from '../src/session';
+import { finishTicket, readTicket, type ReadDeps } from '../src/pipeline';
+import { type Ticket, afterReading, newTicket } from '../src/session';
 import { Store } from '../src/store';
 import { fakeClaude, toWire } from './helpers';
 
@@ -39,8 +39,8 @@ function ticket(files: string[], patch: Partial<Ticket> = {}): Ticket {
   return { ...newTicket(1, 'u', 'questions'), gauntlet: false, junk: 0, step: { kind: 'reading' }, pictures: files.map((f) => ({ url: f, name: f, from: 'enemy' })), ...patch };
 }
 
-function deps(claude = fakeClaude(reading), store = new Store(), dataDir: string | null = null): Deps {
-  return { cfg, data, store, claude: claude.client, fetchBytes: async (u) => fixture(u), dataDir, now: () => Date.UTC(2026, 11, 12) };
+function deps(claude = fakeClaude(reading), store = new Store(), dataDir: string | null = null): ReadDeps {
+  return { cfg, data, store, claude: claude.client, fetchBytes: async (u) => fixture(u), dataDir, now: () => Date.UTC(2026, 11, 12), problem: () => {} };
 }
 
 describe('reading a submission', () => {
@@ -100,6 +100,44 @@ describe('reading a submission', () => {
     expect(existsSync(join(dir, 'submissions', '1', '2-ch66-bag-tooltip.jpg'))).toBe(true);
     expect(existsSync(join(dir, 'traits', 'freeze.png'))).toBe(true);
     expect(store.spent('2026-12')).toBeCloseTo((6000 * 2 + 1500 * 10) / 1e6);
+  });
+
+  it('says so when a picture is no PNG or JPEG', async () => {
+    const reported: unknown[] = [];
+    const d = { ...deps(), fetchBytes: async (u: string) => (u === 'notes.png' ? new Uint8Array([1, 2, 3]) : fixture(u)), problem: (...x: unknown[]) => void reported.push(x) };
+    const out = await readTicket(d, ticket(['ch66-bag-tooltip.jpg', 'notes.png', 'ch66-power.jpg']));
+    expect(out.problems).toContain("Picture 2 (notes.png) isn't a PNG or JPEG screenshot I can open.");
+    expect(out.missing).toEqual([]);
+    expect(reported).toEqual([]);
+  });
+
+  it('reports a download that failed and asks for that picture again', async () => {
+    const reported: [string, string][] = [];
+    const broken = { fetchBytes: async (u: string) => (u === 'gone.png' ? Promise.reject(new Error('Download failed (503).')) : fixture(u)), problem: (where: string, e: unknown) => void reported.push([where, (e as Error).message]) };
+    const out = await readTicket({ ...deps(), ...broken }, ticket(['ch66-bag-tooltip.jpg', 'gone.png', 'ch66-power.jpg']));
+    expect(out.stop).toBeUndefined();
+    expect(out.problems.join(' ')).not.toMatch(/PNG or JPEG/);
+    expect(out.missing).toEqual(['Picture 2 (gone.png) again: something went wrong on my side while opening it.']);
+    expect(reported).toEqual([['opening picture 2 of submission #1', 'Download failed (503).']]);
+    expect(out.problems).toEqual(["Picture 2 (gone.png) couldn't be opened: something went wrong on my side."]);
+    // It leaves the submission, so the one sent instead is enough.
+    const t = ticket(['ch66-bag-tooltip.jpg', 'gone.png', 'ch66-power.jpg']);
+    const again = afterReading(t, await readTicket({ ...deps(), ...broken }, t));
+    expect(again.pictures.map((p) => p.name)).toEqual(['ch66-bag-tooltip.jpg', 'ch66-power.jpg']);
+    const resent = await readTicket({ ...deps(), ...broken }, { ...again, pictures: [...again.pictures, { url: 'ch66-card.jpg', name: 'gone.png', from: 'more' }] });
+    expect(resent.missing).toEqual([]);
+    // None could be opened: the submission closes, and the player hears that it wasn't their pictures.
+    const none = await readTicket({ ...deps(), ...broken }, ticket(['gone.png']));
+    expect(none.stop).toMatch(/went wrong on my side.*send them again/);
+  });
+
+  it('reports a screenshot that could not be saved on the disk', async () => {
+    const reported: string[] = [];
+    const notADir = join(mkdtempSync(join(tmpdir(), 'ogbot-')), 'file');
+    writeFileSync(notADir, '');
+    const out = await readTicket({ ...deps(fakeClaude(reading), new Store(), notADir), problem: (where: string) => void reported.push(where) }, ticket(['ch66-bag-tooltip.jpg']));
+    expect(reported).toEqual(['opening picture 1 of submission #1']);
+    expect(out.stop).toMatch(/went wrong on my side/);
   });
 
   it('asks for the enemy bag when only a battle screen came in', async () => {

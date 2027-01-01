@@ -320,11 +320,11 @@ function handleRun(t: Ticket, q: 'batch' | 'extra', input: Input): Outcome {
   return say(t, 'Send this round\'s screenshots, then press **Next**.');
 }
 
-/** After a reading: ask for more (at most MAX_ROUNDS times), or the chapter-wave, or show the summary. */
-export function afterReading(t: Ticket, r: { cw: ChapterWave | null; missing: string[]; reading: Reading; built: BuiltSummary[]; problems: string[] }): Ticket {
+/** After a reading (`failed`: pictures the bot couldn't open; asked for again, so they leave the ticket): ask for more (at most MAX_ROUNDS times), or the chapter-wave, or show the summary. */
+export function afterReading(t: Ticket, r: { cw: ChapterWave | null; missing: string[]; reading: Reading; built: BuiltSummary[]; problems: string[]; failed: Picture[] }): Ticket {
   const base: Ticket = { ...t, reading: r.reading, built: r.built, problems: r.problems, cw: t.waveFromScreenshot ? (r.cw ?? t.cw) : (t.cw ?? r.cw) };
   if (r.missing.length && t.rounds < MAX_ROUNDS) {
-    return { ...base, rounds: t.rounds + 1, answered: base.answered.filter((q) => q !== 'more'), step: { kind: 'ask', q: 'more', detail: r.missing }, pending: [] };
+    return { ...base, pictures: t.pictures.filter((p) => !r.failed.includes(p)), rounds: t.rounds + 1, answered: base.answered.filter((q) => q !== 'more'), step: { kind: 'ask', q: 'more', detail: r.missing }, pending: [] };
   }
   if (!base.cw) return { ...base, answered: base.answered.filter((q) => q !== 'chapter_wave'), step: { kind: 'ask', q: 'chapter_wave' }, pending: [] };
   return { ...base, step: { kind: 'confirm' } };
