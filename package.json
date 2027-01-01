@@ -14,6 +14,7 @@
     "check-data": "tsx tools/check-data.ts",
     "code-table": "tsx tools/code-table.ts",
     "docs-rules": "tsx tools/docs-rules.ts",
+    "ask": "tsx tools/knowledge/ask.ts",
     "strong-builds": "tsx tools/placement/strong-builds.ts",
     "real-builds": "tsx tools/placement/real-builds.ts",
     "train-placement": "tsx tools/placement/train.ts",
