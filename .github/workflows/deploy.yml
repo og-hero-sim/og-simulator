@@ -2,11 +2,11 @@
 # Fast (owner, 2027-01-01: "I want to make deploy times faster"): the build doesn't wait for the tests, the tests run in
 # parts, and they are left out when the same files already passed them on their branch.
 # One-time setup in the repository: Settings → Pages → Build and deployment → Source: "GitHub Actions".
-name: Deploy to GitHub Pages
+name: Deploy rehearsal
 
 on:
   push:
-    branches: [main]
+    branches: [deploy-rehearsal]
   workflow_dispatch:
 
 permissions:
@@ -15,7 +15,7 @@ permissions:
 # One deploy at a time, in the order of the pushes; a newer push waits. Not cancelling: when the newer one fails its tests,
 # the older one must still go live.
 concurrency:
-  group: pages
+  group: rehearsal
   cancel-in-progress: false
 
 jobs:
@@ -73,12 +73,5 @@ jobs:
       (needs.tests.result == 'success' || (needs.tests.result == 'skipped' && needs.tested.outputs.already == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - run: echo "would publish now"
