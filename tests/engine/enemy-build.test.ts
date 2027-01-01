@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { runBattle } from '../../src/engine/combat/battle';
 import type { EnemyInput } from '../../src/engine/combat/setup';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
-import { DEFAULT_PROFILE } from '../../src/ui/App';
+import { DEFAULT_PROFILE } from '../../src/ui/app/defaultProfile';
 import { ENEMY, combatLoadout } from '../combat-fixture';
 
 const real = loadGameDataFromDir(join(__dirname, '..', '..', 'data')).data;

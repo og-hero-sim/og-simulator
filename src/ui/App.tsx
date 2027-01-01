@@ -1,5 +1,5 @@
 /** Overgeared Hero backpack simulator — local web UI (SPEC §8). */
-import { type ComponentProps, type CSSProperties, type ReactNode, Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentProps, type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { parse as parseYaml, stringify } from 'yaml';
 import { findFirstFit, findNearestFit, footprintOf } from '../engine/bag';
 import { buildSynergyReport } from '../engine/effects/synergy';
@@ -24,10 +24,10 @@ import { unzipFiles } from './state/zip';
 import { type CodeParts, decodeBuildCode, encodeBuildCode, mergeCodeParts } from '../engine/saves/buildCode';
 import { PHONE, useMedia } from './useMedia';
 import { TestStats, TestStatsChip, type StatTotals } from './components/TestStats';
-import { BASE_SIZE, BIG_SIZE, BagGrid, MARGIN, rarityColor, setCellSize, spriteOf, useCellSize } from './components/BagGrid';
+import { BIG_SIZE, BagGrid, MARGIN, rarityColor, setCellSize, spriteOf, useCellSize } from './components/BagGrid';
 import { RemoveOverlay, useDragOff } from './components/DragOff';
-import { ANCHORS, MESSAGE_PLACES, ITEM_CLICKS, type ItemClick, otherClicks, DEFAULT_SETTINGS, DEFAULT_WARN_COLORS, luminance, DEFAULT_THEME_COLORS, DEFAULT_LINK_COLOR, FONT_AREAS, FONT_MAX, FONT_MIN, type FontScale, RARITY_LOOKS, type RarityLook, type Settings, getSettings, setSettings, useSettings } from './settings';
-import { FIXED_SHORTCUTS, KEY_ACTIONS, comboOf, conflicts, keysFor, matches, rebindKeys, showCombo, typing } from './keybinds';
+import { getSettings, setSettings, useSettings } from './settings';
+import { comboOf, matches, typing } from './keybinds';
 import { type DragItem, DragLayer, beginDrag, dragJustEnded, useDragLook, useDropTarget } from './drag';
 import { type Landing, dropInBag, dropInBin, firstSpot, gearLanding, groupLanding, keyOnGroup, keyOnSelected, landing, lookOf, missingGear, stashedIds } from './state/bagEdit';
 import { ColumnDrag } from './components/ColumnDrag';
@@ -70,8 +70,6 @@ import { buildDataRefs, buildFlags } from './state/dataFlags';
 import { LandingPage, guideDone } from './components/Landing';
 import { SiteFooter } from './components/SiteFooter';
 import { useLeaving } from './leaving';
-import { copyText } from './components/CodeDialogs';
-import { applySettings, readSettingsCode, settingsCode } from './settingsCode';
 import { APP_TOUR, Tour } from './components/Tour';
 import {
   type KeyAction,
@@ -89,8 +87,11 @@ import {
 } from './state/layoutOps';
 import { ScreenshotImport } from './components/ScreenshotImport';
 import { pictureIn } from './screenshotImport';
-import { NumInput } from './components/NumInput';
 import { type FloatBox, floatBox, floatBoxBeside, sameBox } from './itemFloat';
+import { STORAGE_CELLS, boxCellSize, fitCellSize, growCellSize } from './app/cellSize';
+import { DEFAULT_PROFILE } from './app/defaultProfile';
+import { SettingsDialog } from './app/SettingsDialog';
+import { STEPS, type StepId } from './app/steps';
 
 type Tab = Page;
 /** Sidebar entries that aren't a game mode (Profile, Puzzle, Developer). */
@@ -99,29 +100,12 @@ const isOwnPage = (s: NavSection): s is 'profile' | 'puzzle' | 'dev' => s === 'p
 const DUAL_SECTIONS: string[] = ['endless', 'double_up', 'testing'];
 /** How long the pointer rests on a row of the item list before its details show (tester, 2026-12-14: less in the way). */
 const LIST_PEEK_MS = 350;
-/** The Text size sliders' names (user, 2026-12-12). */
-const ITEM_CLICK_LABEL: Record<ItemClick, string> = { place: 'Into the bag', hold: 'On the cursor', none: 'Show only' };
-const FONT_LABEL: Record<keyof FontScale, string> = { app: 'Everything', sidebar: 'Sidebar', item: 'Item details', battle: 'Battle page' };
+
+/** The Build page's boxes that fold. */
+const FOLDABLE = ['build', 'hero', 'pets', 'skins', 'links', 'gear', 'bag', 'items'].map((x) => `battle.${x}`);
 
 const SECTION_KEY = 'og-sim/section';
 type InlineEnemy = Exclude<NonNullable<NonNullable<LayoutData['battle']>['enemy']>, string>;
-
-export const DEFAULT_PROFILE: Profile = {
-  basic_stats: { hp: '1M', atk: '100K', initial_block: 0 },
-  detailed_stats: {},
-  heroes: [],
-  active_hero: null,
-  gear: { weapon: null, shield: null, rings: [], gloves: [] },
-  pets: [],
-  owned_pets: [],
-  artifacts: [],
-  relics: [],
-  aura: null,
-  auras: [],
-  skins: [],
-  equipped_skins: [],
-  skin_quests_done: [],
-};
 
 /** The menu over the page slides out before it goes; the sidebar beside the page makes room at once. */
 function useMenuLeaving(shown: boolean, overPage: boolean): [boolean, boolean] {
@@ -131,23 +115,10 @@ function useMenuLeaving(shown: boolean, overPage: boolean): [boolean, boolean] {
 
 const FULL_MASK = () => new Array(48).fill(1) as number[];
 
-/** Phones (user, 2026-10-20): one section at a time, in this order, with Back / Next. */
 /** How long a plain message stays. */
 const MESSAGE_MS = 7000;
 /** How long "No room" stays (owner, 2026-12-30: "dismiss the no room warning after like 5s"). */
 const BRIEF_MS = 5000;
-
-const STEPS = [
-  { id: 'profile', label: 'Profile', tab: 'profile' },
-  { id: 'hero', label: 'Hero & blessings', tab: 'bag' },
-  { id: 'gear', label: 'Gear', tab: 'bag' },
-  { id: 'pets', label: 'Pets', tab: 'bag' },
-  { id: 'skins', label: 'Skins', tab: 'bag' },
-  { id: 'opponent', label: 'Opponent', tab: 'battle' },
-  { id: 'items', label: 'Items & bag', tab: 'bag' },
-  { id: 'fight', label: 'Fight', tab: 'battle' },
-] as const;
-type StepId = (typeof STEPS)[number]['id'];
 
 type Raw = Record<string, unknown>;
 
@@ -2873,532 +2844,3 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     </StoreContext.Provider>
   );
 }
-
-
-/** Settings: items turning smoothly (and how fast), and what a held item turns around. */
-function SettingsDialog({ settings, onClose }: { settings: Settings; onClose: () => void }) {
-  const NAMES: Record<string, string> = {
-    cursor: 'around the cursor',
-    center: 'around its centre',
-    'top-left': 'keep top-left corner',
-    'top-right': 'keep top-right corner',
-    'bottom-left': 'keep bottom-left corner',
-    'bottom-right': 'keep bottom-right corner',
-  };
-  const pivot = (key: 'squarePivot' | 'otherPivot' | 'placedSquarePivot' | 'placedOtherPivot', label: string) => (
-    <label className="row small settings-pivot">
-      <span className="muted">{label}</span>
-      <select aria-label={label} value={settings[key]} onChange={(e) => setSettings({ [key]: e.target.value } as Partial<Settings>)}>
-        {['cursor', ...ANCHORS].map((v) => (
-          <option key={v} value={v}>
-            {v === 'cursor' && key.startsWith('placed') ? 'around the tile you click' : NAMES[v]}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-  const LOOKS: Record<RarityLook, string> = { full: 'full background', ring: 'ring', none: 'nothing' };
-  const percent = (key: keyof Settings, label: string, disabled: boolean, shown = label) => (
-    <label className="row small">
-      <span className="muted">{shown}</span>
-      <NumInput
-        min={0}
-        max={100}
-        step={5}
-        aria-label={label}
-        disabled={disabled}
-        value={settings[key] as number}
-        onChange={(e) => {
-          const v = Number(e.target.value);
-          if (e.target.value !== '' && Number.isFinite(v)) setSettings({ [key]: Math.max(0, Math.min(100, Math.round(v))) } as Partial<Settings>);
-        }}
-        style={{ width: 56 }}
-      />
-      %
-    </label>
-  );
-  const rarity = (kind: 'item' | 'gear', label: string) => {
-    const look = settings[`${kind}Look`];
-    return (
-      <div className="settings-rarity">
-        <label className="row small settings-pivot">
-          <span className="muted">{label}</span>
-          <select aria-label={`${label}: rarity colour`} value={look} onChange={(e) => setSettings({ [`${kind}Look`]: e.target.value } as Partial<Settings>)}>
-            {RARITY_LOOKS.map((v) => (
-              <option key={v} value={v}>
-                {LOOKS[v]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="row" style={{ gap: 12 }}>
-          {percent(`${kind}Opacity`, `${label}: opacity`, look === 'none', 'opacity')}
-          {percent(`${kind}SelectedOpacity`, `${label}: opacity when selected`, look === 'none', 'selected')}
-        </div>
-      </div>
-    );
-  };
-  const theme = settings.themeColors ? 'custom' : settings.lightTheme ? 'light' : 'dark';
-  const colors = settings.themeColors ?? DEFAULT_THEME_COLORS;
-  const color = (key: 'base' | 'accent', label: string) => <ColorField label={label} value={colors[key]} onChange={(v) => setSettings({ themeColors: { ...colors, [key]: v } })} />;
-  const warnDefaults = DEFAULT_WARN_COLORS[theme === 'light' || (theme === 'custom' && luminance(colors.base) > 0.45) ? 'light' : 'dark'];
-  const warns = settings.warnColors ?? warnDefaults;
-  const warnColor = (key: 'warn' | 'error', label: string) => <ColorField label={label} value={warns[key]} onChange={(v) => setSettings({ warnColors: { ...warns, [key]: v } })} />;
-  return (
-    <Dialog title="Settings" onCancel={onClose} actions={[]} className="settings-dialog" cancelLabel="Close">
-      <div className="settings-grid">
-        <section className="settings-card" aria-label="Look">
-          <h3>Look</h3>
-          <div className="seg" role="radiogroup" aria-label="Theme">
-            {(['dark', 'light', 'custom'] as const).map((t) => (
-              <button
-                key={t}
-                role="radio"
-                aria-checked={theme === t}
-                className={theme === t ? 'active' : ''}
-                onClick={() => setSettings(t === 'dark' ? { lightTheme: false, themeColors: null } : t === 'light' ? { lightTheme: true, themeColors: null } : { themeColors: colors })}
-              >
-                {t === 'dark' ? 'Dark' : t === 'light' ? 'Light' : 'My colours'}
-              </button>
-            ))}
-          </div>
-          {theme === 'custom' && (
-            <div className="row" style={{ gap: 14, marginTop: 8 }}>
-              {color('base', 'Background')}
-              {color('accent', 'Highlight')}
-              <button className="small" onClick={() => setSettings({ themeColors: { ...DEFAULT_THEME_COLORS } })}>
-                Reset
-              </button>
-            </div>
-          )}
-          {/* The owner, 2026-12-28: top right unless changed. */}
-          <div className="row small" style={{ marginTop: 8, gap: 8 }}>
-            <span className="muted">Messages</span>
-            <div className="seg" role="radiogroup" aria-label="Where messages show">
-              {MESSAGE_PLACES.map((v) => (
-                <button key={v} role="radio" aria-checked={settings.messagePlace === v} className={settings.messagePlace === v ? 'active' : ''} onClick={() => setSettings({ messagePlace: v })}>
-                  {{ 'top-right': 'Top right', 'bottom-right': 'Bottom right', bottom: 'Bottom middle' }[v]}
-                </button>
-              ))}
-            </div>
-          </div>
-          {/* Warning colours (user, 2026-12-12). */}
-          <div className="row warn-colors" style={{ gap: 14, marginTop: 8 }}>
-            {warnColor('warn', 'Warnings')}
-            {warnColor('error', 'Errors')}
-            {settings.warnColors && (
-              <button className="small" onClick={() => setSettings({ warnColors: null })}>
-                Reset
-              </button>
-            )}
-          </div>
-          {/* Advanced colours (user, 2026-12-13): recolour any part of the site, behind a warning. */}
-          <div className="advanced-colors" style={{ marginTop: 8 }}>
-            <div className="small warn">
-              ⚠ Advanced colours let you recolour any part of the site. It goes deep: it's easy to make text hard to read. Undo and Reset all are always on the colour bar.
-            </div>
-            <div className="row" style={{ gap: 8, marginTop: 4 }}>
-              <button
-                className="small"
-                onClick={() => {
-                  setSettings({ colorEdit: true });
-                  onClose();
-                }}
-              >
-                Start colour mode
-              </button>
-              {settings.colorRules.length > 0 && (
-                <>
-                  <span className="small muted">{settings.colorRules.length} change{settings.colorRules.length === 1 ? '' : 's'}</span>
-                  <button className="small" onClick={() => setSettings({ colorRules: [] })}>
-                    Reset all
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-          {/* Third colour: skill-link slots (user, 2026-12-13). */}
-          <div className="row" style={{ gap: 14, marginTop: 8 }}>
-            <ColorField label="Skill links" value={settings.linkColor ?? DEFAULT_LINK_COLOR} onChange={(v) => setSettings({ linkColor: v })} />
-            {settings.linkColor && (
-              <button className="small" onClick={() => setSettings({ linkColor: null })}>
-                Reset
-              </button>
-            )}
-          </div>
-        </section>
-        <section className="settings-card" aria-label="Text size">
-          <h3 title="The whole app, then the sidebar, item details and the Battle page on top of it">
-            Text size
-            {FONT_AREAS.some((k) => settings.fontScale[k] !== 100) && (
-              <button className="link small" style={{ marginLeft: 8 }} onClick={() => setSettings({ fontScale: { ...DEFAULT_SETTINGS.fontScale } })}>
-                Reset
-              </button>
-            )}
-          </h3>
-          <div className="font-sliders small">
-            {FONT_AREAS.map((k) => (
-              <Fragment key={k}>
-                <span className="muted">{FONT_LABEL[k]}</span>
-                <input
-                  type="range"
-                  min={FONT_MIN}
-                  max={FONT_MAX}
-                  step={5}
-                  aria-label={`Text size: ${FONT_LABEL[k]}`}
-                  value={settings.fontScale[k]}
-                  onChange={(e) => setSettings({ fontScale: { ...settings.fontScale, [k]: Number(e.target.value) } })}
-                />
-                <span className="fs-val">{settings.fontScale[k]}%</span>
-              </Fragment>
-            ))}
-          </div>
-        </section>
-        <section className="settings-card" aria-label="Item list">
-          <h3>Item list</h3>
-          {/* Tester, 2026-12-14: a click can place the item, put it on the cursor, or do nothing; Ctrl / Shift do the other two. */}
-          <div className="small muted settings-sub">A click on an item</div>
-          <div className="seg" role="radiogroup" aria-label="Click on an item">
-            {ITEM_CLICKS.map((m) => (
-              <button key={m} role="radio" aria-checked={settings.itemClick === m} className={settings.itemClick === m ? 'active' : ''} onClick={() => setSettings({ itemClick: m })}>
-                {ITEM_CLICK_LABEL[m]}
-              </button>
-            ))}
-          </div>
-          <div className="small muted" style={{ marginTop: 4 }}>
-            Ctrl+click: {ITEM_CLICK_LABEL[otherClicks(settings.itemClick)[0]].toLowerCase()} · Shift+click: {ITEM_CLICK_LABEL[otherClicks(settings.itemClick)[1]].toLowerCase()}
-          </div>
-          <div className="small muted settings-sub">Item details show</div>
-          <div className="seg" role="radiogroup" aria-label="Item details show">
-            {(['hover', 'click'] as const).map((m) => (
-              <button key={m} role="radio" aria-checked={settings.itemDetails === m} className={settings.itemDetails === m ? 'active' : ''} onClick={() => setSettings({ itemDetails: m })}>
-                {m === 'hover' ? 'On hover' : 'Only on click'}
-              </button>
-            ))}
-          </div>
-          <label className="check-line small" style={{ marginTop: 8 }} title='Abbreviations like "hb" for Hunter&apos;s Bow, and nicknames like "BBB" or "Zerk"'>
-            <input type="checkbox" checked={settings.abbrevSearch} onChange={(e) => setSettings({ abbrevSearch: e.target.checked })} />
-            <span>Abbreviations and nicknames</span>
-          </label>
-        </section>
-        <section className="settings-card" aria-label="Animations">
-          <h3>Animations</h3>
-          <label className="check-line small">
-            <input type="checkbox" checked={settings.animateRotation} onChange={(e) => setSettings({ animateRotation: e.target.checked })} />
-            <span>Show items turning</span>
-          </label>
-          <label className="row small" style={{ marginTop: 4 }}>
-              <span className="muted">Turn time</span>
-              <NumInput
-                min={0}
-                max={2000}
-                step={25}
-                aria-label="Turn time (ms)"
-                disabled={!settings.animateRotation}
-                value={settings.rotationMs}
-                onChange={(e) => {
-                  const v = Number(e.target.value);
-                  if (e.target.value !== '' && Number.isFinite(v)) setSettings({ rotationMs: Math.max(0, Math.min(2000, Math.round(v))) });
-                }}
-              />
-              ms
-            </label>
-          <label className="check-line small" style={{ marginTop: 8 }}>
-            <input type="checkbox" checked={settings.animatePlacing} onChange={(e) => setSettings({ animatePlacing: e.target.checked })} />
-            <span>Dropped items slide into place</span>
-          </label>
-          <label className="row small" style={{ marginTop: 4 }}>
-              <span className="muted">Slide time</span>
-              <NumInput
-                min={0}
-                max={2000}
-                step={25}
-                aria-label="Slide time (ms)"
-                disabled={!settings.animatePlacing}
-                value={settings.placeMs}
-                onChange={(e) => {
-                  const v = Number(e.target.value);
-                  if (e.target.value !== '' && Number.isFinite(v)) setSettings({ placeMs: Math.max(0, Math.min(2000, Math.round(v))) });
-                }}
-              />
-              ms
-            </label>
-          <label className="row small linger-slider" style={{ marginTop: 8 }} title="How long an item's details stay in the Item box after the pointer leaves it">
-              <span className="muted">Details linger</span>
-              <input
-                type="range"
-                min={0}
-                max={1000}
-                step={5}
-                aria-label="Details linger (ms)"
-                value={settings.peekLingerMs}
-                onChange={(e) => setSettings({ peekLingerMs: Math.max(0, Math.min(1000, Math.round(Number(e.target.value)))) })}
-              />
-              <span>{settings.peekLingerMs} ms</span>
-            </label>
-        </section>
-        <section className="settings-card" aria-label="Rarity colour">
-          <h3 title="For items with a picture; one without a picture always has its full colour.">Rarity colour behind items</h3>
-          {rarity('item', 'Items')}
-          {rarity('gear', 'Gear')}
-        </section>
-        <section className="settings-card" aria-label="Turning items">
-          <h3>Turning items</h3>
-          <div className="small muted settings-sub">In the bag (space or a click)</div>
-          {pivot('placedSquarePivot', 'Square items')}
-          {pivot('placedOtherPivot', 'Other items')}
-          <div className="small muted settings-sub">While dragging (space)</div>
-          {pivot('squarePivot', 'Square items, held')}
-          {pivot('otherPivot', 'Other items, held')}
-        </section>
-        <section className="settings-card" aria-label="Selecting">
-          <h3>Selecting items</h3>
-          <div className="small muted settings-sub">A Shift+drag box or Shift+click rectangle takes</div>
-          <div className="seg" role="radiogroup" aria-label="Box selects">
-            {(['touch', 'inside'] as const).map((m) => (
-              <button key={m} role="radio" aria-checked={settings.boxSelect === m} className={settings.boxSelect === m ? 'active' : ''} onClick={() => setSettings({ boxSelect: m })}>
-                {m === 'touch' ? 'Items with a tile in it' : 'Only items fully in it'}
-              </button>
-            ))}
-          </div>
-          <div className="small muted" style={{ marginTop: 6 }}>Hold Ctrl+Shift instead of Shift for the other one.</div>
-          <label className="check-line small" style={{ marginTop: 8 }}>
-            <input type="checkbox" checked={settings.showSelectedName} onChange={(e) => setSettings({ showSelectedName: e.target.checked })} />
-            <span>Show the selected item's name in the Bag box</span>
-          </label>
-        </section>
-        <ShareSettingsCard settings={settings} />
-        <KeybindsCard settings={settings} />
-      </div>
-      <div className="small muted" style={{ marginTop: 8 }}>Changes apply at once and are kept in this browser.</div>
-    </Dialog>
-  );
-}
-
-/** My settings and page layout as a code, and somebody else's in place of mine (Discord suggestion, 2026-12-29). */
-function ShareSettingsCard({ settings }: { settings: Settings }) {
-  const [text, setText] = useState('');
-  const [note, setNote] = useState<{ text: string; undo?: string } | null>(null);
-  const read = text.trim() ? readSettingsCode(text) : null;
-  return (
-    <section className="settings-card" aria-label="Share settings">
-      <h3 title="Colours, text size, keybinds, where the Build page's boxes are and which are folded. No builds, nothing of your account.">Share settings and layout</h3>
-      <div className="row">
-        <button
-          className="small"
-          onClick={() => {
-            const code = settingsCode(settings);
-            void copyText(code).then((ok) => {
-              if (!ok) setText(code);
-              setNote({ text: ok ? 'Copied: send the code to anyone.' : "Copying isn't allowed here: copy the code below." });
-            });
-          }}
-        >
-          Copy mine
-        </button>
-        {note && (
-          <span className="small muted" role="status">
-            {note.text}
-          </span>
-        )}
-        {note?.undo && (
-          <button
-            className="small"
-            onClick={() => {
-              applySettings(readSettingsCode(note.undo!)!);
-              setNote({ text: 'Your own settings are back.' });
-            }}
-          >
-            Undo
-          </button>
-        )}
-      </div>
-      <div className="row share-paste">
-        <input type="text" aria-label="Settings code" placeholder="Paste a settings code" value={text} onChange={(e) => setText(e.target.value)} />
-        <button
-          className="small primary"
-          disabled={!read}
-          onClick={() => {
-            const undo = settingsCode(settings);
-            applySettings(read!);
-            setText('');
-            setNote({ text: 'Now using these settings.', undo });
-          }}
-        >
-          Use it
-        </button>
-      </div>
-      {text.trim() && !read && <div className="field-error small">That isn't a settings code.</div>}
-    </section>
-  );
-}
-
-/**
- * Settings › Keybinds (user, 2026-12-13; redone 2026-12-14 like game / VS Code keybinds): click a key to change it,
- * hover a key for its ×, the row's + adds another key, ↺ puts the default back. Escape or a click away stops
- * listening. A shortcut given to two actions is flagged.
- */
-function KeybindsCard({ settings }: { settings: Settings }) {
-  const binds = settings.keybinds;
-  /** What's listening for a key: an action, and the key being changed (null = adding one). */
-  const [listening, setListening] = useState<{ id: string; old: string | null } | null>(null);
-  const clash = conflicts(binds);
-  const set = (id: string, keys: string[]) => setSettings({ keybinds: { ...getSettings().keybinds, [id]: keys } });
-  const reset = (id: string) => setSettings({ keybinds: Object.fromEntries(Object.entries(getSettings().keybinds).filter(([k]) => k !== id)) });
-  const label = (id: string) => KEY_ACTIONS.find((d) => d.id === id)?.label ?? id;
-  useEffect(() => {
-    if (!listening) return;
-    const onDown = (e: KeyboardEvent) => {
-      const c = comboOf(e);
-      if (!c) return;
-      e.preventDefault();
-      e.stopPropagation();
-      if (c !== 'Escape') set(listening.id, rebindKeys(keysFor(listening.id, getSettings().keybinds), listening.old, c));
-      setListening(null);
-    };
-    const onClick = (e: MouseEvent) => {
-      if (!(e.target as HTMLElement | null)?.closest?.('.kb-listening')) setListening(null);
-    };
-    window.addEventListener('keydown', onDown, true);
-    window.addEventListener('mousedown', onClick, true);
-    return () => {
-      window.removeEventListener('keydown', onDown, true);
-      window.removeEventListener('mousedown', onClick, true);
-    };
-  }, [listening]);
-  const isListening = (id: string, old: string | null) => listening?.id === id && listening.old === old;
-  const groups = [...new Set(KEY_ACTIONS.map((a) => a.group))];
-  return (
-    <section className="settings-card keybinds" aria-label="Keybinds">
-      <h3 className="kb-head">
-        Keybinds
-        {Object.keys(binds).length > 0 && (
-          <button className="small" onClick={() => setSettings({ keybinds: {} })}>
-            Reset all
-          </button>
-        )}
-      </h3>
-      {groups.map((g) => (
-        <div key={g} className="kb-group">
-          <div className="small muted settings-sub">{g}</div>
-          {KEY_ACTIONS.filter((a) => a.group === g).map((a) => {
-            const keys = keysFor(a.id, binds);
-            const adding = isListening(a.id, null);
-            return (
-              <div key={a.id} className={`kb-row small${listening?.id === a.id ? ' active' : ''}`} role="group" aria-label={a.label}>
-                <span className="kb-label">{a.label}</span>
-                <span className="kb-keys">
-                  {keys.map((k) => {
-                    const on = isListening(a.id, k);
-                    const also = clash.get(k)?.filter((x) => x !== a.id).map(label);
-                    return (
-                      <span key={k} className={`kb-key${also ? ' clash' : ''}`}>
-                        <button
-                          className={`kb-chip${on ? ' kb-listening' : ''}`}
-                          aria-label={`Change ${k} for ${a.label}`}
-                          title={also ? `Also used by: ${also.join(', ')}` : 'Click to change'}
-                          onClick={() => setListening(on ? null : { id: a.id, old: k })}
-                        >
-                          {on ? 'Press a key…' : showCombo(k)}
-                        </button>
-                        {!on && (
-                          <button className="kb-x" aria-label={`Remove ${k} from ${a.label}`} title="Remove this key" onClick={() => set(a.id, keys.filter((x) => x !== k))}>
-                            ×
-                          </button>
-                        )}
-                      </span>
-                    );
-                  })}
-                  {adding && <span className="kb-chip kb-listening kb-new">Press a key…</span>}
-                  {keys.length === 0 && !adding && <span className="muted kb-none">none</span>}
-                </span>
-                <span className="kb-tools">
-                  <button className={`kb-add${adding ? ' kb-listening' : ''}`} aria-label={`Add a key for ${a.label}`} title="Add another key" onClick={() => setListening(adding ? null : { id: a.id, old: null })}>
-                    +
-                  </button>
-                  {binds[a.id] ? (
-                    <button className="kb-reset" aria-label={`Reset ${a.label}`} title={`Back to the default: ${(KEY_ACTIONS.find((d) => d.id === a.id)?.keys ?? []).map(showCombo).join(', ') || 'none'}`} onClick={() => reset(a.id)}>
-                      ↺
-                    </button>
-                  ) : (
-                    <span className="kb-reset-gap" />
-                  )}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      ))}
-      <div className="kb-group">
-        <div className="small muted settings-sub">Mouse and fixed keys</div>
-        {FIXED_SHORTCUTS.map(([k, what]) => (
-          <div key={k} className="kb-row small fixed">
-            <span className="kb-label">{what}</span>
-            <span className="kb-keys">
-              <kbd>{k}</kbd>
-            </span>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/**
- * A colour: the swatch opens the browser's picker, and the hex code beside it can be typed or pasted
- * (hex by default, user 2026-12-12; the browser's own picker keeps whatever mode it last used).
- */
-/** Cell size (px) that fits a bag `cells` wide into a box `width` px wide (less the panel's padding), at most the normal 40. */
-export function fitCellSize(width: number, cells: number): number {
-  if (!(width > 0) || cells <= 0) return BASE_SIZE;
-  return Math.max(16, Math.min(BASE_SIZE, Math.floor((width - 34) / cells)));
-}
-
-/** Cell size (px) for a bag box a player sized: as big as shows the bag and its storage whole. */
-function boxCellSize(w: number, h: number, across: number, down: number): number {
-  if (!(w > 0) || !(h > 0) || across <= 0 || down <= 0) return BASE_SIZE;
-  return Math.max(14, Math.min(BIG_SIZE, Math.floor(Math.min((w - 20) / (across + STORAGE_CELLS), h / down))));
-}
-
-/** The Build page's boxes that fold. */
-const FOLDABLE = ['build', 'hero', 'pets', 'skins', 'links', 'gear', 'bag', 'items'].map((x) => `battle.${x}`);
-
-/** The storage box beside the bag is this many cells wide. */
-const STORAGE_CELLS = 3;
-
-/**
- * Cell size (px) for the Build page on a wide window: as big as fits a frame `height` px tall and `down` cells, while
- * the bag and its storage take a bit over half of `room` (what the left column leaves); the item list keeps the rest.
- */
-export function growCellSize(room: number, height: number, down: number, frame?: number): number {
-  if (!(room > 0) || !(height > 0) || down <= 0) return BASE_SIZE;
-  // `frame`: the bag's own width, once its border with the item list was dragged somewhere.
-  const across = (frame ? frame - 24 : room * 0.55 - 70) / (8 + 2 + STORAGE_CELLS);
-  return Math.max(BASE_SIZE, Math.min(BIG_SIZE, Math.floor(Math.min(across, height / down))));
-}
-
-function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  const [text, setText] = useState(value);
-  useEffect(() => setText(value), [value]);
-  return (
-    <span className="theme-color small">
-      <input type="color" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />
-      <input
-        className="hex-input"
-        aria-label={`${label} (hex)`}
-        value={text}
-        spellCheck={false}
-        maxLength={7}
-        onChange={(e) => {
-          const v = e.target.value.trim();
-          setText(v);
-          const hex = v.startsWith('#') ? v : `#${v}`;
-          if (/^#[0-9a-f]{6}$/i.test(hex)) onChange(hex.toLowerCase());
-        }}
-        onBlur={() => setText(value)}
-      />
-      <span>{label}</span>
-    </span>
-  );
-}
-

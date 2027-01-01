@@ -2,7 +2,8 @@
 /** Tester's Discord "Mobile: make it easier to place item in backpack" (user, 2026-12-12). */
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { App, fitCellSize } from '../../src/ui/App';
+import { App } from '../../src/ui/App';
+import { fitCellSize } from '../../src/ui/app/cellSize';
 import { BASE_SIZE, SIZE, setCellSize } from '../../src/ui/components/BagGrid';
 import { browserStore, lastBuild } from '../../src/ui/saves';
 import { directFirst, nameMatches } from '../../src/ui/state/browser';
