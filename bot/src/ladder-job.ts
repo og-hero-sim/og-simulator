@@ -14,6 +14,7 @@ import type { GameData } from '../../src/engine/loader';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import type { Loadout } from '../../src/engine/loadout';
 import { opponentOf } from '../../src/engine/placement/score';
+import { errorText } from './words';
 
 export type LadderJob =
   /** `league`: both with that league's account (codes OGL1), as in its puzzle. */
@@ -105,7 +106,7 @@ if (process.send && process.argv[1] === fileURLToPath(import.meta.url)) {
   };
   process.on('message', (job: LadderJob) => {
     void runLadderJob(data, job, rest)
-      .catch((e): LadderAnswer => ({ error: String((e as Error)?.message ?? e) }))
+      .catch((e): LadderAnswer => ({ error: errorText(e) }))
       .then((answer) => process.send!(answer));
   });
 }

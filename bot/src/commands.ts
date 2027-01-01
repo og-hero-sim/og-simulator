@@ -6,6 +6,7 @@ import { ApplicationCommandOptionType as Type, ApplicationCommandType, ChannelTy
 import type { Ticket } from './session';
 import type { Store, StoredMonster } from './store';
 import { DEFAULT_TEXTS, TEXT_KEYS, getOverrides } from './texts';
+import { cut } from './words';
 
 /** A command somebody ran: `/credit post` is { name: 'credit', sub: 'post' }. Users and channels come as their id. */
 export interface CommandCall {
@@ -127,7 +128,6 @@ export interface Suggestion {
 
 /** Discord shows at most 25, with names of up to 100 characters. */
 const MAX = 25;
-const cut = (t: string) => (t.length > 100 ? `${t.slice(0, 99)}…` : t);
 
 /** One line per submission: `#12 66-1 Young Frostfang`. */
 function bySubmission(rows: readonly StoredMonster[]): Suggestion[] {
@@ -139,7 +139,8 @@ function bySubmission(rows: readonly StoredMonster[]): Suggestion[] {
 function submissions(store: Store): Suggestion[] {
   return store.recentSubmissions().map((s) => {
     const monsters = store.monstersOf(s.id).map((m) => `${m.chapter}-${m.wave} ${m.name || '?'}`);
-    const cw = (JSON.parse(s.state_json) as Ticket).cw;
+    // Without a monster yet, what the player said it is.
+    const cw = monsters.length ? null : (JSON.parse(store.getSubmission(s.id)!.state_json) as Ticket).cw;
     return { name: `#${s.id} ${monsters.join(', ') || (cw ? `${cw.chapter}-${cw.wave}` : '')} (${s.status})`.replace('  ', ' '), value: String(s.id) };
   });
 }

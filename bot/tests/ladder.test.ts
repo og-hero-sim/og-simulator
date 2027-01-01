@@ -94,6 +94,19 @@ describe('the build ladder', () => {
     expect(s.problems).toEqual([]);
   });
 
+  it("doesn't work out the ratings again to publish when nothing happened", async () => {
+    const s = setup();
+    s.add(3);
+    await s.ladder.work();
+    await s.ladder.publish();
+    const standing = vi.spyOn(s.ladder, 'standing');
+    await s.ladder.publish();
+    expect(standing).not.toHaveBeenCalled();
+    s.add(1, 3);
+    await s.ladder.publish();
+    expect(s.files).toHaveLength(2);
+  });
+
   it("a new build only fights the new matchups, waits until it has fought everyone, and then moves everyone's rating", async () => {
     let hold = false;
     const s = setup({ run: async (job) => (job.kind === 'facts' ? { facts: { damage: ['Spike'], cost: 1, max: 1, achievable: 1 } } : hold && job.kind === 'pair' && job.b === codes[3] && job.a === codes[2] ? { error: 'not now' } : { won: job.kind === 'pair' && job.a === codes[0] ? 4 : 1, fights: 4 }) });

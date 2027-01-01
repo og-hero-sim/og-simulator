@@ -5,6 +5,7 @@ import { ChannelType, type Client, type ForumChannel, type Message, type ThreadC
 import type { ModChannel } from './suggestions-discord';
 import { allThreads, fetchAll, reactIn } from './suggestions-discord';
 import { type PostFile, type PostInfo, type Shrinker, type VideosConfig, buildVideoZips, mediaKind, sameName, videoMessage } from './videos';
+import { errorText } from './words';
 
 interface VideoDeps {
   cfg: VideosConfig;
@@ -86,7 +87,7 @@ export class VideoSubmissions {
   /** Sends a post's new files, then reacts. Problems are reported once and tried again by the next catchUp. */
   save(t: ThreadChannel): Promise<void> {
     const job = this.work.then(() => this.savePost(t)).catch(async (e) => {
-      const why = String((e as Error)?.message ?? e).slice(0, 200);
+      const why = errorText(e).slice(0, 200);
       const key = `videos:problem:${t.id}`;
       if (this.d.memory.get(key) === why) return;
       this.d.memory.set(key, why);

@@ -9,6 +9,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { imageExt } from './suggestions';
+import { errorText, oneLine, plural } from './words';
 import { type ZipEntry, zip, zipOverhead } from './zip';
 
 /** The videos section of config.yaml. */
@@ -78,9 +79,7 @@ interface VideoZips {
 
 const MB = 1024 * 1024;
 const VIDEO_EXT = /\.(mp4|m4v|mov|mkv|webm|avi|3gp)$/i;
-const oneLine = (t: string) => t.replace(/\s+/g, ' ').trim();
 const mb = (bytes: number) => `${(bytes / MB).toFixed(1)} MB`;
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** "Video submissions" and "video-submissions" are the same forum. */
 export const sameName = (a: string, b: string) => a.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') === b.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -114,7 +113,7 @@ export async function buildVideoZips(files: readonly PostFile[], p: PostInfo, c:
   const blurry: string[] = [];
   const packed = new Map<PostFile, ZipEntry>();
   const limit = zipMb * MB;
-  const why = (e: unknown) => oneLine(String((e as Error)?.message ?? e)).slice(0, 120);
+  const why = (e: unknown) => oneLine(errorText(e)).slice(0, 120);
   const nameOf = (f: PostFile, ext: string) => `${files.indexOf(f) + 1}-${f.kind}.${ext}`;
   const fits = (e: ZipEntry) => e.data.length + zipOverhead(e.name) + 64 * 1024 <= limit;
   const add = (f: PostFile, data: Buffer, ext: string) => {
