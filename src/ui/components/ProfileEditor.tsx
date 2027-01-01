@@ -23,9 +23,7 @@ import { LockPic, Pic } from './Pic';
 import { classIcon, statusIcon } from '../assets';
 import { StatTile } from './Chips';
 import { useEffect, useRef, useState } from 'react';
-
-
-type OwnedHero = Profile['heroes'][number];
+import type { OwnedHero } from './setupTypes';
 
 interface Props {
   data: GameData;

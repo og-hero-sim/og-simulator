@@ -46,6 +46,7 @@ import { PuzzleBreakdown } from './PuzzleBreakdown';
 import { versionText } from './Sidebar';
 import { SlotsButton } from './SlotsButton';
 import { Storage, storedView } from './Storage';
+import { useRoomUnder, useUndoKey } from './puzzleHooks';
 
 /** The storage has at least this many rows under the bag, or columns beside it, and at most as many as its other side. */
 const STORE_MIN = 2;
@@ -140,17 +141,7 @@ export function ArenaPlay({ data, puzzle, shown, onSeed, say }: { data: GameData
     setPast(past.slice(0, -1));
     setWork(last);
   };
-  const undoRef = useRef(undo);
-  undoRef.current = undo;
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return;
-      e.preventDefault();
-      undoRef.current();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  useUndoKey(undo);
 
   // What the shop gives needs no fights: always up to date.
   useEffect(() => {
@@ -332,17 +323,7 @@ export function ArenaPlay({ data, puzzle, shown, onSeed, say }: { data: GameData
     };
   }, [phone, across, tall]);
   const left = useRef<HTMLDivElement>(null);
-  const [room, setRoom] = useState(Infinity);
-  useLayoutEffect(() => {
-    const el = left.current;
-    const top = el?.firstElementChild as HTMLElement | null;
-    if (!el || !top || typeof ResizeObserver === 'undefined') return;
-    const fit = () => setRoom(el.clientHeight ? el.clientHeight - top.offsetHeight - 70 : Infinity);
-    const ro = new ResizeObserver(fit);
-    ro.observe(el);
-    ro.observe(top);
-    return () => ro.disconnect();
-  }, []);
+  const room = useRoomUnder(left);
 
   // ---------------------------------------------------------------- item details
   const LOOSE = 'listed';

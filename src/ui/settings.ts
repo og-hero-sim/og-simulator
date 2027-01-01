@@ -6,6 +6,7 @@ import { cleanKeybinds } from './keybindsCore';
  * and the others each have their own choice), and how the rarity colour shows behind items and gear.
  */
 import { useSyncExternalStore } from 'react';
+import { remember, remembered } from './remember';
 
 /** A corner of the item's cells, or their centre: what stays put when it turns. */
 export type Anchor = 'center' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
@@ -204,12 +205,7 @@ type Stored = Record<string, unknown> & { v?: number };
 
 /** The stored object as it is, unknown keys and all; null when there is nothing (or nothing readable). */
 function readStored(): Stored | null {
-  let text: string | null = null;
-  try {
-    text = globalThis.localStorage?.getItem(KEY) ?? null;
-  } catch {
-    return null;
-  }
+  const text = remembered(KEY);
   if (text === null) return null;
   try {
     const raw = JSON.parse(text) as unknown;
@@ -218,11 +214,7 @@ function readStored(): Stored | null {
     /* fall through */
   }
   // Unreadable: keep it aside rather than lose it.
-  try {
-    globalThis.localStorage?.setItem(BACKUP_KEY, text);
-  } catch {
-    /* a convenience only */
-  }
+  remember(BACKUP_KEY, text);
   return null;
 }
 
@@ -392,11 +384,7 @@ export function setSettings(patch: Partial<Settings>) {
   const next: Stored = { ...stored, ...(JSON.parse(JSON.stringify(patch)) as Stored), v: Math.max(SETTINGS_VERSION, typeof stored.v === 'number' ? stored.v : 0) };
   current = fromStored(next);
   applyTheme();
-  try {
-    globalThis.localStorage?.setItem(KEY, JSON.stringify(next));
-  } catch {
-    /* a convenience only */
-  }
+  remember(KEY, JSON.stringify(next));
   listeners.forEach((l) => l());
 }
 

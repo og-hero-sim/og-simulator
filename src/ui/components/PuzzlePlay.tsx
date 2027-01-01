@@ -41,6 +41,7 @@ import { PuzzleBreakdown } from './PuzzleBreakdown';
 import { versionText } from './Sidebar';
 import { SlotsButton } from './SlotsButton';
 import { Storage, storedView } from './Storage';
+import { useRoomUnder, useUndoKey } from './puzzleHooks';
 
 type Placement = LayoutData['placements'][number];
 interface Fought {
@@ -212,17 +213,7 @@ export function PuzzlePlay({ data, puzzle, shown, onSeed, say }: { data: GameDat
     setPast(past.slice(0, -1));
     setLayout(last);
   };
-  const undoRef = useRef(undo);
-  undoRef.current = undo;
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return;
-      e.preventDefault();
-      undoRef.current();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  useUndoKey(undo);
   const pick = (id: string | null, down = false) => {
     setSelected(id);
     setPutDown(down && id ? { id, over: true } : null);
@@ -291,19 +282,8 @@ export function PuzzlePlay({ data, puzzle, shown, onSeed, say }: { data: GameDat
     };
   }, [phone, across, down, start.rows]);
 
-  // The height left under the scores for the breakdown, its title and edges taken off.
   const side = useRef<HTMLDivElement>(null);
-  const [room, setRoom] = useState(Infinity);
-  useLayoutEffect(() => {
-    const el = side.current;
-    const scores = el?.firstElementChild as HTMLElement | null;
-    if (!el || !scores || typeof ResizeObserver === 'undefined') return;
-    const fit = () => setRoom(el.clientHeight ? el.clientHeight - scores.offsetHeight - 70 : Infinity);
-    const ro = new ResizeObserver(fit);
-    ro.observe(el);
-    ro.observe(scores);
-    return () => ro.disconnect();
-  }, []);
+  const room = useRoomUnder(side);
 
   // An item in the storage shows its details as it is on its own.
   const card = selected && selected !== putDown?.id ? selected : hovered && !(putDown?.over && hovered === putDown.id) ? hovered : null;

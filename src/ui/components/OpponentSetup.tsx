@@ -21,9 +21,9 @@ import { Thumb } from './Chips';
 import { Chips, PicGroups, SlotHost, StarChips } from './SlotPopout';
 import { type SlotTile, SlotTiles, useOpenSlot } from './SlotTiles';
 import type { ReactNode } from 'react';
+import { cap } from '../words';
 
 const heroPic = (h: Hero) => (h.icon ? assetUrl(h.icon) : classIcon(h.class));
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function Group({ label, aside, children }: { label: string; aside?: ReactNode; children: ReactNode }) {
   return (

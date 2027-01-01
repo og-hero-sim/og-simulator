@@ -233,19 +233,11 @@ export function EffectForm({ effect, onChange, onRemove, data }: { effect: Effec
       case 'text':
         return <input aria-label={aria} value={typeof v === 'string' ? v : ''} onChange={(e) => set(k, e.target.value || undefined)} style={{ width: '100%' }} />;
       case 'status':
-        return (
-          <select aria-label={aria} value={typeof v === 'string' ? v : ''} onChange={(e) => set(k, e.target.value || undefined)}>
-            <option value="">—</option>
-            {statuses.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        );
       case 'stat':
         return (
           <select aria-label={aria} value={typeof v === 'string' ? v : ''} onChange={(e) => set(k, e.target.value || undefined)}>
             <option value="">—</option>
-            {stats(kind.group).map((s) => (
+            {(kind.t === 'status' ? statuses : stats(kind.group)).map((s) => (
               <option key={s}>{s}</option>
             ))}
           </select>

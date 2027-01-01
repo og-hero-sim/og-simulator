@@ -14,7 +14,8 @@ import type { Update } from './setupTypes';
 
 /** Mythic → rare, then by name. */
 export function sortPets<T extends { name: string; rarity: string }>(pets: T[]): T[] {
-  const rank = (r: string) => PetRarity.options.indexOf(r as never);
+  const rarities: readonly string[] = PetRarity.options;
+  const rank = (r: string) => rarities.indexOf(r);
   return [...pets].sort((a, b) => rank(b.rarity) - rank(a.rarity) || a.name.localeCompare(b.name));
 }
 

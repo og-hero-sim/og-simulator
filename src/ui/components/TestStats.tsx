@@ -5,8 +5,8 @@
  */
 import type { GameData } from '../../engine/loader';
 import type { StatsResult } from '../../engine/stats';
-import { formatShown } from '../../engine/numbers';
 import { NumInput } from './NumInput';
+import { ItemNumberCells, ItemNumberHeads } from './ItemNumbers';
 
 export type StatTotals = Readonly<Record<string, number>>;
 
@@ -70,21 +70,13 @@ export function TestStats({ data, own, tests, stats, onChange }: Props) {
           <table className="stats" aria-label="Items with these stats">
             <thead>
               <tr>
-                <th>Item</th>
-                <th>DMG/hit</th>
-                <th>CD</th>
-                <th>Acc</th>
-                <th>Crit</th>
+                <ItemNumberHeads />
               </tr>
             </thead>
             <tbody>
               {items.map((s) => (
                 <tr key={s.instanceId}>
-                  <td>{s.name}</td>
-                  <td>{s.damage ? formatShown(s.damage.perHit) : '—'}</td>
-                  <td>{s.cooldown ? `${s.cooldown.final.toFixed(2)}s` : '—'}</td>
-                  <td>{s.accuracy ? `${s.accuracy.total}%` : '—'}</td>
-                  <td>{s.critChance ? `${s.critChance.capped}%` : '—'}</td>
+                  <ItemNumberCells s={s} />
                 </tr>
               ))}
             </tbody>

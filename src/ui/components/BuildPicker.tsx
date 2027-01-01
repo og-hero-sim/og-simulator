@@ -20,6 +20,7 @@ import { PHONE, useMedia } from '../useMedia';
 import type { GameMode } from '../../engine/model';
 import { navIcon } from '../assets';
 import { MODES } from './Sidebar';
+import { useCloseOutside } from '../closeOutside';
 
 interface Props {
   builds: string[];
@@ -250,18 +251,10 @@ export function BuildPicker(p: Props) {
   }, [p.hotkeys]);
 
   useEffect(() => {
-    if (!open) return;
-    p.onOpenList?.();
-    const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    window.addEventListener('mousedown', close);
-    window.addEventListener('keydown', esc);
-    return () => {
-      window.removeEventListener('mousedown', close);
-      window.removeEventListener('keydown', esc);
-    };
+    if (open) p.onOpenList?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+  useCloseOutside(open, box, setOpen);
 
   const done = () => {
     setAsk(null);

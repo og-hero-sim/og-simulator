@@ -14,6 +14,7 @@ import { ArenaPage } from './ArenaPage';
 import { BestBuilds } from './BestBuilds';
 import { BuildLadder } from './BuildLadder';
 import { type Arranged, PuzzlePlay } from './PuzzlePlay';
+import { remember, remembered } from '../remember';
 
 /** The puzzle a link opens: a seed, today's ("daily"), or somebody's arrangement (a code). */
 function opened(data: GameData, link: string | null): { seed: string; shown?: Arranged; note?: string } {
@@ -35,12 +36,8 @@ const KINDS: { id: Kind; name: string; title: string }[] = [
 ];
 function firstKind(link: string | null): Kind {
   if (link) return link === 'best' || link === 'ladder' ? link : /^(arena|og[al]1\.)/i.test(link) ? 'arena' : 'placement';
-  try {
-    const k = localStorage.getItem(KIND_KEY);
-    return KINDS.find((x) => x.id === k)?.id ?? 'arena';
-  } catch {
-    return 'arena';
-  }
+  const k = remembered(KIND_KEY);
+  return KINDS.find((x) => x.id === k)?.id ?? 'arena';
 }
 
 export function PuzzlePage({ data, say, link = null }: { data: GameData; say: (text: string, error?: boolean | 'brief') => void; link?: string | null }) {
@@ -49,11 +46,7 @@ export function PuzzlePage({ data, say, link = null }: { data: GameData; say: (t
   const [tryOut, setTryOut] = useState<{ league: string; entry: ArenaEntry; n: number } | null>(null);
   const show = (k: Kind) => {
     setKind(k);
-    try {
-      localStorage.setItem(KIND_KEY, k);
-    } catch {
-      /* a convenience only */
-    }
+    remember(KIND_KEY, k);
   };
   const tryIt = (league: string, entry: ArenaEntry) => (setTryOut({ league, entry, n: (tryOut?.n ?? 0) + 1 }), show('arena'));
   const forThis = firstKind(link) === kind ? link : null;

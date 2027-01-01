@@ -1,5 +1,5 @@
 /** The item list's search, filters and Sort menu. */
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { GameData } from '../../engine/loader';
 import { CLASSES, RARITIES } from '../../engine/model';
 import { type BrowserFilter, type BrowserSort, NO_EXCLUSIVES } from '../state/browser';
@@ -7,6 +7,7 @@ import { rarityColor } from './BagGrid';
 import { SearchInput } from './SearchInput';
 import { PicSelect } from './PicSelect';
 import { useHoverClose } from '../hoverClose';
+import { useCloseOutside } from '../closeOutside';
 
 const ITEM_RARITIES = RARITIES.slice(0, 5);
 
@@ -28,17 +29,7 @@ function SortMenu({ value, onChange }: { value: Order; onChange: (o: Order) => v
   });
   const [sub, setSub] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    window.addEventListener('mousedown', close);
-    window.addEventListener('keydown', esc);
-    return () => {
-      window.removeEventListener('mousedown', close);
-      window.removeEventListener('keydown', esc);
-    };
-  }, [open]);
+  useCloseOutside(open, box, setOpen);
   const pick = (o: Order) => {
     onChange(o);
     setOpen(false);

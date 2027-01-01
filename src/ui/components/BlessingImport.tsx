@@ -13,6 +13,7 @@ import { rarityColor } from './BagGrid';
 import { Dialog } from './Dialog';
 import type { Update } from './setupTypes';
 import { ShotIcon } from './ShotIcon';
+import { cap } from '../words';
 
 /** The button that opens the import (beside the hero's blessings). */
 export function BlessingImportButton({ onClick }: { onClick: () => void }) {
@@ -23,7 +24,6 @@ export function BlessingImportButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function BlessingImport({ hero, profile, data, update, onClose }: { hero: Hero; profile: Profile; data: GameData; update: Update; onClose: () => void }) {
   const [pic, setPic] = useState<{ img: RgbaImage; url: string } | null>(null);

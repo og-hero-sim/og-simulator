@@ -16,6 +16,7 @@ import { rarityColor } from './BagGrid';
 import { type DragItem, beginDrag, dragJustEnded, holdItem } from '../drag';
 import { imageUrl } from '../staticData';
 import { Filters, type HeroOption, type Order } from './ItemFilters';
+import { remember, remembered, rememberedJson } from '../remember';
 
 interface StartingEquipment {
   heroName: string | null;
@@ -139,17 +140,9 @@ const noSpawnKind = <T extends BrowserFilter>(x: T): T => (x.kind === 'pet_spawn
 /** List (picture and text) or Compact (pictures only, like the codex), kept in this browser (user, 2026-12-12). */
 const VIEW_KEY = 'og-sim/item-view';
 type View = 'list' | 'compact';
-const loadView = (): View => {
-  try {
-    const saved = localStorage.getItem(VIEW_KEY);
-    if (saved === 'compact' || saved === 'list') return saved;
-    // New users start on the pictures-only view everywhere (user, 2026-12-13; phones since 2026-12-12);
-    // a saved choice is kept and the toggle still switches.
-    return 'compact';
-  } catch {
-    return 'compact';
-  }
-};
+// New users start on the pictures-only view everywhere (user, 2026-12-13; phones since 2026-12-12);
+// a saved choice is kept and the toggle still switches.
+const loadView = (): View => (remembered(VIEW_KEY) === 'list' ? 'list' : 'compact');
 /** The view that's on, for the list and for the slider in the box's title. */
 const viewListeners = new Set<() => void>();
 const useItemView = (): View =>
@@ -158,11 +151,7 @@ const useItemView = (): View =>
     return () => void viewListeners.delete(f);
   }, loadView);
 function setItemView(v: View) {
-  try {
-    localStorage.setItem(VIEW_KEY, v);
-  } catch {
-    /* a convenience only */
-  }
+  remember(VIEW_KEY, v);
   viewListeners.forEach((f) => f());
 }
 export function ViewToggle({ view, onChange, label = 'View', titles = ['List: pictures and names', 'Compact: pictures only'], names = ['List view', 'Compact view'] }: { view: View; onChange: (v: View) => void; label?: string; titles?: [string, string]; names?: [string, string] }) {
@@ -188,12 +177,8 @@ interface SavedSearch {
   manual: boolean;
 }
 function loadSearch(): SavedSearch | null {
-  try {
-    const s = JSON.parse(localStorage.getItem(SEARCH_KEY) ?? 'null') as SavedSearch | null;
-    return s && typeof s === 'object' && s.f && s.sf ? { tab: s.tab === 'starting' ? 'starting' : 'items', f: noSpawnKind({ ...START, ...s.f }), sf: noSpawnKind({ ...START, ...s.sf }), manual: !!s.manual } : null;
-  } catch {
-    return null;
-  }
+  const s = rememberedJson<SavedSearch | null>(SEARCH_KEY, null);
+  return s && typeof s === 'object' && s.f && s.sf ? { tab: s.tab === 'starting' ? 'starting' : 'items', f: noSpawnKind({ ...START, ...s.f }), sf: noSpawnKind({ ...START, ...s.sf }), manual: !!s.manual } : null;
 }
 
 /** The coin that shows or hides what each shop item costs: grey while off (owner, 2026-12-28). */
@@ -249,11 +234,7 @@ export function ItemBrowser({ data, supplyIds, onPick, onEdit, onHover, onShow, 
   // The class filter follows the hero's class (items for any class always show) until it's picked by hand.
   const manualCls = useRef(saved?.manual ?? false);
   useEffect(() => {
-    try {
-      localStorage.setItem(SEARCH_KEY, JSON.stringify({ tab, f, sf, manual: manualCls.current } satisfies SavedSearch));
-    } catch {
-      /* a convenience only */
-    }
+    remember(SEARCH_KEY, JSON.stringify({ tab, f, sf, manual: manualCls.current } satisfies SavedSearch));
   }, [tab, f, sf]);
   useEffect(() => {
     if (manualCls.current) return;

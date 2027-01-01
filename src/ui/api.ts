@@ -7,7 +7,8 @@ export interface Snapshot {
   layouts: string[];
 }
 
-async function check(res: Response): Promise<Response> {
+/** The answer, or its error thrown in the server's own words. */
+export async function okResponse(res: Response): Promise<Response> {
   if (!res.ok) {
     let msg = `${res.status} ${res.statusText}`;
     try {
@@ -20,14 +21,10 @@ async function check(res: Response): Promise<Response> {
   return res;
 }
 
-export const fetchSnapshot = async (): Promise<Snapshot> => (await check(await fetch('/api/files'))).json() as Promise<Snapshot>;
-
-
-
-
+export const fetchSnapshot = async (): Promise<Snapshot> => (await okResponse(await fetch('/api/files'))).json() as Promise<Snapshot>;
 
 export async function saveManualEntry(category: string, entry: Record<string, unknown>): Promise<void> {
-  await check(
+  await okResponse(
     await fetch(`/api/manual/${encodeURIComponent(category)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -36,7 +33,6 @@ export async function saveManualEntry(category: string, entry: Record<string, un
   );
 }
 
-
 export async function deleteManualEntry(category: string, id: string): Promise<void> {
-  await check(await fetch(`/api/manual/${encodeURIComponent(category)}/${encodeURIComponent(id)}`, { method: 'DELETE' }));
+  await okResponse(await fetch(`/api/manual/${encodeURIComponent(category)}/${encodeURIComponent(id)}`, { method: 'DELETE' }));
 }

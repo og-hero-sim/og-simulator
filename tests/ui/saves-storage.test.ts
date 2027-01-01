@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { readAccount, readBuild } from '../../src/engine/saves';
 import { browserStore, lastBuild, readDraft, writeDraft } from '../../src/ui/saves';
 import { accountArchive, looksLikeBuild, readAccountArchive } from '../../src/ui/state/accountArchive';
-import { crc32, unzipFiles, zipFiles } from '../../src/ui/state/zip';
+import { crc32 } from '../../src/engine/saves/monsterCode';
+import { unzipFiles, zipFiles } from '../../src/ui/state/zip';
 
 const FIX = join(__dirname, '..', 'fixtures', 'saves');
 beforeEach(() => localStorage.clear());

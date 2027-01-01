@@ -7,16 +7,12 @@ import { type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useS
 import { dragJustEnded } from '../drag';
 import { assetUrl, petCostIcon } from '../assets';
 import { ViewToggle } from './ItemBrowser';
+import { remember, remembered } from '../remember';
+import { Lock } from './Pic';
 
 export type BoxView = 'list' | 'compact';
 
-const storedView = (key: string): BoxView => {
-  try {
-    return localStorage.getItem(key) === 'compact' ? 'compact' : 'list';
-  } catch {
-    return 'list';
-  }
-};
+const storedView = (key: string): BoxView => (remembered(key) === 'compact' ? 'compact' : 'list');
 const viewReaders = new Set<() => void>();
 /** Reads every box's list / pictures choice again (imported settings). */
 export const rereadBoxViews = () => viewReaders.forEach((f) => f());
@@ -31,11 +27,7 @@ export function useBoxView(box: string): [BoxView, (v: BoxView) => void, ReactNo
   }, [key]);
   const set = (v: BoxView) => {
     setView(v);
-    try {
-      localStorage.setItem(key, v);
-    } catch {
-      /* a convenience only */
-    }
+    remember(key, v);
   };
   return [view, set, <ViewToggle view={view} onChange={set} />];
 }
@@ -105,10 +97,7 @@ export function SlotTiles({ tiles, open, onOpen, label, className = '' }: { tile
             >
               {t.src ? <img src={t.src} alt="" draggable={false} /> : t.glyph ? <img className="slot-glyph" src={slotGlyph(t.glyph)} alt="" draggable={false} /> : null}
               {t.locked && (
-                <svg className="slot-lock" viewBox="0 0 16 16" aria-hidden="true">
-                  <rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor" />
-                  <path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" strokeWidth="1.8" />
-                </svg>
+                <Lock className="slot-lock" />
               )}
               {t.owner && <img className="slot-owner" src={t.owner} alt="" draggable={false} />}
               {t.artifact && (

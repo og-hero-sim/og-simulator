@@ -31,6 +31,7 @@ import { NumInput } from './NumInput';
 import { fmt, scoreText } from '../state/optimizeText';
 import { OptimizeAdvanced, type Options, START_OPTIONS } from './OptimizeSettings';
 import { CandidatesTable, DiagnosisPanel, Comparison, Histogram, ScoreTrace } from './OptimizeResults';
+import { remember, rememberedJson } from '../remember';
 
 type Placement = LayoutData['placements'][number];
 
@@ -103,20 +104,8 @@ export function OptimizePanel({ data, profile: myProfile, layout, layoutName, lo
   const bagLoadout = useMemo(() => (profile !== myProfile || bag.left.length ? buildLoadout(data, profile, { ...layout, placements: bag.placements }) : loadout), [bag, data, profile, myProfile, layout, loadout]);
   const startValue = useMemo(() => buildValue(loadout).total, [loadout]);
   const inline = layout.battle && typeof layout.battle.enemy === 'object' ? layout.battle.enemy : null;
-  const [picked, setPicked] = useState<string[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(STORE) ?? '[]') as string[];
-    } catch {
-      return [];
-    }
-  });
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORE, JSON.stringify(picked));
-    } catch {
-      /* per-viewer convenience only */
-    }
-  }, [picked]);
+  const [picked, setPicked] = useState<string[]>(() => rememberedJson(STORE, []));
+  useEffect(() => remember(STORE, JSON.stringify(picked)), [picked]);
   const [opts, setOpts] = useState<Options>(START_OPTIONS);
   const budget = opts.valueBudget ?? startValue;
   /** The runs to make (null = one). */
@@ -221,7 +210,7 @@ export function OptimizePanel({ data, profile: myProfile, layout, layoutName, lo
         // "Same base stats as me": the opponent's HP / ATK / Block (and Stat Details) become mine; its gear, hero and bag stay.
         const b = opts.matchStats ? withMyBaseStats(build, profile, opts.statMultiple) : build;
         const enemy = { ...OPPONENT, ...(fromBattle && inline ? inline : {}), name: label, kind: 'player' as const, build: b };
-        opponents.push({ name: label, enemy: resolveEnemies(data, { mode: mode.mode, enemy } as never), weight: opts.weighted ? (opts.weights[name] ?? 1) : 1 });
+        opponents.push({ name: label, enemy: resolveEnemies(data, { mode: mode.mode, enemy }), weight: opts.weighted ? (opts.weights[name] ?? 1) : 1 });
       }
       if (opponents.length === 0) throw new Error('Pick at least one opponent build.');
       // 0 builds to try: only score my build as it is (no clean-up changes either).
