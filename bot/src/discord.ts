@@ -831,7 +831,7 @@ export class Bot {
     const run = this.exportNow();
     if (!run || !exportDue(this.ctx.store, this.ctx.cfg, now)) return;
     const r = await run();
-    if (r.count) await this.mod(`📦 ${r.addedTo ? 'Added' : 'Opened'} ${r.count} approved monster${r.count === 1 ? '' : 's'} in a data PR: <${r.url}>`);
+    if (r.count) await this.mod(`📦 ${r.count} approved monster${r.count === 1 ? ' is' : 's are'} on the way into the simulator.`);
   }
 }
 

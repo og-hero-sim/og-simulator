@@ -135,7 +135,7 @@ In Discord and on the site this one is called the **daily random puzzle** (owner
     but doesn't count (`arena.first_finder_only`).
   - **Top builds become opponents**: after each day the 3 best players' builds of every league (`arena.join_per_day`, with
     `arena.join_from` or more; Random is left out) join it with the player's Discord name. The bot opens one pull request to
-    `data/arena_builds.yaml`, tells #mod-channel, and adds the next days' builds to it until it's merged. Closing it drops the
+    `data/arena_builds.yaml`, tells #mod-channel how many builds wait (never a link: nothing in Discord shows a pull request, `bot/src/no-pulls.ts`), and adds the next days' builds to it until it's merged. Closing it drops the
     builds in it. They count from the day after, so a running puzzle never changes. Needs `GITHUB_TOKEN`.
   - Trainers' builds also go to #puzzle-review from `arena.review_from`. `/puzzles entries` gives the approved ones as
     `arena-entries.txt`, to add by hand: put its lines in `tools/arena/entries.txt` and run `npm run arena-builds 0`.

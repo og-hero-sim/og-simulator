@@ -55,11 +55,11 @@ export class GitHub {
     await this.call('PUT', `/contents/${path}`, { message, branch, content: Buffer.from(text, 'utf8').toString('base64'), ...(sha ? { sha } : {}) });
   }
 
-  async openPull(head: string, title: string, body: string): Promise<{ number: number; html_url: string }> {
+  async openPull(head: string, title: string, body: string): Promise<{ number: number }> {
     return this.call('POST', '/pulls', { head, base: this.o.base, title, body });
   }
 
-  async pull(n: number): Promise<{ state: string; merged: boolean; head: { ref: string }; html_url: string; body: string | null }> {
+  async pull(n: number): Promise<{ state: string; merged: boolean; head: { ref: string }; body: string | null }> {
     return this.call('GET', `/pulls/${n}`);
   }
 

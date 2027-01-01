@@ -164,7 +164,7 @@ describe('mod channel commands', () => {
   it('/pr forces a PR, or says GitHub is not set up', async () => {
     expect(await run('pr')).toMatch(/GITHUB_TOKEN/);
     expect(await run('pr', {}, new Store(), async () => ({ count: 0 }))).toMatch(/Nothing approved/);
-    expect(await run('pr', {}, new Store(), async () => ({ count: 2, pr: 5, url: 'https://x/pull/5' }))).toBe('Opened 2 monsters: <https://x/pull/5>');
+    expect(await run('pr', {}, new Store(), async () => ({ count: 2 }))).toBe('2 monsters are on the way into the simulator.');
     expect(await run('pr', {}, new Store(), async () => Promise.reject(new Error('GitHub POST /pulls: 403')))).toMatch(/failed: GitHub POST \/pulls: 403/);
   });
 });

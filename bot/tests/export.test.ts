@@ -84,14 +84,14 @@ describe('approved monsters → data/chapter_monsters.yaml', () => {
     expect(await exportApproved(store, gh, cfg)).toEqual({ count: 0 }); // nothing approved
     store.review(1, 'approved', 'mod1');
     const first = await exportApproved(store, gh, cfg, Date.UTC(2026, 11, 13));
-    expect(first).toMatchObject({ count: 1, pr: 1 });
+    expect(first).toEqual({ count: 1 });
     expect(log).toContain('assign 1 ogsimulator');
     expect(store.byReview('exported').map((r) => r.pr)).toEqual([1]);
     expect(pulls.get(1)!.body).toMatch(/66-1 Young Frostfang[\s\S]*## Patch notes\n```text\n```/);
 
     store.review(2, 'approved', 'mod1');
     const second = await exportApproved(store, gh, cfg, Date.UTC(2026, 11, 14));
-    expect(second).toMatchObject({ count: 1, pr: 1, addedTo: true });
+    expect(second).toEqual({ count: 1, addedTo: true });
     const branch = pulls.get(1)!.head;
     expect(idsIn(files.get(branch)!)).toEqual(new Set(['ch066_w01', 'ch067_w02']));
     expect(pulls.get(1)!.body).toMatch(/66-1[\s\S]*67-2/);
@@ -102,7 +102,8 @@ describe('approved monsters → data/chapter_monsters.yaml', () => {
     const s3 = storeWith([70, 1]);
     s3.set('export:pr', '1');
     s3.review(1, 'approved', 'mod1');
-    expect(await exportApproved(s3, gh, cfg)).toMatchObject({ pr: 2 });
+    expect(await exportApproved(s3, gh, cfg)).toEqual({ count: 1 });
+    expect(s3.byReview('exported').map((r) => r.pr)).toEqual([2]);
   });
 
   it('is due once a day', () => {

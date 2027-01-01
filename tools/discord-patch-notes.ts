@@ -16,6 +16,12 @@ import { pathToFileURL } from 'node:url';
 /** Discord's limit on a webhook message's `content`. */
 export const DISCORD_MAX_CONTENT = 2000;
 
+/** No pull request shows in Discord (owner, 2027-01-01): links to one go, and "PR 12" becomes "an update". As in bot/src/no-pulls.ts. */
+export const withoutPulls = (text: string) =>
+  text
+    .replace(/<?(?:https?:\/\/)?(?:www\.|api\.)?github\.com\/(?:repos\/)?[\w.-]+\/[\w.-]+\/(?:pulls?|compare)(?:\/[^\s<>)\]]*)?>?/gi, '(link removed)')
+    .replace(/\b(?:PRs?|pull requests?)\s*(?:number\s*|no\.?\s*)?#?\d+/gi, 'an update');
+
 export interface PullRequestInfo {
   number: number;
   title: string;
@@ -122,7 +128,7 @@ export function messagesForPullRequest(pr: PullRequestInfo, version: number | nu
   if (notes === null) return [];
   const date = formatDate(pr.merged_at);
   const header = `## 📢 Patch notes${version ? ` · v${version}` : ''}${date ? ` · ${date}` : ''}`;
-  return buildMessages(notes, header, max);
+  return buildMessages(withoutPulls(notes), header, max);
 }
 
 /**
