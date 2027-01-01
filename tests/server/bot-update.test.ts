@@ -1,6 +1,6 @@
 /** The bot server's updater (bot/deploy/update.sh), run in a temp folder with pretend git, npm, npx and systemctl. */
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -20,7 +20,7 @@ function server() {
   program('runuser', 'shift 3; exec "$@"');
   program('ffmpeg', '');
   program('sleep', '');
-  program('npm', '');
+  program('npm', `[ ! -e "${dir}/npm-down" ]`);
   program('npx', `! grep -qx "$(cat "${dir}/head")" "${dir}/broken"`);
   program('git', `case "$1" in rev-parse) if [ "$2" = HEAD ]; then cat "${dir}/head"; else cat "${dir}/main"; fi;; checkout) printf %s "\${@: -1}" > "${dir}/head";; esac`);
   // A bot that starts writes a fresh heartbeat; "silent" commits never do.
@@ -29,8 +29,10 @@ function server() {
   file('update.sh', script);
   return {
     dir,
-    run(o: { main: string; broken?: string; silent?: string }) {
+    run(o: { main: string; broken?: string; silent?: string; npmDown?: boolean }) {
       for (const k of ['main', 'broken', 'silent'] as const) file(k, `${o[k] ?? ''}\n`);
+      if (o.npmDown) file('npm-down', '');
+      else rmSync(join(dir, 'npm-down'), { force: true });
       file('calls', '');
       file('data/heartbeat', '0');
       const { OGB_COPY: _, ...env } = process.env;
@@ -62,6 +64,22 @@ describe.skipIf(process.platform === 'win32')('the bot updater', () => {
     const s = server();
     expect(s.run({ main: 'mute', silent: 'mute' })).toMatchObject({ status: 1, head: 'old', restarts: 2 });
     expect(s.run({ main: 'mute', silent: 'mute' })).toMatchObject({ status: 0, head: 'old', installs: 0, restarts: 0 });
+  });
+
+  it('leaves the running bot alone when going back fails too, and installs again on the next run', () => {
+    const s = server();
+    // npm ci empties node_modules before it fails: a restart now would find nothing to run.
+    expect(s.run({ main: 'good', npmDown: true })).toMatchObject({ status: 1, head: 'old', restarts: 0 });
+    expect(s.run({ main: 'good', npmDown: true })).toMatchObject({ status: 1, head: 'old', installs: 2, restarts: 0 });
+    expect(s.run({ main: 'good' })).toMatchObject({ status: 0, head: 'good', installs: 1, restarts: 1 });
+    expect(s.run({ main: 'good' })).toMatchObject({ status: 0, installs: 0, restarts: 0 });
+  });
+
+  it('installs again after a failed way back, also when main is the running commit again', () => {
+    const s = server();
+    s.run({ main: 'bad', broken: 'bad', npmDown: true });
+    expect(s.run({ main: 'old' })).toMatchObject({ status: 0, head: 'old', installs: 1, restarts: 1 });
+    expect(s.run({ main: 'old' })).toMatchObject({ status: 0, installs: 0, restarts: 0 });
   });
 
   it('runs from a copy with a name nobody can guess, and cleans it up', () => {
