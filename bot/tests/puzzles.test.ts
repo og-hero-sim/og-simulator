@@ -10,6 +10,7 @@ import { arenaPuzzle } from '../../src/engine/arena/puzzle';
 import { encodePuzzle } from '../../src/engine/placement/code';
 import { makePuzzle } from '../../src/engine/placement/puzzle';
 import { loadConfig } from '../src/config';
+import { GitHub } from '../src/github';
 import { Bot } from '../src/discord';
 import { type ArenaFacts, type ArenaResult, type Job, type JobResult, runJob } from '../src/puzzle-job';
 import { arenaScoreLine, underDay } from '../src/puzzles';
@@ -479,6 +480,22 @@ describe('arena puzzles', () => {
     expect(s.w.pulls).toHaveLength(1);
     expect(s.w.joins).toHaveLength(2);
     expect(s.w.problems).toEqual([]);
+  });
+
+  it('makes a new pull request with the waiting builds when GitHub no longer has the old one', async () => {
+    const s = await arenaReady();
+    s.w.scores = { a: 80, d: 80 };
+    await s.send('ana', 'a');
+    s.w.now += 86_400_000;
+    await s.puzzles.tick();
+    await s.send('dan', 'd', { day: '2026-12-30' });
+    const gh = s.w.gh as { pull: (n: number) => Promise<unknown> };
+    gh.pull = (n) => new GitHub({ token: 't', repo: 'a/b', base: 'main', fetch: async () => new Response('{}', { status: 404 }) }).pull(n);
+    s.w.now += 86_400_000;
+    await s.puzzles.tick();
+    expect(s.w.problems).toEqual([]);
+    expect(s.w.pulls).toHaveLength(2);
+    expect(s.w.pulls[1]!.file).toBe('2027-01-01 Name ana,Name dan');
   });
 
   it('waits until the server has main\'s newest data', async () => {
