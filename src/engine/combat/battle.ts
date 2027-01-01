@@ -27,8 +27,11 @@ import {
   takeDueStacks,
 } from '../statuses/runtime';
 import { type BerserkBonus, NO_BERSERK, berserkBonus } from './berserk';
-import { BattleTrace, NoTrace, type RollKind, type TargetRef, effectCategory } from './trace';
-import { type EnemyInput, buildEnemy, buildEnemyFromBuild, buildPlayer, withoutPets, combatItemFromDef, enemyKind, enemyPrefix, hasPlayerItems, withCooldownDelta } from './setup';
+import { BattleTrace, NoTrace, type RollKind, type TargetRef, effectCategory, fighterRef, itemRef } from './trace';
+import { type EnemyInput, asPlayer, buildEnemy, buildEnemyFromBuild, enemyKind, enemyPrefix, hasPlayerItems } from './enemy';
+import { frameSide, isSealed, snapshotBag } from './replay';
+import { buildPlayer, combatItemFromDef, withCooldownDelta } from './setup';
+import { withoutPets } from './spawns';
 import {
   type BagSnapshot,
   type BattleEvent,
@@ -44,6 +47,7 @@ import {
   type ItemReport,
   type Side,
   type StatusMoves,
+  type StatusStack,
   other,
 } from './types';
 
@@ -69,6 +73,18 @@ interface Listener {
   effect: ItemEffect;
   index: number;
   listening: boolean;
+}
+
+/** A side's effects by what sets them off, for the bags (`mine`, `theirs`) they were read from. */
+interface EffectIndex {
+  mine: readonly CombatItem[];
+  theirs: readonly CombatItem[];
+  /** How many owners each side had: items could also be added in place. */
+  counts: readonly [number, number];
+  byTrigger: Map<string, Listener[]>;
+  /** My own "Every Ns" effects and passive Executes, asked for every tick. */
+  timers: (Omit<Listener, 'listening'> & { key: string })[];
+  executes: Omit<Listener, 'listening'>[];
 }
 
 export class BattleSetupError extends Error {}
@@ -121,20 +137,6 @@ export function battleStartStats(loadout: Loadout, enemy: EnemyInput, opts: Batt
 /** Run one battle. Gauntlet / Boss Rush take a list of enemies (one per fight). */
 export function runBattle(loadout: Loadout, enemies: EnemyInput | EnemyInput[], opts: BattleOptions = {}): BattleResult {
   return new Battle(loadout, Array.isArray(enemies) ? enemies : [enemies], opts).run();
-}
-
-/** Where each item of a bag sits (combat ids: the enemy's carry its fight prefix). */
-function snapshotBag(lo: Loadout, side: Side, fight: number, prefix: string): BagSnapshot {
-  const { bag, layout } = lo;
-  const rows: string[] = [];
-  for (let y = 0; y < bag.height; y++) rows.push(Array.from({ length: bag.width }, (_, x) => (bag.mask[y * bag.width + x] === 1 ? '1' : '0')).join(''));
-  const items = [...layout.items].map(([id, placed]) => ({
-    id: prefix + id,
-    itemId: placed.placement.itemId,
-    rotation: placed.placement.rotation,
-    cells: placed.cells.map((c) => ({ x: c.x, y: c.y })),
-  }));
-  return { side, fight, width: bag.width, height: bag.height, rows, items };
 }
 
 interface PerStatusBonus {
@@ -210,7 +212,7 @@ class Battle implements EffectApi {
   /** cooldown_s: the tick an effect can fire again. */
   private readonly readyAt = new Map<string, number>();
   private readonly bumps = new Map<string, number>();
-  private rateCounts = new Map<string, number>();
+  private readonly rateCounts = new Map<string, number>();
   private readonly hpArmed = new Map<string, boolean>();
   /** Recasts ("activate again") per item this tick (weapon spells' recasts wait in the hit queue, weaponSlot). */
   private recastCounts = { tick: -1, counts: new Map<string, number>() };
@@ -265,7 +267,9 @@ class Battle implements EffectApi {
   private scaledBonuses: { target: CombatItem; owner: CombatItem; effect: ItemEffect }[] = [];
   /** One chance roll per (item, roll_group) while an event is handled. */
   private rollCache: Map<string, boolean> | null = null;
-  private listenerCache: Partial<Record<Side, { stamp: unknown[]; byTrigger: Map<string, Listener[]> }>> = {};
+  /** The bonus at the Berserk stacks asked for last (both sides' go up together). */
+  private berserkNow = NO_BERSERK;
+  private listenerCache: Partial<Record<Side, EffectIndex>> = {};
   /** The "On Weapon Hit: x% chance to Attack" effects that rolled already for the attack whose hit is being handled. */
   private rolledThisAttack = new Set<string>();
   /** The item whose event set off the effect being run (credited with statuses it helped apply). */
@@ -287,6 +291,10 @@ class Battle implements EffectApi {
   private endless: Endless | undefined;
   private fightWinner: Side = 'enemy';
   private fightReason: 'death' | 'timeout' = 'timeout';
+  /** Passive rules about HP for each side (cap_healing, delay_hp_loss), from what's registered. */
+  private hpRules: Record<Side, { capPct?: number; delay?: ItemEffect }> = { player: {}, enemy: {} };
+  /** Sides whose counter is being released right now. */
+  private releasing = new Set<Side>();
 
   constructor(
     input: Loadout,
@@ -338,61 +346,7 @@ class Battle implements EffectApi {
     this.bags.push(snapshotBag(this.loadout, 'player', 0, ''));
   }
 
-  /** Item filter in combat (tags, gear, enhanced cells). */
-  matches(t: CombatItem, f: NonNullable<ItemEffect['filter']>): boolean {
-    if (f.rarity && (!t.rarity || !(f.rarity as string[]).includes(t.rarity))) return false;
-    if (f.tags_any && !f.tags_any.some((x) => t.tags.includes(x))) return false;
-    if (f.tags_all && !f.tags_all.every((x) => t.tags.includes(x))) return false;
-    if (f.tags_none && f.tags_none.some((x) => t.tags.includes(x))) return false;
-    if (f.exclude_gear && t.kind === 'gear') return false;
-    if (f.enhanced !== undefined && !!t.enhanced !== f.enhanced) return false;
-    if (f.applies && !t.effects.some(({ effect }) => effect.action === 'apply_status' && effect.status === f.applies)) return false;
-    return true;
-  }
-
-  /** Everything whose effects can fire for a side: bag items and hero skills. */
-  private owners(c: Combatant): CombatItem[] {
-    return c.skillSources?.length ? [...c.items, ...c.skillSources] : c.items;
-  }
-
-  /** passive amount_from / per_bag: the amount an effect gives right now. */
-  private scaledAmount(owner: CombatItem, effect: ItemEffect): number {
-    const c = this.sides[owner.side];
-    let amount = effect.amount ?? 0;
-    if (effect.per_bag) {
-      const f = effect.per_bag;
-      const kinds = new Set(
-        c.items.filter((i) => (!f.tags_any || f.tags_any.some((x) => i.tags.includes(x))) && (!f.tags_all || f.tags_all.every((x) => i.tags.includes(x)))).map((i) => i.itemId),
-      );
-      amount = f.inverse ? amount / Math.max(1, kinds.size) : amount * kinds.size;
-    }
-    if (effect.per_bag_reduce) {
-      const f = effect.per_bag_reduce;
-      const n = c.items.filter((i) => this.matches(i, f)).length;
-      amount = Math.max(f.min ?? 0, amount - f.step * n);
-    }
-    const a = effect.amount_from;
-    if (a) {
-      const foe = this.sides[other(c.side)];
-      const base = a.missing_hp
-        ? (100 * (c.maxHp - Math.max(0, c.hp))) / Math.max(1, c.maxHp)
-        : a.remaining_hp
-          ? (100 * Math.max(0, c.hp)) / Math.max(1, c.maxHp)
-          : a.enemy_remaining_hp
-            ? (100 * Math.max(0, foe.hp)) / Math.max(1, foe.maxHp)
-        : a.status
-          ? stacksOf(a.status_on === 'enemy' ? this.sides[other(c.side)] : c, a.status)
-          : a.removed
-            ? (this.removedFromFoe[c.side][a.removed] ?? 0)
-            : this.stat(c, a.stat ?? '');
-      amount = base * a.factor;
-      if (a.max !== undefined) amount = Math.min(a.max, amount);
-    }
-    return amount;
-  }
-
-  /** Passive rules about HP for each side (cap_healing, delay_hp_loss), from what's registered. */
-  private hpRules: Record<Side, { capPct?: number; delay?: ItemEffect }> = { player: {}, enemy: {} };
+  // ---------------------------------------------------------------- fights
 
   private register(it: CombatItem) {
     for (const { effect } of it.effects) {
@@ -403,25 +357,12 @@ class Battle implements EffectApi {
     this.reports[it.id] ??= { name: it.name, side: it.side, attacks: 0, hits: 0, misses: 0, crits: 0, damage: 0, healing: 0, block: 0, statuses: {}, activations: 0, skillActivations: 0, triggers: 0, assisted: {}, spent: {}, moved: 0 };
   }
 
-  // ---------------------------------------------------------------- fights
-
   private setupFight(i: number) {
     const modePvp = this.cfg.modes[this.mode]?.pvp ?? false;
     const asTyped = this.enemies[i]!;
-    // A player is never a boss, and monster-only settings (DMG reduction, starting statuses, resistances,
-    // vulnerabilities, immunities) never apply to one (user, 2026-10-18).
     const player = modePvp || enemyKind(asTyped, this.loadout.data) === 'player';
-    const monsterOnly = [
-      asTyped.damage_reduction ? 'DMG reduction' : '',
-      asTyped.starting_statuses?.length ? 'starting statuses' : '',
-      Object.keys(asTyped.resistances ?? {}).length ? 'resistances' : '',
-      Object.keys(asTyped.vulnerabilities ?? {}).length ? 'vulnerabilities' : '',
-      asTyped.immunities?.length ? 'immunities' : '',
-    ].filter(Boolean);
-    if (player && monsterOnly.length) this.warnOnce(`${asTyped.name} is a player, so its ${monsterOnly.join(', ')} don't apply (they're for monsters).`);
-    const input: EnemyInput = player
-      ? { ...asTyped, boss: false, damage_reduction: 0, starting_statuses: [], resistances: {}, vulnerabilities: {}, immunities: [] }
-      : asTyped;
+    const { input, ignored } = player ? asPlayer(asTyped) : { input: asTyped, ignored: [] };
+    if (ignored.length) this.warnOnce(`${asTyped.name} is a player, so its ${ignored.join(', ')} don't apply (they're for monsters).`);
     const boss = !player && (this.bossFights.has(i + 1) || (input.boss ?? false));
     const e = input.build
       ? buildEnemyFromBuild(this.loadout.data, input, boss, i)
@@ -626,77 +567,12 @@ class Battle implements EffectApi {
     this.settleDeaths();
   }
 
-  /**
-   * End of tick: whoever reached 0 HP dies. Both at once (other than the Spike case) → config
-   * combat.mutual_kill_winner (player, enemy, or a seeded coin flip).
-   */
-  /**
-   * death_timing immediate: a fighter at 0 HP does nothing more this tick (no actions, effects or
-   * damage), so the first killing blow wins. The Spike bug is the exception (spikeWindow).
-   */
-  private dead(side: Side): boolean {
-    return this.cfg.combat.death_timing === 'immediate' && this.dying.has(side) && !this.spikeWindow;
-  }
-
-  /** side_order random: a seeded coin flip for who acts first, each tick and at the start of battle. */
-  private rollOrder() {
-    if (this.cfg.timing.side_order !== 'random') return;
-    this.order = this.rng.chance(50) ? ['player', 'enemy'] : ['enemy', 'player'];
-  }
-
-  /** Out of time: HP % decides who wins (PvP and modes set so), instead of me being defeated. */
-  private timeoutByHp(): boolean {
-    return this.pvp || this.cfg.modes[this.mode]?.timeout_winner === 'hp_pct';
-  }
-
-  /**
-   * Time ran out: the enemy wins (stages). In PvP (Arena, or a chapter fight against a player; and any mode with
-   * timeout_winner hp_pct) config pvp.timeout_checks decide in order (user, 2026-11-24): the higher remaining HP %,
-   * then the higher Block / max HP. All equal: settled like a mutual kill. Returns the winner and why.
-   */
-  private timeoutWinner(): { winner: Side; why: string } {
-    if (!this.timeoutByHp()) return { winner: 'enemy', why: '' };
-    const measure = { hp_pct: (c: Combatant) => Math.max(0, c.hp) / Math.max(1, c.maxHp), block_ratio: (c: Combatant) => Math.max(0, c.block) / Math.max(1, c.maxHp) };
-    const label = { hp_pct: 'more HP % left', block_ratio: 'more Block for its max HP (HP % equal)' };
-    for (const check of this.cfg.pvp.timeout_checks) {
-      const me = measure[check](this.sides.player);
-      const foe = measure[check](this.sides.enemy);
-      if (Math.abs(me - foe) > 1e-12) {
-        const winner: Side = me > foe ? 'player' : 'enemy';
-        return { winner, why: `${this.sides[winner].name} has ${label[check]}` };
-      }
-    }
-    const tie = this.cfg.combat.mutual_kill_winner;
-    const winner: Side = tie === 'random' ? this.coin() : tie;
-    return { winner, why: `HP % and Block equal: ${this.sides[winner].name} wins${tie === 'random' ? ' (coin flip)' : ''}` };
-  }
-
-  /** A seeded coin flip: heads is the side that acts first, so a fight with the sides' order turned round stays its mirror image. */
-  private coin(): Side {
-    return this.order[this.rng.chance(50) ? 0 : 1]!;
-  }
-
-  private settleDeaths() {
-    if (this.dying.size === 0) return;
-    const tie = this.cfg.combat.mutual_kill_winner;
-    const winner: Side = this.dying.size === 2 ? (tie === 'random' ? this.coin() : tie) : other([...this.dying][0]!);
-    if (this.dying.size === 2) this.logOn && this.emitLog({ type: 'note', side: winner, detail: `Both fall in the same tick: ${this.sides[winner].name} wins${tie === 'random' ? ' (coin flip)' : ''}` });
-    for (const side of this.dying) {
-      const c = this.sides[side];
-      c.hp = Math.min(c.hp, 0);
-      this.logOn && this.emitLog({ type: 'death', side, detail: `${c.name} is defeated` });
-      c.hp = 0;
-    }
-    this.dying.clear();
-    this.fightOver = true;
-    this.fightWinner = winner;
-    this.fightReason = 'death';
-  }
+  // ---------------------------------------------------------------- one tick
 
   private step() {
     this.tick++;
     this.fightTick++;
-    this.rateCounts = new Map();
+    this.rateCounts.clear();
     this.rollOrder();
     for (const side of this.order) this.updateBerserk(this.sides[side]);
 
@@ -787,6 +663,81 @@ class Battle implements EffectApi {
     }
   }
 
+  /** side_order random: a seeded coin flip for who acts first, each tick and at the start of battle. */
+  private rollOrder() {
+    if (this.cfg.timing.side_order !== 'random') return;
+    this.order = this.rng.chance(50) ? ['player', 'enemy'] : ['enemy', 'player'];
+  }
+
+  /** A seeded coin flip: heads is the side that acts first, so a fight with the sides' order turned round stays its mirror image. */
+  private coin(): Side {
+    return this.order[this.rng.chance(50) ? 0 : 1]!;
+  }
+
+  // ---------------------------------------------------------------- who dies and who wins
+
+  /**
+   * death_timing immediate: a fighter at 0 HP does nothing more this tick (no actions, effects or
+   * damage), so the first killing blow wins. The Spike bug is the exception (spikeWindow).
+   */
+  private dead(side: Side): boolean {
+    return this.cfg.combat.death_timing === 'immediate' && this.dying.has(side) && !this.spikeWindow;
+  }
+
+  /**
+   * End of tick: whoever reached 0 HP dies. Both at once (other than the Spike case) → config
+   * combat.mutual_kill_winner (player, enemy, or a seeded coin flip).
+   */
+  private settleDeaths() {
+    if (this.dying.size === 0) return;
+    const tie = this.cfg.combat.mutual_kill_winner;
+    const winner: Side = this.dying.size === 2 ? (tie === 'random' ? this.coin() : tie) : other([...this.dying][0]!);
+    if (this.dying.size === 2) this.logOn && this.emitLog({ type: 'note', side: winner, detail: `Both fall in the same tick: ${this.sides[winner].name} wins${tie === 'random' ? ' (coin flip)' : ''}` });
+    for (const side of this.dying) {
+      const c = this.sides[side];
+      c.hp = Math.min(c.hp, 0);
+      this.logOn && this.emitLog({ type: 'death', side, detail: `${c.name} is defeated` });
+      c.hp = 0;
+    }
+    this.dying.clear();
+    this.fightOver = true;
+    this.fightWinner = winner;
+    this.fightReason = 'death';
+  }
+
+  /** Out of time: HP % decides who wins (PvP and modes set so), instead of me being defeated. */
+  private timeoutByHp(): boolean {
+    return this.pvp || this.cfg.modes[this.mode]?.timeout_winner === 'hp_pct';
+  }
+
+  /**
+   * Time ran out: the enemy wins (stages). In PvP (Arena, or a chapter fight against a player; and any mode with
+   * timeout_winner hp_pct) config pvp.timeout_checks decide in order (user, 2026-11-24): the higher remaining HP %,
+   * then the higher Block / max HP. All equal: settled like a mutual kill. Returns the winner and why.
+   */
+  private timeoutWinner(): { winner: Side; why: string } {
+    if (!this.timeoutByHp()) return { winner: 'enemy', why: '' };
+    const measure = { hp_pct: (c: Combatant) => Math.max(0, c.hp) / Math.max(1, c.maxHp), block_ratio: (c: Combatant) => Math.max(0, c.block) / Math.max(1, c.maxHp) };
+    const label = { hp_pct: 'more HP % left', block_ratio: 'more Block for its max HP (HP % equal)' };
+    for (const check of this.cfg.pvp.timeout_checks) {
+      const me = measure[check](this.sides.player);
+      const foe = measure[check](this.sides.enemy);
+      if (Math.abs(me - foe) > 1e-12) {
+        const winner: Side = me > foe ? 'player' : 'enemy';
+        return { winner, why: `${this.sides[winner].name} has ${label[check]}` };
+      }
+    }
+    const tie = this.cfg.combat.mutual_kill_winner;
+    const winner: Side = tie === 'random' ? this.coin() : tie;
+    return { winner, why: `HP % and Block equal: ${this.sides[winner].name} wins${tie === 'random' ? ' (coin flip)' : ''}` };
+  }
+
+  /** The time limit defeats `side`: its counters are released first (Echoing Pain, official notes 1.33.0). True if that killed the other side. */
+  private releaseOnTimeout(side: Side): boolean {
+    for (const { owner, effect, index } of this.lethalListeners(side)) if (effect.action === 'release_counter') this.runEffect(owner, effect, index, 0);
+    return this.dying.has(other(side));
+  }
+
   // ---------------------------------------------------------------- berserk
 
   /**
@@ -818,7 +769,9 @@ class Battle implements EffectApi {
   }
 
   private berserk(c: Combatant): BerserkBonus {
-    return c.berserkEnabled ? berserkBonus(c.berserkStacks, this.cfg.berserk) : NO_BERSERK;
+    if (!c.berserkEnabled) return NO_BERSERK;
+    if (this.berserkNow.stacks !== c.berserkStacks) this.berserkNow = berserkBonus(c.berserkStacks, this.cfg.berserk);
+    return this.berserkNow;
   }
 
   // ---------------------------------------------------------------- item stats in combat
@@ -849,21 +802,73 @@ class Battle implements EffectApi {
     return total;
   }
 
-  private stunned(c: Combatant): boolean {
-    return hasBehaviour(c, this.defs, 'stun');
+  /** Item filter in combat (tags, gear, enhanced cells). */
+  matches(t: CombatItem, f: NonNullable<ItemEffect['filter']>): boolean {
+    if (f.rarity && (!t.rarity || !(f.rarity as string[]).includes(t.rarity))) return false;
+    if (f.tags_any && !f.tags_any.some((x) => t.tags.includes(x))) return false;
+    if (f.tags_all && !f.tags_all.every((x) => t.tags.includes(x))) return false;
+    if (f.tags_none && f.tags_none.some((x) => t.tags.includes(x))) return false;
+    if (f.exclude_gear && t.kind === 'gear') return false;
+    if (f.enhanced !== undefined && !!t.enhanced !== f.enhanced) return false;
+    if (f.applies && !t.effects.some(({ effect }) => effect.action === 'apply_status' && effect.status === f.applies)) return false;
+    return true;
   }
 
-  private sealed(it: CombatItem): boolean {
-    return it.sealedUntil >= this.tick && it.sealedUntil > 0;
+  /** Everything whose effects can fire for a side: bag items and hero skills. */
+  private owners(c: Combatant): CombatItem[] {
+    return c.skillSources?.length ? [...c.items, ...c.skillSources] : c.items;
   }
 
-  /** Does the Seal on this gear stop its skill too? (config combat.seal_stops_gear_skills) */
-  private skillSealed(it: CombatItem): boolean {
-    return this.cfg.combat.seal_stops_gear_skills && this.sealed(it);
+  /** passive amount_from / per_bag: the amount an effect gives right now. */
+  private scaledAmount(owner: CombatItem, effect: ItemEffect): number {
+    const c = this.sides[owner.side];
+    let amount = effect.amount ?? 0;
+    if (effect.per_bag) {
+      const f = effect.per_bag;
+      const kinds = new Set(
+        c.items.filter((i) => (!f.tags_any || f.tags_any.some((x) => i.tags.includes(x))) && (!f.tags_all || f.tags_all.every((x) => i.tags.includes(x)))).map((i) => i.itemId),
+      );
+      amount = f.inverse ? amount / Math.max(1, kinds.size) : amount * kinds.size;
+    }
+    if (effect.per_bag_reduce) {
+      const f = effect.per_bag_reduce;
+      const n = c.items.filter((i) => this.matches(i, f)).length;
+      amount = Math.max(f.min ?? 0, amount - f.step * n);
+    }
+    const a = effect.amount_from;
+    if (a) {
+      const foe = this.sides[other(c.side)];
+      const base = a.missing_hp
+        ? (100 * (c.maxHp - Math.max(0, c.hp))) / Math.max(1, c.maxHp)
+        : a.remaining_hp
+          ? (100 * Math.max(0, c.hp)) / Math.max(1, c.maxHp)
+          : a.enemy_remaining_hp
+            ? (100 * Math.max(0, foe.hp)) / Math.max(1, foe.maxHp)
+        : a.status
+          ? stacksOf(a.status_on === 'enemy' ? this.sides[other(c.side)] : c, a.status)
+          : a.removed
+            ? (this.removedFromFoe[c.side][a.removed] ?? 0)
+            : this.stat(c, a.stat ?? '');
+      amount = base * a.factor;
+      if (a.max !== undefined) amount = Math.min(a.max, amount);
+    }
+    return amount;
+  }
+
+  /** A detailed stat in battle: Stat Details + conditional blessing bonuses that currently hold. */
+  private stat(c: Combatant, id: string): number {
+    let v = c.stats[id] ?? 0;
+    for (const b of c.conditionalStats) {
+      if (b.stat !== id || (b.until !== undefined && b.until <= this.tick) || !this.holdsFor(c, b.when)) continue;
+      v += b.dynamic ? this.scaledAmount(b.dynamic.owner, b.dynamic.effect) : b.amount;
+    }
+    return v;
   }
 
   combatStat(c: Combatant, id: string): number {
-    return (c.combatStats[id] ?? 0) + c.timedStats.filter((s) => s.stat === id).reduce((a, s) => a + s.amount, 0);
+    let timed = 0;
+    for (const s of c.timedStats) if (s.stat === id) timed += s.amount;
+    return (c.combatStats[id] ?? 0) + timed;
   }
 
   /** The item's total haste now, in %: Item Haste, haste from effects, Swift and Berserk. */
@@ -880,6 +885,19 @@ class Battle implements EffectApi {
     if (div <= 0) return Infinity;
     const freeze = 1 + statusPct(owner, this.defs, 'slow') / 100;
     return Math.max(this.cfg.timing.min_cooldown_seconds ?? 0, (it.baseCooldown / div) * freeze);
+  }
+
+  private stunned(c: Combatant): boolean {
+    return hasBehaviour(c, this.defs, 'stun');
+  }
+
+  private sealed(it: CombatItem): boolean {
+    return isSealed(it, this.tick);
+  }
+
+  /** Does the Seal on this gear stop its skill too? (config combat.seal_stops_gear_skills) */
+  private skillSealed(it: CombatItem): boolean {
+    return this.cfg.combat.seal_stops_gear_skills && this.sealed(it);
   }
 
   private advance(it: CombatItem) {
@@ -1031,7 +1049,7 @@ class Battle implements EffectApi {
     const chain = this.chain;
     // "Even when linked to other spells, it cannot activate itself."
     if (chained && !this.cfg.combat.spell_chain_returns && chain.includes(it.id)) return;
-    this.ctxOutcome('activate', this.itemRef(it), {});
+    this.ctxOutcome('activate', itemRef(it), {});
     if (recast) {
       const rc = this.cfg.combat.recast;
       if (this.recastCounts.tick !== this.tick) this.recastCounts = { tick: this.tick, counts: new Map() };
@@ -1098,7 +1116,7 @@ class Battle implements EffectApi {
     if (it.maxAttacks !== null && it.attacks >= it.maxAttacks) return;
     it.attacks++;
     this.reports[it.id]!.attacks++;
-    this.ctxOutcome('extra_attack', this.itemRef(it), {});
+    this.ctxOutcome('extra_attack', itemRef(it), {});
     const hits = it.hits + (it.nextExtraHits ?? 0);
     it.nextExtraHits = 0;
     if (!logged) this.logAttack(it, hits, by);
@@ -1175,7 +1193,7 @@ class Battle implements EffectApi {
 
   /** Skill Gauge: +pct %. Timer skills: the timer moves forward by pct % of its interval ("Refunds 25% Skill Charge"). */
   chargeSkill(it: CombatItem, pct: number, depth: number) {
-    this.ctxOutcome('skill_charge', this.itemRef(it), { amount: pct });
+    this.ctxOutcome('skill_charge', itemRef(it), { amount: pct });
     const s = it.skill;
     if (it.schedule) return; // its Powerful Attacks are in its hit times
     if (s && !s.gauge && s.intervalTicks !== null) {
@@ -1416,9 +1434,9 @@ class Battle implements EffectApi {
     if (opts.status) {
       const tot = from.side === 'player' ? this.statusTotals : this.enemyStatusTotals;
       tot[opts.status] = (tot[opts.status] ?? 0) + counted;
-      this.trace.outcome(from.side, `status:${opts.status}`, this.statusName(opts.status), `status:${opts.status}`, this.fighterRef(to), { damage: counted });
+      this.trace.outcome(from.side, `status:${opts.status}`, this.statusName(opts.status), `status:${opts.status}`, fighterRef(to), { damage: counted });
     } else if (source && this.traceCtx?.owner === source && this.traceCtx.category === 'effect_damage') {
-      this.trace.outcome(source.side, source.id, source.name, 'effect_damage', this.fighterRef(to), { damage: counted });
+      this.trace.outcome(source.side, source.id, source.name, 'effect_damage', fighterRef(to), { damage: counted });
     }
     this.logOn && this.emitLog({
       type: 'damage',
@@ -1500,7 +1518,7 @@ class Battle implements EffectApi {
     target.hp += healed;
     this.healClearsDelayed(target, want, healed);
     if (owner) this.reports[owner.id]!.healing += healed;
-    if (owner) this.trace.outcome(owner.side, owner.id, owner.name, 'heal', this.fighterRef(target), { amount: healed });
+    if (owner) this.trace.outcome(owner.side, owner.id, owner.name, 'heal', fighterRef(target), { amount: healed });
     this.logOn && this.emitLog({
       type: 'heal',
       side: target.side,
@@ -1519,7 +1537,7 @@ class Battle implements EffectApi {
     const gained = amount * (1 + this.stat(target, 'block_gain') / 100);
     target.block += gained;
     this.reports[owner.id]!.block += gained;
-    this.trace.outcome(owner.side, owner.id, owner.name, 'block', this.fighterRef(target), { amount: gained });
+    this.trace.outcome(owner.side, owner.id, owner.name, 'block', fighterRef(target), { amount: gained });
     this.logOn && this.emitLog({ type: 'block', side: target.side, source: owner.id, amount: gained, detail: `${target.name} gains ${Math.round(gained)} block` });
     this.emit('on_block_gained', target.side, owner, 0, undefined, gained);
   }
@@ -1529,7 +1547,7 @@ class Battle implements EffectApi {
     const removed = Math.min(target.block, amount);
     target.block -= removed;
     this.removedBlock += removed;
-    this.trace.outcome(owner.side, owner.id, owner.name, 'block_removed', this.fighterRef(target), { amount: removed });
+    this.trace.outcome(owner.side, owner.id, owner.name, 'block_removed', fighterRef(target), { amount: removed });
     this.logOn && this.emitLog({ type: 'block_removed', side: owner.side, source: owner.id, amount: removed, detail: `${owner.name} removes ${Math.round(removed)} block` });
   }
 
@@ -1581,45 +1599,6 @@ class Battle implements EffectApi {
     if (avoid) return 'evade';
     if (hasBehaviour(c, this.defs, 'invincible') || (!foeWasDying && this.dying.has(foe))) return 'avoid';
     return toOne ? 'one' : 'none';
-  }
-
-  chargeCounter(owner: CombatItem, status: string, pct: number) {
-    const n = (this.lastHitDamage * pct) / 100;
-    if (n <= 0) return;
-    addStacks(this.sides[owner.side], status, n, owner.side);
-    this.logOn && this.emitLog({ type: 'status', side: owner.side, source: owner.id, target: owner.side, status, amount: n, detail: `${owner.name}: +${Math.round(n)} ${status} (now ${Math.round(stacksOf(this.sides[owner.side], status))})` });
-  }
-
-  /** `pct` % of what `status` charged last round (the build's carried_counters): it counts as charged now (Echo, user 2026-12-24). */
-  gainCarriedCounter(owner: CombatItem, status: string, pct: number) {
-    const from = owner.side === 'player' ? this.loadout : this.enemyLoadout;
-    const n = (parseAbbrev(from?.layoutData.carried_counters?.[status] ?? 0) * pct) / 100;
-    if (n <= 0) return;
-    addStacks(this.sides[owner.side], status, n, owner.side);
-    this.logOn && this.emitLog({ type: 'status', side: owner.side, source: owner.id, detail: `${owner.name}: starts with ${Math.round(n)} ${status} from last round` });
-  }
-
-  /** Sides whose counter is being released right now. */
-  private releasing = new Set<Side>();
-
-  releaseCounter(owner: CombatItem, status: string, keep = false) {
-    // Two Deathrattles that keep their charge: each release is a killing blow that sets the other one off. Once each is
-    // enough, or it never ends [UNVERIFIED: who falls first].
-    if (this.releasing.has(owner.side)) return;
-    const own = this.sides[owner.side];
-    const n = stacksOf(own, status);
-    if (n <= 0) return;
-    if (!keep) {
-      removeStacks(own, status, n);
-      this.countSpent(owner, status, n);
-    }
-    this.logOn && this.emitLog({ type: 'effect', side: owner.side, source: owner.id, detail: `${owner.name}: releases ${Math.round(n)} ${status}` });
-    this.releasing.add(owner.side);
-    try {
-      this.damage(own, this.sides[other(owner.side)], n, 'effect', owner);
-    } finally {
-      this.releasing.delete(owner.side);
-    }
   }
 
   /**
@@ -1681,6 +1660,44 @@ class Battle implements EffectApi {
     }
   }
 
+  // ---------------------------------------------------------------- counters
+
+  chargeCounter(owner: CombatItem, status: string, pct: number) {
+    const n = (this.lastHitDamage * pct) / 100;
+    if (n <= 0) return;
+    addStacks(this.sides[owner.side], status, n, owner.side);
+    this.logOn && this.emitLog({ type: 'status', side: owner.side, source: owner.id, target: owner.side, status, amount: n, detail: `${owner.name}: +${Math.round(n)} ${status} (now ${Math.round(stacksOf(this.sides[owner.side], status))})` });
+  }
+
+  /** `pct` % of what `status` charged last round (the build's carried_counters): it counts as charged now (Echo, user 2026-12-24). */
+  gainCarriedCounter(owner: CombatItem, status: string, pct: number) {
+    const from = owner.side === 'player' ? this.loadout : this.enemyLoadout;
+    const n = (parseAbbrev(from?.layoutData.carried_counters?.[status] ?? 0) * pct) / 100;
+    if (n <= 0) return;
+    addStacks(this.sides[owner.side], status, n, owner.side);
+    this.logOn && this.emitLog({ type: 'status', side: owner.side, source: owner.id, detail: `${owner.name}: starts with ${Math.round(n)} ${status} from last round` });
+  }
+
+  releaseCounter(owner: CombatItem, status: string, keep = false) {
+    // Two Deathrattles that keep their charge: each release is a killing blow that sets the other one off. Once each is
+    // enough, or it never ends [UNVERIFIED: who falls first].
+    if (this.releasing.has(owner.side)) return;
+    const own = this.sides[owner.side];
+    const n = stacksOf(own, status);
+    if (n <= 0) return;
+    if (!keep) {
+      removeStacks(own, status, n);
+      this.countSpent(owner, status, n);
+    }
+    this.logOn && this.emitLog({ type: 'effect', side: owner.side, source: owner.id, detail: `${owner.name}: releases ${Math.round(n)} ${status}` });
+    this.releasing.add(owner.side);
+    try {
+      this.damage(own, this.sides[other(owner.side)], n, 'effect', owner);
+    } finally {
+      this.releasing.delete(owner.side);
+    }
+  }
+
   // ---------------------------------------------------------------- statuses
 
   applyStatus(owner: CombatItem, target: Combatant, status: string, stacks: number, depth: number, durationS?: number) {
@@ -1718,7 +1735,7 @@ class Battle implements EffectApi {
       const wasStunned = def.behaviour === 'stun' && this.stunned(target);
       setNonStacking(target, status, inflicter, this.tick, until, this.cfg.combat.stun_reapply);
       if (owner) this.bumpReport(owner, status, 1);
-      if (owner) this.trace.outcome(owner.side, owner.id, owner.name, `status:${status}`, this.fighterRef(target), { amount: 1, seconds: durationS });
+      if (owner) this.trace.outcome(owner.side, owner.id, owner.name, `status:${status}`, fighterRef(target), { amount: 1, seconds: durationS });
       this.logOn && this.emitLog({
         type: 'status',
         side: inflicter,
@@ -1750,7 +1767,7 @@ class Battle implements EffectApi {
     if (n <= 0) return;
     addStacks(target, status, n, inflicter, until);
     if (owner) this.bumpReport(owner, status, n);
-    if (owner) this.trace.outcome(owner.side, owner.id, owner.name, `status:${status}`, this.fighterRef(target), { amount: n, seconds: durationS });
+    if (owner) this.trace.outcome(owner.side, owner.id, owner.name, `status:${status}`, fighterRef(target), { amount: n, seconds: durationS });
     // "Inflict the enemy's most common debuff": also under that effect's own tab, by the status it picked.
     if (owner && this.traceCtx?.owner === owner && this.traceCtx.category === 'status:picked') {
       this.trace.outcome(owner.side, owner.id, owner.name, 'status:picked', this.statusRef(status, target.side), { amount: n, seconds: durationS });
@@ -1779,7 +1796,7 @@ class Battle implements EffectApi {
         const foe = this.sides[inflicter];
         addStacks(foe, status, back, target.side, until);
         this.moves[target.side].reflected += back;
-        this.trace.outcome(target.side, 'reflect', 'Reflected', `status:${status}`, this.fighterRef(foe), { amount: back });
+        this.trace.outcome(target.side, 'reflect', 'Reflected', `status:${status}`, fighterRef(foe), { amount: back });
         this.logOn && this.emitLog({ type: 'status', side: target.side, target: foe.side, status, amount: back, detail: `${target.name}: reflects ${back} ${status} onto ${foe.name} (now ${stacksOf(foe, status)})` });
       }
     }
@@ -1839,7 +1856,7 @@ class Battle implements EffectApi {
     if (!per) return;
     this.trace.fire(holder.side, `status:${status}`, this.statusName(status), `status:${status}`);
     const healed = this.heal(holder, stacks * per.ratio * (per.scales_with === 'hp' ? holder.maxHp : this.atkOf(holder)), undefined, status === 'vamp');
-    this.trace.outcome(holder.side, `status:${status}`, this.statusName(status), `status:${status}`, this.fighterRef(holder), { amount: healed });
+    this.trace.outcome(holder.side, `status:${status}`, this.statusName(status), `status:${status}`, fighterRef(holder), { amount: healed });
     this.logOn && this.emitLog({ type: 'note', side: holder.side, detail: `(${status} ×${stacks})` });
   }
 
@@ -1882,9 +1899,13 @@ class Battle implements EffectApi {
   private statusTimers() {
     for (const side of this.order) {
       const c = this.sides[side];
-      for (const [id, s] of [...c.statuses]) {
+      // Listed first: a proc can add or remove statuses.
+      const held: { id: string; s: StatusStack; d: StatusData }[] = [];
+      for (const [id, s] of c.statuses) {
         const d = this.defs.get(id);
-        if (d?.trigger !== 'timer') continue;
+        if (d?.trigger === 'timer') held.push({ id, s, d });
+      }
+      for (const { id, s, d } of held) {
         // Venom's blessing: the inflicter's Poison ticks faster (<status>_interval_bonus_s, negative = faster).
         const base = d.interval_s ?? this.cfg.timing.status_timer_seconds;
         const bonus = d.behaviour === 'damage_holder' ? this.stat(this.sides[s.inflicter], `${id}_interval_bonus_s`) : 0;
@@ -1903,15 +1924,12 @@ class Battle implements EffectApi {
   /** passive execute effects: the enemy dies the moment the condition holds. */
   private checkExecutes() {
     for (const side of this.order) {
-      for (const it of this.owners(this.sides[side])) {
-        for (const { effect, index } of it.effects) {
-          if (effect.trigger !== 'passive' || effect.action !== 'execute') continue;
-          if (effect.condition && !this.conditionHolds(it, effect.condition)) continue;
-          this.runEffect(it, effect, index, 0);
-          if (this.fightOver || this.dying.size) {
-            this.settleDeaths();
-            return;
-          }
+      for (const { owner, effect, index } of this.effectIndex(side).executes) {
+        if (effect.condition && !this.conditionHolds(owner, effect.condition)) continue;
+        this.runEffect(owner, effect, index, 0);
+        if (this.fightOver || this.dying.size) {
+          this.settleDeaths();
+          return;
         }
       }
     }
@@ -1933,8 +1951,7 @@ class Battle implements EffectApi {
   }
 
   /** An item's "Every Ns" (owner, 2026-12-26: haste speeds up all of them, only pets and weapon skills are fixed): it gains 1 + haste per tick and is due at the full interval, keeping what's left over. */
-  private hastedTimerDue(it: CombatItem, index: number, intervalS: number): boolean {
-    const key = `${it.side}:${it.id}:${index}`;
+  private hastedTimerDue(it: CombatItem, key: string, intervalS: number): boolean {
     const full = this.ticksFor(intervalS);
     const progress = (this.hastedTimers.get(key) ?? 0) + Math.max(0, 1 + this.hasteOf(it) / 100);
     const due = progress >= full - 1e-9;
@@ -1944,17 +1961,14 @@ class Battle implements EffectApi {
 
   private effectTimers() {
     for (const side of this.order) {
-      for (const it of [...this.owners(this.sides[side])]) {
-        for (const { effect, index } of it.effects) {
-          if (effect.trigger !== 'timer') continue;
-          if (effect.until_s !== undefined && this.tick > Math.round(effect.until_s / this.tickS)) continue;
-          const due =
-            (effect.interval_s !== undefined && (it.kind !== 'skill' ? this.hastedTimerDue(it, index, effect.interval_s) : this.tick % this.ticksFor(effect.interval_s) === 0)) ||
-            (effect.at_s !== undefined && this.tick === Math.max(1, Math.round(effect.at_s / this.tickS)));
-          if (!due) continue;
-          this.runEffect(it, effect, index, 0);
-          if (this.fightOver) return;
-        }
+      for (const { owner, effect, index, key } of this.effectIndex(side).timers) {
+        if (effect.until_s !== undefined && this.tick > Math.round(effect.until_s / this.tickS)) continue;
+        const due =
+          (effect.interval_s !== undefined && (owner.kind !== 'skill' ? this.hastedTimerDue(owner, key, effect.interval_s) : this.tick % this.ticksFor(effect.interval_s) === 0)) ||
+          (effect.at_s !== undefined && this.tick === Math.max(1, Math.round(effect.at_s / this.tickS)));
+        if (!due) continue;
+        this.runEffect(owner, effect, index, 0);
+        if (this.fightOver) return;
       }
     }
   }
@@ -2010,15 +2024,21 @@ class Battle implements EffectApi {
     }
   }
 
-  /** Flesh Burst: + bonus × (Block removed in this trigger ÷ my max HP). */
-  removedBlockBonus(owner: CombatItem, effect: ItemEffect): number {
-    if (!effect.bonus_per_removed_block || this.removedBlock <= 0) return 0;
-    const per = this.scaled(owner, effect.bonus_per_removed_block);
-    return per === null ? 0 : (per * this.removedBlock) / Math.max(1, this.sides[owner.side].maxHp);
-  }
-
-  note(owner: CombatItem, text: string) {
-    this.logOn && this.emitLog({ type: 'note', side: owner.side, source: owner.id, detail: `${owner.name}: ${text}` });
+  /** What a side's effects are set off by, kept until either bag changes (transform clears it: it changes a bag in place). */
+  private effectIndex(side: Side): EffectIndex {
+    const me = this.sides[side];
+    const them = this.sides[other(side)];
+    const mine = me.items.length + (me.skillSources?.length ?? 0);
+    const theirs = them.items.length + (them.skillSources?.length ?? 0);
+    const now = this.listenerCache[side];
+    if (now && now.mine === me.items && now.theirs === them.items && now.counts[0] === mine && now.counts[1] === theirs) return now;
+    const index: EffectIndex = { mine: me.items, theirs: them.items, counts: [mine, theirs], byTrigger: new Map(), timers: [], executes: [] };
+    for (const owner of this.owners(me))
+      for (const { effect, index: i } of owner.effects) {
+        if (effect.trigger === 'timer') index.timers.push({ owner, effect, index: i, key: `${owner.side}:${owner.id}:${i}` });
+        else if (effect.trigger === 'passive' && effect.action === 'execute') index.executes.push({ owner, effect, index: i });
+      }
+    return (this.listenerCache[side] = index);
   }
 
   /**
@@ -2026,13 +2046,11 @@ class Battle implements EffectApi {
    * the opponent's that listen to my events (listen: enemy). Kept per side and trigger until either bag changes.
    */
   private listenersFor(trigger: ItemEffect['trigger'], side: Side): Listener[] {
-    const me = this.sides[side];
-    const them = this.sides[other(side)];
-    const stamp = [me.items, me.items.length, me.skillSources?.length ?? 0, them.items, them.items.length, them.skillSources?.length ?? 0];
-    let cache = this.listenerCache[side];
-    if (!cache || cache.stamp.some((v, i) => v !== stamp[i])) cache = this.listenerCache[side] = { stamp, byTrigger: new Map() };
+    const cache = this.effectIndex(side);
     let list = cache.byTrigger.get(trigger);
     if (list) return list;
+    const me = this.sides[side];
+    const them = this.sides[other(side)];
     list = [];
     const matches = (t: ItemEffect['trigger']) => t === trigger || (trigger === 'on_activation' && t === 'on_use');
     for (const [owners, listening] of [[this.owners(me), false], [this.owners(them), true]] as const)
@@ -2055,12 +2073,6 @@ class Battle implements EffectApi {
   /** Something already saved this side from the killing blow being worked out. */
   private lethalSaved(side: Side): boolean {
     return !!this.lethalCtx && (this.lethalCtx.toOne || this.lethalCtx.avoid || hasBehaviour(this.sides[side], this.defs, 'invincible'));
-  }
-
-  /** The time limit defeats `side`: its counters are released first (Echoing Pain, official notes 1.33.0). True if that killed the other side. */
-  private releaseOnTimeout(side: Side): boolean {
-    for (const { owner, effect, index } of this.lethalListeners(side)) if (effect.action === 'release_counter') this.runEffect(owner, effect, index, 0);
-    return this.dying.has(other(side));
   }
 
   private emitInner(trigger: ItemEffect['trigger'], side: Side, ev: CombatItem | undefined, depth: number, status: string | undefined, amount: number) {
@@ -2135,7 +2147,7 @@ class Battle implements EffectApi {
     if (scale === 0) return;
     if (this.sealed(owner) && !(ev === owner && OWN_SKILL_TRIGGERS.has(effect.trigger) && !this.skillSealed(owner))) return;
     const key = `${owner.id}#${index}`;
-    const limitKey = this.limitKey(owner, effect, index);
+    const limitKey = effect.limit?.shared ? this.limitKey(owner, effect, index) : key;
     if (effect.limit && (this.limitCounts.get(limitKey) ?? 0) >= effect.limit.per_battle) return;
     const rate = this.cfg.timing.trigger_rate_limits[effect.trigger];
     if (rate !== undefined && (this.rateCounts.get(key) ?? 0) >= rate) return;
@@ -2202,16 +2214,6 @@ class Battle implements EffectApi {
     }
   }
 
-  /** A detailed stat in battle: Stat Details + conditional blessing bonuses that currently hold. */
-  private stat(c: Combatant, id: string): number {
-    let v = c.stats[id] ?? 0;
-    for (const b of c.conditionalStats) {
-      if (b.stat !== id || (b.until !== undefined && b.until <= this.tick) || !this.holdsFor(c, b.when)) continue;
-      v += b.dynamic ? this.scaledAmount(b.dynamic.owner, b.dynamic.effect) : b.amount;
-    }
-    return v;
-  }
-
   private conditionHolds(owner: CombatItem, cond: EffectCondition): boolean {
     return this.holdsFor(this.sides[owner.side], cond);
   }
@@ -2244,6 +2246,22 @@ class Battle implements EffectApi {
       const t = this.itemsById.get(id);
       return live.has(id) && t && this.matches(t, f);
     }).length;
+  }
+
+  /** Flesh Burst: + bonus × (Block removed in this trigger ÷ my max HP). */
+  removedBlockBonus(owner: CombatItem, effect: ItemEffect): number {
+    if (!effect.bonus_per_removed_block || this.removedBlock <= 0) return 0;
+    const per = this.scaled(owner, effect.bonus_per_removed_block);
+    return per === null ? 0 : (per * this.removedBlock) / Math.max(1, this.sides[owner.side].maxHp);
+  }
+
+  note(owner: CombatItem, text: string) {
+    this.logOn && this.emitLog({ type: 'note', side: owner.side, source: owner.id, detail: `${owner.name}: ${text}` });
+  }
+
+  /** Per-battle limit counter: per item, or one shared by every copy of the item on that side (limit.shared). */
+  private limitKey(it: CombatItem, effect: ItemEffect, index: number): string {
+    return effect.limit?.shared ? `${it.side}:${it.itemId}#${index}` : `${it.id}#${index}`;
   }
 
   // ---------------------------------------------------------------- EffectApi
@@ -2431,7 +2449,7 @@ class Battle implements EffectApi {
   addPlayerStat(owner: CombatItem, target: Combatant, stat: string, amount: number, durationS?: number) {
     if (!this.loadout.data.stats.has(stat)) this.warnOnce(`${owner.name}: unknown stat "${stat}".`);
     target.conditionalStats.push({ stat, amount, when: { who: 'self' }, label: owner.name, until: this.untilFor(durationS) });
-    this.trace.outcome(owner.side, owner.id, owner.name, `player_stat:${stat}`, this.fighterRef(target), { amount, seconds: durationS });
+    this.trace.outcome(owner.side, owner.id, owner.name, `player_stat:${stat}`, fighterRef(target), { amount, seconds: durationS });
     this.logOn && this.emitLog({ type: 'note', side: target.side, source: owner.id, detail: `${target.name}: ${stat} ${amount >= 0 ? '+' : ''}${amount}${durationS ? ` for ${durationS}s` : ''}` });
   }
 
@@ -2509,7 +2527,7 @@ class Battle implements EffectApi {
     // Past a full cooldown: the item goes off on the next tick and `advance` keeps the rest, like any leftover progress.
     item.progress = this.cfg.combat.refund_carries_over ? before + share : Math.min(1 - 1e-6, before + share);
     // Amount: % of a cooldown actually given back.
-    this.ctxOutcome('cooldown', this.itemRef(item), { amount: 100 * (item.progress - before) });
+    this.ctxOutcome('cooldown', itemRef(item), { amount: 100 * (item.progress - before) });
   }
 
   /** A seeded random pick of `n` items (activate_item / attack with pick_random). */
@@ -2527,7 +2545,7 @@ class Battle implements EffectApi {
 
   addBonus(item: CombatItem, stat: ItemStatPct, amount: number, durationS?: number, untilHit?: boolean) {
     item.dynamic[stat] += amount;
-    this.ctxOutcome(`stat:${stat}`, this.itemRef(item), { amount, seconds: durationS });
+    this.ctxOutcome(`stat:${stat}`, itemRef(item), { amount, seconds: durationS });
     if (untilHit) this.untilHit.push({ item, stat, amount });
     else if (durationS !== undefined) this.timedBonuses.push({ item, stat, amount, until: this.tick + this.ticksFor(durationS) });
   }
@@ -2551,7 +2569,7 @@ class Battle implements EffectApi {
   }
 
   addCombatStat(target: Combatant, stat: string, amount: number, durationS?: number) {
-    this.ctxOutcome(`combat_stat:${stat}`, this.fighterRef(target), { amount, seconds: durationS });
+    this.ctxOutcome(`combat_stat:${stat}`, fighterRef(target), { amount, seconds: durationS });
     if (durationS === undefined) target.combatStats[stat] = (target.combatStats[stat] ?? 0) + amount;
     else target.timedStats.push({ stat, amount, until: this.tick + this.ticksFor(durationS) });
     this.logOn && this.emitLog({ type: 'note', side: target.side, detail: `${target.name}: ${stat} ${amount >= 0 ? '+' : ''}${amount}${durationS ? ` for ${durationS}s` : ''}` });
@@ -2568,7 +2586,7 @@ class Battle implements EffectApi {
   seal(item: CombatItem, durationS: number, by: CombatItem) {
     const prev = item.sealedUntil;
     item.sealedUntil = Math.max(item.sealedUntil, this.tick + this.ticksFor(durationS));
-    this.trace.seal(by.side, by.id, by.name, this.itemRef(item), this.tick, prev, item.sealedUntil, this.tickS);
+    this.trace.seal(by.side, by.id, by.name, itemRef(item), this.tick, prev, item.sealedUntil, this.tickS);
     this.logOn && this.emitLog({ type: 'status', side: by.side, source: by.id, item: item.id, detail: `${by.name}: seals ${item.name} for ${durationS}s` });
   }
 
@@ -2686,14 +2704,6 @@ class Battle implements EffectApi {
     return this.defs.get(id)?.name ?? id;
   }
 
-  private fighterRef(c: Combatant): TargetRef {
-    return { key: `fighter:${c.side}:${c.name}`, name: c.name, side: c.side, kind: 'fighter' };
-  }
-
-  private itemRef(it: CombatItem): TargetRef {
-    return { key: it.id, name: it.name, side: it.side, kind: 'item' };
-  }
-
   private statusRef(id: string, holder: Side): TargetRef {
     return { key: `status:${holder}:${id}`, name: this.statusName(id), side: holder, kind: 'status' };
   }
@@ -2711,24 +2721,9 @@ class Battle implements EffectApi {
   }
 
   private frameSide(c: Combatant): FrameSide {
-    const before = this.frameItems[c.side];
-    const items = before && before.length === c.items.length && c.items.every((it, i) => it.id === before[i]) ? before : c.items.map((it) => it.id);
-    this.frameItems[c.side] = items;
-    return {
-      hp: c.hp,
-      maxHp: c.maxHp,
-      block: c.block,
-      berserk: c.berserkEnabled ? c.berserkStacks : 0,
-      statuses: Object.fromEntries([...c.statuses].filter(([, v]) => v.stacks > 0).map(([k, v]) => [k, v.stacks])),
-      items,
-      charge: c.items.map((it) => this.chargeOf(it)),
-      sealed: c.items.filter((it) => this.sealed(it)).map((it) => it.id),
-    };
-  }
-
-  private chargeOf(it: CombatItem): number {
-    if (it.baseCooldown !== null && !it.schedule && (it.maxAttacks === null || it.attacks < it.maxAttacks)) return Math.max(0, Math.min(1, it.progress));
-    return it.skill?.intervalTicks ? Math.min(1, it.skill.ticks / it.skill.intervalTicks) : -1;
+    const side = frameSide(c, this.tick, this.frameItems[c.side]);
+    this.frameItems[c.side] = side.items;
+    return side;
   }
 
   private report(c: Combatant): CombatantReport {
@@ -2740,11 +2735,6 @@ class Battle implements EffectApi {
       damageDealt: this.dealt[c.side],
       damageTaken: this.taken[c.side],
     };
-  }
-
-  /** Per-battle limit counter: per item, or one shared by every copy of the item on that side (limit.shared). */
-  private limitKey(it: CombatItem, effect: ItemEffect, index: number): string {
-    return effect.limit?.shared ? `${it.side}:${it.itemId}#${index}` : `${it.id}#${index}`;
   }
 
   /** Invincible, or with an unused save from a killing blow that makes it Invincible (Celestial Shield). */

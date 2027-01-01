@@ -1,7 +1,7 @@
 /** What you can do with the items of the bag being edited: put in, copy, move, turn, store, drag, remove, select. */
 import { useRef, useState } from 'react';
 import { findFirstFit, findNearestFit, footprintOf } from '../../engine/bag';
-import { solidLayout } from '../../engine/combat/setup';
+import { solidLayout } from '../../engine/combat/spawns';
 import type { GameData, Gear, Item } from '../../engine/loader';
 import { buildLoadout, nextGearDef } from '../../engine/loadout';
 import { useDragOff } from '../components/DragOff';

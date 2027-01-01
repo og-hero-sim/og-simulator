@@ -186,6 +186,16 @@ export function buildValue(loadout: Pick<Loadout, 'entries'>): { total: number; 
   return { total, items, unknown };
 }
 
+/** The entries these ids stand for, for buildLayout (every optimizer try builds a bag: only what's in it is looked up). */
+export function shapesOf(data: GameData, ids: readonly string[]): Map<string, Item | Gear> {
+  const out = new Map<string, Item | Gear>();
+  for (const id of ids) {
+    const def = data.gear.get(id) ?? data.items.get(id);
+    if (def) out.set(id, def);
+  }
+  return out;
+}
+
 /** "Wyrdwood Staff #2" for a copy, the plain name otherwise. */
 export const copyName = (name: string, n: number | undefined) => (n ? `${name} #${n}` : name);
 
@@ -236,8 +246,7 @@ export function buildLoadout(data: GameData, profile: Profile, layoutData: Layou
     }
   }
 
-  const defs = new Map<string, Item | Gear>([...data.items, ...data.gear, ...instanceDefs]);
-  const layout = buildLayout(bag, placements, defs);
+  const layout = buildLayout(bag, placements, new Map([...shapesOf(data, placements.map((p) => p.itemId)), ...instanceDefs]));
   return { data, profile, heroId, hero, partnerId, partner, bag, layout, layoutData, entries, issues };
 }
 

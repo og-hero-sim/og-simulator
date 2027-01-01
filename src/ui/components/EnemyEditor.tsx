@@ -1,7 +1,7 @@
 /** The form for a custom enemy: its stats, attacks, statuses and build. */
 import { useState } from 'react';
 import { IMMUNITIES, ABBREV_RE } from '../../engine/model';
-import { enemyKind } from '../../engine/combat/setup';
+import { enemyKind } from '../../engine/combat/enemy';
 import type { Inline } from '../state/battleKinds';
 import { Dialog } from './Dialog';
 import { NumInput } from './NumInput';

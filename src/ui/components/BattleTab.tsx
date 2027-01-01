@@ -12,7 +12,9 @@
  */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { chapterInfo } from '../../engine/chapters';
-import { carriedCounterSources, carryOverAtkSources, syncSpawnPlacements, withTestStats, withoutPets } from '../../engine/combat/setup';
+import { carriedCounterSources, carryOverAtkSources } from '../../engine/combat/skillSources';
+import { syncSpawnPlacements, withoutPets } from '../../engine/combat/spawns';
+import { withTestStats } from '../../engine/combat/setup';
 import { battleFlags } from '../../engine/combat/relevance';
 import type { GameData } from '../../engine/loader';
 import { buildClasses, buildLoadout } from '../../engine/loadout';

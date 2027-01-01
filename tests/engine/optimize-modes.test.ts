@@ -5,7 +5,8 @@ import { runBattle } from '../../src/engine/combat/battle';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { buildLoadout } from '../../src/engine/loadout';
 import { LayoutSchema } from '../../src/engine/model';
-import { type OptimizeOptions, damageScore, matchScore, optimize, optimizeStaged, scoredBattle } from '../../src/engine/optimize';
+import { type OptimizeOptions, optimize, optimizeStaged } from '../../src/engine/optimize';
+import { damageScore, matchScore, scoredBattle } from '../../src/engine/optimizer/score';
 import { bagForMode, optimizeSetup } from '../../src/ui/state/optimizeSetup';
 import { DATA_, ENEMY, combatLoadout, combatProfile } from '../combat-fixture';
 

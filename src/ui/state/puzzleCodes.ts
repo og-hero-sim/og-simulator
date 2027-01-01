@@ -3,7 +3,7 @@
  * in the regular simulator", "imports too"): the same codes as Export and Import on the Build page.
  */
 import { parse as parseYaml, stringify } from 'yaml';
-import { isSpawnItem } from '../../engine/combat/setup';
+import { isSpawnItem } from '../../engine/combat/spawns';
 import type { GameData } from '../../engine/loader';
 import { applySetup, setupFromProfile } from '../../engine/layoutSetup';
 import type { LayoutData, Profile } from '../../engine/model';
@@ -11,7 +11,7 @@ import { type OwnBuild, accountOf, decodeOwnBuild, encodeOwnBuild, limitsOfAccou
 import { ARENA_CODE, decodeEntry, encodeLeagueBuild } from '../../engine/arena/code';
 import { arenaSeedParts } from '../../engine/arena/puzzle';
 import { type ArenaEntry, type Limits, RANDOM, entryIssues, entryOf, gearIds, keepSetup, limitsOf, linkChoices, loadoutOf, mythicPieces, sideOf } from '../../engine/arena/league';
-import { shopItemsFor } from '../../engine/optimize';
+import { shopItemsFor } from '../../engine/optimizer/arrange';
 import type { Slot } from '../../engine/enhanced';
 import { type CodeParts, decodeBuildCode, encodeBuildCode, mergeCodeParts } from '../../engine/saves/buildCode';
 import { readAccount, readBuild, writeAccount, writeBuild } from '../../engine/saves';

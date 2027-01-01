@@ -8,7 +8,7 @@ import { type Cell, cellKey, isUsable, occupantsAt, resolveDots } from '../../en
 import { activeEffects, dotAffects } from '../../engine/effects/resolve';
 import type { ItemEffect } from '../../engine/model';
 import { type Loadout, type LoadoutIssue, copyName, copyNumbers } from '../../engine/loadout';
-import { isSpawnItem } from '../../engine/combat/setup';
+import { isSpawnItem } from '../../engine/combat/spawns';
 import { type KeyAction, keyAction } from '../state/layoutOps';
 import { setPointerCell } from '../state/pointerCell';
 import { type DragItem, beginDrag, byFinger, cellUnder, dragJustEnded, heldCellPoint, playDrop, turnPoint, useDraggedId, useDragState, useDropTarget } from '../drag';

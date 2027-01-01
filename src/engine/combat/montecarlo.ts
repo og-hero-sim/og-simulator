@@ -3,7 +3,7 @@ import type { GameData } from '../loader';
 import type { Loadout } from '../loadout';
 import type { LayoutData } from '../model';
 import { type BattleOptions, BattleSetupError, runBattle } from './battle';
-import type { EnemyInput } from './setup';
+import type { EnemyInput } from './enemy';
 import type { BattleResult } from './types';
 
 interface Distribution {

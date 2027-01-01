@@ -13,7 +13,7 @@ import type { BattleResult } from '../../engine/combat/types';
 import { type Loadout, buildHeroIds } from '../../engine/loadout';
 import type { EnemyBuild } from '../../engine/model';
 import { formatShown } from '../../engine/numbers';
-import { type EnemyInput, enemyKind, hasPlayerItems } from '../../engine/combat/setup';
+import { type EnemyInput, enemyKind, hasPlayerItems } from '../../engine/combat/enemy';
 import { BattleBreakdown } from './BattleBreakdown';
 import { BattleReplay } from './BattleReplay';
 import { Chip, StatTile, StatusChip, StatusIcon, Thumb } from './Chips';

@@ -1,5 +1,5 @@
 /** The puzzles' bags: pets' items are in them to move around, like on the Build page (owner, 2026-12-30: "let me spawn and rearrange my pets in the puzzles"). */
-import { isSpawnItem, syncSpawnPlacements } from '../../engine/combat/setup';
+import { isSpawnItem, syncSpawnPlacements } from '../../engine/combat/spawns';
 import { enhancerOf } from '../../engine/enhanced';
 import type { GameData } from '../../engine/loader';
 import { buildLoadout } from '../../engine/loadout';

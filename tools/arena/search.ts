@@ -15,7 +15,8 @@ import { costOf, realismOf, suggestedCoins } from '../../src/engine/arena/realis
 import { ratingsOf } from '../../src/engine/arena/groups';
 import { winShare } from '../../src/engine/arena/puzzle';
 import type { Gear } from '../../src/engine/loader';
-import { optimize, shopItemsFor } from '../../src/engine/optimize';
+import { optimize } from '../../src/engine/optimize';
+import { shopItemsFor } from '../../src/engine/optimizer/arrange';
 import { fromStrongBuild, scatter } from '../../src/engine/placement/puzzle';
 import { opponentOf } from '../../src/engine/placement/score';
 import { Rng } from '../../src/engine/rng';

@@ -3,13 +3,14 @@
  * data/arena_builds.yaml. Used by `npm run arena-builds` and by the Discord bot, which adds each day's top players' builds
  * (owner, 2026-12-29: "we need to add top user builds from each day as some of the new meta competitors").
  */
+import { bagLines } from '../bagLines';
 import { runBattle } from '../combat/battle';
 import type { ArenaDay, GameData } from '../loader';
 import type { ArenaBuild } from '../model';
-import { type Breakdown, addToBreakdown } from '../optimize';
+import { type Breakdown, addToBreakdown } from '../optimizer/score';
 import { opponentOf } from '../placement/score';
 import { ratingsOf } from './groups';
-import { type ArenaEntry, type Limits, arenaRules, bagLines, entryIssues, fromArenaBuild, gearIds, limitsOf, loadoutOf, sameShare, sideOf } from './league';
+import { type ArenaEntry, type Limits, arenaRules, entryIssues, fromArenaBuild, gearIds, limitsOf, loadoutOf, sameShare, sideOf } from './league';
 import { winShare } from './puzzle';
 import { costOf, realismOf, suggestedCoins, tooDear } from './realism';
 

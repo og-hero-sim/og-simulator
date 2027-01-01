@@ -9,7 +9,7 @@
  */
 import { BattleSetupError } from '../../engine/combat/battle';
 import { resolveEnemies } from '../../engine/combat/montecarlo';
-import type { EnemyInput } from '../../engine/combat/setup';
+import type { EnemyInput } from '../../engine/combat/enemy';
 import type { GameData } from '../../engine/loader';
 import type { Battle, BattleKind, Section } from './battleKinds';
 

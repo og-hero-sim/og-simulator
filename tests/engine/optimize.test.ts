@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { runBattle } from '../../src/engine/combat/battle';
 import { buildLoadout } from '../../src/engine/loadout';
 import { LayoutSchema } from '../../src/engine/model';
-import { type OptimizeOptions, boostsFor, countersFor, matchScore, optimize, rolesOf } from '../../src/engine/optimize';
+import { type OptimizeOptions, optimize } from '../../src/engine/optimize';
+import { boostsFor, countersFor, rolesOf } from '../../src/engine/optimizer/roles';
+import { matchScore } from '../../src/engine/optimizer/score';
 import { DATA_, ENEMY, combatData, combatLoadout, combatProfile } from '../combat-fixture';
 
 const OPTS: OptimizeOptions = { seeds: 1, iterations: 150, shieldWeight: 50, allowItemChanges: false, temperature: 0, seedBase: 1, searchSeed: 7, durationS: 4.5 };

@@ -3,12 +3,13 @@
  * auras, HP and ATK), so only the build decides. A build is a hero, gear, pets, skill links and a bag; its stars and
  * rarities always come from the league, never from the player.
  */
-import { isSpawnItem, wantedSpawns } from '../combat/setup';
+import { placementsOf } from '../bagLines';
+import { isSpawnItem, wantedSpawns } from '../combat/spawns';
 import { type Slot, slotIssue } from '../enhanced';
 import type { GameData, Gear, Hero } from '../loader';
 import { type Loadout, buildLoadout } from '../loadout';
 import { type ArenaBuild, type LayoutData, type Profile, RARITIES, type Rarity } from '../model';
-import { shopItemsFor } from '../optimize';
+import { shopItemsFor } from '../optimizer/arrange';
 import { parseAbbrev } from '../numbers';
 import { Rng } from '../rng';
 import { petCost, validateLoadout } from '../validate';
@@ -205,20 +206,13 @@ export function entryOf(profile: Profile, placements: readonly Placement[]): Are
 /** Only there when there are any, like the enhanced slots. */
 const extras = (blessings?: readonly string[], skins?: readonly string[]) => ({ ...(blessings?.length ? { blessings: [...blessings] } : {}), ...(skins?.length ? { skins: [...skins] } : {}) });
 
-const LINE = (p: Placement) => `${p.item} ${p.x} ${p.y} ${p.rotation}`;
-export const bagLines = (ps: readonly Placement[]): string[] => ps.map(LINE);
-
 /** A build of the data file as an entry. */
 export function fromArenaBuild(b: ArenaBuild): ArenaEntry {
-  const placements = b.bag.map((line, i): Placement => {
-    const [item, x, y, rotation] = line.split(' ') as [string, string, string, string];
-    return { id: `p${i + 1}`, item, x: Number(x), y: Number(y), rotation: Number(rotation) as Placement['rotation'], supply: false };
-  });
   const slots = b.slots?.map((s): Slot => {
     const [x, y] = s.split(' ').map(Number) as [number, number];
     return { x, y };
   });
-  return { hero: b.hero, gear: b.gear, mythic: [...b.mythic], pets: [...b.pets], links: [...b.links], placements, ...extras(b.blessings, b.skins), ...(slots?.length ? { slots } : {}) };
+  return { hero: b.hero, gear: b.gear, mythic: [...b.mythic], pets: [...b.pets], links: [...b.links], placements: placementsOf(b.bag), ...extras(b.blessings, b.skins), ...(slots?.length ? { slots } : {}) };
 }
 
 /** The ratings (0 to 1, groups.ts) of a league's builds, in the file's order. */

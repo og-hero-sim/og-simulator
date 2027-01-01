@@ -202,7 +202,7 @@ describe('chapters', () => {
 
 describe('the raid boss (SPEC §7.5)', () => {
   it("ignores Execute and takes nothing from damage based on its HP", async () => {
-    const { buildEnemy } = await import('../../src/engine/combat/setup');
+    const { buildEnemy } = await import('../../src/engine/combat/enemy');
     const boss = data.enemies.get('raid_boss')!;
     expect(boss.immunities).toEqual(expect.arrayContaining(['execute', 'hp_based']));
     expect(boss.boss).toBe(true);

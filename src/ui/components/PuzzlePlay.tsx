@@ -2,7 +2,7 @@
 import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { battleStartStats, runBattle } from '../../engine/combat/battle';
 import type { MonteCarloResult } from '../../engine/combat/montecarlo';
-import { isSpawnItem } from '../../engine/combat/setup';
+import { isSpawnItem } from '../../engine/combat/spawns';
 import { type Slot, enhancerOf, toggleEnhancedCell } from '../../engine/enhanced';
 import { buildSynergyReport } from '../../engine/effects/synergy';
 import type { GameData } from '../../engine/loader';

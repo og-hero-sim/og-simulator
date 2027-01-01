@@ -1,16 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  DataLoadError,
-  type Issue,
-  type SourceFile,
-  formatIssue,
-  loadGameData,
-  loadGameDataOrThrow,
-  loadProfile,
-  mergeEntry,
-} from '../../src/engine/loader';
+import { DataLoadError, type Issue, type SourceFile, formatIssue, loadGameData, loadGameDataOrThrow, loadProfile } from '../../src/engine/loader';
+import { mergeEntry } from '../../src/engine/loader-merge';
 import { sellValue, slugify } from '../../src/engine/model';
 
 const DATA = join(__dirname, '..', '..', 'data');

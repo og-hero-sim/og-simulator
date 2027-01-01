@@ -10,7 +10,7 @@ import { type ArenaEntry, limitsOf, loadoutOf, sideOf } from '../../src/engine/a
 import { runBattle } from '../../src/engine/combat/battle';
 import type { GameData, Gear } from '../../src/engine/loader';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
-import { shopItemsFor } from '../../src/engine/optimize';
+import { shopItemsFor } from '../../src/engine/optimizer/arrange';
 import { scatter } from '../../src/engine/placement/puzzle';
 import { opponentOf } from '../../src/engine/placement/score';
 import { Rng } from '../../src/engine/rng';

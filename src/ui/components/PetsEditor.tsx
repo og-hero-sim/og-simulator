@@ -1,7 +1,7 @@
 /** The Pets box, and what pets cost to bring. */
 import { IconText } from '../keywordIcons';
 import { Chips, PicGroups, SlotHost, StarChips, ToggleChip } from './SlotPopout';
-import { lastingSpawns } from '../../engine/combat/setup';
+import { lastingSpawns } from '../../engine/combat/spawns';
 import type { GameData } from '../../engine/loader';
 import { PetRarity, type Profile } from '../../engine/model';
 import { petSkillText } from '../state/petText';

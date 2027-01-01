@@ -1,7 +1,7 @@
 import type { GameData } from '../loader';
 import type { LayoutData } from '../model';
 import { resolveEnemies } from './montecarlo';
-import { enemyKind } from './setup';
+import { enemyKind } from './enemy';
 
 /** What kinds of fight a battle holds: a fight against a player (PvP) and/or against a boss. */
 export interface FightFlags {

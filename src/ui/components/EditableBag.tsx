@@ -1,6 +1,6 @@
 /** The Battle page's bags, whose items can be moved to try an arrangement. */
 import { useMemo, useState } from 'react';
-import { withoutPets } from '../../engine/combat/setup';
+import { withoutPets } from '../../engine/combat/spawns';
 import type { GameData } from '../../engine/loader';
 import { buildLoadout } from '../../engine/loadout';
 import type { Profile } from '../../engine/model';

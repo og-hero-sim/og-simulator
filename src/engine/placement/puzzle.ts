@@ -6,8 +6,9 @@
  * Heroes, gear and items are drawn by rank (each id gets its own random number from the seed, the lowest win), so a
  * new item in the data leaves most puzzles as they were.
  */
-import { distinctRotations, shopItemsFor, tryLayout } from '../optimize';
+import { distinctRotations, shopItemsFor, tryLayout } from '../optimizer/arrange';
 import { sizeMask } from '../bag';
+import { placementsOf } from '../bagLines';
 import type { GameData, Gear, Item } from '../loader';
 import { buildLoadout } from '../loadout';
 import type { LayoutData, Profile, StrongBuild } from '../model';
@@ -111,11 +112,7 @@ function accountWith(hero: string, gear: GearIds, extra: Pick<StrongBuild, 'myth
 
 /** A strong build as a profile and a bag. */
 export function fromStrongBuild(b: StrongBuild): { profile: Profile; layout: LayoutData } {
-  const placements = b.bag.map((line, i): Placement => {
-    const [item, x, y, rotation] = line.split(' ') as [string, string, string, string];
-    return { id: `p${i + 1}`, item, x: Number(x), y: Number(y), rotation: Number(rotation) as Placement['rotation'], supply: false };
-  });
-  return { profile: accountWith(b.hero, b.gear, b), layout: { hero: b.hero, placements } };
+  return { profile: accountWith(b.hero, b.gear, b), layout: { hero: b.hero, placements: placementsOf(b.bag) } };
 }
 
 /** The opponent's HP and ATK as a multiple of mine: steps of a quarter doubling, from 1/16 to 16 times. */

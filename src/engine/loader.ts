@@ -12,86 +12,20 @@
  *
  * Pure: takes file contents, so it runs in Node (see loader-node.ts), tests, and the browser.
  */
-import { LineCounter, parseDocument, isMap, isSeq } from 'yaml';
-import type { ZodIssue, ZodTypeAny } from 'zod';
-import { type Cell, parseFootprint, validateShapeDefinition, FootprintError } from './bag';
+import type { ZodTypeAny } from 'zod';
+import type { Cell } from './bag';
+import { crossCheck, placeable } from './loader-checks';
+import { clone, isPlainObject, mergeEntry, refsOf } from './loader-merge';
+import { type Category, type RawEntry, CATEGORIES, readEntries, readYaml, zodIssues } from './loader-read';
+import { TABLES } from './loader-tables';
 import {
-  AuraSchema,
-  SkinSchema,
-  RelicSchema,
-  BlessingSchema,
-  ConfigSchema,
-  TrainingDataSchema,
-  type TrainingData,
-  EnemySchema,
-  EnemyTraitSchema,
-  GEOMETRY_KEYS,
-  GearSchema,
-  HeroSchema,
-  ItemSchema,
-  PROVENANCE_KEYS,
-  PetSchema,
-  ProfileSchema,
-  StatRegistrySchema,
-  type Profile,
-  StatusSchema,
-  type AuraData,
-  type SkinData,
-  type RelicData,
-  type BlessingData,
-  type Config,
-  type EnemyData,
-  type EnemyTraitData,
-  type GearData,
-  type HeroData,
-  type ItemData,
-  type PetData,
-  type StatDef,
-  type StatusData,
-  type ChapterMonster,
-  ChapterMonstersFileSchema,
-  type PlacementTable,
-  PlacementTableSchema,
-  type ArenaBuild,
-  ArenaBuildsFileSchema,
-  type ArenaLeagues,
-  ArenaLeaguesFileSchema,
-  type RealBuild,
-  type StrongBuild,
-  RealBuildsFileSchema,
-  StrongBuildsFileSchema,
+  type ArenaBuild, type ArenaLeagues, type AuraData, type BlessingData, type ChapterMonster, type Config, type EnemyData, type EnemyTraitData,
+  type GearData, type HeroData, type ItemData, type PetData, type PlacementTable, type Profile, type RealBuild, type RelicData, type SkinData,
+  type StatDef, type StatusData, type StrongBuild, type TrainingData, AuraSchema, BlessingSchema, EnemySchema, EnemyTraitSchema, GearSchema, HeroSchema,
+  ItemSchema, PROVENANCE_KEYS, PetSchema, ProfileSchema, RelicSchema, SkinSchema, StatusSchema,
 } from './model';
 
 // ------------------------------------------------------------------ public types
-
-export const CATEGORIES = [
-  'items',
-  'gear',
-  'heroes',
-  'blessings',
-  'pets',
-  'auras',
-  'skins',
-  'relics',
-  'statuses',
-  'enemy_traits',
-  'enemies',
-] as const;
-export type Category = (typeof CATEGORIES)[number];
-
-const SCHEMAS: Record<Category, ZodTypeAny> = {
-  items: ItemSchema,
-  gear: GearSchema,
-  heroes: HeroSchema,
-  blessings: BlessingSchema,
-  pets: PetSchema,
-  auras: AuraSchema,
-  skins: SkinSchema,
-  relics: RelicSchema,
-  statuses: StatusSchema,
-  enemy_traits: EnemyTraitSchema,
-  enemies: EnemySchema,
-};
 
 export interface SourceFile {
   /** Path relative to the data directory, with forward slashes, e.g. "items.yaml". */
@@ -214,181 +148,21 @@ export function formatIssue(i: Issue): string {
   return `${i.level.toUpperCase()}${where ? ` ${where}` : ''}: ${i.message}`;
 }
 
-// ------------------------------------------------------------------ YAML reading
-
-interface RawEntry {
-  value: Record<string, unknown>;
-  file: string;
-  line: number;
-}
-
-/** Parse a YAML file, returning the JS value and a function giving the line of each top-level list entry. */
-function readYaml(file: SourceFile, issues: Issue[]): { value: unknown; entryLines: number[] } | null {
-  const lineCounter = new LineCounter();
-  const doc = parseDocument(file.text, { lineCounter, prettyErrors: false });
-  if (doc.errors.length > 0) {
-    for (const e of doc.errors) {
-      const line = e.linePos?.[0]?.line ?? (e.pos ? lineCounter.linePos(e.pos[0]).line : undefined);
-      issues.push({ level: 'error', file: file.path, line, message: `YAML syntax error: ${e.message.split('\n')[0]}` });
-    }
-    return null;
-  }
-  const entryLines: number[] = [];
-  if (isSeq(doc.contents)) {
-    for (const node of doc.contents.items) {
-      const offset = (node as { range?: [number, number, number] } | null)?.range?.[0] ?? 0;
-      entryLines.push(lineCounter.linePos(offset).line);
-    }
-  } else if (isMap(doc.contents)) {
-    entryLines.push(1);
-  }
-  return { value: doc.toJS(), entryLines };
-}
-
-function readEntries(file: SourceFile, issues: Issue[]): RawEntry[] {
-  const parsed = readYaml(file, issues);
-  if (!parsed) return [];
-  const { value, entryLines } = parsed;
-  if (value === null || value === undefined) return [];
-  if (!Array.isArray(value)) {
-    issues.push({ level: 'error', file: file.path, line: 1, message: 'File must contain a list of entries (each starting with "- id: …").' });
-    return [];
-  }
-  const out: RawEntry[] = [];
-  value.forEach((v, i) => {
-    const line = entryLines[i] ?? 1;
-    if (typeof v !== 'object' || v === null || Array.isArray(v)) {
-      issues.push({ level: 'error', file: file.path, line, message: `Entry ${i + 1} is not a mapping.` });
-      return;
-    }
-    const entry = v as Record<string, unknown>;
-    if (typeof entry.id !== 'string' || entry.id === '') {
-      issues.push({ level: 'error', file: file.path, line, message: `Entry ${i + 1} has no \`id\`.` });
-      return;
-    }
-    out.push({ value: entry, file: file.path, line });
-  });
-  return out;
-}
-
-// ------------------------------------------------------------------ merging
-
-const isPlainObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-
-function deepEqual(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
-
-const clone = <T>(v: T): T => (v === undefined ? v : (JSON.parse(JSON.stringify(v)) as T));
-
-/**
- * Merge a manual entry onto a wiki entry, field by field.
- * Nested objects merge; lists and values replace; null deletes.
- */
-export function mergeEntry(
-  base: Record<string, unknown>,
-  over: Record<string, unknown>,
-  record: (field: string, from: unknown, to: unknown) => void,
-): Record<string, unknown> {
-  const out = clone(base);
-  const skip = new Set<string>([...PROVENANCE_KEYS, 'replaces', 'confirmed', 'id']);
-
-  if (GEOMETRY_KEYS.some((k) => k in over)) {
-    for (const k of GEOMETRY_KEYS) {
-      if (k in out && !(k in over)) {
-        record(k, out[k], undefined);
-        delete out[k];
-      }
-    }
-  }
-
-  const walk = (target: Record<string, unknown>, src: Record<string, unknown>, prefix: string) => {
-    for (const [k, v] of Object.entries(src)) {
-      if (prefix === '' && skip.has(k)) continue;
-      const path = prefix ? `${prefix}.${k}` : k;
-      if (v === null) {
-        if (k in target) record(path, target[k], undefined);
-        delete target[k];
-      } else if (isPlainObject(v) && isPlainObject(target[k])) {
-        walk(target[k] as Record<string, unknown>, v, path);
-      } else if (!deepEqual(target[k], v)) {
-        record(path, target[k], v);
-        target[k] = clone(v);
-      }
-    }
-  };
-  walk(out, over, '');
-
-  const notes = [base.notes, over.notes].filter((n): n is string => typeof n === 'string' && n !== '');
-  if (notes.length > 0) out.notes = notes.join('\n');
-  return out;
-}
-
-// ------------------------------------------------------------------ references
-
-type RefSlot = { field: string; target: Category; get: () => string; set: (v: string) => void };
-
-function refsOf(category: Category, e: Record<string, unknown>): RefSlot[] {
-  const out: RefSlot[] = [];
-  const list = (key: string, target: Category) => {
-    const arr = e[key];
-    if (!Array.isArray(arr)) return;
-    arr.forEach((_, i) => {
-      if (typeof arr[i] === 'string') out.push({ field: `${key}.${i}`, target, get: () => arr[i], set: (v) => (arr[i] = v) });
-    });
-  };
-  const listOf = (key: string, sub: string, target: Category) => {
-    const arr = e[key];
-    if (!Array.isArray(arr)) return;
-    arr.forEach((o, i) => {
-      if (isPlainObject(o) && typeof o[sub] === 'string') {
-        out.push({ field: `${key}.${i}.${sub}`, target, get: () => o[sub] as string, set: (v) => (o[sub] = v) });
-      }
-    });
-  };
-  const one = (key: string, target: Category) => {
-    if (typeof e[key] === 'string') out.push({ field: key, target, get: () => e[key] as string, set: (v) => (e[key] = v) });
-  };
-  switch (category) {
-    case 'items':
-      list('merges_into', 'items');
-      list('components', 'items');
-      list('used_up_by', 'items');
-      one('hero_exclusive', 'heroes');
-      one('skin_exclusive', 'skins');
-      break;
-    case 'heroes':
-      listOf('supplies', 'item', 'items');
-      listOf('exclusive_items', 'item', 'items');
-      break;
-    case 'blessings':
-      one('hero', 'heroes');
-      break;
-    case 'skins':
-      one('hero', 'heroes');
-      listOf('spawns', 'item', 'items');
-      break;
-    case 'enemies':
-      list('traits', 'enemy_traits');
-      listOf('starting_statuses', 'status', 'statuses');
-      break;
-    default:
-      break;
-  }
-  return out;
-}
-
 // ------------------------------------------------------------------ main
 
-function zodIssues(issues: ZodIssue[], base: Omit<Issue, 'message' | 'level'>): Issue[] {
-  return issues.map((z) => ({
-    ...base,
-    level: 'error' as const,
-    field: z.path.join('.') || undefined,
-    message: z.message,
-  }));
-}
+const SCHEMAS: Record<Category, ZodTypeAny> = {
+  items: ItemSchema,
+  gear: GearSchema,
+  heroes: HeroSchema,
+  blessings: BlessingSchema,
+  pets: PetSchema,
+  auras: AuraSchema,
+  skins: SkinSchema,
+  relics: RelicSchema,
+  statuses: StatusSchema,
+  enemy_traits: EnemyTraitSchema,
+  enemies: EnemySchema,
+};
 
 function emptyData(): GameData {
   const aliases = Object.fromEntries(CATEGORIES.map((c) => [c, new Map<string, string>()])) as Record<
@@ -435,40 +209,9 @@ export function loadGameData(files: readonly SourceFile[]): LoadResult {
 
   for (const file of sorted) {
     if (!/\.ya?ml$/i.test(file.path)) continue;
-    if (file.path === 'stats.yaml') {
-      loadStats(file, data, issues);
-      continue;
-    }
-    if (file.path === 'config.yaml') {
-      loadConfig(file, data, issues);
-      continue;
-    }
-    if (file.path === 'training.yaml') {
-      loadTraining(file, data, issues);
-      continue;
-    }
-    if (file.path === 'chapter_monsters.yaml') {
-      loadChapterMonsters(file, data, issues);
-      continue;
-    }
-    if (file.path === 'placement_table.yaml') {
-      loadPlacementTable(file, data, issues);
-      continue;
-    }
-    if (file.path === 'arena_leagues.yaml') {
-      loadArenaLeagues(file, data, issues);
-      continue;
-    }
-    if (file.path === 'arena_builds.yaml') {
-      loadArenaBuilds(file, data, issues);
-      continue;
-    }
-    if (file.path === 'strong_builds.yaml') {
-      loadStrongBuilds(file, data, issues);
-      continue;
-    }
-    if (file.path === 'real_builds.yaml') {
-      loadRealBuilds(file, data, issues);
+    const table = TABLES.get(file.path);
+    if (table) {
+      table(file, data, issues);
       continue;
     }
     const db = /^([a-z_]+)(?:\.ya?ml|\/[^/]+)$/.exec(file.path);
@@ -654,146 +397,6 @@ export function loadGameDataOrThrow(files: readonly SourceFile[]): LoadResult {
   return res;
 }
 
-// ------------------------------------------------------------------ geometry
-
-/** Normalise geometry to cell lists and run the hard shape checks. */
-function placeable(entity: Record<string, unknown>, id: string, where: string, issues: Issue[]): boolean {
-  let shape: Cell[] | null = null;
-  let dots: Cell[] = [];
-  const toCells = (v: unknown): Cell[] => ((v as [number, number][] | undefined) ?? []).map(([x, y]) => ({ x, y }));
-  if (typeof entity.footprint === 'string') {
-    try {
-      const fp = parseFootprint(entity.footprint);
-      shape = fp.cells;
-      dots = fp.dots;
-    } catch (e) {
-      if (!(e instanceof FootprintError)) throw e;
-      issues.push({ level: 'error', file: where, entry: id, field: 'footprint', message: e.message });
-      return false;
-    }
-  } else if (Array.isArray(entity.shape)) {
-    shape = toCells(entity.shape);
-    dots = toCells(entity.dots);
-  }
-  const errors = validateShapeDefinition({ id, name: entity.name as string, shape, dots });
-  if (errors.length > 0) {
-    for (const message of errors) issues.push({ level: 'error', file: where, entry: id, field: 'footprint', message });
-    return false;
-  }
-  entity.shape = shape;
-  entity.dots = dots;
-  return true;
-}
-
-// ------------------------------------------------------------------ stats.yaml / config.yaml
-
-function loadStats(file: SourceFile, data: GameData, issues: Issue[]): void {
-  const parsed = readYaml(file, issues);
-  if (!parsed) return;
-  const res = StatRegistrySchema.safeParse(parsed.value);
-  if (!res.success) {
-    for (const z of res.error.issues) {
-      const idx = typeof z.path[1] === 'number' ? z.path[1] : undefined;
-      const raw = idx !== undefined ? (parsed.value as { stats: { id?: string }[] }).stats[idx] : undefined;
-      issues.push({ level: 'error', file: file.path, entry: raw?.id, field: z.path.slice(2).join('.') || undefined, message: z.message });
-    }
-    return;
-  }
-  for (const s of res.data.stats) {
-    if (data.stats.has(s.id)) issues.push({ level: 'error', file: file.path, entry: s.id, message: 'Duplicate stat id.' });
-    data.stats.set(s.id, s);
-  }
-}
-
-function loadConfig(file: SourceFile, data: GameData, issues: Issue[]): void {
-  const parsed = readYaml(file, issues);
-  if (!parsed) return;
-  const res = ConfigSchema.safeParse(parsed.value);
-  if (!res.success) {
-    issues.push(...zodIssues(res.error.issues, { file: file.path }));
-    return;
-  }
-  data.config = res.data;
-}
-
-function loadTraining(file: SourceFile, data: GameData, issues: Issue[]): void {
-  const parsed = readYaml(file, issues);
-  if (!parsed) return;
-  const res = TrainingDataSchema.safeParse(parsed.value);
-  if (!res.success) {
-    issues.push(...zodIssues(res.error.issues, { file: file.path }));
-    return;
-  }
-  const t = res.data;
-  const levels = t.ranks.reduce((a, r) => a + r.numbers, 0);
-  for (const s of ['hp', 'atk', 'block'] as const) {
-    if (t.rank_bonus[s].length !== levels) issues.push({ level: 'error', file: file.path, field: `rank_bonus.${s}`, message: `Has ${t.rank_bonus[s].length} values; the ranks have ${levels} levels.` });
-    if (t.track[s].length !== (levels - 1) * t.upgrades_per_rank + 1)
-      issues.push({ level: 'error', file: file.path, field: `track.${s}`, message: `Has ${t.track[s].length} tiers; ${levels} rank levels need ${(levels - 1) * t.upgrades_per_rank + 1}.` });
-  }
-  data.training = t;
-}
-
-function loadPlacementTable(file: SourceFile, data: GameData, issues: Issue[]): void {
-  const parsed = readYaml(file, issues);
-  if (!parsed) return;
-  const res = PlacementTableSchema.safeParse(parsed.value);
-  if (!res.success) issues.push(...zodIssues(res.error.issues, { file: file.path }));
-  else data.placement = res.data;
-}
-
-function loadStrongBuilds(file: SourceFile, data: GameData, issues: Issue[]): void {
-  const parsed = readYaml(file, issues);
-  if (!parsed) return;
-  const res = StrongBuildsFileSchema.safeParse(parsed.value);
-  if (!res.success) issues.push(...zodIssues(res.error.issues, { file: file.path }));
-  else data.strong_builds = res.data.builds;
-}
-
-function loadRealBuilds(file: SourceFile, data: GameData, issues: Issue[]): void {
-  const parsed = readYaml(file, issues);
-  if (!parsed) return;
-  const res = RealBuildsFileSchema.safeParse(parsed.value);
-  if (!res.success) issues.push(...zodIssues(res.error.issues, { file: file.path }));
-  else data.real_builds = res.data.builds;
-}
-
-function loadArenaLeagues(file: SourceFile, data: GameData, issues: Issue[]): void {
-  const parsed = readYaml(file, issues);
-  if (!parsed) return;
-  const res = ArenaLeaguesFileSchema.safeParse(parsed.value);
-  if (!res.success) issues.push(...zodIssues(res.error.issues, { file: file.path }));
-  else data.arena = res.data;
-}
-
-function loadArenaBuilds(file: SourceFile, data: GameData, issues: Issue[]): void {
-  const parsed = readYaml(file, issues);
-  if (!parsed) return;
-  const res = ArenaBuildsFileSchema.safeParse(parsed.value);
-  if (!res.success) issues.push(...zodIssues(res.error.issues, { file: file.path }));
-  else {
-    const { from, builds } = res.data;
-    data.arena_builds = builds.filter((b) => !b.gone);
-    if (from) data.arena_before = { from, builds: builds.filter((b) => b.was !== undefined).sort((a, b) => a.was! - b.was!).map((b) => ({ ...b, wins: b.was_wins })) };
-  }
-}
-
-function loadChapterMonsters(file: SourceFile, data: GameData, issues: Issue[]): void {
-  const parsed = readYaml(file, issues);
-  if (!parsed) return;
-  const res = ChapterMonstersFileSchema.safeParse(parsed.value);
-  if (!res.success) {
-    issues.push(...zodIssues(res.error.issues, { file: file.path }));
-    return;
-  }
-  const seen = new Set<string>();
-  for (const m of res.data ?? []) {
-    if (seen.has(m.id)) issues.push({ level: 'error', file: file.path, entry: m.id, message: 'Duplicate id.' });
-    seen.add(m.id);
-  }
-  data.chapter_monsters = res.data ?? [];
-}
-
 // ------------------------------------------------------------------ profile
 
 interface ProfileLoadResult {
@@ -853,137 +456,4 @@ export function loadProfile(file: SourceFile, data: GameData): ProfileLoadResult
   p.artifacts.forEach((a, i) => known(data.gear, a.id, `artifacts.${i}.id`, 'gear'));
   p.relics.forEach((r, i) => known(data.relics, r.id, `relics.${i}.id`, 'relic'));
   return done(p);
-}
-
-// ------------------------------------------------------------------ cross-checks
-
-function crossCheck(
-  data: GameData,
-  merged: Record<Category, Map<string, { where: string }>>,
-  issues: Issue[],
-): void {
-  const where = (c: Category, id: string) => merged[c].get(id)?.where;
-  const err = (c: Category, id: string, field: string, message: string) =>
-    issues.push({ level: 'error', file: where(c, id), entry: id, field, message });
-  const warn = (c: Category, id: string, field: string | undefined, message: string) =>
-    issues.push({ level: 'warning', file: where(c, id), entry: id, field, message });
-
-  // Reference targets exist.
-  for (const category of CATEGORIES) {
-    for (const [id, e] of data[category] as Map<string, Record<string, unknown>>) {
-      for (const ref of refsOf(category, e)) {
-        const target = data[ref.target] as Map<string, unknown>;
-        if (!target.has(ref.get())) {
-          err(category, id, ref.field, `Unknown ${ref.target} id "${ref.get()}".`);
-        }
-      }
-    }
-  }
-
-  // Items and gear share one namespace (both are placed by id in layouts).
-  for (const id of data.gear.keys()) {
-    if (data.items.has(id)) err('gear', id, 'id', `Same id as item "${id}". Give the gear a different id (e.g. "${id}_gear").`);
-  }
-
-  // Skills: global ids, links and blessings point to the right hero's skills.
-  for (const [heroId, hero] of data.heroes) {
-    for (const s of hero.skills) {
-      const prev = data.skills.get(s.id);
-      if (prev) err('heroes', heroId, 'skills', `Skill id "${s.id}" is also used by hero "${prev.hero}".`);
-      else data.skills.set(s.id, { ...s, hero: heroId });
-    }
-  }
-  for (const [heroId, hero] of data.heroes) {
-    hero.skill_links.forEach((l, i) => {
-      if (!hero.skills.some((s) => s.id === l.skill)) {
-        err('heroes', heroId, `skill_links.${i}.skill`, `"${l.skill}" is not one of ${hero.name}'s skills (${hero.skills.map((s) => s.id).join(', ')}).`);
-      }
-    });
-    hero.exclusive_items.forEach((x, i) => {
-      const item = data.items.get(x.item);
-      if (item && item.hero_exclusive !== heroId) {
-        warn('heroes', heroId, `exclusive_items.${i}`, `Item "${x.item}" is listed as ${hero.name}'s exclusive item but its hero_exclusive is ${item.hero_exclusive ?? 'not set'}.`);
-      }
-    });
-    const cfg = data.config;
-    if (cfg) {
-      const expected = cfg.heroes.supply_ability_base[hero.rarity];
-      if (hero.base_supply_ability !== expected) {
-        warn('heroes', heroId, 'base_supply_ability', `${hero.base_supply_ability} doesn't match the ${hero.rarity} base in config (${expected}).`);
-      }
-      const stars = hero.supplies.map((s) => s.stars).sort((a, b) => a - b);
-      const want = [...cfg.heroes.supply_unlock_stars[hero.rarity]].sort((a, b) => a - b);
-      if (!deepEqual(stars, want)) {
-        warn('heroes', heroId, 'supplies', `Supply unlock stars [${stars.join(', ')}] don't match the ${hero.rarity} pattern [${want.join(', ')}].`);
-      }
-    }
-  }
-  for (const [id, item] of data.items) {
-    if (item.default_supply && item.kind !== 'item') err('items', id, 'default_supply', `A ${item.kind} can't be starting equipment.`);
-    if (item.hero_exclusive) {
-      const hero = data.heroes.get(item.hero_exclusive);
-      if (hero && !hero.exclusive_items.some((x) => x.item === id)) {
-        warn('items', id, 'hero_exclusive', `Not listed among ${hero.name}'s exclusive items.`);
-      }
-      if (hero && item.class_restriction.length > 0 && !item.class_restriction.includes(hero.class)) {
-        err('items', id, 'hero_exclusive', `Exclusive to ${hero.name} (${hero.class}) but restricted to ${item.class_restriction.join(', ')}.`);
-      }
-    }
-  }
-  for (const [id, b] of data.blessings) {
-    if (b.stat && data.stats.size > 0 && !data.stats.has(b.stat)) err('blessings', id, 'stat', `Unknown stat "${b.stat}" (not in data/stats.yaml).`);
-    for (const i of (b.stat && data.stats.get(b.stat)?.item_ids) || []) if (!data.items.has(i)) err('blessings', id, 'stat', `Stat "${b.stat}" boosts an unknown item "${i}".`);
-  }
-  for (const [id, p] of data.pets) {
-    p.spawns.forEach((s, i) => {
-      const item = data.items.get(s.item);
-      if (!item) err('pets', id, `spawns.${i}.item`, `Unknown item "${s.item}".`);
-      else if (item.kind !== 'pet_spawn') warn('pets', id, `spawns.${i}.item`, `"${s.item}" isn't marked as a pet-spawned item.`);
-      const stays = s.stays_as ? data.items.get(s.stays_as) : undefined;
-      if (s.stays_as && !stays) err('pets', id, `spawns.${i}.stays_as`, `Unknown item "${s.stays_as}".`);
-      else if (stays && stays.kind !== 'pet_spawn') warn('pets', id, `spawns.${i}.stays_as`, `"${s.stays_as}" isn't marked as a pet-spawned item.`);
-    });
-    p.spawn_inflict_multiplier.forEach((m, i) => {
-      if (!data.statuses.has(m.status)) err('pets', id, `spawn_inflict_multiplier.${i}.status`, `Unknown status "${m.status}".`);
-    });
-  }
-  for (const [id, r] of data.relics) {
-    if (data.stats.size > 0 && !data.stats.has(r.stat)) err('relics', id, 'stat', `Unknown stat "${r.stat}" (not in data/stats.yaml).`);
-  }
-  for (const [id, g] of data.gear) {
-    const st = g.artifact?.main_stat.stat;
-    if (st && data.stats.size > 0 && !data.stats.has(st)) err('gear', id, 'artifact.main_stat.stat', `Unknown stat "${st}" (not in data/stats.yaml).`);
-  }
-  for (const [id, s] of data.skins) {
-    s.item_mods.forEach((m, i) => {
-      const item = data.items.get(m.item);
-      if (!item) err('skins', id, `item_mods.${i}.item`, `Unknown item "${m.item}".`);
-      else m.mods.forEach((mod, k) => {
-        if (mod.match && !item.effects.some((e) => Object.entries(mod.match!).every(([f, v]) => (e as Record<string, unknown>)[f] === v))) err('skins', id, `item_mods.${i}.mods.${k}`, `No ${item.name} effect matches ${JSON.stringify(mod.match)}.`);
-      });
-    });
-    s.spawns.forEach((sp, i) => {
-      const item = data.items.get(sp.item);
-      if (item && item.kind !== 'skin_spawn') warn('skins', id, `spawns.${i}.item`, `"${sp.item}" isn't marked as a skin-spawned item.`);
-    });
-  }
-  for (const [id, e] of data.enemies) {
-    for (const field of ['resistances', 'vulnerabilities'] as const) {
-      for (const k of Object.keys(e[field])) {
-        if (data.stats.size > 0 && !data.stats.has(k)) err('enemies', id, `${field}.${k}`, `Unknown stat "${k}" (not in data/stats.yaml).`);
-      }
-    }
-  }
-
-  const usedTags = new Set([...data.items.values(), ...data.gear.values()].flatMap((i) => i.tags));
-  for (const [id, b] of data.blessings) {
-    if (b.buffs_skill) {
-      const skill = data.skills.get(b.buffs_skill);
-      if (!skill) err('blessings', id, 'buffs_skill', `Unknown skill "${b.buffs_skill}".`);
-      else if (skill.hero !== b.hero) err('blessings', id, 'buffs_skill', `Skill "${b.buffs_skill}" belongs to ${skill.hero}, not ${b.hero}.`);
-    }
-    for (const t of b.target_tags) {
-      if (!usedTags.has(t)) warn('blessings', id, 'target_tags', `No item has the tag "${t}".`);
-    }
-  }
 }

@@ -6,7 +6,7 @@
 import { type CSSProperties, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BagSnapshot, BattleFrame, BattleResult, Side } from '../../engine/combat/types';
 import type { GameData } from '../../engine/loader';
-import type { EnemyInput } from '../../engine/combat/setup';
+import type { EnemyInput } from '../../engine/combat/enemy';
 import { type Pose, assetUrl, classIcon, heroPose, statusIcon } from '../assets';
 import { ANIMATION_SPEEDS, setSettings, useSettings } from '../settings';
 import { imageUrl } from '../staticData';

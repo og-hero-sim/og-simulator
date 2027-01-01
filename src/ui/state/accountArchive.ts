@@ -4,7 +4,7 @@
  * folder back, and also a zip of the project's own profile/ and layouts/ folders.
  */
 import { parse } from 'yaml';
-import { CATEGORIES } from '../../engine/loader';
+import { CATEGORIES } from '../../engine/loader-read';
 import { SAVE_VERSION } from '../../engine/saves';
 import { BUILD_NAME_RE, safeBuildName } from '../../engine/saves/names';
 import { type ZipEntry, zipFiles } from './zip';

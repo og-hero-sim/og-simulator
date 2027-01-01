@@ -3,7 +3,7 @@ import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, u
 import { footprintOf } from '../../engine/bag';
 import { battleStartStats } from '../../engine/combat/battle';
 import type { MonteCarloResult } from '../../engine/combat/montecarlo';
-import { isSpawnItem, solidLayout } from '../../engine/combat/setup';
+import { isSpawnItem, solidLayout } from '../../engine/combat/spawns';
 import { shownRating } from '../../engine/arena/groups';
 import { encodeArena } from '../../engine/arena/code';
 import { type ArenaEntry, arenaRules, gearIds, isSameBuild, leagueList, keepSetup, linkChoices, loadoutOf, mythicPieces, profileOf, type Side, sideOf } from '../../engine/arena/league';
@@ -13,7 +13,7 @@ import { enhancerOf, toggleEnhancedCell } from '../../engine/enhanced';
 import { buildSynergyReport } from '../../engine/effects/synergy';
 import type { GameData } from '../../engine/loader';
 import type { EnemyBuild } from '../../engine/model';
-import { shopItemsFor } from '../../engine/optimize';
+import { shopItemsFor } from '../../engine/optimizer/arrange';
 import { opponentOf } from '../../engine/placement/score';
 import { freshSeed } from '../../engine/rng';
 import { aggregateStats } from '../../engine/stats';

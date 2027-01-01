@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type BattleOptions, runBattle } from '../src/engine/combat/battle';
-import type { EnemyInput } from '../src/engine/combat/setup';
+import type { EnemyInput } from '../src/engine/combat/enemy';
 import { type GameData, type SourceFile, formatIssue, loadGameData, loadProfile } from '../src/engine/loader';
 import { buildLoadout } from '../src/engine/loadout';
 import { LayoutSchema } from '../src/engine/model';
