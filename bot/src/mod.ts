@@ -172,7 +172,7 @@ export async function runCommand({ name, sub, opts }: CommandCall, d: CommandDep
       try {
         const r = await d.exportNow();
         if (!r.count) return 'Nothing approved is waiting, so no PR. Press **Approve** on a submission first.';
-        return `${r.addedTo ? 'Added' : 'Opened'} ${r.count} monster${r.count === 1 ? '' : 's'}: <${r.url}>`;
+        return `${r.count} monster${r.count === 1 ? ' is' : 's are'} on the way into the simulator.`;
       } catch (e) {
         return `The PR failed: ${String((e as Error).message ?? e).slice(0, 300)}`;
       }
@@ -280,7 +280,7 @@ function ticketReport(store: Store, n: number): CommandAnswer {
     `Screenshots: ${t.pictures.length} sent, ${saved.length} saved on the server${t.step.kind === 'cancelled' ? ` · cancelled: ${t.step.reason}` : ''}`,
     ...(t.notes.length ? [`Player said wrong: ${t.notes.join(' / ')}`] : []),
     ...(t.problems?.length ? [`Bot told the player: ${t.problems.join(' / ')}`] : []),
-    monsters.length ? `Monsters: ${monsters.map((m) => `${m.chapter}-${m.wave} ${m.name} (${m.review}${m.pr ? `, PR ${m.pr}` : ''})`).join(', ')}` : 'Monsters: none saved',
+    monsters.length ? `Monsters: ${monsters.map((m) => `${m.chapter}-${m.wave} ${m.name} (${m.review})`).join(', ')}` : 'Monsters: none saved',
     `\`/retry\` ${n} reads it again from the saved screenshots.`,
   ];
   const log = store.ticketLog(n).map((l) => `> **${l.who}:** ${l.text.replace(/\n+/g, ' ').slice(0, 300)}`);
@@ -299,7 +299,6 @@ function pending(d: CommandDeps): string[] {
   const last = Number(d.store.get(KEY_LAST)) || 0;
   const now = d.now?.() ?? Date.now();
   const nextH = last ? Math.max(0, Math.ceil((last + d.cfg.export.every_hours * 3600_000 - now) / 3600_000)) : 0;
-  const pr = d.store.get('export:pr');
   return pack(
     [
       `**Waiting for Approve / Reject (${waiting.length})**`,
@@ -307,7 +306,6 @@ function pending(d: CommandDeps): string[] {
       `**Approved, not in a PR yet (${approved.length})**`,
       ...list(approved),
       approved.length ? `Next automatic PR in about ${nextH} h, or type \`/pr\`.` : '',
-      pr ? `Latest bot PR: <https://github.com/${d.cfg.export.repo}/pull/${pr}>` : '',
     ].filter(Boolean),
   );
 }

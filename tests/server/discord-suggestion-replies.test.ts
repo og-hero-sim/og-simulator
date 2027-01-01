@@ -125,3 +125,12 @@ describe('postReplies', () => {
     );
   });
 });
+
+describe('no pull requests in Discord (owner, 2027-01-01)', () => {
+  it('leaves out links and numbers of pull requests', () => {
+    const body = '## Patch notes\n- New pets (PR #70), see https://github.com/og-hero-sim/og-simulator/pull/70';
+    const said = plannedReplies({ number: 70, title: 'x', body: `## Suggestions\n- https://discord.com/channels/11111/22222\n${body}` }).map((r) => r.content).join('\n');
+    expect(said).toContain('New pets (an update)');
+    expect(said).not.toMatch(/github|70/);
+  });
+});

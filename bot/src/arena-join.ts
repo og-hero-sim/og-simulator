@@ -23,7 +23,7 @@ interface OpenPull {
   sha: string | null;
 }
 
-type JoinResult = { state: 'nothing' | 'later' } | { state: 'open'; url: string; count: number };
+type JoinResult = { state: 'nothing' | 'later' } | { state: 'open'; count: number };
 
 const read = <T>(store: Store, key: string): T | null => {
   const v = store.get(key);
@@ -79,10 +79,10 @@ export async function joinTopBuilds(d: { store: Store; gh: GitHub; run: RunPuzzl
     const pr = await gh.openPull(branch, title, body);
     store.set(PR, JSON.stringify({ number: pr.number, branch, sha: main.sha } satisfies OpenPull));
     if (old) await gh.closePull(old.number);
-    return { state: 'open', url: pr.html_url, count: joined.builds.length };
+    return { state: 'open', count: joined.builds.length };
   }
   const there = await gh.readFile(FILE, open.branch);
   if (there?.text !== joined.after) await gh.writeFile(FILE, open.branch, joined.after, there?.sha ?? null, title);
   await gh.updatePullBody(open.number, body);
-  return { state: 'open', url: (await gh.pull(open.number)).html_url, count: joined.builds.length };
+  return { state: 'open', count: joined.builds.length };
 }

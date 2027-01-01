@@ -302,7 +302,7 @@ export class Puzzles {
     if (r.state === 'later') {
       store.set('puzzle:arena-joined', '');
       this.joinAt = this.now() + 10 * 60_000;
-    } else if (r.state === 'open') await this.d.tell?.(`🏟️ ${r.count} top arena build${r.count === 1 ? '' : 's'} by players wait${r.count === 1 ? 's' : ''} to join the leagues: <${r.url}>`);
+    } else if (r.state === 'open') await this.d.tell?.(`🏟️ ${r.count} top arena build${r.count === 1 ? '' : 's'} by players wait${r.count === 1 ? 's' : ''} to join the leagues.`);
   }
 
   /** When to try again after giving the role failed. */
