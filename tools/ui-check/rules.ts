@@ -34,6 +34,7 @@ export type RuleId =
   | 'text-covered'
   | 'word-broken'
   | 'shifts'
+  | 'icon-word'
   | 'page-error';
 
 /** What to do about each one. Printed with every failure, so nobody has to look the rule up. */
@@ -65,6 +66,7 @@ export const FIX: Record<RuleId, string> = {
   'text-past-box': 'The words are bigger than the pill, button, field or box they are in. Let the box grow with them (no fixed width or height), or give them a shorter text.',
   'text-covered': 'Something lies on these words. Move one of the two.',
   'word-broken': 'The box is too narrow for one of its words. Make it wider or the word shorter; never break a word in two.',
+  'icon-word': 'A small picture touches the word after it, or sits higher or lower than it. Put both in a flex row with align-items: center and a gap.',
   shifts: 'Nothing on the page may move when an item is tapped or its details change. Reserve the room, or put the details where nothing is below them.',
   'page-error': 'The page threw an error. Fix that first; the picture can not be trusted.',
 };

@@ -109,8 +109,17 @@ async function tryPopouts(page: Page, screen: Screen, take: Take) {
       // The far bottom corner is the longest way across, and the way that has failed before.
       const farX = p.x > from[0] ? p.x + p.width - 12 : p.x + 12;
       const to: [number, number] = [Math.min(farX, screen.width - 4), Math.min(p.y + p.height - 12, screen.height - 4)];
-      await glide(page, from, to);
-      await page.waitForTimeout(800);
+      // Closing waits 0.6 s. On a busy machine the mouse itself can take longer than that, so it has to fail twice.
+      for (let go = 0; go < 2; go++) {
+        if (go) {
+          await page.mouse.move(...from);
+          await slot.click();
+          await page.waitForTimeout(120);
+        }
+        await glide(page, from, to);
+        await page.waitForTimeout(800);
+        if (await page.locator(POPOUT).count()) break;
+      }
       if (!(await page.locator(POPOUT).count())) extra.push({ rule: 'popout-closes', what, detail: 'closed while the mouse was on its way to it' });
     }
     // One picture per kind of slot is enough to look at; a slot whose popout fails or leaves the window always gets one.

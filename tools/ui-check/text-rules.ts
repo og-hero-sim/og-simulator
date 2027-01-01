@@ -248,6 +248,34 @@ export function measureText(): Problem[] {
     }
     if (by && hidden / steps > 0.15) add('text-covered', name(l.el, l.words), `${Math.round((100 * hidden) / steps)}% of it is under ${by.tagName.toLowerCase()}${by.classList.length ? `.${by.classList[0]}` : ''}`);
   }
+  // --- a small picture and the word right after it: room between them, and on one height
+  for (const img of document.querySelectorAll('img, .thumb')) {
+    if (img.parentElement!.closest('.thumb') || !(img as HTMLElement).checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const r = img.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8 || r.height > 34 || r.bottom < 0 || r.top > H) continue;
+    const row = img.parentElement!.textContent!.trim() ? img.parentElement! : img.parentElement!.parentElement!;
+    let next: Line | undefined;
+    for (const l of inView) {
+      if (!row.contains(l.el) || img.contains(l.el) || l.all.left < r.left + r.width / 2 || l.all.left > r.right + 12) continue;
+      if (Math.min(r.bottom, l.all.bottom) - Math.max(r.top, l.all.top) < tall(l.all) / 2) continue;
+      if (!next || l.all.left < next.all.left) next = l;
+    }
+    if (!next) continue;
+    // A mark on the picture (a count, a lock) is placed there on purpose.
+    let mark = false;
+    for (const from of [img, next.el]) for (let p: Element | null = from; p && p !== row; p = p.parentElement) if (css(p).position === 'absolute') mark = true;
+    if (mark) continue;
+    const gap = next.all.left - r.right;
+    if (!/[\p{L}\p{N}]/u.test(next.words)) continue; // dots and dashes have a height of their own
+    // On the height of its own line, or in the middle of all the lines beside it.
+    const beside = lines.filter((l) => l.el === next.el || (row.contains(l.el) && Math.abs(l.all.left - next.all.left) < 2));
+    const from = (top: number, bottom: number) => (r.top + r.bottom - top - bottom) / 2;
+    const own = from(next.all.top, next.all.bottom);
+    const all = from(Math.min(...beside.map((l) => l.all.top)), Math.max(...beside.map((l) => l.all.bottom)));
+    const off = Math.abs(own) < Math.abs(all) ? own : all;
+    if (gap < 1) add('icon-word', name(next.el, next.words), `${px(gap)} between the picture and the word`);
+    else if (Math.abs(off) > 4) add('icon-word', name(next.el, next.words), `its picture is ${px(Math.abs(off))} too ${off < 0 ? 'high' : 'low'}`);
+  }
   see.remove();
   return out;
 }

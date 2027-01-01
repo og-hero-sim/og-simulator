@@ -72,6 +72,14 @@ describe.skipIf(!browser)('ui-check text rules (in a real browser)', () => {
     expect(await rules(word(40))).toEqual(['word-broken']);
     expect(await rules(word(120))).toEqual([]);
   });
+  it('a small picture that touches its word, or sits too high (Flameheart in the Gear list, January 2027)', async () => {
+    const pic = (row: string, img = '') => `<div style="display:flex;${row}"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" style="width:20px;height:20px;${img}"><b>Flameheart</b></div>`;
+    expect(await rules(pic('align-items:center'))).toEqual(['icon-word']);
+    expect(await rules(pic('align-items:center;gap:6px', 'position:relative;top:-7px'))).toEqual(['icon-word']);
+    expect(await rules(pic('align-items:center;gap:6px'))).toEqual([]);
+    // Beside two lines, in the middle of both.
+    expect(await rules(`<div style="display:flex;align-items:center;gap:6px;width:90px"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" style="width:20px;height:20px"><b>Holy Night Visitor</b></div>`)).toEqual([]);
+  });
   it('a box that grows or moves when an item is picked', async () => {
     const shifts = async (grow: number) => {
       await show(`<div class="main"><section class="panel" id="a" style="height:100px"><h2>Item</h2></section><section class="panel" style="height:100px"><h2>Bag</h2></section></div>`);
