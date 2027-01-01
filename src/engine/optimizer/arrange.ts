@@ -1,7 +1,7 @@
 /** Putting items in the bag: which ones may go in, where they fit, and how well they're linked there. */
 import { footprintOf, isUsable, occupantsAt, orient } from '../bag';
 import { buildSynergyReport } from '../effects/synergy';
-import type { GameData, Item } from '../loader';
+import type { GameData, Gear, Item } from '../loader';
 import { type Loadout, buildClasses, buildHeroes, buildLoadout } from '../loadout';
 import type { ItemEffect, LayoutData, PlacementWorth, Profile } from '../model';
 import { connectionWorth, connections } from '../placement/table';
@@ -41,14 +41,15 @@ type Rot = (typeof ROT)[number];
 const shapeKey = (o: { cells: { x: number; y: number }[]; dots: { x: number; y: number }[] }) =>
   `${o.cells.map((c) => `${c.x},${c.y}`).sort().join(';')}|${o.dots.map((c) => `${c.x},${c.y}`).sort().join(';')}`;
 
-/** Rotations that give a different shape (cells and dots): a 1x1 ring or a symmetric item only needs one or two. */
-const rotationCache = new Map<string, Rot[]>();
+/** Rotations that give a different shape (cells and dots): a 1x1 ring or a symmetric item only needs one or two.
+ * Kept per definition, not per id: an edited item is a new definition with its own shape. */
+const rotationCache = new WeakMap<Item | Gear, Rot[]>();
 export function distinctRotations(data: GameData, itemId: string): Rot[] {
-  const hit = rotationCache.get(itemId);
-  if (hit) return hit;
   const def = data.items.get(itemId) ?? data.gear.get(itemId);
+  const hit = def && rotationCache.get(def);
+  if (hit) return hit;
   const fp = def ? footprintOf(def) : null;
-  if (!fp) return [...ROT];
+  if (!def || !fp) return [...ROT];
   const seen = new Set<string>();
   const out = ROT.filter((r) => {
     const k = shapeKey(orient(fp, r));
@@ -56,7 +57,7 @@ export function distinctRotations(data: GameData, itemId: string): Rot[] {
     seen.add(k);
     return true;
   });
-  rotationCache.set(itemId, out);
+  rotationCache.set(def, out);
   return out;
 }
 
