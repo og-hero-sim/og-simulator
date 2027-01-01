@@ -1,4 +1,6 @@
-# Builds the simulator as a static site and publishes it on GitHub Pages.
+# Builds the simulator as a static site and publishes it on GitHub Pages, once every test has passed.
+# Fast (owner, 2027-01-01: "I want to make deploy times faster"): the build doesn't wait for the tests, the tests run in
+# parts, and they are left out when the same files already passed them on their branch.
 # One-time setup in the repository: Settings → Pages → Build and deployment → Source: "GitHub Actions".
 name: Deploy to GitHub Pages
 
@@ -9,21 +11,41 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# One deployment at a time; a newer push waits for the running one instead of cancelling it.
+# One deploy at a time, in the order of the pushes; a newer push waits. Not cancelling: when the newer one fails its tests,
+# the older one must still go live.
 concurrency:
   group: pages
   cancel-in-progress: false
 
-# The private word list (tools/privacy-check.mjs). Without this secret the tests fail on purpose.
-env:
-  PRIVATE_WORDS: ${{ secrets.PRIVATE_WORDS }}
-
 jobs:
+  # Did these files already pass on their branch?
+  tested:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      already: ${{ steps.look.outputs.already }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: look
+        run: echo "already=$(node tools/already-tested.ts)" | tee -a "$GITHUB_OUTPUT"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  tests:
+    needs: tested
+    if: needs.tested.outputs.already != 'true'
+    uses: ./.github/workflows/tests.yml
+    secrets: inherit
+
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       # The whole history: the version number in the sidebar counts the updates in it.
       - uses: actions/checkout@v4
@@ -34,33 +56,26 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # The Discord bot (bot/) has its own packages; its tests run with npm test.
-      - run: npm ci --prefix bot
-      # The Rust screenshot reader (rust/screenshot): tested, then built fresh into the site.
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.97.0
-          targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust
-      - run: cargo test --release --manifest-path rust/Cargo.toml
-      - run: npm run build:wasm
-      - name: Warn if the committed .wasm is out of date
-        run: git diff --quiet -- src/engine/screenshot/og_screenshot.wasm || echo "::warning::src/engine/screenshot/og_screenshot.wasm differs from a fresh build of rust/ (run npm run build:wasm and commit it). The deploy uses the fresh build."
-      # Includes the saved-file tests: a site that can't load older saves is never published.
-      - run: npm test
       - run: npm run build
       - name: Privacy check on the built site
         run: node tools/privacy-check.mjs --dir dist
-      - uses: actions/configure-pages@v5
+        env:
+          PRIVATE_WORDS: ${{ secrets.PRIVATE_WORDS }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
+  # Only after the build, and after the tests passed here or on the branch.
   deploy:
-    needs: build
+    needs: [tested, tests, build]
+    if: >-
+      !cancelled() && needs.build.result == 'success' &&
+      (needs.tests.result == 'success' || (needs.tests.result == 'skipped' && needs.tested.outputs.already == 'true'))
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

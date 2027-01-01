@@ -1,0 +1,61 @@
+# All tests, used by check.yml (branches) and deploy.yml (main). In parts on several machines at the same time:
+# tests/by-length.ts gives each part about the same amount of work.
+# deploy.yml counts these jobs by name ("tests / ...") to know that a branch passed: see tools/already-tested.ts.
+name: Tests
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# The private word list (tools/privacy-check.mjs). Without this secret the tests fail on purpose.
+env:
+  PRIVATE_WORDS: ${{ secrets.PRIVATE_WORDS }}
+
+jobs:
+  # Includes the saved-file tests: a site that can't load older saves is never published.
+  part:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+      # The Discord bot (bot/) has its own packages; its tests run with the others.
+      - run: npm ci & site=$!; npm ci --prefix bot & bot=$!; wait $site && wait $bot
+      - run: npx vitest run --shard=${{ matrix.part }}/${{ strategy.job-total }}
+
+  # The Rust screenshot reader (rust/screenshot), and that the committed .wasm, which the site uses, is built from it.
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.97.0
+          targets: wasm32-unknown-unknown
+      - run: cargo test --release --manifest-path rust/Cargo.toml
+      - run: npm run build:wasm
+      - name: The committed .wasm is a build of rust/
+        run: |
+          git -c core.fileMode=false diff --quiet -- src/engine/screenshot/og_screenshot.wasm && exit 0
+          echo "::error::src/engine/screenshot/og_screenshot.wasm isn't a build of rust/. Run npm run build:wasm and commit it, or commit the one this run saved."
+          exit 1
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: og_screenshot.wasm
+          path: src/engine/screenshot/og_screenshot.wasm
+          retention-days: 7

@@ -1,40 +1,14 @@
 /** What a build should and can cost, by class and Mimic stars (owner, 2026-12-30: "a suggested max coin limit ish for each class"; 2026-12-31: "the coin cost needs to be dependent on the build's mimic level bro"). */
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { decodeArena, encodeArena } from '../../src/engine/arena/code';
-import { type ArenaEntry, type Limits, RANDOM, entryIssues, fromArenaBuild, leagueList, limitsOf } from '../../src/engine/arena/league';
+import { entryIssues, fromArenaBuild, leagueList, limitsOf } from '../../src/engine/arena/league';
 import { arenaPuzzle } from '../../src/engine/arena/puzzle';
 import { askFirst, costOf, playIssues, realismOf, realismText, suggestedCoins, tooDear } from '../../src/engine/arena/realism';
 import { standings } from '../../src/engine/arena/standings';
-import { loadGameDataFromDir } from '../../src/engine/loader-node';
-
-const { data } = loadGameDataFromDir(join(__dirname, '../../data'));
-const rules = data.arena!.rules;
-const master = limitsOf(data, 'master')!;
-const withMimic = (stars: number): Limits => ({ ...master, pet: (id) => (id === 'mimic' ? stars : master.pet(id)) });
-const without = (e: ArenaEntry): ArenaEntry => ({ ...e, pets: e.pets.filter((p) => p !== 'mimic') });
-const bag = (item: string, n: number, hero = 'mage'): ArenaEntry => ({ hero, gear: { weapon: null, shield: null, rings: [], gloves: [] }, mythic: [], links: [], pets: ['mimic'], placements: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, item, x: 0, y: 0, rotation: 0 as const, supply: false })) });
+import { bag, coinsWithMimic, data, master, rules, withMimic, without } from '../class-coins';
 
 describe('suggested coins', () => {
-  it.each([null, 0, 1, 2, 3, 4, 5])("with a Mimic at %s stars are what a good player brings home with the class's best 1 in 10 builds", (stars) => {
-    const got: Record<string, number[]> = {};
-    let luckiest = 0;
-    const add = (e: ArenaEntry, limits: Limits, counts: boolean) => {
-      const r = realismOf(data, { ...limits, pet: (id) => (id === 'mimic' ? (stars ?? 0) : limits.pet(id)) }, stars === null ? without(e) : e);
-      luckiest = Math.max(luckiest, r.cost * r.shares[0]!);
-      if (counts && r.cost >= 100) (got[data.heroes.get(e.hero)!.class] ??= []).push(r.max);
-    };
-    // The league builds are made to stay under these numbers, so they say nothing about them.
-    for (const b of data.arena_builds) if (!b.gone && b.league !== RANDOM) add(fromArenaBuild(b), limitsOf(data, b.league)!, false);
-    for (const b of data.strong_builds) add({ ...bag('torch', 0, b.hero), placements: b.bag.map((p, i) => ({ id: `p${i}`, item: p.split(' ')[0]!, x: 0, y: 0, rotation: 0 as const, supply: false })) }, master, true);
-    const at = (t: { without: number; by_stars: number[] }) => (stars === null ? t.without : t.by_stars[stars]!);
-    for (const [cls, coins] of Object.entries(rules.class_coins)) {
-      const xs = got[cls]!.sort((a, b) => a - b);
-      expect(Math.abs(xs[Math.floor(0.9 * (xs.length - 1))]! - at(coins)), `${cls}: ${xs.join(' ')}. Set class_coins in data/arena_leagues.yaml again`).toBeLessThanOrEqual(8);
-    }
-    // What's refused is more than any trip ever brought home.
-    expect(at(rules.coins_most)).toBeGreaterThan(luckiest);
-  }, 60_000);
+  coinsWithMimic([null, 0, 1, 2]); // the others: arena-class-coins-2.test.ts
 
   it("go by the build's own Mimic, and a build above them is still allowed", () => {
     const { ranger, wizard } = rules.class_coins;

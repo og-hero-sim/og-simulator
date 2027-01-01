@@ -64,7 +64,7 @@ The simulator is a web app, published as a **static site on GitHub Pages** at ht
 - UI: React + Vite.
 - Data: YAML files validated at load time with `zod`; validation errors name the file, entry, and field.
 - Tests: Vitest.
-- Speed (2026-12-12): Monte Carlo, the optimizer's battles and screenshot reading run on Web Workers (`src/ui/workers`), split so results match one thread exactly. The screenshot reader's pixel comparison also has a Rust/WebAssembly copy (`rust/screenshot`, built with `npm run build:wasm`; the built `.wasm` is committed so the site runs without Rust installed). It must give bit-identical scores to `compare` in `src/engine/screenshot/match.ts` (`tests/engine/screenshot-wasm.test.ts`): a change to one is made in both. The battle engine stays TypeScript only.
+- Speed (2026-12-12): Monte Carlo, the optimizer's battles and screenshot reading run on Web Workers (`src/ui/workers`), split so results match one thread exactly. The screenshot reader's pixel comparison also has a Rust/WebAssembly copy (`rust/screenshot`, built with `npm run build:wasm`; the built `.wasm` is committed so the site runs without Rust installed). It must give bit-identical scores to `compare` in `src/engine/screenshot/match.ts` (`tests/real-screenshots.ts`): a change to one is made in both. The battle engine stays TypeScript only.
 - A small headless CLI (`npm run sim -- battle layouts/x.yaml --runs 1000`) for batch runs.
 
 ```

@@ -1,26 +1,35 @@
 /**
- * Screenshot import on real screenshots the owner sent (2026-12-12): in-game (shop, battle with darkened
+ * The real screenshots (screenshot-real-*.test.ts), in parts that run side by side. Each picture is read once by the TypeScript
+ * reader, compared with the list checked by eye, and read again by the Rust/WebAssembly one (rust/screenshot), which must
+ * find exactly the same.
+ *
+ * The pictures: screenshots the owner sent (2026-12-12): in-game (shop, battle with darkened
  * items, the Current / New Backpack choice with two bags), roguebag and an old version of this simulator.
  * Every list below was checked by eye against the screenshot. Opponents' names are cropped out.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import jpeg from 'jpeg-js';
-import { describe, expect, it } from 'vitest';
-import { loadGameDataFromDir } from '../../src/engine/loader-node';
-import { footprintOf, placeFootprint, type Rotation } from '../../src/engine/bag';
-import { catalogFrom, findBags, recognizeItems } from '../../src/engine/screenshot';
-import { DATA, readPng, spriteLoader } from '../screenshot-helpers';
+import { afterAll, describe, expect, it } from 'vitest';
+import { loadGameDataFromDir } from '../src/engine/loader-node';
+import { footprintOf, placeFootprint, type Rotation } from '../src/engine/bag';
+import { type RgbaImage, catalogFrom, findBags, loadScreenshotWasm, recognizeItems, screenshotWasmLoaded, unloadScreenshotWasm } from '../src/engine/screenshot';
+import { DATA, readPng, spriteLoader } from './screenshot-helpers';
 
 const data = loadGameDataFromDir(DATA).data;
 const catalog = catalogFrom([...data.items.values(), ...data.gear.values()], spriteLoader());
-const DIR = join(import.meta.dirname, '..', 'fixtures', 'screenshots');
+const DIR = join(import.meta.dirname, 'fixtures', 'screenshots');
 
-function load(file: string) {
+export const WASM = join(import.meta.dirname, '..', 'src', 'engine', 'screenshot', 'og_screenshot.wasm');
+const FILES = readdirSync(DIR).filter((f) => /\.(png|jpe?g)$/.test(f)).sort();
+
+function load(file: string): RgbaImage {
   if (file.endsWith('.png')) return readPng(join(DIR, file));
   const d = jpeg.decode(readFileSync(join(DIR, file)), { useTArray: true });
   return { width: d.width, height: d.height, data: new Uint8ClampedArray(d.data) };
 }
+/** Every bag in a picture, and what's in it. */
+const readAll = (img: RgbaImage) => findBags(img).map((grid) => ({ grid, items: recognizeItems(img, grid, catalog, { spriteScale: grid.spriteScale }) }));
 
 const CASES: { file: string; bag: number; size: string; look: string; items: string[]; atLeast?: boolean }[] = [
   { file: 'backpack-choice.jpg', bag: 0, size: '8x6', look: 'game', items: ["spiked_armor 0,0 0", "spiked_armor 2,0 0", "lance 4,1 0", "archwizards_ring 5,1 0", "steel_shield 0,2 0", "candlestick 1,2 180", "mithril_shield 1,2 0", "spiked_gloves 3,2 0", "primal_flame 5,2 0", "gloves_of_plague 6,2 0", "spiked_gloves 3,3 0", "gloves_of_plague 6,3 0", "archwizards_ring 7,3 0", "red_rose 0,4 0", "leather_armor 6,4 0", "warriors_helmet 1,5 0", "celestial_shield 3,5 90"] },
@@ -39,23 +48,6 @@ const CASES: { file: string; bag: number; size: string; look: string; items: str
   { file: 'shop.jpg', bag: 0, size: '8x6', look: 'game', items: ["natures_ring 0,0 0", "natures_ring 1,0 0", "gloves_of_plague 2,0 0", "staff_of_vitality 3,0 90", "snow_powder 6,0 0", "snow_powder 7,0 0", "hefty_egg_sack 0,1 0", "venomous_spider_egg_sack 2,1 0", "venomous_spider_egg_sack 3,1 0", "venomous_spider_egg_sack 4,1 0", "venomous_spider_egg_sack 5,1 0", "snow_powder 6,1 0", "chilling_potion 7,1 0", "venomous_spider_egg_sack 2,2 0", "frost_mages_hat 3,2 0", "venomous_spider_egg_sack 5,2 0", "large_hp_potion 6,2 90", "venomous_spider_egg_sack 0,3 0", "venomous_spider_egg_sack 1,3 0", "transformation_magic_charm 2,3 0", "transformation_magic_instant_freeze 4,3 180", "venomous_spider_egg_sack 5,3 0", "venomous_spider_egg_sack 6,3 0", "clerics_gloves 7,3 90", "celestial_shield 0,4 0", "lightning_rod_wand 1,4 90", "venomous_spider_egg_sack 5,4 0", "large_hp_potion 6,4 90", "venomous_spider_egg_sack 1,5 0", "transformation_magic_instant_freeze 2,5 90", "wyrdwood_staff 4,5 270", "chilling_potion 7,5 0"] },
 ];
 
-describe('screenshot import: real screenshots', () => {
-  it('finds both bags on the Current / New Backpack screen', () => {
-    expect(findBags(load('backpack-choice.jpg')).map((b) => `${b.cols}x${b.rows}`)).toEqual(['8x6', '8x6']);
-  });
-  for (const c of CASES) {
-    it(`reads ${c.file}${c.bag ? ` (bag ${c.bag + 1})` : ''}`, () => {
-      const img = load(c.file);
-      const g = findBags(img)[c.bag]!;
-      expect(`${g.cols}x${g.rows}`).toBe(c.size);
-      expect(g.spriteScale).toBe(c.look);
-      const got = recognizeItems(img, g, catalog, { spriteScale: g.spriteScale }).map((r) => `${r.itemId} ${r.x},${r.y} ${r.rotation}`);
-      if (c.atLeast) expect(got).toEqual(expect.arrayContaining(c.items));
-      else expect(got).toEqual(c.items);
-    });
-  }
-});
-
 /**
  * This simulator's own look (user, 2026-12-12: new sim screenshots read badly). Random builds rendered in the sim
  * and read back (the bench that found the fixes): a nearly full bag, a 0.6× scaled-down shot and a JPEG.
@@ -72,20 +64,57 @@ const cellsOf = (id: string, x: number, y: number, rotation: Rotation) =>
     .sort()
     .join(' ');
 
-describe('screenshot import: this simulator', () => {
-  for (const c of SIM_CASES) {
-    it(`reads ${c.file}`, () => {
-      const img = load(c.file);
-      const g = findBags(img)[0]!;
-      expect(`${g.cols}x${g.rows}`).toBe('8x6');
-      expect(g.spriteScale).toBe('fit');
-      const got = recognizeItems(img, g, catalog, { spriteScale: 'fit' }).map((r) => `${r.itemId} ${r.cells.map((k) => `${k.x},${k.y}`).sort().join(' ')}`);
-      const want = c.items.map((s) => {
-        const [id, at, rot] = s.split(' ');
-        const [x, y] = at!.split(',').map(Number);
-        return `${id} ${cellsOf(id!, x!, y!, Number(rot) as Rotation)}`;
+/** The tests of every `of`-th picture, from number `part` (0 is the first). */
+export function describeScreenshots(part: number, of: number): void {
+  afterAll(() => unloadScreenshotWasm());
+
+  describe.each(FILES.filter((_, i) => i % of === part))('screenshot import: %s', (file) => {
+    const img = load(file);
+    let read: ReturnType<typeof readAll> | undefined;
+    const byTypeScript = () => {
+      unloadScreenshotWasm();
+      return (read ??= readAll(img));
+    };
+
+    if (file === 'backpack-choice.jpg')
+      it('finds both bags on the Current / New Backpack screen', () => {
+        expect(byTypeScript().map(({ grid }) => `${grid.cols}x${grid.rows}`)).toEqual(['8x6', '8x6']);
       });
-      expect(got.sort()).toEqual(want.sort());
-    });
-  }
-});
+
+    for (const c of CASES.filter((x) => x.file === file))
+      it(`reads ${file}${c.bag ? ` (bag ${c.bag + 1})` : ''}`, () => {
+        const { grid, items } = byTypeScript()[c.bag]!;
+        expect(`${grid.cols}x${grid.rows}`).toBe(c.size);
+        expect(grid.spriteScale).toBe(c.look);
+        const got = items.map((r) => `${r.itemId} ${r.x},${r.y} ${r.rotation}`);
+        if (c.atLeast) expect(got).toEqual(expect.arrayContaining(c.items));
+        else expect(got).toEqual(c.items);
+      }, 60_000);
+
+    for (const c of SIM_CASES.filter((x) => x.file === file))
+      it(`reads ${file}`, () => {
+        const { grid, items } = byTypeScript()[0]!;
+        expect(`${grid.cols}x${grid.rows}`).toBe('8x6');
+        expect(grid.spriteScale).toBe('fit');
+        const got = items.map((r) => `${r.itemId} ${r.cells.map((k) => `${k.x},${k.y}`).sort().join(' ')}`);
+        const want = c.items.map((s) => {
+          const [id, at, rot] = s.split(' ');
+          const [x, y] = at!.split(',').map(Number);
+          return `${id} ${cellsOf(id!, x!, y!, Number(rot) as Rotation)}`;
+        });
+        expect(got.sort()).toEqual(want.sort());
+      }, 60_000);
+
+    it(`reads ${file} exactly like the TypeScript reader`, async () => {
+      const typescript = byTypeScript();
+      expect(await loadScreenshotWasm(readFileSync(WASM))).toBe(true);
+      expect(screenshotWasmLoaded()).toBe(true);
+      const rust = readAll(img);
+      unloadScreenshotWasm();
+      expect(rust).toEqual(typescript);
+    }, 300_000);
+  });
+}
+
+/** Every list is for a picture that's there. */
+export const listsWithoutPicture = (): string[] => [...CASES, ...SIM_CASES].map((c) => c.file).filter((f) => !FILES.includes(f));
