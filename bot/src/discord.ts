@@ -276,7 +276,7 @@ export class Bot {
   exportNow(): (() => ReturnType<typeof exportApproved>) | null {
     const gh = this.ctx.github;
     if (!gh) return null;
-    return () => exportApproved(this.ctx.store, gh, this.ctx.cfg);
+    return () => exportApproved(this.ctx.store, gh, this.ctx.cfg, this.ctx.log);
   }
 
   /** The daily PR (called every hour; does something once a day, and only when monsters are approved). */

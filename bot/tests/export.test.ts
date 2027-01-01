@@ -5,7 +5,7 @@ import { encodeMonsterCode, emptyMonster } from '../../src/engine/saves/monsterC
 import { loadConfig } from '../src/config';
 import { appendEntries, entryId, idsIn, toEntry } from '../src/export';
 import { exportApproved, exportDue } from '../src/exporter';
-import type { GitHub } from '../src/github';
+import { GitHub } from '../src/github';
 import { Store } from '../src/store';
 
 const cfg = loadConfig();
@@ -81,16 +81,16 @@ describe('approved monsters → data/chapter_monsters.yaml', () => {
   it('opens one PR, then adds to it while it is open, and starts a new one after it is merged', async () => {
     const store = storeWith([66, 1], [67, 2]);
     const { gh, files, pulls, log } = fakeGitHub();
-    expect(await exportApproved(store, gh, cfg)).toEqual({ count: 0 }); // nothing approved
+    expect(await exportApproved(store, gh, cfg, () => {})).toEqual({ count: 0 }); // nothing approved
     store.review(1, 'approved', 'mod1');
-    const first = await exportApproved(store, gh, cfg, Date.UTC(2026, 11, 13));
+    const first = await exportApproved(store, gh, cfg, () => {}, Date.UTC(2026, 11, 13));
     expect(first).toEqual({ count: 1 });
     expect(log).toContain('assign 1 ogsimulator');
     expect(store.byReview('exported').map((r) => r.pr)).toEqual([1]);
     expect(pulls.get(1)!.body).toMatch(/66-1 Young Frostfang[\s\S]*## Patch notes\n```text\n```/);
 
     store.review(2, 'approved', 'mod1');
-    const second = await exportApproved(store, gh, cfg, Date.UTC(2026, 11, 14));
+    const second = await exportApproved(store, gh, cfg, () => {}, Date.UTC(2026, 11, 14));
     expect(second).toEqual({ count: 1, addedTo: true });
     const branch = pulls.get(1)!.head;
     expect(idsIn(files.get(branch)!)).toEqual(new Set(['ch066_w01', 'ch067_w02']));
@@ -102,8 +102,36 @@ describe('approved monsters → data/chapter_monsters.yaml', () => {
     const s3 = storeWith([70, 1]);
     s3.set('export:pr', '1');
     s3.review(1, 'approved', 'mod1');
-    expect(await exportApproved(s3, gh, cfg)).toEqual({ count: 1 });
+    expect(await exportApproved(s3, gh, cfg, () => {})).toEqual({ count: 1 });
     expect(s3.byReview('exported').map((r) => r.pr)).toEqual([2]);
+  });
+
+  it('opens a second PR only when the first is gone, not when GitHub has a problem', async () => {
+    const { gh, log } = fakeGitHub();
+    const store = storeWith([66, 1]);
+    store.set('export:pr', '70');
+    store.review(1, 'approved', 'mod1');
+    const answer = (status: number) => new GitHub({ token: 't', repo: 'a/b', base: 'main', fetch: async () => new Response('{"message":"x"}', { status }) });
+    gh.pull = (n) => answer(502).pull(n);
+    await expect(exportApproved(store, gh, cfg, () => {})).rejects.toThrow(/502/);
+    expect(log).toEqual([]);
+    expect(store.get('export:pr')).toBe('70');
+    expect(store.byReview('approved')).toHaveLength(1); // still waiting for the next round
+    gh.pull = (n) => answer(404).pull(n);
+    expect(await exportApproved(store, gh, cfg, () => {})).toEqual({ count: 1 });
+    expect(store.get('export:pr')).toBe('1');
+  });
+
+  it('logs a PR text or assignee that could not be set, and goes on', async () => {
+    const { gh } = fakeGitHub();
+    gh.assign = gh.updatePullBody = async () => Promise.reject(new Error('GitHub: 403'));
+    const store = storeWith([66, 1], [67, 2]);
+    const logs: string[] = [];
+    store.review(1, 'approved', 'mod1');
+    expect(await exportApproved(store, gh, cfg, (m) => void logs.push(m))).toEqual({ count: 1 });
+    store.review(2, 'approved', 'mod1');
+    expect(await exportApproved(store, gh, cfg, (m) => void logs.push(m))).toEqual({ count: 1, addedTo: true });
+    expect(logs).toEqual(['assigning the data PR: GitHub: 403', 'updating the text of the data PR: GitHub: 403']);
   });
 
   it('is due once a day', () => {
