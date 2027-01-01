@@ -1,7 +1,7 @@
 /** The items pets and skins put in the bag (SPEC §4.5): how many, where they go, and the build with or without them. */
 import { type Cell, type Layout, buildLayout, findFirstFit, footprintOf, isUsable, placeFootprint } from '../bag';
-import type { GameData, Gear, Item, Pet } from '../loader';
-import { type Loadout, buildLoadout } from '../loadout';
+import type { GameData, Pet } from '../loader';
+import { type Loadout, buildLoadout, shapesOf } from '../loadout';
 import type { LayoutData } from '../model';
 import { activeSkins } from './skillSources';
 
@@ -38,7 +38,7 @@ export function withPetSpawns(loadout: Loadout): SpawnResult {
   if (want.size === 0) return { loadout, multipliers, cooldownDeltas, warnings };
 
   const placements = [...loadout.layoutData.placements];
-  const defs = new Map<string, Item | Gear>([...data.items, ...data.gear]);
+  const defs = shapesOf(data, [...placements.map((p) => p.item), ...want.keys()]);
   let layout = loadout.layout;
   for (const [itemId, count] of want) {
     const def = data.items.get(itemId);
@@ -135,7 +135,7 @@ export function syncSpawnPlacements(loadout: Loadout): LayoutData | null {
       changed = true;
     }
   }
-  const defs = new Map<string, Item | Gear>([...data.items, ...data.gear]);
+  const defs = shapesOf(data, [...placements.map((p) => p.item), ...want.keys()]);
   const layoutOf = () => buildLayout(loadout.bag, placements.map((p, i) => ({ instanceId: p.id ?? `new ${i}`, itemId: p.item, x: p.x, y: p.y, rotation: p.rotation })), defs);
   // Spawns under another item (or another spawn, or off the bag) come out, to be put back below. Items that
   // aren't spawns are never moved.

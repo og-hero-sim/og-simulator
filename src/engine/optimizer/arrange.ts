@@ -1,5 +1,5 @@
 /** Putting items in the bag: which ones may go in, where they fit, and how well they're linked there. */
-import { footprintOf, orient } from '../bag';
+import { footprintOf, isUsable, occupantsAt, orient } from '../bag';
 import { buildSynergyReport } from '../effects/synergy';
 import type { GameData, Item } from '../loader';
 import { type Loadout, buildClasses, buildHeroes, buildLoadout } from '../loadout';
@@ -204,9 +204,17 @@ function worthAround(w: PlacementWorth, lo: Loadout, id: string): number {
 export function bestSpot(rng: Rng, fits: Fits, placements: Placement[], idx: number, width: number, height: number) {
   let best: { placements: Placement[]; lo: Loadout; links: number } | null = null;
   const p = placements[idx]!;
+  // Spots off the bag or on another item are ruled out first: building the whole bag to find out is most of the work.
+  const { bag, layout } = fits.build(placements);
+  const def = layout.items.get(p.id!)?.def;
+  const fp = def && footprintOf(def);
+  if (!fp) return null;
+  const turned = distinctRotations(fits.data, p.item).map((rotation) => ({ rotation, cells: orient(fp, rotation).cells }));
+  const open = (x: number, y: number) => isUsable(bag, x, y) && occupantsAt(layout, x, y).every((id) => id === p.id);
   for (let y = -1; y <= height; y++) {
     for (let x = -1; x <= width; x++) {
-      for (const rotation of distinctRotations(fits.data, p.item)) {
+      for (const { rotation, cells } of turned) {
+        if (!cells.every((c) => open(x + c.x, y + c.y))) continue;
         const next = placements.slice();
         next[idx] = { ...p, x, y, rotation };
         const lo = fits(next);
@@ -220,4 +228,4 @@ export function bestSpot(rng: Rng, fits: Fits, placements: Placement[], idx: num
 }
 
 /** The loadout for these placements if they're allowed (fit the bag, keep guarded skin quests), else null. */
-export type Fits = ((placements: Placement[]) => Loadout | null) & { data: GameData; worth?: PlacementWorth };
+export type Fits = ((placements: Placement[]) => Loadout | null) & { data: GameData; /** The loadout for them, allowed or not. */ build: (placements: Placement[]) => Loadout; worth?: PlacementWorth };

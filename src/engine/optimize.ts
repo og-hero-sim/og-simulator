@@ -354,7 +354,7 @@ export function* optimize(
       const lo = tryLayout(data, profile, base, placements);
       return lo && guarded.every((s) => checkSkinQuest(lo, s).status === 'met') ? lo : null;
     },
-    { data, worth },
+    { data, build: (placements: Placement[]) => buildLoadout(data, profile, { ...base, placements }), worth },
   );
 
   const start: Candidate = yield* evaluate(startLo, base.placements.map((p, i) => ({ ...p, id: p.id ?? `${p.item}#${i + 1}` })), opts.startParent ?? null, opts.startParent !== undefined ? `start of run ${opts.runLabel ?? ''}: best build so far` : 'starting build', '');
