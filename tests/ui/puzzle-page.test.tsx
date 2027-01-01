@@ -15,14 +15,15 @@ import { PuzzlePage } from '../../src/ui/components/PuzzlePage';
 import { enginePool } from '../../src/ui/workers/pool';
 import { STORAGE_COLS, allStored, freeSpot } from '../../src/ui/state/puzzleStorage';
 import { readPuzzle, savePuzzle } from '../../src/ui/state/puzzles';
+import { dealUntil } from '../puzzles';
 
 const { data } = loadGameDataFromDir(join(__dirname, '../../data'));
 enginePool().setData(readDataDir(join(__dirname, '../../data')));
 /** Pets that bring items of their own have a test for themselves. */
 const plain = (p: Puzzle) => !p.profile.pets.some((q) => data.pets.get(q.id)?.spawns.length);
-const seedOf = (goal: Puzzle['goal']) => Array.from({ length: 60 }, (_, i) => `r-t${i}`).map((s) => makePuzzle(data, s)).find((p) => p.goal === goal && plain(p))!.seed;
-const DAMAGE = makePuzzle(data, seedOf('damage'));
-const WIN = makePuzzle(data, seedOf('win'));
+const first = (goal: Puzzle['goal']) => dealUntil(data, 'r-t', (p) => p.goal === goal && plain(p), 1, 60)[0]!;
+const DAMAGE = first('damage');
+const WIN = first('win');
 const another = (p: Puzzle) => scatter(data, p.profile, p.layout, p.layout.placements, new Rng('mine'))!;
 
 const copied: string[] = [];

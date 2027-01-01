@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { bestSlots, enhancerOf, slotIssue, toggleEnhancedCell } from '../../src/engine/enhanced';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { buildLoadout } from '../../src/engine/loadout';
-import { makePuzzle } from '../../src/engine/placement/puzzle';
 import { decodePuzzle, encodePuzzle } from '../../src/engine/placement/code';
+import { dealUntil } from '../puzzles';
 
 const { data } = loadGameDataFromDir(join(__dirname, '../../data'));
-const p = Array.from({ length: 300 }, (_, i) => makePuzzle(data, `slot-${i}`)).find((q) => enhancerOf(data, q.profile, q.layout.hero))!;
+const p = dealUntil(data, 'slot-', (q) => !!enhancerOf(data, q.profile, q.layout.hero))[0]!;
 const count = enhancerOf(data, p.profile, p.layout.hero)!.count;
 
 describe('enhanced slots', () => {
