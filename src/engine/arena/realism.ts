@@ -7,12 +7,13 @@
  * achievability. you set a build once and then it can stay forever until you choose to change it. a low score doesnt make a build worse,
  * it just means you should try longer until you get it").
  *
- * Players see it as "achievable", beside what the items cost (always their own values) and the most a build like this can cost
+ * Players see it as "achievable", beside what the build costs (its items' own values, less what its skins bring in) and the most a build like this can cost
  * (owner, 2026-12-30: "The coin value is a constant thing. Just add a percentage achievability score beside the cost. And make the
  * maximum cost dynamically change based on the items im getting and the number of rerolls it should take to get there and the average
  * mimic earnings per reroll"). Both come from the same shopping trips: the maximum is what they really brought in, on average.
  */
-import { shopOf, shopPool } from '../economy';
+import { wantedSpawns, withPetSpawns } from '../combat/spawns';
+import { sellPrice, shopOf, shopPool } from '../economy';
 import type { GameData } from '../loader';
 import { availableSupplies, supplySummary } from '../validate';
 import { pieceOf } from './account';
@@ -20,17 +21,27 @@ import { type ArenaEntry, type Limits, arenaRules, entryIssues, gearIds, loadout
 import { type Sacrifice, sacrificeFor } from './sacrifice';
 import { RUNS, type ShopTripResult, shopTrip } from './shop-run';
 
-export interface Realism extends ShopTripResult {
+/** What a build costs, and where that comes from. */
+interface Price {
+  /** The items' values together, as their details show them. */
+  items: number;
+  /** The items a skin's quest takes (0: none). */
+  sacrificed: number;
+  /** Coins its skins' skills give. */
+  given: number;
+  /** What its skins put in the bag that has no room there: sold. */
+  spare: { item: string; count: number; coins: number }[];
+  /** All of it together: never below 0. */
+  cost: number;
+}
+
+export interface Realism extends ShopTripResult, Price {
   /** 0 to 1: how achievable it is, the share of its value a good player gets. */
   realism: number;
   /** The starting equipment it's worked out with: the best for this build. */
   start: string[];
   /** Coins to begin with, the skins' included. */
   coins: number;
-  /** Of the cost: the items a skin's quest takes (0: none). */
-  sacrificed: number;
-  /** The items' values together, as their details show them, with what a skin's quest takes. */
-  cost: number;
   /** Coins' worth of these items a good player really gets, on average: more when they turn up sooner or merging pays more. */
   max: number;
   /** About the most a build of this class should cost with its Mimic: a suggestion, never a limit. */
@@ -143,8 +154,42 @@ export function extraSaleOf(data: GameData, e: Pick<ArenaEntry, 'hero' | 'links'
   return Math.min(100, sum([...skills].map((id) => data.heroes.get(data.skills.get(id)?.hero ?? '')?.skill_effects[id]?.shop?.extra_sale_pct ?? 0)));
 }
 
-/** The items' values together, with what a skin's quest takes. */
-export const costOf = (data: GameData, limits: Limits, e: ArenaEntry): number => sum(itemsOf(data, e).map((id) => data.items.get(id)!.value)) + (sacrificeOf(data, limits, e)?.cost ?? 0);
+/** What the build's skins put in the bag at the start of battle beyond what fits there, and what the shop pays for it. */
+function spareOf(data: GameData, limits: Limits, e: ArenaEntry): Price['spare'] {
+  if (!(e.skins ?? []).some((id) => data.skins.get(id)?.spawns.length)) return [];
+  const loadout = loadoutOf(data, sideOf(data, limits, e));
+  const { placements } = withPetSpawns(loadout).loadout.layoutData;
+  return [...wantedSpawns(loadout)].flatMap(([item, n]) => {
+    const count = data.items.get(item)?.kind === 'skin_spawn' ? n - placements.filter((p) => p.item === item).length : 0;
+    return count > 0 ? [{ item, count, coins: count * sellPrice(data, item) }] : [];
+  });
+}
+
+/**
+ * What a build costs: its items and what a skin's quest takes, less the coins its skins bring in (the owner, 2027-01-01: "You aren't
+ * accounting for skins that give coins in the total coin cost. You aren't accounting for selling blood moon familiar for 1 coin each if
+ * they aren't useful in the build").
+ */
+export function priceOf(data: GameData, limits: Limits, e: ArenaEntry): Price {
+  const items = sum(itemsOf(data, e).map((id) => data.items.get(id)!.value));
+  const sacrificed = sacrificeOf(data, limits, e)?.cost ?? 0;
+  const given = sum((e.skins ?? []).map((id) => { const c = data.skins.get(id)?.shop_coins ?? [0]; return c[Math.min(limits.skin(id), c.length - 1)]!; }));
+  const spare = spareOf(data, limits, e);
+  return { items, sacrificed, given, spare, cost: Math.max(0, items + sacrificed - given - sum(spare.map((s) => s.coins))) };
+}
+
+export const costOf = (data: GameData, limits: Limits, e: ArenaEntry): number => priceOf(data, limits, e).cost;
+
+/** Where a price comes from, in words: "items 135, +15 for what a skin's quest takes, -15 from its skins, -5 from selling 5 Blood Moon Familiars"; null: only its items. */
+export function priceText(data: GameData, p: Price): string | null {
+  const parts = [
+    `items ${p.items}`,
+    ...(p.sacrificed ? [`+${p.sacrificed} for what a skin's quest takes`] : []),
+    ...(p.given ? [`-${p.given} from its skins`] : []),
+    ...p.spare.map((s) => `-${s.coins} from selling ${s.count} ${data.items.get(s.item)!.name}${s.count > 1 ? 's' : ''}`),
+  ];
+  return parts.length > 1 ? parts.join(', ') : null;
+}
 
 /** Why a build's price can't be had, on the ladder and in the puzzles; null: it can (owner, 2026-12-30: "if the coin cost is impossible ... block"). */
 export function tooDear(data: GameData, limits: Limits, e: ArenaEntry): string | null {
@@ -173,12 +218,13 @@ export function realismOf(data: GameData, limits: Limits, e: ArenaEntry, start?:
   const pets = [shop.merge_coins.pet, shop.merged_shop.pet].filter((id) => e.pets.includes(id)).map((id) => ({ id, stars: limits.pet(id) }));
   if (!known.has(data)) known.set(data, new Map());
   const mine = known.get(data)!;
-  const coins = sum((e.skins ?? []).map((id) => { const c = data.skins.get(id)?.shop_coins ?? [0]; return c[Math.min(limits.skin(id), c.length - 1)]!; }));
+  const price = priceOf(data, limits, e);
+  // What the skins bring in can be spent on the way.
+  const coins = price.given + sum(price.spare.map((s) => s.coins));
   const sacrifice = sacrificeOf(data, limits, e);
-  const taken = sacrifice?.cost ?? 0;
   const extraSalePct = extraSaleOf(data, e);
   // The gear, other links and other pets don't change what the shop does.
-  const key = JSON.stringify([limits.id, limits.hero(e.hero), e.hero, items, pets, start ?? null, coins, taken, extraSalePct]);
+  const key = JSON.stringify([limits.id, limits.hero(e.hero), e.hero, items, pets, start ?? null, price, extraSalePct]);
   const old = mine.get(key);
   if (old) return old;
   const go = (s: readonly string[], runs?: number) => shopTrip(data, { hero: e.hero, items, pets, start: s, runs, coins, sacrifice, extraSalePct });
@@ -191,9 +237,8 @@ export function realismOf(data: GameData, limits: Limits, e: ArenaEntry, start?:
     }
   }
   const trip = items.length ? go(best) : { share: 1, done: 1, rerolls: 0, earned: 0, shares: [1] };
-  const cost = costOf(data, limits, e);
-  const max = items.length ? Math.round(cost * trip.share) : shop.start_coins + coins;
-  const out: Realism = { ...trip, cost, sacrificed: taken, max, suggested: suggestedCoins(data, limits, e), mimic: mimicText(data, limits, e), chance: trip.shares.filter((s) => s >= arenaRules(data).close_enough_pct / 100 - 1e-9).length / trip.shares.length, realism: trip.share, start: [...best], coins: shop.start_coins + coins };
+  const max = items.length ? Math.round(price.cost * trip.share) : shop.start_coins + coins;
+  const out: Realism = { ...trip, ...price, max, suggested: suggestedCoins(data, limits, e), mimic: mimicText(data, limits, e), chance: trip.shares.filter((s) => s >= arenaRules(data).close_enough_pct / 100 - 1e-9).length / trip.shares.length, realism: trip.share, start: [...best], coins: shop.start_coins + coins };
   if (mine.size > 5000) mine.clear();
   mine.set(key, out);
   return out;
@@ -202,6 +247,7 @@ export function realismOf(data: GameData, limits: Limits, e: ArenaEntry, start?:
 /** In words: how achievable a build is, and why. */
 export function realismText(data: GameData, r: Realism): string {
   const start = r.start.map((id) => data.items.get(id)?.name ?? id).join(', ');
+  const from = priceText(data, r);
   const perReroll = r.earned / Math.max(1, r.rerolls);
-  return `${Math.round(100 * r.realism)}% achievable: these items cost ${r.cost} coins${r.sacrificed ? ` (${r.sacrificed} of them for what a skin's quest takes away)` : ''}, and a good player gets about ${r.max} coins' worth of them. That's the average of ${RUNS} simulated shopping trips from ${r.coins} coins, ${start ? `with ${start} as starting equipment, ` : ''}about ${Math.round(r.rerolls)} rerolls${r.earned >= 1 ? ` and ${perReroll.toFixed(1)} coins per reroll from merging` : ''}. The whole build came together in ${Math.round(RUNS * r.done)} of them.${r.cost > r.suggested ? ` Aim for about ${r.suggested} coins or less with this class and ${r.mimic}.` : ''}${r.realism < 1 ? ' A lower percentage only means it takes more tries to get: the score stays the same.' : ''}`;
+  return `${Math.round(100 * r.realism)}% achievable: this build costs ${r.cost} coins${from ? ` (${from})` : ''}, and a good player gets about ${r.max} coins' worth of it. That's the average of ${RUNS} simulated shopping trips from ${r.coins} coins, ${start ? `with ${start} as starting equipment, ` : ''}about ${Math.round(r.rerolls)} rerolls${r.earned >= 1 ? ` and ${perReroll.toFixed(1)} coins per reroll from merging` : ''}. The whole build came together in ${Math.round(RUNS * r.done)} of them.${r.cost > r.suggested ? ` Aim for about ${r.suggested} coins or less with this class and ${r.mimic}.` : ''}${r.realism < 1 ? ' A lower percentage only means it takes more tries to get: the score stays the same.' : ''}`;
 }

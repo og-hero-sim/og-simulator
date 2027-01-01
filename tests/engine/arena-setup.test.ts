@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { decodeEntry, encodeEntry } from '../../src/engine/arena/code';
 import { type ArenaEntry, blessingChoices, blessingOf, entryIssues, entryOf, fromArenaBuild, keepSetup, limitsOf, loadoutOf, profileOf, sideOf, skinChoices } from '../../src/engine/arena/league';
-import { realismOf, realismText, sacrificeOf } from '../../src/engine/arena/realism';
+import { costOf, priceOf, realismOf, realismText, sacrificeOf } from '../../src/engine/arena/realism';
 import { describe as describeBuild } from '../../src/engine/arena/standings';
 import { runBattle } from '../../src/engine/combat/battle';
 import { activeSkins } from '../../src/engine/combat/skillSources';
@@ -84,7 +84,7 @@ describe('skins', () => {
     expect(taken.put(taken.start, 'greatsword')).toBeNull();
     expect(withSkin.cost).toBe(without.cost + withSkin.sacrificed);
     expect(withSkin.share).toBeLessThan(without.share);
-    expect(realismText(data, withSkin)).toContain(`(${withSkin.sacrificed} of them for what a skin's quest takes away)`);
+    expect(realismText(data, withSkin)).toContain(`(items ${without.cost}, +15 for what a skin's quest takes)`);
     // No Legendary Sword: the skin does nothing, so nobody pays for it.
     expect(at(sword.slice(1), ['rebecca_red_sun'])).toEqual(at(sword.slice(1), []));
   });
@@ -107,6 +107,43 @@ describe('skins', () => {
     expect([without!.coins, withCoins!.coins]).toEqual([52, 67]);
     expect(withCoins!.share).toBeGreaterThan(without!.share);
     expect(realismText(data, withCoins!)).toContain('67 coins');
+  });
+
+  it('that give coins make a build cheaper by as much (the owner, 2027-01-01: "You aren\'t accounting for skins that give coins in the total coin cost")', () => {
+    const e = (skins: string[]) => ({ ...bare('rose'), skins, placements: ['greatsword', 'lance'].map((item, i) => ({ id: `p${i}`, item, x: 2 * i, y: 0, rotation: 0 as const, supply: false })) });
+    const plain = costOf(data, limits('master'), e([]));
+    const coins = data.skins.get('meow_mage_cool_splash')!.shop_coins!;
+    for (const league of ['platinum', 'diamond', 'master']) {
+      const l = limits(league);
+      expect(priceOf(data, l, e(['meow_mage_cool_splash'])), league).toMatchObject({ items: plain, given: coins[l.skin('meow_mage_cool_splash')], cost: plain - coins[l.skin('meow_mage_cool_splash')]! });
+    }
+    expect(realismText(data, realismOf(data, limits('master'), e(['meow_mage_cool_splash'])))).toContain(`(items ${plain}, -15 from its skins)`);
+    // Never below nothing.
+    expect(costOf(data, limits('master'), { ...e(['meow_mage_cool_splash']), placements: [] })).toBe(0);
+  });
+
+  it('that put items in the bag: the ones with no room there are sold (the owner, 2027-01-01: "selling blood moon familiar for 1 coin each if they aren\'t useful in the build")', () => {
+    const entry = (cells: number) => {
+      const room = loadoutOf(data, sideOf(data, limits('master'), bare('rose'))).bag;
+      const at = Array.from({ length: room.width * room.height }, (_, i) => ({ x: i % room.width, y: Math.floor(i / room.width) })).slice(0, cells);
+      return { ...bare('rose'), skins: ['rose_eternal_red_moon'], placements: at.map((c, i) => ({ id: `p${i}`, item: 'rock', ...c, rotation: 0 as const, supply: false })) };
+    };
+    const { width, height } = loadoutOf(data, sideOf(data, limits('master'), bare('rose'))).bag;
+    const wants = wantedSpawns(loadoutOf(data, sideOf(data, limits('master'), entry(width * height)))).get('blood_moon_familiar')!;
+    expect(wants).toBe(9);
+    for (const empty of [0, 3]) {
+      const e = entry(width * height - empty);
+      const p = priceOf(data, limits('master'), e);
+      expect(p.spare).toEqual([{ item: 'blood_moon_familiar', count: wants - empty, coins: wants - empty }]);
+      expect(p.cost).toBe(p.items - (wants - empty));
+      expect(realismOf(data, limits('master'), e).coins).toBe(52 + wants - empty);
+    }
+    // One placed by hand is free, and isn't there to sell.
+    const e = entry(width * height - 3);
+    const byHand = { ...e, placements: [...e.placements, { id: 'f', item: 'blood_moon_familiar', x: width - 1, y: height - 1, rotation: 0 as const, supply: false }] };
+    expect(priceOf(data, limits('master'), byHand)).toEqual(priceOf(data, limits('master'), e));
+    // Its quest isn't done (the bag is too empty): no familiars, no coins.
+    expect(priceOf(data, limits('master'), entry(4)).spare).toEqual([]);
   });
 });
 

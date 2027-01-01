@@ -320,7 +320,7 @@ describe('Arena puzzle', () => {
     expect(r.cost).toBe(hard.placements.reduce((a, q) => a + (data.items.get(q.item)?.value ?? 0), 0));
     expect(r.max).toBeLessThan(r.cost);
     expect(shown.textContent).toBe(` ${r.cost} / ~${r.suggested}${Math.round(100 * r.realism)}% achievable`);
-    expect(shown.title).toMatch(/^\d+% achievable: these items cost \d+ coins, and a good player gets about \d+ coins' worth of them\. .*about \d+ rerolls.*only means it takes more tries to get: the score stays the same\.$/);
+    expect(shown.title).toMatch(/^\d+% achievable: this build costs \d+ coins, and a good player gets about \d+ coins' worth of it\. .*about \d+ rerolls.*only means it takes more tries to get: the score stays the same\.$/);
   }, 40000);
 
   it('says what breaks the league\'s rules instead of a score', () => {

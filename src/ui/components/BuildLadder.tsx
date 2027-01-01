@@ -1,7 +1,7 @@
 /**
  * The build ladder (the owner, 2026-12-30: "only the results should be published to the site with a compact gallery style format
  * showing all the details of each build very briefly just like the puzzles do"): every build as a small card, best first.
- * Clicking one shows on every other card how often it wins against that build.
+ * A click on one opens everything about it (LadderBuild.tsx).
  */
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { type LadderFile, type ShownBuild, ladderBuilds } from '../../engine/arena/ladder';
@@ -18,6 +18,7 @@ import { BuildPics, winTone } from './ArenaPics';
 import { heroPic } from './ArenaSlots';
 import { BagPreview } from './BagPreview';
 import { ExportCodeDialog } from './CodeDialogs';
+import { LadderBuild, matchupsOf, nameOf } from './LadderBuild';
 import { LadderEntryDialog } from './LadderEntry';
 import { LadderTools } from './LadderTools';
 
@@ -28,7 +29,7 @@ export function BuildLadder({ data, onTry }: { data: GameData; onTry: Try }) {
   const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState(loadLadderSearch);
   useEffect(() => saveLadderSearch(search), [search]);
-  /** The build whose matchups the other cards show. */
+  /** The build that's open, by code: its place can change under it. */
   const [picked, setPicked] = useState<string | null>(null);
   // Another search starts at the top of its list.
   const cards = useRef<HTMLDivElement>(null);
@@ -67,7 +68,6 @@ export function BuildLadder({ data, onTry }: { data: GameData; onTry: Try }) {
     );
   const busy = calculating(file);
   const found = searchLadder(data, builds, search);
-  // By code: its place can change under it.
   const me = builds.find((b) => b.code === picked) ?? null;
   return (
     <section className="panel ladder" aria-label="Build ladder">
@@ -88,13 +88,14 @@ export function BuildLadder({ data, onTry }: { data: GameData; onTry: Try }) {
       {found.length ? (
         <div className="ladder-cards" ref={cards} role="list" aria-label="Builds">
           {found.map((b) => (
-            <Card key={b.code} data={data} b={b} builds={builds} won={me && me !== b ? me.wins[b.at]! : null} against={me ? nameOf(data, me) : ''} picked={b === me} sort={search.sort} onPick={setPicked} onTry={onTry} onExport={setExporting} />
+            <Card key={b.code} data={data} b={b} builds={builds} sort={search.sort} onPick={setPicked} onTry={onTry} onExport={setExporting} />
           ))}
         </div>
       ) : (
         <p className="muted">No build fits this search.</p>
       )}
       {entering && <LadderEntryDialog data={data} onClose={() => setEntering(false)} />}
+      {me && <LadderBuild data={data} b={me} builds={builds} action={me.exact ? { label: 'Try it', onClick: () => onTry(me.league, me.entry) } : { label: 'Export', onClick: () => (setPicked(null), setExporting(me)) }} onPick={setPicked} onClose={() => setPicked(null)} />}
       {exporting && <Export data={data} b={exporting} onClose={() => setExporting(null)} />}
     </section>
   );
@@ -106,21 +107,20 @@ function Export({ data, b, onClose }: { data: GameData; b: ShownBuild; onClose: 
   return <ExportCodeDialog title={`Export ${nameOf(data, b)}`} puzzle allowAccount makeCode={(parts, withAccount) => puzzleBuildCode(nameOf(data, b), side.profile, side.layout, parts, withAccount)} onClose={onClose} />;
 }
 
-const nameOf = (data: GameData, b: ShownBuild) => `${data.heroes.get(b.entry.hero)!.name}: ${b.name}`;
-
-const Card = memo(function Card({ data, b, builds, won, against, picked, sort, onPick, onTry, onExport }: { data: GameData; b: ShownBuild; builds: ShownBuild[]; /** % the picked build wins against this one. */ won: number | null; against: string; picked: boolean; /** What the list is sorted by: shown when it's nowhere else on the card. */ sort: string; onPick: (code: string | null) => void; onTry: Try; onExport: (b: ShownBuild) => void }) {
+const Card = memo(function Card({ data, b, builds, sort, onPick, onTry, onExport }: { data: GameData; b: ShownBuild; builds: ShownBuild[]; /** What the list is sorted by: shown when it's nowhere else on the card. */ sort: string; onPick: (code: string) => void; onTry: Try; onExport: (b: ShownBuild) => void }) {
   const { limits, place } = b;
   const loadout = useMemo(() => loadoutOf(data, sideOf(data, limits, b.entry)), [data, limits, b.entry]);
   const mythics = Object.values(mythicNeeds(b)).reduce((x, y) => x + y, 0);
   const by = ['rating', 'cost', 'achievable', 'mythics', 'plus', 'hero'].includes(sort) ? null : metricOf(sort);
   const hero = data.heroes.get(b.entry.hero)!;
   const suggested = suggestedCoins(data, limits, b.entry);
-  const foes = builds.flatMap((o) => (o === b ? [] : [{ o, w: b.wins[o.at]! }]));
+  const foes = matchupsOf(builds, b);
   const beaten = foes.filter((f) => f.w > 50).length;
-  const worst = [...foes].sort((x, y) => x.w - y.w).slice(0, 3);
+  const worst = foes.slice(0, 3);
   return (
-    <article role="listitem" className={`ladder-card${picked ? ' picked' : ''}`} aria-label={nameOf(data, b)}>
-      <button className="ladder-head" aria-pressed={picked} title={picked ? 'Show the ratings only' : 'Show how often it wins against every other build'} onClick={() => onPick(picked ? null : b.code)}>
+    // Anywhere on the card but its own button; the heading is the button for the keyboard.
+    <article role="listitem" className="ladder-card" aria-label={nameOf(data, b)} onClick={(e) => (e.target as Element).closest('footer button') || onPick(b.code)}>
+      <button className="ladder-head" aria-haspopup="dialog" title="Everything about this build: its matchups, stats and gear">
         <span className="ladder-place">{place}</span>
         <img src={heroPic(hero)} alt="" />
         <span className="ladder-name">
@@ -128,12 +128,7 @@ const Card = memo(function Card({ data, b, builds, won, against, picked, sort, o
           <span className="small ladder-gearup">{[mythics ? `${mythics} Mythic` : 'No Mythic', ...(b.account.levels ? [`${formatShown(b.limits.stats!.hp)} HP`, `${formatShown(b.limits.stats!.atk)} ATK`] : [])].join(', ')}</span>
           <span className="small muted">{b.by ? `${b.name}, by ${b.by}` : b.name}</span>
         </span>
-        {won !== null && (
-          <span className={`ladder-won ${winTone(won / 100)}`} title={`${against} wins ${Math.round(won)}% against it`}>
-            {Math.round(won)}%
-          </span>
-        )}
-        {by && won === null && (
+        {by && (
           <span className="ladder-by" title={by.title}>
             {metricText(by, by.of(b))}
             <small>{by.name.toLowerCase()}</small>
@@ -161,7 +156,7 @@ const Card = memo(function Card({ data, b, builds, won, against, picked, sort, o
           ))}
         </span>
         {b.cost !== undefined && (
-          <span className="small ladder-cost" title={`These items cost ${b.cost} coins. About ${suggested} is the most to aim for with this class and ${mimicText(data, limits, b.entry)}: a suggestion, not a limit. A good player gets about ${b.max} coins' worth of this build: ${b.achievable}% achievable`}>
+          <span className="small ladder-cost" title={`It costs ${b.cost} coins: its items, less what its skins bring in. About ${suggested} is the most to aim for with this class and ${mimicText(data, limits, b.entry)}: a suggestion, not a limit. A good player gets about ${b.max} coins' worth of this build: ${b.achievable}% achievable`}>
             <img src={coinIcon()} alt="Coins" /> <b className={b.cost > suggested ? 'over' : ''}>{b.cost}</b>
             <span className="muted"> / ~{suggested}</span> {b.achievable}%
           </span>

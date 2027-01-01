@@ -29,7 +29,7 @@ export const METRICS: readonly Metric[] = [
   { id: 'beats', name: 'Builds beaten', unit: '%', title: 'How many of the other builds it wins more than half its fights against', of: (b) => share(foes(b).filter((w) => w > 50).length, foes(b).length) },
   { id: 'average', name: 'Average wins', unit: '%', title: 'Fights won against all other builds, each counting the same', of: (b) => share(foes(b).reduce((x, y) => x + y, 0), 100 * foes(b).length) },
   { id: 'worst', name: 'Worst matchup', unit: '%', title: 'Fights won against the build it does worst against', of: (b) => (foes(b).length ? Math.min(...foes(b)) : null) },
-  { id: 'cost', name: 'Coins', title: "What the bag's items cost", of: (b) => b.cost ?? null },
+  { id: 'cost', name: 'Coins', title: "What the bag's items cost, less what its skins bring in", of: (b) => b.cost ?? null },
   { id: 'achievable', name: 'Achievable', unit: '%', title: 'How much of the bag a good player gets from the shop', of: (b) => b.achievable ?? null },
   { id: 'mythics', name: 'Mythic pieces', title: 'Gear pieces that are Mythic', of: (b) => b.account.gear.filter((g) => g.rarity === 'mythic').length },
   { id: 'plus', name: 'Weapon level', unit: '+', title: "The weapon's +x", of: (b) => (b.entry.gear.weapon ? b.account.gear[0]!.tier : 0) },

@@ -8,11 +8,13 @@ import { parse } from 'yaml';
 import { HARDLY_EVER, TOO_DEAR } from '../arena-price-codes';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { encodeLeagueBuild } from '../../src/engine/arena/code';
-import { fromArenaBuild } from '../../src/engine/arena/league';
-import { askFirst, realismOf, tooDear } from '../../src/engine/arena/realism';
+import { blessingText, fromArenaBuild, gearIds, linkInfo } from '../../src/engine/arena/league';
+import { askFirst, priceOf, realismOf, tooDear } from '../../src/engine/arena/realism';
 import { type OwnBuild, copiesNeeded, decodeOwnBuild, mythicNeeds, statRange } from '../../src/engine/arena/account';
 import { ladderBuilds } from '../../src/engine/arena/ladder';
 import { METRICS, NO_SEARCH, canMake, loadLadderSearch, searchLadder } from '../../src/ui/state/ladderSearch';
+import { BuildPics } from '../../src/ui/components/ArenaPics';
+import { nameOf } from '../../src/ui/components/LadderBuild';
 import { PuzzlePage } from '../../src/ui/components/PuzzlePage';
 import { LADDER_EVERY_MS, LADDER_URL, ago } from '../../src/ui/state/ladder';
 import { sampleLadder } from '../../tools/ui-check/ladder-sample';
@@ -68,14 +70,48 @@ describe('Build ladder', () => {
     expect(new Set(all.map((b) => b.account.gear[0]!.tier)).size).toBeGreaterThan(1);
   });
 
-  it('a click shows what that build wins against every other one, a second click hides it', async () => {
+  it('shows the stars of every pet, skin and skill link, and all blessings (the owner, 2027-01-01: "Skill link, pet, and skin stars are all missing")', async () => {
     open();
     await waitFor(() => cards());
-    const wins = sampleLadder(data).builds[1]!.wins;
-    fireEvent.click(cards()[1]!.querySelector('.ladder-head')!);
-    expect(cards().map((c) => c.querySelector('.ladder-won')?.textContent ?? null)).toEqual(wins.map((w, i) => (i === 1 ? null : `${Math.round(w)}%`)));
-    fireEvent.click(cards()[1]!.querySelector('.ladder-head')!);
-    expect(document.querySelector('.ladder-won')).toBeNull();
+    ladderBuilds(data, sampleLadder(data)).forEach((b, i) => {
+      const stars = [...cards()[i]!.querySelectorAll('.ladder-pics .slot-badge:not(.gear-level)')].map((x) => x.textContent);
+      expect(stars).toEqual([...b.entry.pets.map(b.limits.pet), ...(b.entry.skins ?? []).map(b.limits.skin), ...b.entry.links.map((l) => linkInfo(data, l).stars)].map((n) => `${n}★`));
+      const words = cards()[i]!.querySelector('.best-blessings')?.textContent ?? '';
+      for (const id of b.entry.blessings ?? []) expect(words).toContain(data.blessings.get(id)!.name);
+    });
+  });
+
+  it('a click on a build opens everything about it: matchups, stats, gear and coins (the owner, 2027-01-01: "Let me click on one of these builds to see a full breakdown")', async () => {
+    open();
+    await waitFor(() => cards());
+    const all = ladderBuilds(data, sampleLadder(data));
+    const [b, other] = [all[1]!, all[2]!];
+    fireEvent.click(cards()[1]!.querySelector('.ladder-pics')!);
+    const box = within(screen.getByRole('dialog', { name: nameOf(data, b) }));
+    const foes = within(box.getByRole('list', { name: 'Matchups' })).getAllByRole('button');
+    const shares = foes.map((f) => Number(f.querySelector('b')!.textContent!.replace('%', '')));
+    expect(shares).toEqual(b.wins.filter((_, i) => i !== 1).map(Math.round).sort((x, y) => x - y));
+    const words = screen.getByRole('dialog').textContent!;
+    const { pet, skin } = b.limits;
+    for (const id of b.entry.pets) expect(words).toContain(`${pet(id)}★${data.pets.get(id)!.name}`);
+    for (const id of b.entry.skins ?? []) expect(words).toContain(`${skin(id)}★${data.skins.get(id)!.name}`);
+    for (const id of gearIds(b.entry.gear)) expect(words).toContain(data.gear.get(id)!.name);
+    for (const id of b.entry.blessings ?? []) expect(words).toContain(blessingText(data, b.limits, id));
+    expect(words).toContain(`Coins${priceOf(data, b.limits, b.entry).cost}aim for`);
+    expect(box.getByRole('table', { name: `${nameOf(data, b)} items` }).querySelectorAll('tbody tr').length).toBeGreaterThan(gearIds(b.entry.gear).length);
+    // A matchup opens that build.
+    fireEvent.click(foes.find((f) => f.title.includes(`${nameOf(data, other)}, number ${other.place}.`))!);
+    expect(screen.getByRole('dialog', { name: nameOf(data, other) })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('names an artifact only when the build has it', () => {
+    const b = ladderBuilds(data, sampleLadder(data)).find((x) => data.gear.get(x.entry.gear.weapon!)?.artifact)!;
+    const name = data.gear.get(b.entry.gear.weapon!)!.artifact!.name;
+    const shown = (noArtifact: boolean) => (cleanup(), render(<BuildPics data={data} limits={{ ...b.limits, noArtifact }} entry={b.entry} full />).container.textContent);
+    expect(shown(false)).toContain(name);
+    expect(shown(true)).not.toContain(name);
   });
 
   it('opens a build in its league, to change and test', async () => {
@@ -96,7 +132,7 @@ describe('Build ladder', () => {
     for (const [id, n] of Object.entries(mythicNeeds(want))) for (let i = 0; i < n; i++) fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${data.gear.get(id)!.name}( ×\\d)?$`) }));
     const names = () => cards().map((c) => c.getAttribute('aria-label'));
     const codesOf = (copies: number) => all.filter((b) => canMake(data, { on: true, have: mythicNeeds(want), copies }, b));
-    expect(names()).toEqual(codesOf(0).map((b) => `${data.heroes.get(b.entry.hero)!.name}: ${b.name}`));
+    expect(names()).toEqual(codesOf(0).map((b) => nameOf(data, b)));
     expect(codesOf(0)).not.toContain(want);
     fireEvent.click(screen.getByRole('radio', { name: '4 or more' }));
     expect(cards()).toHaveLength(codesOf(4).length);

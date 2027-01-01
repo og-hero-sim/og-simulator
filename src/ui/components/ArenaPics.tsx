@@ -1,6 +1,6 @@
 /** An arena build to look at (nothing to click): its bag as big as fits, and its gear, pets and links as pictures. */
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
-import { type ArenaEntry, type Limits, blessingText, gearIds, linkInfo } from '../../engine/arena/league';
+import { type ArenaEntry, type Limits, blessingOf, blessingText, gearIds, linkInfo } from '../../engine/arena/league';
 import { pieceOf } from '../../engine/arena/account';
 import type { GameData } from '../../engine/loader';
 import type { Loadout } from '../../engine/loadout';
@@ -8,6 +8,7 @@ import { assetUrl, dragonGem } from '../assets';
 import { gearPic, heroPic } from './ArenaSlots';
 import { rarityColor } from './BagGrid';
 import { BagPreview } from './BagPreview';
+import { Chip } from './Chips';
 import { cap } from '../words';
 
 /** The league's builds as faces, six in a row or more: they never take a third row, which the breakdown under them needs. */
@@ -26,6 +27,8 @@ export interface Shown {
   level?: boolean;
   /** Written beside the picture, where the picture alone doesn't say what it is. */
   text?: string;
+  /** Under that text, in the picture's colour: a rarity. */
+  sub?: string;
 }
 
 export function PicRow({ label, pics, children }: { label: string; pics: Shown[]; children?: ReactNode }) {
@@ -44,7 +47,10 @@ export function PicRow({ label, pics, children }: { label: string; pics: Shown[]
           return t.text ? (
             <span key={t.key} className="best-named" title={t.label}>
               {tile}
-              <span className="small">{t.text}</span>
+              <span className="small">
+                {t.text}
+                {t.sub && <small style={{ color: t.color }}>{t.sub}</small>}
+              </span>
             </span>
           ) : (
             tile
@@ -56,17 +62,20 @@ export function PicRow({ label, pics, children }: { label: string; pics: Shown[]
   );
 }
 
-/** `levels`: the weapon's +x is always on its picture, +0 as well (the build ladder: the builds there have different ones). */
-export function BuildPics({ data, limits, entry, levels }: { data: GameData; limits: Limits; entry: ArenaEntry; levels?: boolean }) {
+/**
+ * `levels`: the weapon's +x is always on its picture, +0 as well (the build ladder: the builds there have different ones).
+ * `full`: everything by name, with rarities, the artifact, the PvP auras and what each blessing gives.
+ */
+export function BuildPics({ data, limits, entry, levels, full }: { data: GameData; limits: Limits; entry: ArenaEntry; levels?: boolean; full?: boolean }) {
   const gear = gearIds(entry.gear).map((id, i): Shown => {
     const g = data.gear.get(id)!;
     const { rarity, tier } = pieceOf(limits, entry, id, i);
     const level = !!levels && i === 0 && !!entry.gear.weapon;
-    return { key: `${id}${i}`, label: `${g.name}, ${cap(rarity)}${tier || level ? ` +${tier}` : ''}`, src: gearPic(g), color: rarityColor(rarity), badge: tier || level ? `+${tier}` : undefined, level };
+    return { key: `${id}${i}`, label: `${g.name}, ${cap(rarity)}${tier || level ? ` +${tier}` : ''}`, src: gearPic(g), color: rarityColor(rarity), badge: tier || level ? `+${tier}` : undefined, level, ...(full ? { text: g.name, sub: cap(rarity) } : {}) };
   });
   const pets = entry.pets.map((id): Shown => {
     const p = data.pets.get(id)!;
-    return { key: id, label: `${p.name} ${limits.pet(id)}★`, src: assetUrl(p.icon), color: rarityColor(p.rarity), badge: `${limits.pet(id)}★` };
+    return { key: id, label: `${p.name} ${limits.pet(id)}★`, src: assetUrl(p.icon), color: rarityColor(p.rarity), badge: `${limits.pet(id)}★`, ...(full ? { text: p.name } : {}) };
   });
   const links = entry.links.map((l): Shown => {
     const { name, hero, stars } = linkInfo(data, l);
@@ -74,14 +83,28 @@ export function BuildPics({ data, limits, entry, levels }: { data: GameData; lim
   });
   const skins = (entry.skins ?? []).map((id): Shown => {
     const s = data.skins.get(id)!;
-    return { key: id, label: `${s.skill?.name} (${s.name}) ${limits.skin(id)}★`, src: assetUrl(s.icon), color: rarityColor(s.rarity ?? 'legendary'), badge: `${limits.skin(id)}★` };
+    return { key: id, label: `${s.skill?.name} (${s.name}) ${limits.skin(id)}★`, src: assetUrl(s.icon), color: rarityColor(s.rarity ?? 'legendary'), badge: `${limits.skin(id)}★`, ...(full ? { text: s.name } : {}) };
   });
+  const weapon = entry.gear.weapon ? data.gear.get(entry.gear.weapon) : undefined;
+  const art = weapon?.artifact && !limits.noArtifact && { name: weapon.artifact.name, icon: weapon.artifact.icon, stars: limits.artifact(weapon.id) };
+  const more = [...(art ? [art] : []), ...limits.auras.flatMap((a) => (data.auras.get(a.id) ? [{ ...data.auras.get(a.id)!, stars: a.stars }] : []))];
   return (
     <>
       <PicRow label="Gear" pics={gear} />
       <PicRow label={skins.length ? 'Pets, skins' : 'Pets'} pics={[...pets, ...skins]} />
       <PicRow label="Links" pics={links} />
-      {!!entry.blessings?.length && (
+      {full && <PicRow label="Artifact, auras" pics={more.map((x) => ({ key: x.name, label: `${x.name} ${x.stars}★`, src: assetUrl(x.icon), badge: `${x.stars}★`, text: x.name }))} />}
+      {full && !!entry.blessings?.length && (
+        <div className="best-row">
+          <span className="small muted">Blessings</span>
+          <span className="best-pics">
+            {[...new Set(entry.blessings)].map((id) => (
+              <Chip key={id} name={blessingText(data, limits, id)} extra={entry.blessings!.filter((x) => x === id).length > 1 ? `×${entry.blessings!.filter((x) => x === id).length}` : undefined} color={rarityColor(blessingOf(data, limits, id)?.rarity ?? 'common')} />
+            ))}
+          </span>
+        </div>
+      )}
+      {!full && !!entry.blessings?.length && (
         <div className="best-row">
           <span className="small muted">Blessings</span>
           <span className="best-blessings small" title={entry.blessings.map((b) => blessingText(data, limits, b)).join(', ')}>

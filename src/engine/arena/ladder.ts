@@ -7,6 +7,7 @@ import type { GameData } from '../loader';
 import { type OwnBuild, decodeOwnBuild } from './account';
 import { type ArenaDraws, readDraws } from './draw';
 import { eloOf } from './elo';
+import { costOf } from './realism';
 
 interface LadderBuild {
   /** The whole build with its stars, rarities and weapon level (account.ts). */
@@ -78,8 +79,11 @@ export interface ShownBuild extends LadderBuild, OwnBuild {
   at: number;
 }
 
-/** The builds with everything in them. One this version of the site can't read (an item it doesn't have yet) is left out. */
+/** The builds with everything in them, and their cost by today's rules (the server's can be from before an update). One this version of the site can't read (an item it doesn't have yet) is left out. */
 export function ladderBuilds(data: GameData, f: Pick<LadderFile, 'builds'>): ShownBuild[] {
   const read = new Map(f.builds.map((b) => [b.code, decodeOwnBuild(data, b.code)] as const));
-  return keepBuilds(f.builds, (b) => !!read.get(b.code)).map((b, i) => ({ ...b, ...read.get(b.code)!, place: i + 1, at: i }));
+  return keepBuilds(f.builds, (b) => !!read.get(b.code)).map((b, i) => {
+    const own = read.get(b.code)!;
+    return { ...b, ...own, place: i + 1, at: i, ...(b.cost === undefined ? {} : { cost: costOf(data, own.limits, own.entry) }) };
+  });
 }
