@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 /** The arena puzzles and the best builds on the Puzzle page (owner and players, 2026-12-29). */
-import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeArena, encodeArena } from '../../src/engine/arena/code';
 import { entryIssues, fromArenaBuild, isSameBuild, limitsOf, loadoutOf, mythicPieces, sideOf } from '../../src/engine/arena/league';
 import { realismOf } from '../../src/engine/arena/realism';
 import { arenaCheck, arenaFight, arenaPuzzle, arenaScore, scoreOf } from '../../src/engine/arena/puzzle';
-import { loadGameDataFromDir, readDataDir } from '../../src/engine/loader-node';
 import { dragonGem } from '../../src/ui/assets';
 import { twoRows } from '../../src/ui/components/ArenaPics';
 import { tileText, workRows } from '../../src/ui/components/PuzzleBreakdown';
@@ -16,14 +14,8 @@ import { readArena, saveArena } from '../../src/ui/state/arenas';
 import { LADDER_URL, forgetDraws } from '../../src/ui/state/ladder';
 import { drawFrom } from '../../src/engine/arena/draw';
 import { encodeLeagueBuild } from '../../src/engine/arena/code';
-import { enginePool } from '../../src/ui/workers/pool';
+import { SEED, all, checkButton, copyButton, data, score, scored } from './arena-page-setup';
 
-const { data: all } = loadGameDataFromDir(join(__dirname, '../../data'));
-enginePool().setData(readDataDir(join(__dirname, '../../data')));
-/** Three builds per league and a few fights are enough here. Without the skins whose items come and go with the bag. */
-const fewFights = (target_fights: number, other_fights: number) => ({ ...all.arena!, rules: { ...all.arena!.rules, target_fights, other_fights } });
-const data = { ...all, arena: fewFights(40, 10), arena_builds: ['master', 'diamond', 'platinum'].flatMap((l) => all.arena_builds.filter((b) => b.league === l).slice(0, 3)).map((b) => ({ ...b, skins: b.skins?.filter((s) => !all.skins.get(s)!.spawns.length) })) };
-const SEED = 'arena-diamond-2026-12-31';
 const P = arenaPuzzle(data, SEED)!;
 
 const copied: string[] = [];
@@ -43,15 +35,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 const open = (link: string | null) => render(<PuzzlePage data={data} say={(t) => said.push(t)} link={link} />);
-const score = () => screen.getByLabelText('My score').textContent!;
-const checkButton = () => screen.getByRole('button', { name: /^Check/ }) as HTMLButtonElement;
-/** Presses Check and waits for the score. */
-const scored = () => {
-  fireEvent.click(checkButton());
-  return waitFor(() => expect(score()).toMatch(/^\d+\.\d$/), { timeout: 25000 });
-};
-const copyButton = () => screen.getByRole('button', { name: /Copy my best/ }) as HTMLButtonElement;
-
 describe('Arena puzzle', () => {
   it("starts from the target's own build, scores it the way the bot does, and doesn't call it a discovery", async () => {
     open(SEED);
@@ -79,33 +62,6 @@ describe('Arena puzzle', () => {
     expect([score(), checkButton().textContent]).toEqual(['-', 'Check']);
     await scored();
   }, 60000);
-
-  it('refines the score with more fights than it shows, and only then keeps it as the best (owner, 2026-12-30: "increase sample size")', async () => {
-    const more = { ...data, arena: fewFights(500, 120) };
-    const p = arenaPuzzle(more, SEED)!;
-    // A bag of the league with another hero is another build. One that wins some and loses some, so that it isn't decided after 100.
-    const own = [p.target, ...p.others]
-      .flatMap((r) => [...more.heroes.keys()].map((hero) => ({ ...r.entry, hero, links: [], blessings: [], skins: [], slots: undefined })))
-      .filter((e) => !entryIssues(more, p.limits, e).length && ![p.target, ...p.others].some((o) => isSameBuild(more, o.entry, e)))
-      .find((e) => {
-        const { target, others } = arenaScore(more, p, e, 1000, 10);
-        return [target, ...others].some((w) => w > 0.2 && w < 0.8);
-      })!;
-    expect(own).toBeTruthy();
-    saveArena(SEED, { check: arenaCheck(p), now: own });
-    render(<PuzzlePage data={more} say={(t) => said.push(t)} link={SEED} />);
-    await scored();
-    expect(screen.getByLabelText('My score').className).toContain('part');
-    expect(copyButton().disabled).toBe(true);
-    await waitFor(() => expect(copyButton().disabled).toBe(false), { timeout: 60000 });
-    expect(screen.getByLabelText('My score').className).not.toContain('part');
-    const s = arenaScore(more, p, own);
-    expect(score()).toBe(s.score.toFixed(1));
-    // The picker has the first 100, whatever comes after.
-    fireEvent.click(screen.getByTitle(/^See the target's build/));
-    expect(document.querySelectorAll('.battle-chip')).toHaveLength(100);
-    if (s.target > 0 && s.target < 1) expect(document.querySelector('.battle-chips-head')!.textContent).toBe(`${Math.round(s.target * 100)}% of 500 wonPick one of the first 100`);
-  }, 90000);
 
   it('changing it counts: the code for Discord holds the best build so far', async () => {
     const own = { ...P.target.entry, placements: P.target.entry.placements.filter((q, i) => data.gear.has(q.item) || i % 2) };

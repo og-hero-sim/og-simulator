@@ -1,7 +1,7 @@
 //! The pixel comparison at the heart of the screenshot import (speed-up plan, part B), compiled to WebAssembly.
 //!
 //! It is a line-for-line port of `compare` in `src/engine/screenshot/match.ts`: the same arithmetic in the same
-//! order on 64-bit floats, so it gives bit-identical scores (checked by `tests/engine/screenshot-wasm.test.ts`).
+//! order on 64-bit floats, so it gives bit-identical scores (checked by `tests/real-screenshots.ts`).
 //! Everything else (finding the bag, building templates, trying positions, picking items) stays in TypeScript.
 //! No game rules live here: it only compares pictures.
 //!
