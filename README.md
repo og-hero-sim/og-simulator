@@ -38,6 +38,9 @@ Then open http://127.0.0.1:5173. Locally, saves are files in the project instead
 is `profile/profile.yaml`, builds are `layouts/<name>.yaml`, and item editor changes go
 straight into `data/<category>.yaml` (on the hosted site they stay in the browser).
 
+`npm run ask -- "does Blizzard seal gear?"` looks a game question up in everything the project knows (`data/`, the docs, comments in the
+code) and says how sure each answer is and where it stands.
+
 | Command | What it does |
 |---|---|
 | `npm run dev` | The app, saving to the project's files |
