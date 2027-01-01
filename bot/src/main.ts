@@ -16,6 +16,7 @@ import { ownCodes, ownList } from './ladder-discord';
 import { ladderRules } from './ladder-rules';
 import { ladderRunner } from './ladder-runner';
 import { puzzleRunner, withDraws } from './puzzle-runner';
+import { keepPullsOut } from './no-pulls';
 import { Puzzles } from './puzzles-discord';
 import { Requests } from './requests';
 import { Store } from './store';
@@ -39,6 +40,7 @@ async function main() {
     // Sending a ZIP of videos takes longer than the usual 15 seconds.
     rest: { timeout: 180_000 },
   });
+  keepPullsOut(client.rest);
   const claude = new Anthropic({ apiKey: env.anthropicKey });
   const modChannelId = env.modChannelId;
   const modSend = async (msg: Parameters<TextChannel['send']>[0]) => ((await client.channels.fetch(modChannelId!)) as TextChannel).send(msg);

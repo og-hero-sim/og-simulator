@@ -1,0 +1,23 @@
+/**
+ * Nothing the bot says in Discord shows a pull request (owner, 2027-01-01: "dont post my pull requests in discord").
+ * The messages don't mention them in the first place; this cleans whatever slips through, at the one place every message,
+ * edit and answer passes on its way out.
+ */
+const LINK = /<?(?:https?:\/\/)?(?:www\.|api\.)?github\.com\/(?:repos\/)?[\w.-]+\/[\w.-]+\/(?:pulls?|compare)(?:\/[^\s<>)\]]*)?>?/gi;
+const NUMBER = /\b(?:PRs?|pull requests?)\s*(?:number\s*|no\.?\s*)?#?\d+/gi;
+
+export const withoutPulls = (text: string) => text.replace(LINK, '(link removed)').replace(NUMBER, 'an update');
+
+/** The same for every text in a message: content, embeds, buttons. */
+function clean(x: unknown): unknown {
+  if (typeof x === 'string') return withoutPulls(x);
+  if (Array.isArray(x)) return x.map(clean);
+  if (x && typeof x === 'object' && Object.getPrototypeOf(x) === Object.prototype) return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, clean(v)]));
+  return x;
+}
+
+/** Everything discord.js sends goes through `request` of its REST client. */
+export function keepPullsOut(rest: { request(o: never): Promise<unknown> }): void {
+  const send = rest.request.bind(rest) as (o: { body?: unknown }) => Promise<unknown>;
+  rest.request = ((o: { body?: unknown }) => send(o.body ? { ...o, body: clean(o.body) } : o)) as never;
+}

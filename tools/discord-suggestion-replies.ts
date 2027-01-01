@@ -26,6 +26,12 @@ import { pathToFileURL } from 'node:url';
 
 export const DISCORD_MAX_CONTENT = 2000;
 
+/** No pull request shows in Discord (owner, 2027-01-01): links to one go, and "PR 12" becomes "an update". As in bot/src/no-pulls.ts. */
+export const withoutPulls = (text: string) =>
+  text
+    .replace(/<?(?:https?:\/\/)?(?:www\.|api\.)?github\.com\/(?:repos\/)?[\w.-]+\/[\w.-]+\/(?:pulls?|compare)(?:\/[^\s<>)\]]*)?>?/gi, '(link removed)')
+    .replace(/\b(?:PRs?|pull requests?)\s*(?:number\s*|no\.?\s*)?#?\d+/gi, 'an update');
+
 export interface PullRequestInfo {
   number: number;
   title: string;
@@ -150,7 +156,7 @@ export function replyMessage(reply: SuggestionReply, pr: PullRequestInfo, siteUr
   const date = formatDate(pr.merged_at);
   const header = `✅ **Done!** This suggestion is in the simulator${date ? ` (update of ${date})` : ''}. Thanks!`;
   const footer = siteUrl ? `\n-# Try it: <${siteUrl}>` : '';
-  return fitToLimit(`${header}\n${text}${footer}`, max);
+  return fitToLimit(`${header}\n${withoutPulls(text)}${footer}`, max);
 }
 
 export interface PlannedReply {

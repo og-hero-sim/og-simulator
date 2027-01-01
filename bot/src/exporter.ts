@@ -10,8 +10,6 @@ export const KEY_LAST = 'export:last';
 
 export interface ExportResult {
   count: number;
-  pr?: number;
-  url?: string;
   /** Added to the bot's PR that was already open. */
   addedTo?: boolean;
 }
@@ -63,13 +61,13 @@ export async function exportApproved(store: Store, gh: GitHub, cfg: BotConfig, n
   if (pr) {
     store.markExported(rows.map((r) => r.id), pr);
     await gh.updatePullBody(pr, body(store.byPr(pr), store)).catch(() => {});
-    return { count: rows.length, pr, url: (await gh.pull(pr)).html_url, addedTo: true };
+    return { count: rows.length, addedTo: true };
   }
   const opened = await gh.openPull(branch, `Chapter monsters from Discord (${new Date(now).toISOString().slice(0, 10)})`, body(rows, store));
   store.set(KEY_PR, String(opened.number));
   store.markExported(rows.map((r) => r.id), opened.number);
   if (e.assignee) await gh.assign(opened.number, e.assignee).catch(() => {});
-  return { count: rows.length, pr: opened.number, url: opened.html_url };
+  return { count: rows.length };
 }
 
 /** Whether the daily export is due. */
