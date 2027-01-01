@@ -17,7 +17,7 @@ import { parseAbbrev } from '../numbers';
 import { decodeEntry, decodeLeagueBuild, encodeEntry, encodeLeagueBuild } from './code';
 import { type ArenaEntry, type Limits, RANDOM, arenaRules, entryIssues, gearIds, leagueList, limitsOf } from './league';
 
-export interface Piece {
+interface Piece {
   rarity: Rarity;
   /** +x. Only the weapon's does anything in a fight, so the others' are always 0. */
   tier: number;
@@ -40,7 +40,7 @@ export interface Account {
   levels?: Levels;
 }
 
-export interface Levels {
+interface Levels {
   hp: number;
   atk: number;
 }
@@ -180,7 +180,7 @@ function readAccount(data: GameData, text: string, e: ArenaEntry): Account | nul
 }
 
 const HEAD = 'OGC1';
-export const OWN_BUILD_CODE = /^OGC1\.[a-z]{1,20}\.[a-z0-9-]+\.[a-z0-9-]+$/;
+const OWN_BUILD_CODE = /^OGC1\.[a-z]{1,20}\.[a-z0-9-]+\.[a-z0-9-]+$/;
 const mythicOf = (a: Account, e: Pick<ArenaEntry, 'gear'>) => [...new Set(gearIds(e.gear).filter((_, i) => a.gear[i]?.rarity === 'mythic'))];
 
 /** The one code of a build with this account. */
@@ -192,7 +192,7 @@ export function encodeOwnBuild(data: GameData, a: Account, entry: ArenaEntry): s
 }
 
 /** Why an account can't be real; none = it can. */
-export function accountIssues(data: GameData, a: Account, e: ArenaEntry): string[] {
+function accountIssues(data: GameData, a: Account, e: ArenaEntry): string[] {
   const cfg = data.config!;
   const out: string[] = [];
   gearIds(e.gear).forEach((id, i) => {

@@ -8,10 +8,8 @@ import { coinIcon } from '../assets';
 import { PHONE, useMedia } from '../useMedia';
 import { keysFor, matches, showCombo } from '../keybinds';
 import { mostPerClass, useFitCols } from '../fitCols';
-import { plainDots } from '../keywordIcons';
 import { type PointerEvent, type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { footprintOf, placeFootprint } from '../../engine/bag';
-import type { GameData, Item } from '../../engine/loader';
+import type { GameData } from '../../engine/loader';
 import { CLASSES, RARITIES } from '../../engine/model';
 import type { AvailableSupply } from '../../engine/validate';
 import { type BrowserEntry, type BrowserFilter, type BrowserSort, EMPTY_FILTER, NO_EXCLUSIVES, allTags, shopEntries, directFirst, filterEntries, searchMatches, sortEntries } from '../state/browser';
@@ -22,7 +20,7 @@ import { SearchInput } from './SearchInput';
 import { PicSelect } from './PicSelect';
 import { useHoverClose } from '../hoverClose';
 
-export interface StartingEquipment {
+interface StartingEquipment {
   heroName: string | null;
   used: number;
   capacity: number;
@@ -67,7 +65,7 @@ interface Props {
 }
 
 /** The key that picks row i (1 … 9, then 0), or null past the tenth. */
-export const hotkeyOf = (i: number): string | null => (i < 10 ? (keysFor(`list.pick${i + 1}`).map(showCombo)[0] ?? null) : null);
+const hotkeyOf = (i: number): string | null => (i < 10 ? (keysFor(`list.pick${i + 1}`).map(showCombo)[0] ?? null) : null);
 
 /** The number column: the key that picks this row, kept in its own column on the left so it's easy to scan. */
 const Hotkey = ({ i, on }: { i: number; on: boolean }) => {
@@ -150,7 +148,7 @@ const orderLabel = (o: Order) =>
   o.rarity ? `${o.rarity[0]!.toUpperCase()}${o.rarity.slice(1)} only` : o.sort === 'value' ? 'Value' : o.sort === 'rarity' ? 'Rarity' : 'Alphabetical';
 
 /** Sort menu: Alphabetical, Value, Rarity (click: all, common → legendary; hover or ▸: one rarity only). */
-export function SortMenu({ value, onChange }: { value: Order; onChange: (o: Order) => void }) {
+function SortMenu({ value, onChange }: { value: Order; onChange: (o: Order) => void }) {
   const [open, setOpen] = useState(false);
   const hover = useHoverClose(open, () => {
     setOpen(false);

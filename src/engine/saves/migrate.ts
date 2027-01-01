@@ -206,7 +206,7 @@ export function v6toV7(raw: Raw): Raw {
 // ------------------------------------------------------------------ v7 → v8
 
 /** Ids renamed in version 8 (user, 2026-11-06: the wiki's "Feline Mage" is "Meow Mage" in game). */
-export const RENAMED_IDS_V8: Readonly<Record<string, string>> = {
+const RENAMED_IDS_V8: Readonly<Record<string, string>> = {
   feline_mage: 'meow_mage',
   feline_mage_meow: 'meow_mage_meow',
   feline_mage_item_haste: 'meow_mage_item_haste',

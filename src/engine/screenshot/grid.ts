@@ -51,7 +51,7 @@ export interface GridSearch {
   maxRows: number;
 }
 
-export const DEFAULT_GRID_SEARCH: GridSearch = { palette: CELL_COLOURS, colourTolerance: 30, maxCols: 8, maxRows: 6 };
+const DEFAULT_GRID_SEARCH: GridSearch = { palette: CELL_COLOURS, colourTolerance: 30, maxCols: 8, maxRows: 6 };
 
 export interface FoundGrid extends Grid {
   /** 0–1: how clearly the cells showed up. */
@@ -396,7 +396,7 @@ function gridIn(img: RgbaImage, mask: Uint8Array, patch: Box, o: GridSearch, pad
 }
 
 /** Which cells of the grid show a fair amount of bag colour. */
-export function seenCells(mask: Uint8Array, w: number, g: Grid): boolean[] {
+function seenCells(mask: Uint8Array, w: number, g: Grid): boolean[] {
   const out: boolean[] = [];
   const h = mask.length / w;
   for (let r = 0; r < g.rows; r++) {

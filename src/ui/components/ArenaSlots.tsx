@@ -21,7 +21,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const heroPic = (h: Hero) => (h.icon ? assetUrl(h.icon) : classIcon(h.class));
 export const gearPic = (g: Gear | undefined) => (g?.icon ? imageUrl(g.icon) : undefined);
 
-export interface ArenaEdits {
+interface ArenaEdits {
   onHero: (id: string) => void;
   onGear: (slot: Gear['slot'], index: number, to: string | null) => void;
   onMythic: (id: string, on: boolean) => void;

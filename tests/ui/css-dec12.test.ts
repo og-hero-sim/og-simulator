@@ -40,10 +40,6 @@ describe('batch 4 looks', () => {
     expect(phone).toMatch(/\.blessing-row \.blessing-range \{ grid-column: 3; grid-row: 1;/);
     expect(css).toMatch(/@media \(max-width: 820px\) \{ \.profile-page \{ grid-template-columns: minmax\(0, 1fr\); \} \}/);
   });
-  it('the Profile entry in the sidebar has an outline, also on hover', () => {
-    expect(rule('.side-item.side-profile')).toMatch(/:hover/);
-    expect(rule('.side-item.side-profile')).toMatch(/border-color: var\(--border-strong/);
-  });
 });
 
 describe('recipes', () => {

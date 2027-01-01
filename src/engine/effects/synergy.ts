@@ -8,14 +8,14 @@ import type { Loadout } from '../loadout';
 import type { ItemEffect } from '../model';
 import { resolveApplications } from './resolve';
 
-export interface GivenEffect {
+interface GivenEffect {
   index: number;
   effect: ItemEffect;
   text: string;
   targets: string[];
 }
 
-export interface ReceivedEffect {
+interface ReceivedEffect {
   from: string;
   fromName: string;
   index: number;
@@ -36,7 +36,7 @@ export interface SynergyEntry {
 }
 
 /** Short description of an effect when it has no `text`. */
-export function describeEffect(e: ItemEffect): string {
+function describeEffect(e: ItemEffect): string {
   if (e.text) return e.text;
   const when = e.trigger === 'passive' || e.trigger === 'battle_start' ? '' : `${e.trigger}: `;
   if (e.action === 'add_stat_pct') return `${when}${e.amount! >= 0 ? '+' : ''}${e.amount}% ${e.stat!.replace(/_pct$/, '')}`;

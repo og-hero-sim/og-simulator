@@ -1,7 +1,7 @@
 /** Overgeared Hero backpack simulator — local web UI (SPEC §8). */
 import { type ComponentProps, type CSSProperties, type ReactNode, Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { parse as parseYaml, stringify } from 'yaml';
-import { findFirstFit, findNearestFit, footprintOf, isUsable, occupantsAt, placeFootprint } from '../engine/bag';
+import { findFirstFit, findNearestFit, footprintOf } from '../engine/bag';
 import { buildSynergyReport } from '../engine/effects/synergy';
 import { type GameData, type Gear, type Item, loadGameData, loadProfile } from '../engine/loader';
 import { enginePool } from './workers/pool';
@@ -15,7 +15,7 @@ import { assetUrl, classIcon, copyIcon, petCostIcon, trashIcon } from './assets'
 import { buildContentNames } from './state/buildContents';
 import { bagImageBlob, copyImage, downloadBlob } from './bagImage';
 import { availableSupplies, supplySummary, validateLoadout } from '../engine/validate';
-import { type Snapshot, downloadText } from './api';
+import { type Snapshot } from './api';
 import { Dialog } from './components/Dialog';
 import { type SaveStore, StoreContext, TEMP_BUILD, fileStore, lastBuild, readDraft, tempBuild, writeDraft } from './saves';
 import { FitBagPreview } from './components/BagPreview';
@@ -26,16 +26,15 @@ import { PHONE, useMedia } from './useMedia';
 import { TestStats, TestStatsChip, type StatTotals } from './components/TestStats';
 import { BASE_SIZE, BIG_SIZE, BagGrid, MARGIN, rarityColor, setCellSize, spriteOf, useCellSize } from './components/BagGrid';
 import { RemoveOverlay, useDragOff } from './components/DragOff';
-import { TrashIcon } from './components/BuildPicker';
-import { ANCHORS, MESSAGE_PLACES, ITEM_CLICKS, type ItemClick, otherClicks, COMPACT_FIT, COMPACT_MAX, COMPACT_MIN, DEFAULT_SETTINGS, DEFAULT_WARN_COLORS, luminance, DEFAULT_THEME_COLORS, DEFAULT_LINK_COLOR, FONT_AREAS, FONT_MAX, FONT_MIN, type FontScale, RARITY_LOOKS, type RarityLook, type Settings, getSettings, setSettings, useSettings } from './settings';
+import { ANCHORS, MESSAGE_PLACES, ITEM_CLICKS, type ItemClick, otherClicks, DEFAULT_SETTINGS, DEFAULT_WARN_COLORS, luminance, DEFAULT_THEME_COLORS, DEFAULT_LINK_COLOR, FONT_AREAS, FONT_MAX, FONT_MIN, type FontScale, RARITY_LOOKS, type RarityLook, type Settings, getSettings, setSettings, useSettings } from './settings';
 import { FIXED_SHORTCUTS, KEY_ACTIONS, comboOf, conflicts, keysFor, matches, rebindKeys, showCombo, typing } from './keybinds';
 import { type DragItem, DragLayer, beginDrag, dragJustEnded, useDragLook, useDropTarget } from './drag';
-import { type Landing, dropInBag, dropInBin, firstSpot, gearLanding, groupLanding, keyOnGroup, keyOnSelected, landing, lookOf, missingGear, stashedIds, turnedCells } from './state/bagEdit';
+import { type Landing, dropInBag, dropInBin, firstSpot, gearLanding, groupLanding, keyOnGroup, keyOnSelected, landing, lookOf, missingGear, stashedIds } from './state/bagEdit';
 import { ColumnDrag } from './components/ColumnDrag';
 import { Bin, Storage, type StoredView, storedView } from './components/Storage';
 import { enhancerOf, toggleEnhancedCell } from '../engine/enhanced';
 import { bagSizesFor, reclassMask, sizeOf } from './state/bagSizes';
-import { type ArtifactInfo, type ItemLook, ItemDrawer } from './components/ItemDrawer';
+import { type ArtifactInfo, ItemDrawer } from './components/ItemDrawer';
 import { artifactMainStat, artifactStars, artifactStarsOf } from '../engine/artifacts';
 import type { Artifact } from '../engine/model';
 import { battleStartStats } from '../engine/combat/battle';
@@ -44,7 +43,7 @@ import { solidLayout, syncSpawnPlacements, wantedSpawns, withoutPets, withoutSpa
 import { resolveEnemy } from '../engine/combat/montecarlo';
 import { BattleTab } from './components/BattleTab';
 import { playerEnemy } from './components/BattlePanel';
-import { MODES, ModeAndPage, type NavSection, type Page, Sidebar, SideRail, type SideTools } from './components/Sidebar';
+import { MODES, type NavSection, type Page, Sidebar, SideRail, type SideTools } from './components/Sidebar';
 import type { Section } from './components/BattleTab';
 import { DataPanel } from './components/DataPanel';
 import { EnemyItemEditor } from './components/EnemyItemEditor';
@@ -59,12 +58,12 @@ import { Panel, useFolded, showBox } from './components/Panel';
 import { maxedProfile, unmaxProfile } from './state/maxAll';
 import { ColorEditor } from './colorEdit';
 import { type BoxView, useBoxView } from './components/SlotTiles';
-import { BuildStats, GearEditor, HeroEditor, HeroInfo, LinksEditor, PetsEditor, SkinsEditor, petCost, petPoints } from './components/SetupEditors';
+import { GearEditor, HeroEditor, HeroInfo, LinksEditor, PetsEditor, SkinsEditor, petCost, petPoints } from './components/SetupEditors';
 import { OptimizePanel } from './components/OptimizePanel';
 import { PuzzlePage } from './components/PuzzlePage';
 import { puzzleSeedFromHash } from '../engine/placement/code';
 import { ProfileEditor } from './components/ProfileEditor';
-import { type IssueAction, IssuesPanel, ItemStats } from './components/StatsPanel';
+import { type IssueAction, IssuesPanel } from './components/StatsPanel';
 import { type FixContext, fixAll, fixesFor, placeOfIssue } from './state/issueFixes';
 import { itemLook, itemWorth } from './state/worth';
 import { buildDataRefs, buildFlags } from './state/dataFlags';
@@ -79,14 +78,9 @@ import {
   type UiLayout,
   addPlacement,
   addStored,
-  fromStorage,
   moveBy,
-  reachShift,
   removePlacement,
-  removeStored,
-  rotateCw,
   toStorage,
-  updatePlacement,
   updateStored,
   importedBag,
   equipFromScreenshot,
@@ -1073,26 +1067,6 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   };
   /** A new build's bag: the equipped gear is already in it (Discord suggestion, 2026-12-31). */
   const withAllGear = (l: UiLayout): UiLayout => (data && bagProfile ? withGear(l, missingGear({ data, profile: bagProfile, entries: new Map() })).layout : l);
-  /** Put an item in the first free spot; with no room, over the first bag cell anyway (it shows red: move it). */
-  const placeForced = (itemId: string, supply = false, fallback?: { x: number; y: number; rotation: 0 | 90 | 180 | 270 }) => {
-    if (!loadout) return null;
-    const def = placeDef(itemId);
-    const fp = def ? footprintOf(def) : null;
-    if (!fp) {
-      say(`${def?.name ?? itemId} has no shape yet. Enter it in the item editor.`, true);
-      return null;
-    }
-    const free = firstSpot(solidLayout(loadout.data, loadout.layout), fp);
-    const first = (() => {
-      for (let y = 0; y < loadout.bag.height; y++) for (let x = 0; x < loadout.bag.width; x++) if (isUsable(loadout.bag, x, y)) return { x, y, rotation: 0 as const };
-      return { x: 0, y: 0, rotation: 0 as const };
-    })();
-    const at = free ?? fallback ?? first;
-    const r = addPlacement(bagLayout, { item: itemId, x: at.x, y: at.y, rotation: at.rotation, supply });
-    editBag(() => r.layout);
-    selectPlaced(r.id);
-    return r.id;
-  };
   /** A hero of another class: a class bag (x26, x32, x38) becomes that class's bag of the same size. */
   const reclassBag = (heroId: string | null) => {
     const mask = data && reclassMask(data, bagLayout.bag?.mask, loadout?.hero?.id, heroId);
@@ -1329,7 +1303,6 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     return view ? [view] : [];
   });
 
-  const mask = bagLayout.bag?.mask ?? FULL_MASK();
   const toggleMask = (x: number, y: number) =>
     editBag((l) => {
       const m = [...(l.bag?.mask ?? FULL_MASK())];
@@ -2089,14 +2062,14 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                   {pets.used} / {pets.max}
                 </span>
               ) : `${pets.used} / ${pets.max} points`}>
-              <PetsEditor data={data} profile={bagProfile} update={updateBag} account={!editingEnemy} dual={!!partnerId} compact={petsView === 'compact'} off={noPets} />
+              <PetsEditor data={data} profile={bagProfile} update={updateBag} dual={!!partnerId} compact={petsView === 'compact'} off={noPets} />
             </Panel>
             </div>
   );
   const skinsBox = (
     <div className={`setup-skins${slimBox('skins')}`} style={placeOf('skins') ?? showIf(['skins'])}>
             <Panel id="battle.skins" title="Skins" aside={`${(bagProfile.equipped_skins ?? []).length} / 2`}>
-              <SkinsEditor data={data} profile={bagProfile} update={updateBag} account={!editingEnemy} partnerId={partnerId} compact={skinsView === 'compact'} />
+              <SkinsEditor data={data} profile={bagProfile} update={updateBag} partnerId={partnerId} compact={skinsView === 'compact'} />
             </Panel>
             </div>
   );
@@ -2901,16 +2874,6 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   );
 }
 
-function GearIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M19.14 12.94a7.07 7.07 0 000-1.88l2.03-1.58a.5.5 0 00.12-.64l-1.92-3.32a.5.5 0 00-.6-.22l-2.39.96a7.03 7.03 0 00-1.63-.94l-.36-2.54a.5.5 0 00-.5-.42h-3.84a.5.5 0 00-.49.42l-.36 2.54c-.58.24-1.13.55-1.63.94l-2.39-.96a.5.5 0 00-.6.22L2.66 8.84a.5.5 0 00.12.64l2.03 1.58a7.07 7.07 0 000 1.88l-2.03 1.58a.5.5 0 00-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.39 1.05.7 1.63.94l.36 2.54c.04.24.25.42.49.42h3.84c.25 0 .45-.18.49-.42l.36-2.54c.58-.24 1.13-.55 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 00-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1112 8.5a3.5 3.5 0 010 7z"
-      />
-    </svg>
-  );
-}
 
 /** Settings: items turning smoothly (and how fast), and what a held item turns around. */
 function SettingsDialog({ settings, onClose }: { settings: Settings; onClose: () => void }) {
@@ -3392,7 +3355,7 @@ export function fitCellSize(width: number, cells: number): number {
 }
 
 /** Cell size (px) for a bag box a player sized: as big as shows the bag and its storage whole. */
-export function boxCellSize(w: number, h: number, across: number, down: number): number {
+function boxCellSize(w: number, h: number, across: number, down: number): number {
   if (!(w > 0) || !(h > 0) || across <= 0 || down <= 0) return BASE_SIZE;
   return Math.max(14, Math.min(BIG_SIZE, Math.floor(Math.min((w - 20) / (across + STORAGE_CELLS), h / down))));
 }

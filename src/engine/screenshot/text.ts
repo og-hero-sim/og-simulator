@@ -5,8 +5,7 @@
 import { GLYPHS, GLYPH_DOWN, GLYPH_SIZE, GLYPH_UP } from './glyphs';
 import { type RgbaImage, resampleArea } from './image';
 
-export type FontName = keyof typeof GLYPHS;
-export { GLYPH_SIZE };
+type FontName = keyof typeof GLYPHS;
 
 /** How much of each pixel is text (0 to 1), row by row, with letters GLYPH_SIZE px high. */
 export interface InkMap {
@@ -69,7 +68,7 @@ function shapesOf(font: FontName): Shape[] {
 }
 
 /** The text of a line whose letters stand on row `baseline` (of the ink map), and how far it is from the picture (0 = exact, per inked pixel). */
-export function readLine(map: InkMap, baseline: number, font: FontName, allowed?: string): { text: string; error: number } {
+function readLine(map: InkMap, baseline: number, font: FontName, allowed?: string): { text: string; error: number } {
   const all = shapesOf(font);
   const set = allowed ? all.filter((s) => allowed.includes(s.ch)) : all;
   const n = map.width;

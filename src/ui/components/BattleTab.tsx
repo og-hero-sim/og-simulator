@@ -53,7 +53,7 @@ export type BattleKind = 'arena' | 'raid' | 'chapter' | 'endless' | 'double_up' 
 /** The sidebar's game modes (user, 2026-12-12): each opens its own Build, Battle and Optimize pages. */
 export type Section = 'chapter' | 'arena' | 'raid' | 'endless' | 'double_up' | 'testing';
 /** The kinds of battle each mode's Battle page shows (Testing has two). */
-export const SECTION_KINDS: Record<Section, BattleKind[]> = {
+const SECTION_KINDS: Record<Section, BattleKind[]> = {
   chapter: ['chapter'],
   arena: ['arena'],
   raid: ['raid'],
@@ -127,7 +127,7 @@ const DEFAULT_BATTLE: Battle = { mode: 'stage', seed: 1, runs: 1 };
 const CHAPTER_MODES = ['stage', 'boss_rush', 'gauntlet'];
 
 const MODE_KIND: Record<string, BattleKind> = { arena: 'arena', raid: 'raid', endless_tower: 'endless', double_up: 'double_up', sandbox: 'sandbox', target_dummy: 'dummy' };
-export const kindOf = (b: Battle | undefined): BattleKind => MODE_KIND[b?.mode ?? ''] ?? 'chapter';
+const kindOf = (b: Battle | undefined): BattleKind => MODE_KIND[b?.mode ?? ''] ?? 'chapter';
 
 export function BattleTab(p: Props) {
   const { data, layout, profile, layoutName, builds, onChange } = p;

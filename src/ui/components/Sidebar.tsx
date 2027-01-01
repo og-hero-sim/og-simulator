@@ -65,7 +65,7 @@ export interface SideTools {
 const ToolIcon = ({ name }: { name: Parameters<typeof menuIcon>[0] }) => <img className="side-icon" src={menuIcon(name)} alt="" aria-hidden="true" />;
 
 /** Tutorial, Export / Import account and Settings: with their names in the sidebar, pictures only in the thin strip. */
-export function SideToolButtons({ tools: t, small = false }: { tools: SideTools; small?: boolean }) {
+function SideToolButtons({ tools: t, small = false }: { tools: SideTools; small?: boolean }) {
   const label = (text: string) => (small ? null : <span className="side-label">{text}</span>);
   return (
     <div className={`side-tools${small ? ' small' : ''}`}>
@@ -128,7 +128,7 @@ function PageList({ section, mode, page, onGo, small = false }: { section: NavSe
  * again under every mode). A mode opens on the page you're on, so Arena's Build goes to Raid's Build. In the sidebar
  * and in the thin strip.
  */
-export function ModeAndPage({ section, mode, page, onGo, small = false }: { section: NavSection; mode: Section; page: Page; onGo: (section: NavSection, page: Page) => void; small?: boolean }) {
+function ModeAndPage({ section, mode, page, onGo, small = false }: { section: NavSection; mode: Section; page: Page; onGo: (section: NavSection, page: Page) => void; small?: boolean }) {
   const open = isMode(section);
   const here = open ? (page as 'bag' | 'battle' | 'optimize') : null;
   const modes = <SlideList label="Game mode" className="mode-list" items={MODE_ITEMS} value={open ? section : mode} idle={!open} onPick={(m) => onGo(m, here ?? 'bag')} small={small} />;

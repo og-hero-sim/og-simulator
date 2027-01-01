@@ -5,7 +5,7 @@
  */
 import type { BattleRequest, OptimizeProgress, OptimizeResult, ScoredBattle } from '../../engine/optimize';
 
-export interface DriveHooks {
+interface DriveHooks {
   onProgress?: (p: OptimizeProgress) => void;
   /** Checked after each slice: true ends the run with what it has (onStopped). */
   shouldStop?: () => boolean;

@@ -30,7 +30,7 @@ import { logFileName, logLine, logText } from '../state/battleLog';
 type Battle = NonNullable<LayoutData['battle']>;
 type Inline = Exclude<NonNullable<Battle['enemy']>, string>;
 
-export const NEW_ENEMY: Inline = {
+const NEW_ENEMY: Inline = {
   id: 'custom_enemy',
   name: 'Custom enemy',
   hp: '10M',
@@ -52,7 +52,7 @@ export const playerEnemy = (name: string, build: EnemyBuild): Inline => ({ ...st
 const DEFAULT_BATTLE: Battle = { mode: 'stage', seed: 1, runs: 1 };
 const fmt = (n: number) => formatShown(n);
 /** How the modes are called in the app. */
-export const MODE_NAMES: Record<string, string> = { stage: 'Stage', gauntlet: 'Gauntlet', boss_rush: 'Boss rush', arena: 'Arena', raid: 'Raid', sandbox: 'Sandbox', target_dummy: 'Target dummy', endless_tower: 'Endless Tower', double_up: 'Double Up' };
+const MODE_NAMES: Record<string, string> = { stage: 'Stage', gauntlet: 'Gauntlet', boss_rush: 'Boss rush', arena: 'Arena', raid: 'Raid', sandbox: 'Sandbox', target_dummy: 'Target dummy', endless_tower: 'Endless Tower', double_up: 'Double Up' };
 const fmtStacks = (n: number) => String(Math.round(n * 10) / 10);
 const hpPct = (c: { hp: number; maxHp: number }) => (c.maxHp >= 1e18 ? '∞' : `${Math.max(0, (100 * c.hp) / Math.max(1, c.maxHp)).toFixed(0)}%`);
 

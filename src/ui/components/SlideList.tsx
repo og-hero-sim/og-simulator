@@ -5,7 +5,7 @@
  */
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 
-export interface SlideItem<T extends string> {
+interface SlideItem<T extends string> {
   id: T;
   label: string;
   icon: ReactNode;

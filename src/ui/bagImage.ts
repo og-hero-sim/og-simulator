@@ -25,7 +25,7 @@ const SIDES: [Side, number, number][] = [['top', 0, -1], ['right', 1, 0], ['bott
 type Looks = Pick<Settings, 'itemLook' | 'itemOpacity' | 'gearLook' | 'gearOpacity'>;
 
 /** Where each thing is drawn (also used by the tests, which can't draw). */
-export interface BagPicture {
+interface BagPicture {
   width: number;
   height: number;
   cells: { x: number; y: number; size: number; colour: string }[];

@@ -12,7 +12,7 @@ export { LayoutPlacementSchema };
  * account's profile with applySetup. Stars, blessings and HP / ATK / Block are the account's (2026-10-19); the
  * fields marked "older files" only come from builds saved before that, and win over the account's when present.
  */
-export const LayoutSetupSchema = z
+const LayoutSetupSchema = z
   .object({
     hero: OwnedHeroSchema.optional(),
     gear: GearSetupSchema.optional(),

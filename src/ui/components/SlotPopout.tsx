@@ -12,7 +12,7 @@ import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode 
  */
 export const POPOUT_CLOSE_MS = 600;
 
-export type PicOption = { value: string; label: string; src?: string; color?: string; badge?: string; corner?: string; disabled?: boolean; locked?: boolean; title?: string };
+type PicOption = { value: string; label: string; src?: string; color?: string; badge?: string; corner?: string; disabled?: boolean; locked?: boolean; title?: string };
 
 /** Pictures in even rows: one row up to 14, else two rows of (nearly) the same length (user, 2026-12-13). */
 const evenCols = (n: number) => (n > 14 ? Math.ceil(n / 2) : Math.max(1, n));

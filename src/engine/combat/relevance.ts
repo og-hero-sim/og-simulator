@@ -13,7 +13,7 @@ export interface FightFlags {
  * Stats that only count in some fights (the same rule as the engine's final DMG): boss DMG only against a boss,
  * PvP DMG only against a player. Every other stat always counts.
  */
-export const CONDITIONAL_STATS: Record<string, keyof FightFlags> = {
+const CONDITIONAL_STATS: Record<string, keyof FightFlags> = {
   final_dmg_boss_increase: 'boss',
   final_dmg_pvp_increase: 'pvp',
 };

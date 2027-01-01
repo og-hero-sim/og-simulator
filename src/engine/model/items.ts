@@ -14,7 +14,7 @@ import {
 import { EffectCondition, ItemEffects } from './effects';
 import { GearSkillSchema } from './gear';
 
-export const ItemStats = z
+const ItemStats = z
   .object({
     /** Ratio of ATK. */
     damage: ScaledValue.optional(),

@@ -3,9 +3,9 @@ import Database from 'better-sqlite3';
 import { keyOf } from './chapters';
 import type { WeaponSample } from './catalogue';
 
-export type SubmissionStatus = 'open' | 'reading' | 'confirm' | 'done' | 'cancelled';
+type SubmissionStatus = 'open' | 'reading' | 'confirm' | 'done' | 'cancelled';
 
-export interface SubmissionRow {
+interface SubmissionRow {
   id: number;
   user_id: string;
   thread_id: string | null;
@@ -20,9 +20,9 @@ export interface SubmissionRow {
 }
 
 /** A moderator's call on a saved monster: pending → approved → exported (in a bot PR), or rejected. */
-export type Review = 'pending' | 'approved' | 'rejected' | 'exported';
+type Review = 'pending' | 'approved' | 'rejected' | 'exported';
 
-export interface MonsterRow {
+interface MonsterRow {
   submission_id: number;
   chapter: number;
   wave: number;
@@ -581,7 +581,7 @@ export interface PuzzleEntry {
   created_at: number;
 }
 
-export interface UsageRow { model: string; input: number; cacheRead: number; cacheWrite: number; output: number }
+interface UsageRow { model: string; input: number; cacheRead: number; cacheWrite: number; output: number }
 
 export interface UsageTotals { calls: number; input: number; cacheRead: number; cacheWrite: number; output: number; usd: number }
 

@@ -76,7 +76,7 @@ const plainName = (t: string) => oneLine(t).replace(/[[\]]/g, '');
 const when = (t: number) => `${new Date(t).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 
 /** Posts the owner or the bot already reacted to (on the first message): done or handed off before. */
-export function handledBefore(post: ForumPost, ownerIds: readonly string[], botId: string): string[] {
+function handledBefore(post: ForumPost, ownerIds: readonly string[], botId: string): string[] {
   const out: string[] = [];
   for (const r of post.messages[0]?.reactions ?? []) {
     if (r.userIds.some((id) => ownerIds.includes(id))) out.push(`${r.emoji} by the owner`);
@@ -86,10 +86,10 @@ export function handledBefore(post: ForumPost, ownerIds: readonly string[], botI
 }
 
 /** The bot itself marked this post as finished. Anyone else's thumbs-up doesn't count (owner, 2026-12-24). */
-export const isFinished = (post: ForumPost, doneEmoji: string, botId: string): boolean =>
+const isFinished = (post: ForumPost, doneEmoji: string, botId: string): boolean =>
   (post.messages[0]?.reactions ?? []).some((r) => r.emoji === doneEmoji && r.userIds.includes(botId));
 
-export interface ExportResult {
+interface ExportResult {
   files: { name: string; data: Buffer }[];
   posts: number;
   /** Finished posts left out. */
@@ -102,7 +102,7 @@ export interface ExportResult {
   problems: string[];
 }
 
-export interface ExportOptions {
+interface ExportOptions {
   ownerIds: readonly string[];
   botId: string;
   maxFileMb: number;

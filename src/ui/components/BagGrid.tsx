@@ -18,7 +18,7 @@ import { type Settings, getSettings, useSettings } from '../settings';
 import { useMedia } from '../useMedia';
 
 /** Most cells drawn around the bag for out-of-bag item cells and dots (items can't go further out: layoutOps REACH). */
-export const MAX_MARGIN = 4;
+const MAX_MARGIN = 4;
 /** Normal size of a bag cell (px). */
 export const BASE_SIZE = 40;
 /** The biggest a cell gets on the Build page, on a very large (or zoomed-out) window. */
@@ -149,7 +149,7 @@ export function GearIcon({ icon }: { icon?: string }) {
 }
 
 /** Where a held item would land in the bag: the origin (kept within reach of the bag), its cells, and whether they're free. */
-export interface Landing {
+interface Landing {
   x: number;
   y: number;
   cells: Cell[];
@@ -159,7 +159,7 @@ export interface Landing {
 }
 
 /** How enhanced slots are drawn: the colour of the hero skill that enhanced them, and what it does there. */
-export interface EnhancedLook {
+interface EnhancedLook {
   skill: string;
   color: string;
   label: string;

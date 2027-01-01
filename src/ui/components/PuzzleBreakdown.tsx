@@ -18,7 +18,7 @@ interface Did {
   text: string;
   title: string;
 }
-export interface WorkRow {
+interface WorkRow {
   id: string;
   name: string;
   itemId?: string;
@@ -86,12 +86,12 @@ export function workRows(data: GameData, loadout: Loadout, work: Readonly<Record
 export const tileText = (t: string) => t.replace(/ items?$/, '').replace(/^(\d+\.\d+)(?=[A-Z])/, (n) => few(Number(n)));
 
 /** A line of the list, with the gap under it. */
-export const LINE = 27;
+const LINE = 27;
 /** A line of tiles, with the gap under it. */
-export const TILE = 54;
+const TILE = 54;
 
 /** A line of seven tiles on a short screen: when even those don't all fit, they get smaller. */
-export const SHORT_TILE = 45;
+const SHORT_TILE = 45;
 
 /** `room`: the height there is. Lines when they all fit in it, else a tile each with the picture and its number, so nothing scrolls. */
 export function PuzzleBreakdown({ data, loadout, work, room, onPoint }: { room: number; data: GameData; loadout: Loadout; work: Readonly<Record<string, AverageWork>>; onPoint: (id: string | null) => void }) {

@@ -9,7 +9,7 @@ import { SAVE_VERSION } from '../../engine/saves';
 import { BUILD_NAME_RE, safeBuildName } from '../../engine/saves/names';
 import { type ZipEntry, zipFiles } from './zip';
 
-export interface SavedBuild {
+interface SavedBuild {
   name: string;
   text: string;
 }
@@ -40,7 +40,7 @@ export function accountArchive(accountText: string, builds: SavedBuild[], when =
 }
 
 /** Item editor edits for one kind of data (items, gear, pets …). */
-export interface SavedEdits {
+interface SavedEdits {
   category: string;
   text: string;
 }

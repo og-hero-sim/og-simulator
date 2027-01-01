@@ -21,7 +21,7 @@ const TITLES: Record<string, string> = {
   enemies: 'Enemies',
 };
 
-export const databaseHeader = (category: string) =>
+const databaseHeader = (category: string) =>
   `# ${TITLES[category] ?? category}: the simulator's database, one complete entry each (like a wiki page).\n` +
   '# In-game values beat the wiki. Where an entry differs from the wiki, `corrections` keeps the wiki value\n' +
   '# (field, wiki, source, verified). Provenance per entry: source (wiki / observed / manual), url, verified, notes.\n' +
@@ -50,16 +50,9 @@ function compact(doc: Document): void {
   });
 }
 
-export function formatDatabase(category: string, entries: Entry[]): string {
-  const doc = new Document(entries.map(ordered), { aliasDuplicateObjects: false });
-  compact(doc);
-  // A blank line between entries.
-  if (isSeq(doc.contents)) doc.contents.items.forEach((n, i) => i > 0 && ((n as { spaceBefore?: boolean }).spaceBefore = true));
-  return databaseHeader(category) + '\n' + doc.toString({ lineWidth: 0, flowCollectionPadding: false });
-}
 
 /** Deep merge for edits: nested objects merge, null deletes, everything else replaces. Calls `changed` per changed path. */
-export function applyPatch(base: Entry, patch: Entry, changed: (field: string, from: unknown, to: unknown) => void = () => {}, prefix = ''): Entry {
+function applyPatch(base: Entry, patch: Entry, changed: (field: string, from: unknown, to: unknown) => void = () => {}, prefix = ''): Entry {
   const out: Entry = { ...base };
   for (const [k, v] of Object.entries(patch)) {
     const path = prefix ? `${prefix}.${k}` : k;

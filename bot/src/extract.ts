@@ -118,7 +118,7 @@ export function fromWire(w: WireReading): Reading {
 }
 
 
-export interface ReadContext {
+interface ReadContext {
   gauntlet: boolean;
   junk: number | null;
   traitNames: readonly string[];
@@ -126,7 +126,7 @@ export interface ReadContext {
   notes?: readonly string[];
 }
 
-export const SYSTEM_PROMPT = `You read screenshots from the mobile game Overgeared Hero for a fan-made battle simulator.
+const SYSTEM_PROMPT = `You read screenshots from the mobile game Overgeared Hero for a fan-made battle simulator.
 The pictures are crops the bot cut from players' phone screenshots, each labelled with its screenshot number and what it shows:
 - chapter and wave header: chapter number and name, and the wave as "current/total".
 - enemy screen: the enemy's trait icons (top left, left to right), its HP on the heart badge (top right) and its 6 wide × 5 tall bag. A tooltip may cover the name banner; read its text as the description of the trait icon it points at.
@@ -171,7 +171,7 @@ export function buildRequest(cfg: BotConfig, shots: readonly Shot[], ctx: ReadCo
 }
 
 /** Token counts from one call. `input` is the uncached part only. */
-export interface Usage {
+interface Usage {
   /** The model that answered (differs from the config when the fallback stepped in). */
   model: string;
   input: number;
@@ -180,7 +180,7 @@ export interface Usage {
   output: number;
 }
 
-export interface ReadResult {
+interface ReadResult {
   reading: Reading | null;
   /** Why there's no reading (declined, cut off), in words for the log. */
   error?: string;

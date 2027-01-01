@@ -24,7 +24,7 @@ export class FileApiError extends Error {
   }
 }
 
-export interface Snapshot {
+interface Snapshot {
   data: SourceFile[];
   profile: string | null;
   layouts: string[];

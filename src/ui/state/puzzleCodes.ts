@@ -78,7 +78,7 @@ export function arenaFromCode(data: GameData, limits: Limits, code: string, curr
 const NOTHING: Omit<ArenaEntry, 'hero'> = { gear: { weapon: null, shield: null, rings: [], gloves: [] }, mythic: [], pets: [], links: [], placements: [] };
 
 /** A regular code with its profile as a build with that account's stars, rarities and weapon level, for the build ladder. `bare`: it has no profile. */
-export function ownFromCode(data: GameData, code: string): { code: string; left: string[]; bare: boolean } {
+function ownFromCode(data: GameData, code: string): { code: string; left: string[]; bare: boolean } {
   const { layout, account } = readCode(data, code, { placements: [] });
   if (!account) return { code: '', left: [], bare: true };
   const hero = layout.hero ?? '';
@@ -110,7 +110,7 @@ export function arrangementFromCode(data: GameData, dealt: readonly Placement[],
   return { placements, ...(read.enhanced_cells?.length ? { slots: read.enhanced_cells } : {}), others };
 }
 
-export type ReadBuild = { ok: true; league: string; code: string; /** What the hero can't have, left out. */ left: string[] } | { ok: false; why: string };
+type ReadBuild = { ok: true; league: string; code: string; /** What the hero can't have, left out. */ left: string[] } | { ok: false; why: string };
 
 /** The same build always written the same way, so it can't join twice: the pets' items where the battle would put them. `plus`: with its weapon at that +x. */
 function oneWay(data: GameData, b: OwnBuild, plus: number | null): string | null {

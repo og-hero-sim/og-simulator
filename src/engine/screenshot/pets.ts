@@ -14,7 +14,7 @@ export interface PetPicture {
   sprite: RgbaImage;
 }
 
-export interface ReadPet {
+interface ReadPet {
   id: string;
   score: number;
   /** Gems under its portrait; null when the screenshot shows none (in a battle). */
@@ -177,7 +177,7 @@ export function readPets(img: RgbaImage, grid: Grid, pets: readonly PetPicture[]
 const MAX_STARS = 5;
 
 /** Its activation cost at a star level. */
-export const costAt = (pet: PetData, stars: number) => pet.activation_cost + pet.star_effects.reduce((n, e) => n + (stars >= e.stars ? (e.activation_cost_delta ?? 0) : 0), 0);
+const costAt = (pet: PetData, stars: number) => pet.activation_cost + pet.star_effects.reduce((n, e) => n + (stars >= e.stars ? (e.activation_cost_delta ?? 0) : 0), 0);
 
 /**
  * The fewest stars a pet can have (owner, 2026-12-28): by its cost in the screenshot, and by what it put in the bag (a

@@ -19,7 +19,7 @@ import type { GameData } from '../loader';
 import { Rng } from '../rng';
 import type { Sacrifice } from './sacrifice';
 
-export interface ShopTrip {
+interface ShopTrip {
   hero: string;
   /** What the bag should have at the end (gear left out: it's free). */
   items: readonly string[];

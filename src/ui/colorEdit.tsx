@@ -7,7 +7,6 @@
 import { useEffect, useState } from 'react';
 import { type ColorRule, getSettings, setSettings, useSettings } from './settings';
 
-export type { ColorRule };
 
 /** Classes that only say what state a part is in (they come and go), so they don't make parts "different". */
 const STATE = /^(active|open|on|selected|hovered|touched|invalid|flash|dim|pending-select|over|disabled|listening|clash|none|empty|has-sprite|edit-mask|enhanced)$/;
@@ -53,7 +52,7 @@ export function colorCss(rules: readonly ColorRule[]): string {
 }
 
 /** Puts the rules on the page. */
-export function applyColorRules(rules: readonly ColorRule[]) {
+function applyColorRules(rules: readonly ColorRule[]) {
   const doc = globalThis.document;
   if (!doc) return;
   let tag = doc.getElementById('og-custom-colors') as HTMLStyleElement | null;

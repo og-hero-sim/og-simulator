@@ -2,7 +2,7 @@
  * The parts of keybinds.ts that settings.ts needs while it loads (no import back to settings: a loop there would
  * run before these are defined and reset every setting, like the colour bug of 2026-12-12).
  */
-export const MODS = ['Ctrl', 'Alt', 'Shift'] as const;
+const MODS = ['Ctrl', 'Alt', 'Shift'] as const;
 export const NAMES: Record<string, string> = { ' ': 'Space', Spacebar: 'Space', ',': 'Comma', '+': 'Plus', Esc: 'Escape', Del: 'Delete', Up: 'ArrowUp', Down: 'ArrowDown', Left: 'ArrowLeft', Right: 'ArrowRight' };
 
 

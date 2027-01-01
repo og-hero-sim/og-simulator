@@ -29,17 +29,17 @@ import { type RgbaImage, catalogFrom, findBags, recognizeItems } from '../../src
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-export interface BenchSizes {
+interface BenchSizes {
   monteCarloRuns: number;
   loadoutBuilds: number;
   optimizer: { seeds: number; iterations: number };
   screenshotRepeats: number;
 }
 
-export const NORMAL: BenchSizes = { monteCarloRuns: 1000, loadoutBuilds: 300, optimizer: { seeds: 20, iterations: 60 }, screenshotRepeats: 3 };
-export const QUICK: BenchSizes = { monteCarloRuns: 20, loadoutBuilds: 10, optimizer: { seeds: 2, iterations: 3 }, screenshotRepeats: 1 };
+const NORMAL: BenchSizes = { monteCarloRuns: 1000, loadoutBuilds: 300, optimizer: { seeds: 20, iterations: 60 }, screenshotRepeats: 3 };
+const QUICK: BenchSizes = { monteCarloRuns: 20, loadoutBuilds: 10, optimizer: { seeds: 2, iterations: 3 }, screenshotRepeats: 1 };
 
-export interface BenchResult {
+interface BenchResult {
   name: string;
   /** Total wall time, ms. */
   ms: number;

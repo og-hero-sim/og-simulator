@@ -5,13 +5,13 @@
  */
 import { parse, stringify } from 'yaml';
 
-export const EDIT_ID_RE = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
+const EDIT_ID_RE = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
 
-export const EDITS_HEADER =
+const EDITS_HEADER =
   '# Written by the item editor (SPEC §8.2). Same id as a database entry = override field by field.\n' +
   '# Safe to hand-edit. Loaded after the databases, so these edits win.\n';
 
-export type Entry = Record<string, unknown>;
+type Entry = Record<string, unknown>;
 const isObj = (v: unknown): v is Entry => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** Deep merge: nested objects merge, everything else (lists, values, null) replaces. */

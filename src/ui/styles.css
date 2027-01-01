@@ -127,7 +127,6 @@ h3 { font-size: calc(13px * var(--fs, 1)); font-weight: 600; margin: 12px 0 6px;
 .main.battle-tab { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .main.battle-tab > .battle-fight, .main.battle-tab > .battle-mode { grid-column: 1 / -1; }
 .main.battle-tab.one { grid-template-columns: minmax(0, 1fr); }
-.side-summary td:first-child { color: var(--muted); width: 80px; vertical-align: top; }
 @media (max-width: 820px) {
   .main, .main.build, .main.battle-tab, .page, .page.wide { grid-template-columns: minmax(0, 1fr); }
   .main.build > * { grid-column: 1 !important; grid-row: auto !important; }
@@ -323,8 +322,6 @@ button.danger { background: var(--error); color: var(--on-accent); border-color:
 .notice ul { margin: 4px 0 0; padding-left: 20px; }
 
 /* Short how-tos, the item editor's header, the note about unconfirmed data. */
-ol.how-to { margin: 6px 0; padding-left: 20px; }
-ol.how-to li { margin-bottom: 3px; }
 .editor-head { margin: 8px 12px 0; gap: 12px; }
 .data-note { margin-top: 6px; opacity: 0.9; }
 
@@ -352,7 +349,6 @@ ol.how-to li { margin-bottom: 3px; }
 .bag-and-storage img, .bag-wrap img, .storage img { -webkit-user-drag: none; }
 .bag-actions { gap: 6px; }
 .bag-actions .selected-name { font-size: calc(12px * var(--fs, 1)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
-button.details-button { padding: 6px 16px; font-size: calc(14px * var(--fs, 1)); font-weight: 600; }
 .bag-and-storage { display: flex; gap: 8px; align-items: flex-start; justify-content: center; }
 /* The bin sits under the bag, as wide as it; the storage box beside both, as tall as both. */
 .bag-column { display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 0 1 auto; }
@@ -480,8 +476,6 @@ table.stats.compact td:last-child { font-size: calc(11px * var(--fs, 1)); color:
 /* Profile: the heroes take less room than the pets, skins and auras; every hero row is the same height. */
 .profile-page { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 @media (max-width: 820px) { .profile-page { grid-template-columns: minmax(0, 1fr); } }
-.hero-row { border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; margin-bottom: 4px; min-height: 36px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.hero-row.not-owned { opacity: 0.7; border-style: dashed; }
 details.hero-card { padding: 0; margin-bottom: 4px; }
 details.hero-card > summary { padding: 5px 8px; min-height: 36px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; cursor: pointer; }
 details.hero-card[open] > :not(summary) { margin-left: 8px; margin-right: 8px; }
@@ -676,8 +670,6 @@ img.pic { image-rendering: pixelated; object-fit: contain; flex: none; vertical-
 .side-item:hover { background: var(--panel-2); border-color: transparent; }
 .side-item.current { color: var(--accent); }
 .side-item.active { background: var(--accent-soft); }
-.side-item.side-profile, .side-item.side-profile:hover { border-color: var(--border-strong, var(--border)); background: var(--panel-2); margin-bottom: 10px; }
-.side-item.side-profile.active { background: var(--accent-soft); border-color: var(--accent); }
 .side-chevron { color: var(--muted); flex: none; transition: transform 0.15s; }
 .side-chevron.open { transform: rotate(90deg); }
 .side-pages { margin: 2px 0 6px 10px !important; padding-left: 8px !important; border-left: 1px solid var(--border); }
@@ -689,16 +681,13 @@ img.pic { image-rendering: pixelated; object-fit: contain; flex: none; vertical-
 .side-item, .side-page { transition: none; }
 .side-bottom { flex: none; margin-top: auto; border-top: 1px solid var(--border); padding-top: 8px; }
 .side-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-left: 4px; }
-.side-main { flex: 0 1 auto; min-height: 60px; overflow-y: auto; }
 /* What the top bar had, with the game's own icons (tester, 2026-12-15). */
 .side-tools { display: flex; flex-direction: column; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
 .side-tool { box-sizing: border-box; justify-content: flex-start; padding: 5px 10px; font-weight: 500; cursor: pointer; position: relative; }
 .side-tool:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
 .side-icon { flex: none; width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; }
 /* As tall as a row without a picture was, so every mode still shows on a low window. */
-.side-main .side-icon { margin: -2px 0; }
 /* Zoomed in, the sidebar over the page scrolls as a whole; squeezed, its modes were gone. */
-.shell.small .side-main { flex: none; overflow: visible; }
 /* The sidebar folded away: a thin strip beside the page, so nothing of the page lies under its buttons. */
 .side-rail { position: sticky; top: 0; height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 10px 0; border-right: 1px solid var(--border); background: color-mix(in srgb, var(--panel) 70%, transparent); }
 .side-tools.small { margin: 0; padding: 0; border: none; gap: 4px; }
@@ -710,13 +699,6 @@ img.pic { image-rendering: pixelated; object-fit: contain; flex: none; vertical-
 .side-rail { overflow: hidden auto; scrollbar-width: none; }
 .side-rail::-webkit-scrollbar { display: none; }
 .side-rail .side-tools { flex: none; }
-.rail-item { flex: none; display: grid; place-items: center; width: 34px; height: 32px; padding: 0; border: 1px solid transparent; background: transparent; transition: none; }
-.rail-item:hover { background: var(--panel-2); border-color: var(--border-strong); }
-.rail-mode { flex: none; border-radius: var(--radius-sm); }
-.rail-mode.current { margin: 4px 0; background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
-.rail-page { height: 28px; }
-.rail-page .side-icon { width: 16px; height: 16px; }
-.rail-item.active, .rail-item.active:hover { background: var(--accent); border-color: var(--accent); }
 /* Profile and Optimize are white pictures: dark on the light theme, or they can't be seen. */
 [data-theme='light'] .side-icon.white { filter: invert(0.75); }
 /* Double Up's two figures are pale: darker there, each keeping its own shade. */
@@ -1023,7 +1005,6 @@ select.field-warn { border-color: var(--warn); background: var(--warn-bg); }
 .bag-tool-pic { display: block; width: 22px; height: 22px; object-fit: contain; image-rendering: pixelated; }
 .bag-tool-icon { flex: none; display: block; }
 /* "Preview bag" (user, 2026-12-12): a normal-size button on the Build box's right, beside its chevron. */
-.panel-tools .preview-toggle { margin-left: 0; font-size: calc(14px * var(--fs, 1)); padding: 5px 12px; font-weight: 600; }
 /* Screenshot import: progress while reading (user 2026-12-12). */
 .shot-progress { height: 6px; margin-top: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
 .shot-progress > div { height: 100%; background: linear-gradient(90deg, var(--accent, #e8b44c), #4ade80); transition: width 0.15s; }
@@ -1134,7 +1115,6 @@ select.field-warn { border-color: var(--warn); background: var(--warn-bg); }
 .kw-icon { width: 1.05em; height: 1.05em; margin: 0 0.15em 0 0.05em; vertical-align: -0.15em; image-rendering: pixelated; }
 /* Sidebar folded away on wide screens: the thin strip takes its place. */
 .shell.no-sidebar { grid-template-columns: 44px minmax(0, 1fr); }
-.picker-bar .preview-toggle { margin-left: 0; }
 /* Checks: counts in the title like a code editor (user, 2026-12-13). */
 .panel-head.click-head { cursor: pointer; }
 /* Icons and counts centred on the "Checks" word (user, 2026-12-13), not on the smaller counts' baseline. */
@@ -1355,13 +1335,10 @@ kbd, .kb-chip { font: inherit; font-size: calc(11px * var(--fs, 1)); line-height
 
 /* Wide screens: Skins, Skill links and Pets under the bag (user, 2026-12-13), as wide as the bag column (they
    don't widen it); list views first, then compact Skins beside Skill links, then Pets. */
-.under-bag { contain: inline-size; display: flex; flex-direction: column; gap: var(--gap, 12px); }
-.under-bag > * { flex-shrink: 0; }
 @media (min-width: 1481px) {
   .app.locked .main.build > .build-bag { display: flex; flex-direction: column; min-height: 0; }
   .app.locked .main.build > .build-bag > * { flex-shrink: 0; }
   /* Only if list views don't fit: this part scrolls, never the page. */
-  .app.locked .main.build > .build-bag > .under-bag { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 }
 
 /* Skins list view: one tight line per skin so the list fits under the bag (user, 2026-12-13). */
@@ -1565,9 +1542,6 @@ kbd, .kb-chip { font: inherit; font-size: calc(11px * var(--fs, 1)); line-height
 .row.not-owned > span, .artifact-pick.not-owned .artifact-name, .bp-chip.not-owned { opacity: 0.65; }
 .idr-artifact.not-owned .idr-art-name, .idr-artifact.not-owned .idr-art-stars { color: var(--muted); }
 
-/* Settings › Item list: the slider and its number on one line. */
-.compact-cols { flex-wrap: nowrap; }
-.compact-cols input[type='range'] { flex: 1; min-width: 60px; }
 /* The Item box over a narrow left side (sidebar hidden, user 2026-12-14): stat rows on two columns (the battle-start
    number under the value), recipe rows wrap instead of shortening names. */
 @media (min-width: 1481px) {
@@ -1784,7 +1758,6 @@ button.idr-stat.on { border-color: var(--rc); background: color-mix(in srgb, var
 .page-list .slide-item.on .side-icon.white, .page-list .slide-item.on .side-icon.dark-on { filter: brightness(0); }
 .side-lists { flex: 0 1 auto; min-height: 60px; overflow-y: auto; }
 .side-lists .mode-list, .rail-nav .mode-list { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
-.side-main { flex: none; min-height: 0; overflow: visible; }
 .shell.small .side-lists { flex: none; overflow: visible; }
 .slide-list.small .slide-item { width: 34px; height: 32px; padding: 0; justify-content: center; }
 .slide-list.small .slide-item .side-icon { margin: 0; }

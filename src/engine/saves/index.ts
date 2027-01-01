@@ -16,9 +16,7 @@ import { settleReshaped } from './reshape';
 import type { GameData } from '../loader';
 import { type SaveNote, parseSalvaging } from './salvage';
 
-export { SAVE_VERSION, DEFAULT_BASIC_STATS, accountToProfile, profileToAccount, buildFileToLayout, layoutToBuildFile, statsUnset, sameStats } from './files';
-export type { AccountFile, BuildFile } from './files';
-export { versionOf } from './migrate';
+export { SAVE_VERSION, accountToProfile, profileToAccount, layoutToBuildFile, } from './files';
 export type { SaveNote } from './salvage';
 
 type Raw = Record<string, unknown>;
@@ -37,7 +35,7 @@ const newer = (v: number, what: string, notes: SaveNote[]) => {
   if (v > SAVE_VERSION) notes.push({ level: 'warning', message: `${what} was saved by a newer version of the simulator (format ${v}, this one reads ${SAVE_VERSION}); settings it doesn't know are left out.` });
 };
 
-export interface AccountLoad {
+interface AccountLoad {
   /** The account as the engine's Profile (no build setup in it). */
   profile: Profile;
   /** The version-1 profile the account came from, if it did: version-1 builds are completed from it. */
@@ -76,7 +74,7 @@ export function writeAccount(profile: Profile, migratedFromV1: Raw | null): stri
   return stringify(profileToAccount(profile, migratedFromV1), { lineWidth: 0 });
 }
 
-export interface BuildLoad {
+interface BuildLoad {
   layout: LayoutData;
   version: number;
   notes: SaveNote[];
@@ -137,5 +135,4 @@ export function writeBuild(layout: LayoutData): string {
     });
   return stringify(out, { lineWidth: 0 });
 }
-export { adoptLegacy, hasLegacy } from './legacy';
-export type { Adopted } from './legacy';
+export { adoptLegacy, } from './legacy';

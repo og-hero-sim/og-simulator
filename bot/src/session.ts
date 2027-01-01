@@ -5,10 +5,10 @@
 import type { ChapterWave } from './chapters';
 import type { Reading } from './extract';
 
-export type QuestionId = 'gauntlet' | 'enemy' | 'cards' | 'power' | 'junk' | 'more' | 'chapter_wave' | 'fix' | 'all' | 'batch' | 'extra';
+type QuestionId = 'gauntlet' | 'enemy' | 'cards' | 'power' | 'junk' | 'more' | 'chapter_wave' | 'fix' | 'all' | 'batch' | 'extra';
 
 /** A full chapter sent at once ("Submit a full chapter"): one batch of screenshots per missing wave. */
-export interface ChapterRun {
+interface ChapterRun {
   chapter: number;
   /** First wave of each batch to ask for, in order (gauntlet: the first wave of each burst). */
   todo: number[];
@@ -79,7 +79,7 @@ export interface Ticket {
   waveFromScreenshot?: boolean;
 }
 
-export const MAX_ROUNDS = 2;
+const MAX_ROUNDS = 2;
 
 export function newTicket(id: number, userId: string, mode: Ticket['mode']): Ticket {
   return { id, userId, mode, gauntlet: null, junk: null, pictures: [], answered: [], pending: [], step: { kind: 'ask', q: 'chapter_wave' }, cw: null, notes: [], rounds: 0 };
@@ -125,7 +125,7 @@ function advanceRun(t: Ticket): Ticket {
 }
 
 /** The waves a full chapter run asks for: every wave (gauntlet: every burst) with nothing sent yet. */
-export function runPlan(chapter: number, waves: number, gauntlet: boolean, burst: number, taken: (wave: number) => boolean): { todo: number[]; known: number[] } {
+export function runPlan(waves: number, gauntlet: boolean, burst: number, taken: (wave: number) => boolean): { todo: number[]; known: number[] } {
   const known: number[] = [];
   for (let w = 1; w <= waves; w++) if (taken(w)) known.push(w);
   const todo: number[] = [];
@@ -153,7 +153,7 @@ export function currentBatch(t: Ticket): { wave: number | null; previous: number
   return { wave: null, previous: run.todo.at(-1) ?? null, index: run.batches.length + 1, of: run.todo.length };
 }
 
-export interface Outcome {
+interface Outcome {
   ticket: Ticket;
   /** A short reply when the input didn't fit (shown to the player); null = the question/summary is re-sent. */
   reply: string | null;
@@ -263,7 +263,7 @@ export function handle(
  * "Redo" (owner: for a wrong screenshot): throws away the screenshots sent for this step. With none sent yet, it goes
  * back one step (one wave in a full chapter run) and throws away that step's screenshots, so they can be sent again.
  */
-export function redo(t: Ticket): Outcome {
+function redo(t: Ticket): Outcome {
   const s = t.step;
   if (s.kind !== 'ask') return say(t, 'Nothing to redo here. Press **Something is wrong** if the reading is off.');
   if (t.pending.length) {

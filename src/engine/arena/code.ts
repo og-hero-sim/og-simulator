@@ -52,7 +52,7 @@ export function decodeEntry(text: string): ArenaEntry | null {
 export const encodeArena = (p: ArenaPuzzle, e: ArenaEntry): string => [HEAD, p.seed, arenaCheck(p), encodeEntry(e)].join('.');
 
 const BUILD_HEAD = 'OGL1';
-export const LEAGUE_BUILD_CODE = /^OGL1\.[a-z0-9]{1,20}\.[a-z0-9-]+$/;
+const LEAGUE_BUILD_CODE = /^OGL1\.[a-z0-9]{1,20}\.[a-z0-9-]+$/;
 /** A build to look at in its league, without a puzzle: OGL1.<league>.<build>. It keeps working when the league's builds change. */
 export const encodeLeagueBuild = (league: string, e: ArenaEntry): string => [BUILD_HEAD, league, encodeEntry(e)].join('.');
 
@@ -65,7 +65,7 @@ export function decodeLeagueBuild(data: GameData, code: string): { league: strin
   return limits && entry && !entryIssues(data, limits, entry).length ? { league, entry } : null;
 }
 
-export type ReadArena = { ok: true; puzzle: ArenaPuzzle; entry: ArenaEntry } | { ok: false; why: 'unreadable' | 'changed' | 'does_not_fit'; issues?: string[] };
+type ReadArena = { ok: true; puzzle: ArenaPuzzle; entry: ArenaEntry } | { ok: false; why: 'unreadable' | 'changed' | 'does_not_fit'; issues?: string[] };
 
 /** Reads a code and checks the build against the league: nothing in a code can give it more stars or Mythic gear. */
 export function decodeArena(data: GameData, code: string, draws?: ArenaDraws): ReadArena {

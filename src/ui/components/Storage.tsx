@@ -13,7 +13,7 @@ import { SIZE, type SpriteInfo, useCellSize, rarityPaint, spriteOf, spriteScale 
 import { TrashIcon } from './BuildPicker';
 
 /** Stored items are drawn at the bag's size (user, 2026-10-20). */
-export const STORAGE_SCALE = 1;
+const STORAGE_SCALE = 1;
 
 export interface StoredView {
   id: string;

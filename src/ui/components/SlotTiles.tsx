@@ -70,7 +70,7 @@ export interface SlotTile {
 }
 
 /** The game's empty-slot glyphs, cut from the user's screenshots (data/images/slots, 2026-12-13). */
-export const slotGlyph = (kind: string): string => assetUrl(`images/slots/${kind}.png`);
+const slotGlyph = (kind: string): string => assetUrl(`images/slots/${kind}.png`);
 
 /** What a small on / off switch shows: a power sign, or a tick. */
 export const SwitchSign = ({ tick = false }: { tick?: boolean }) => (

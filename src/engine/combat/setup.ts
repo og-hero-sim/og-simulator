@@ -14,11 +14,11 @@ import type { Combatant, CombatItem, CombatSkill } from './types';
 /** An enemy from data/enemies or typed into a layout. */
 export type EnemyInput = Omit<EnemyData, 'source' | 'verified' | 'url' | 'observed_with'> & { source?: string; verified?: boolean };
 
-export const zeroDynamic = () => ({ haste_pct: 0, damage_pct: 0, accuracy_pct: 0, crit_chance_pct: 0, crit_damage_pct: 0, skill_damage_pct: 0, block_dmg_pct: 0, atk_dmg_pct: 0, atk_ratio_pct: 0 });
+const zeroDynamic = () => ({ haste_pct: 0, damage_pct: 0, accuracy_pct: 0, crit_chance_pct: 0, crit_damage_pct: 0, skill_damage_pct: 0, block_dmg_pct: 0, atk_dmg_pct: 0, atk_ratio_pct: 0 });
 
 // ---------------------------------------------------------------- pet-spawned items
 
-export interface SpawnResult {
+interface SpawnResult {
   loadout: Loadout;
   /** Instance id → status factors for what it inflicts. */
   multipliers: Map<string, Record<string, number>>;
@@ -238,7 +238,7 @@ export function withoutSpawnPlacements(data: GameData, layoutData: LayoutData): 
 // ---------------------------------------------------------------- player
 
 /** The build's blessings (both heroes' in a double-up build) that only apply while a condition holds. */
-export function conditionalBlessings(loadout: Loadout): Combatant['conditionalStats'] {
+function conditionalBlessings(loadout: Loadout): Combatant['conditionalStats'] {
   return buildBlessings(loadout).flatMap((b) => {
     const def = loadout.data.blessings.get(b.id);
     return def?.combat_bonus ? [{ stat: def.combat_bonus.stat, amount: b.value, when: def.combat_bonus.when, label: def.name }] : [];
@@ -363,7 +363,7 @@ export function activeSkins(loadout: Loadout, warnings: string[] = []): { skin: 
 }
 
 /** Skin skills in battle: an effect owner outside the bag each, the effects for the skin's stars. */
-export function skinSkillSources(loadout: Loadout, warnings: string[] = []): CombatItem[] {
+function skinSkillSources(loadout: Loadout, warnings: string[] = []): CombatItem[] {
   const out: CombatItem[] = [];
   for (const { skin, stars } of activeSkins(loadout, warnings)) {
     if (skin.status === 'needs_values' || skin.status === 'partial') {
@@ -404,7 +404,7 @@ export function skinSkillSources(loadout: Loadout, warnings: string[] = []): Com
 }
 
 /** Active pets with battle effects: an effect owner outside the bag each, effects up to the pet's stars. */
-export function petSkillSources(loadout: Loadout): CombatItem[] {
+function petSkillSources(loadout: Loadout): CombatItem[] {
   const out: CombatItem[] = [];
   for (const p of loadout.profile.pets) {
     const pet = loadout.data.pets.get(p.id);
@@ -444,7 +444,7 @@ export function petSkillSources(loadout: Loadout): CombatItem[] {
 }
 
 /** The build's blessings (both heroes' in a double-up build) that raise statuses inflicted or gained by tagged items. */
-export function taggedInflictBlessings(loadout: Loadout): NonNullable<Combatant['taggedInflict']> {
+function taggedInflictBlessings(loadout: Loadout): NonNullable<Combatant['taggedInflict']> {
   return buildBlessings(loadout).flatMap((b) => {
     const def = loadout.data.blessings.get(b.id);
     return def?.item_inflict_statuses ? [{ tags: def.target_tags, statuses: def.item_inflict_statuses, pct: b.value }] : [];
@@ -478,7 +478,7 @@ function buildSkill(gear: { skill?: Gear['skill'] }, loadout: Loadout, atk: numb
  * DMG Reduction stats from my gear and artifacts (Staff of Vitality's "All DMG Reduction +12.5%", Flameheart's main
  * stat): battle reads reductions from combat stats, so they're carried over from the calculated stats.
  */
-export function playerReductions(detailed: Record<string, number>): Record<string, number> {
+function playerReductions(detailed: Record<string, number>): Record<string, number> {
   return Object.fromEntries(Object.entries(detailed).filter(([k, v]) => /(^|_)dmg_reduction$/.test(k) && v !== 0));
 }
 

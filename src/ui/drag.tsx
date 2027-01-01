@@ -28,14 +28,14 @@ export interface DragItem {
   supply?: boolean;
 }
 
-export interface DragState extends DragItem {
+interface DragState extends DragItem {
   x: number;
   y: number;
   /** Degrees turned since it was picked up (so a turn animates the short way round). */
   spin: number;
 }
 
-export interface DropTarget {
+interface DropTarget {
   accepts: (d: DragItem) => boolean;
   /** The held item moved over this target (or was turned there). */
   over?: (d: DragItem, x: number, y: number) => void;

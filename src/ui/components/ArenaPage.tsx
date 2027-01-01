@@ -4,14 +4,14 @@
  * half the average win rate against the others. The code goes to Discord, where the bot scores it again.
  */
 import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { type Cell, footprintOf } from '../../engine/bag';
+import { footprintOf } from '../../engine/bag';
 import { battleStartStats } from '../../engine/combat/battle';
 import type { MonteCarloResult } from '../../engine/combat/montecarlo';
 import { isSpawnItem, solidLayout } from '../../engine/combat/setup';
 import type { ArenaDraws } from '../../engine/arena/draw';
 import { shownRating } from '../../engine/arena/groups';
 import { decodeArena, decodeLeagueBuild, encodeArena } from '../../engine/arena/code';
-import { type ArenaEntry, RANDOM, arenaRules, entryIssues, gearIds, isSameBuild, leagueList, keepSetup, linkChoices, loadoutOf, mythicPieces, profileOf, type Side, sideOf } from '../../engine/arena/league';
+import { type ArenaEntry, RANDOM, arenaRules, gearIds, isSameBuild, leagueList, keepSetup, linkChoices, loadoutOf, mythicPieces, profileOf, type Side, sideOf } from '../../engine/arena/league';
 import { type ArenaFight, type ArenaPuzzle, type ArenaRival, arenaCheck, arenaDailySeed, arenaFight, LOOK_FIGHTS, arenaPuzzle, arenaSeedParts, isDecided, rivalSeed, scoreOf } from '../../engine/arena/puzzle';
 import { type Realism, playIssues, realismOf, realismText, suggestedCoins } from '../../engine/arena/realism';
 import { enhancerOf, toggleEnhancedCell } from '../../engine/enhanced';
@@ -69,7 +69,7 @@ function seedIn(link: string | null): string | null {
 }
 
 /** The arena puzzle a link opens: a seed, or somebody's build (a code); else today's of the first league. */
-export function arenaOpened(data: GameData, link: string | null, draws?: ArenaDraws): { seed: string; shown?: ArenaEntry; note?: string } {
+function arenaOpened(data: GameData, link: string | null, draws?: ArenaDraws): { seed: string; shown?: ArenaEntry; note?: string } {
   const first = leagueList(data)[0]?.id ?? 'master';
   const now = arenaDailySeed(first, today());
   if (!link) return { seed: now };

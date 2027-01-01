@@ -16,7 +16,7 @@ import { ABBREV_RE, type BlessingValue, CLASSES, PetRarity, type Profile, type R
 import { blessingText } from '../state/blessingText';
 import { petSkillText } from '../state/petText';
 import { skinSkillText } from '../state/skinText';
-import { GearIcon, rarityColor } from './BagGrid';
+import { rarityColor } from './BagGrid';
 import { imageUrl } from '../staticData';
 import { TrashIcon } from './BuildPicker';
 import { BlessingImport, BlessingImportButton } from './BlessingImport';
@@ -115,7 +115,7 @@ export function HeroSelect({ data, owned, value, onChange, label, placeholder, e
  * A hero's stars, beside the hero picker (Discord suggestion, 2026-12-29). They're the account's, like a pet's or a
  * skin's: the same on the Profile page and in every build. "-" for a hero not in the Profile; picking stars adds it.
  */
-export function HeroStars({ data, profile, heroId, update, maxed = false }: { data: GameData; profile: Profile; heroId: string | null; update: Update; /** Max Everything is on: the stars stay at the most. */ maxed?: boolean }) {
+function HeroStars({ data, profile, heroId, update, maxed = false }: { data: GameData; profile: Profile; heroId: string | null; update: Update; /** Max Everything is on: the stars stay at the most. */ maxed?: boolean }) {
   const hero = heroId ? data.heroes.get(heroId) : undefined;
   if (!hero) return null;
   const mine = profile.heroes.find((h) => h.id === hero.id);
@@ -244,7 +244,7 @@ export function HeroEditor({
  * A hero's skill link slots (as many as their stars open): each takes a linkable skill of another hero of the
  * same class, owned with enough stars. In the Profile tab's hero cards and the Build tab's Hero box.
  */
-export function SkillLinksEditor({ hero, owned, data, profile, update, needs }: { /** The stars each slot opens at, when it isn't a hero's usual ones (two heroes: one slot each). */ needs?: readonly number[]; hero: Hero; owned: OwnedHero; data: GameData; profile: Profile; update: Update }) {
+function SkillLinksEditor({ hero, owned, data, profile, update, needs }: { /** The stars each slot opens at, when it isn't a hero's usual ones (two heroes: one slot each). */ needs?: readonly number[]; hero: Hero; owned: OwnedHero; data: GameData; profile: Profile; update: Update }) {
   const cfg = data.config!;
   const edit = (fn: (h: OwnedHero) => void) => update((p) => fn(p.heroes.find((x) => x.id === hero.id)!));
   const slotStars = needs ?? cfg.heroes.skill_link_stars;
@@ -283,7 +283,7 @@ export function SkillLinksEditor({ hero, owned, data, profile, update, needs }: 
 }
 
 /** What a blessing does: its own words, and for a hero's own (unique) one the skill it changes with that skill's text (Discord suggestion, 2026-12-30). */
-export function BlessingText({ def, value, data }: { def: Blessing; value: number; data: GameData }) {
+function BlessingText({ def, value, data }: { def: Blessing; value: number; data: GameData }) {
   const skill = def.buffs_skill ? data.skills.get(def.buffs_skill) : undefined;
   const does = blessingText(def, value);
   return (
@@ -984,7 +984,7 @@ function KeptSpawns({ data, pet, onPick }: { data: GameData; pet: Profile['pets'
   );
 }
 
-export function PetsEditor({ data, profile, update, account = false, dual = false, compact = false, off = false }: { /** The mode has no pets (raids): greyed, nothing to click. */ off?: boolean; data: GameData; profile: Profile; update: Update; account?: boolean; dual?: boolean; compact?: boolean }) {
+export function PetsEditor({ data, profile, update, dual = false, compact = false, off = false }: { /** The mode has no pets (raids): greyed, nothing to click. */ off?: boolean; data: GameData; profile: Profile; update: Update; dual?: boolean; compact?: boolean }) {
   const cfg = data.config!;
   const { used, max } = petPoints(data, profile, dual);
   const sorted = sortPets([...data.pets.values()]);
@@ -1258,7 +1258,7 @@ const linkInfo = (data: GameData, skill: string) => {
 };
 
 /** Phones: under the slots, each picked one's name and what it does, since there's no hovering to read it (Discord suggestion, 2026-12-27). */
-export interface SlotNote {
+interface SlotNote {
   name: string;
   from: string;
   text?: string;
@@ -1272,7 +1272,7 @@ export interface SlotNote {
 /** A name with the star level it needs in a small pill (Discord suggestion, 2026-12-28). */
 const StarPill = ({ stars, title }: { stars?: number; title?: string }) => (stars === undefined ? null : <span className="star-pill" title={title}>{stars}★</span>);
 
-export function SlotNotes({ notes }: { notes: SlotNote[] }) {
+function SlotNotes({ notes }: { notes: SlotNote[] }) {
   if (!useMedia(PHONE) || !notes.length) return null;
   return (
     <div className="slot-notes">
@@ -1352,13 +1352,13 @@ function LinkPicker({ data, profile, update, hero, owned, slot, note, anyLink = 
 
 // ------------------------------------------------------------------ skins
 
-export const skinFor = (skin: Skin, hero: Hero | undefined) => {
+const skinFor = (skin: Skin, hero: Hero | undefined) => {
   const a = skin.available;
   return !!hero && !!a && (a.all || (a.classes ?? []).includes(hero.class) || (a.heroes ?? []).includes(hero.id));
 };
 
 /** The skins this build's hero (either hero of a double-up build: `partnerId`) can bring (up to 2), each with its stars and whether its quest is done. */
-export function SkinsEditor({ data, profile, update, account = false, partnerId = null, compact = false }: { data: GameData; profile: Profile; update: Update; account?: boolean; partnerId?: string | null; compact?: boolean }) {
+export function SkinsEditor({ data, profile, update, partnerId = null, compact = false }: { data: GameData; profile: Profile; update: Update; partnerId?: string | null; compact?: boolean }) {
   const [openSlot, setOpenSlot] = useOpenSlot();
   useEffect(() => {
     if (!openSlot) return;

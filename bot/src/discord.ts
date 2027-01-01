@@ -19,7 +19,7 @@ import {
   ThreadAutoArchiveDuration,
   type ThreadChannel,
 } from 'discord.js';
-import { keyOf, parseChapterWave, wavesIn } from './chapters';
+import { keyOf, parseChapterWave } from './chapters';
 import { BUILD_MENU, buildList, buildView, suggestBuilds } from './arena-builds';
 import { BUILDS, COMMANDS, type CommandCall, SUBMIT, suggest } from './commands';
 import { exportApproved, exportDue } from './exporter';
@@ -38,7 +38,7 @@ import type { Puzzles } from './puzzles-discord';
 import type { VideoSubmissions } from './videos-discord';
 import { type CheckMode, ID, checkChapter, closeRow, redoRow, checkChapterWave, checkModal, listingView, modNote, parseTicketButton, ticketView } from './ui';
 
-export interface BotContext extends Deps {
+interface BotContext extends Deps {
   client: Client;
   listingChannelId: string;
   modChannelId: string | null;
@@ -236,7 +236,7 @@ export class Bot {
       await i.deferReply({ flags: MessageFlags.Ephemeral });
       const isTaken = (w: number) => taken.has(keyOf({ chapter: c.chapter!, wave: w }));
       const burst = this.ctx.cfg.chapters.gauntlet.burst;
-      const plans = { normal: runPlan(c.chapter, c.waves, false, burst, isTaken), gauntlet: runPlan(c.chapter, c.waves, true, burst, isTaken) };
+      const plans = { normal: runPlan(c.waves, false, burst, isTaken), gauntlet: runPlan(c.waves, true, burst, isTaken) };
       const opened = await this.openTicket(i, 'chapter', `chapter ${c.chapter}`);
       if (!opened) return;
       const { t, room } = opened;
@@ -836,6 +836,6 @@ export class Bot {
 }
 
 /** "Monster #12 · 66-1 · player" (Discord allows 100 characters). */
-export function threadName(id: number, what: string, username: string): string {
+function threadName(id: number, what: string, username: string): string {
   return `Monster #${id} · ${what} · ${username}`.slice(0, 100);
 }

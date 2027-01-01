@@ -12,7 +12,7 @@ import type { BlessingValue, LayoutData, Rarity } from './model';
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
-export interface SupplySummary {
+interface SupplySummary {
   used: number;
   capacity: number;
 }
@@ -46,7 +46,7 @@ export interface AvailableSupply {
 }
 
 /** The classes whose starting equipment a build can bring: the main hero's, plus the partner's (config dual_hero.supply_classes). */
-export function supplyClasses(loadout: Loadout): string[] {
+function supplyClasses(loadout: Loadout): string[] {
   if (!loadout.hero) return [];
   return loadout.data.config?.dual_hero.supply_classes === 'main' ? [loadout.hero.class] : buildClasses(loadout);
 }

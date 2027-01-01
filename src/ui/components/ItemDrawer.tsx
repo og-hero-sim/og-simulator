@@ -13,7 +13,7 @@ import type { ItemEffect } from '../../engine/model';
 import { formatShown } from '../../engine/numbers';
 import { type ItemFinalStats, type PctStat, cooldownWithHaste } from '../../engine/stats';
 import { imageUrl } from '../staticData';
-import { LockPic, Pic } from './Pic';
+import { LockPic } from './Pic';
 
 /** What an item is worth: its shop price in coins (and what it sells for), or why it has none. */
 export type ItemWorth =

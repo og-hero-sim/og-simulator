@@ -13,14 +13,14 @@
 import { CODE_TABLE } from './codeTable';
 import { CODE_ALPHABET } from './buildCode';
 
-export const MONSTER_CODE_PREFIX = 'M';
+const MONSTER_CODE_PREFIX = 'M';
 /** The format version this simulator writes. Readers accept any version (unknown records are skipped). */
 export const MONSTER_FORMAT_VERSION = 1;
 /** Every enemy bag is 6 wide, 5 tall (user, 2026-12-12). */
 export const MONSTER_BAG: { readonly width: number; readonly height: number } = { width: 6, height: 5 };
 /** Fixed order in codes: append only. */
-export const MONSTER_GRADES = ['normal', 'elite', 'boss'] as const;
-export const MONSTER_RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'] as const;
+const MONSTER_GRADES = ['normal', 'elite', 'boss'] as const;
+const MONSTER_RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'] as const;
 
 export type MonsterGrade = (typeof MONSTER_GRADES)[number];
 
@@ -78,7 +78,7 @@ export interface MonsterSubmission {
   placements: MonsterPlacement[];
 }
 
-export interface DecodedMonster {
+interface DecodedMonster {
   monster: MonsterSubmission;
   version: number;
   /** Things the reader didn't understand (a newer simulator made the code): shown, never fatal. */
@@ -434,8 +434,6 @@ export function monsterCodeFromHash(hash: string): string | null {
   }
 }
 
-/** Looks like a monster code (one word of code characters starting with M). */
-export const looksLikeMonsterCode = (text: string) => /^M[0-9A-Za-z!"#$%&'()+,\-./;<=?[\]^{}]{6,}$/.test(text.replace(/\s+/g, ''));
 
 export function decodeMonsterCode(code: string): DecodedMonster {
   const text = code.replace(/\s+/g, '');

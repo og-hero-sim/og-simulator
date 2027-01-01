@@ -47,7 +47,7 @@ export function encodePuzzle(data: GameData, p: Puzzle, placements: readonly Pla
   return [HEAD, p.seed, puzzleCheck(data, p), spots.join(''), ...(more.length ? [more.join('')] : [])].join('.');
 }
 
-export type ReadPuzzle = { ok: true; puzzle: Puzzle; placements: Placement[]; /** Enhanced slots I marked. */ slots: Slot[] } | { ok: false; why: 'unreadable' | 'changed' | 'does_not_fit' };
+type ReadPuzzle = { ok: true; puzzle: Puzzle; placements: Placement[]; /** Enhanced slots I marked. */ slots: Slot[] } | { ok: false; why: 'unreadable' | 'changed' | 'does_not_fit' };
 
 /** Reads a code: `changed` means the puzzle has other items now (the page or this copy of the data is older). */
 export function decodePuzzle(data: GameData, code: string): ReadPuzzle {

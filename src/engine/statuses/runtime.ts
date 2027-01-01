@@ -5,7 +5,7 @@
 import type { Combatant, Side, StatusStack } from '../combat/types';
 import type { StatusData } from '../model';
 
-export type StatusDefs = ReadonlyMap<string, StatusData>;
+type StatusDefs = ReadonlyMap<string, StatusData>;
 
 export function stacksOf(c: Combatant, status: string): number {
   return c.statuses.get(status)?.stacks ?? 0;

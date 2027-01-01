@@ -6,7 +6,7 @@ import { type BattleOptions, BattleSetupError, runBattle } from './battle';
 import type { EnemyInput } from './setup';
 import type { BattleResult } from './types';
 
-export interface Distribution {
+interface Distribution {
   mean: number;
   min: number;
   p10: number;
@@ -73,7 +73,7 @@ export function distribution(values: number[]): Distribution {
 export const runSeed = (seed: number | string, i: number): number | string => (typeof seed === 'number' ? seed + i : `${seed}#${i}`);
 
 /** One run's outcome, small enough to send between workers. */
-export interface RunOutcome {
+interface RunOutcome {
   seed: number | string;
   winner: 'player' | 'enemy';
   reason: string;

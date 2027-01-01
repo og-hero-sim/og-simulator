@@ -4,7 +4,7 @@ import type { GameData } from '../loader';
 import { AccountFileSchema, BuildFileSchema } from './files';
 
 /** Field names and enum / literal values anywhere in a schema. */
-export function schemaStrings(schema: z.ZodTypeAny, out = new Set<string>(), seen = new Set<z.ZodTypeAny>()): Set<string> {
+function schemaStrings(schema: z.ZodTypeAny, out = new Set<string>(), seen = new Set<z.ZodTypeAny>()): Set<string> {
   if (seen.has(schema)) return out;
   seen.add(schema);
   const def = schema._def as { typeName?: string } & Record<string, unknown>;
@@ -56,7 +56,7 @@ export function schemaStrings(schema: z.ZodTypeAny, out = new Set<string>(), see
 }
 
 /** Every string worth a table number: field names and enum values of the save files, then every id in the game data. */
-export function codeStrings(data: GameData): string[] {
+function codeStrings(data: GameData): string[] {
   const keys = schemaStrings(BuildFileSchema);
   schemaStrings(AccountFileSchema, keys);
   const ids = new Set<string>();

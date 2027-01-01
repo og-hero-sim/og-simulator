@@ -12,7 +12,6 @@ vi.mock('../../src/ui/api', () => ({
   saveManualEntry: vi.fn(),
   deleteManualEntry: vi.fn(),
 }));
-import { switchKey, withSwitched } from '../../src/ui/battleSwitches';
 import { App } from '../../src/ui/App';
 import { BuildPicker } from '../../src/ui/components/BuildPicker';
 import { MaxFoeButton } from '../../src/ui/components/MaxFoe';

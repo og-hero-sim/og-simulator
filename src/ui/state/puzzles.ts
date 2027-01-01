@@ -5,7 +5,7 @@ import type { Stored } from './layoutOps';
 
 type Placement = LayoutData['placements'][number];
 
-export interface SavedPuzzle {
+interface SavedPuzzle {
   /** The puzzle's check (placement/code.ts): with other items now, what's saved is dropped. */
   check: string;
   now: Placement[];

@@ -108,7 +108,7 @@ export interface Issue {
   field?: string;
 }
 
-export interface OverrideRecord {
+interface OverrideRecord {
   category: Category;
   id: string;
   /** Field path, e.g. "stats.damage.ratio". */
@@ -123,7 +123,7 @@ export interface OverrideRecord {
   verified: boolean;
 }
 
-export interface EntryMeta {
+interface EntryMeta {
   category: Category;
   /** "file:line" of every layer this entry came from, wiki first. */
   origins: string[];
@@ -147,7 +147,7 @@ export type Aura = AuraData & { meta: EntryMeta };
 export type Skin = SkinData & { meta: EntryMeta };
 export type Relic = RelicData & { meta: EntryMeta };
 export type Status = StatusData & { meta: EntryMeta };
-export type EnemyTrait = EnemyTraitData & { meta: EntryMeta };
+type EnemyTrait = EnemyTraitData & { meta: EntryMeta };
 export type Enemy = EnemyData & { meta: EntryMeta };
 
 export interface Skill {
@@ -796,7 +796,7 @@ function loadChapterMonsters(file: SourceFile, data: GameData, issues: Issue[]):
 
 // ------------------------------------------------------------------ profile
 
-export interface ProfileLoadResult {
+interface ProfileLoadResult {
   profile: Profile | null;
   issues: Issue[];
   ok: boolean;

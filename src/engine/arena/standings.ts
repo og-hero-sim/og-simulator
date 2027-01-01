@@ -16,7 +16,7 @@ import { costOf, realismOf, suggestedCoins, tooDear } from './realism';
 /** Two builds of the simulator's with this much in common count as one. */
 const ALIKE = 0.7;
 /** Fights per pair for a league's order (the owner, 2026-12-30: "make it 100", so nothing is picked for lucky fights). */
-export const PAIR_FIGHTS = 100;
+const PAIR_FIGHTS = 100;
 /** The same when the bot adds players' builds on its slow server: every build still has over 100 fights in all. */
 const QUICK_FIGHTS = 20;
 
@@ -111,7 +111,7 @@ export function describe(data: GameData, league: string, limits: Limits, f: Foun
 }
 
 export const leagueBuilds = (data: GameData, league: string) => data.arena_builds.filter((b) => b.league === league);
-export const asFound = (b: ArenaBuild): Found => ({ entry: fromArenaBuild(b), ...(b.by ? { by: b.by } : {}), old: b });
+const asFound = (b: ArenaBuild): Found => ({ entry: fromArenaBuild(b), ...(b.by ? { by: b.by } : {}), old: b });
 
 /** A league with players' builds added. The fights there are already aren't fought again: only the new builds'. */
 export function withPlayers(data: GameData, league: string, players: readonly { entry: ArenaEntry; by: string }[], fights = QUICK_FIGHTS): ArenaBuild[] {

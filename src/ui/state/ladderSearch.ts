@@ -9,7 +9,7 @@ import { gearIds, linkInfo } from '../../engine/arena/league';
 import type { GameData } from '../../engine/loader';
 import { nameMatches } from './browser';
 
-export interface Metric {
+interface Metric {
   id: string;
   name: string;
   unit?: '%' | '★' | '+' | 'K';
@@ -94,7 +94,7 @@ export function canMake(data: GameData, mine: LadderSearch['mine'], b: ShownBuil
 }
 
 /** All names in a build: hero, class, name, player, items, gear, pets, links, skins and blessings. */
-export function namesIn(data: GameData, b: ShownBuild): string[] {
+function namesIn(data: GameData, b: ShownBuild): string[] {
   const e = b.entry;
   const hero = data.heroes.get(e.hero)!;
   const of = (ids: readonly string[] | undefined, from: ReadonlyMap<string, { name: string }>) => [...new Set(ids ?? [])].flatMap((id) => from.get(id)?.name ?? []);
@@ -107,7 +107,7 @@ export function namesIn(data: GameData, b: ShownBuild): string[] {
 }
 
 /** Each part between commas has to be somewhere in the build: as one name, or its words each in a name ("rose spike"). */
-export function textMatches(names: readonly string[], text: string): boolean {
+function textMatches(names: readonly string[], text: string): boolean {
   const some = (q: string) => names.some((n) => nameMatches(n, q));
   return text.split(',').map((x) => x.trim()).filter(Boolean).every((q) => some(q) || q.split(/\s+/).every(some));
 }

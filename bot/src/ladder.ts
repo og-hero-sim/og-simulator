@@ -28,7 +28,7 @@ const OWN_LIST = 'ladder:own-list';
 /** Who added the builds that come with the bot. */
 const OWN = 'ladder-builds.yaml';
 
-export interface LadderDeps {
+interface LadderDeps {
   cfg: BotConfig['ladder'];
   data: GameData;
   store: Store;
@@ -43,7 +43,7 @@ export interface LadderDeps {
 }
 
 /** The ladder as it stands: the builds that have fought everyone, best first. */
-export interface Standing {
+interface Standing {
   ranked: { row: LadderRow; rating: number | null; wins: number[] }[];
   waiting: LadderRow[];
   left: number;

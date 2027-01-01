@@ -11,7 +11,7 @@ const WAITING = 'puzzle:arena-waiting';
 const PR = 'puzzle:arena-pr';
 
 /** A top build that isn't in the simulator yet. */
-export interface TopBuild {
+interface TopBuild {
   code: string;
   by: string;
   user_id: string;
@@ -23,7 +23,7 @@ interface OpenPull {
   sha: string | null;
 }
 
-export type JoinResult = { state: 'nothing' | 'later' } | { state: 'open'; url: string; count: number };
+type JoinResult = { state: 'nothing' | 'later' } | { state: 'open'; url: string; count: number };
 
 const read = <T>(store: Store, key: string): T | null => {
   const v = store.get(key);

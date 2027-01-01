@@ -64,7 +64,7 @@ describe('Discord views', () => {
   });
 
   it('a full chapter run says loudly when it jumps over a known round, and lists the known rounds at the end', () => {
-    const plans = { normal: runPlan(66, 8, false, 4, (w) => w === 1 || w === 6), gauntlet: runPlan(66, 8, true, 4, () => false) };
+    const plans = { normal: runPlan(8, false, 4, (w) => w === 1 || w === 6), gauntlet: runPlan(8, true, 4, () => false) };
     let t = newRun(newTicket(1, 'u', 'questions'), 66, plans);
     expect(ticketView(t, cfg).content).toMatch(/Chapter 66\*\* \(full chapter\)/);
     t = { ...t, gauntlet: false, answered: [...t.answered, 'gauntlet'], run: { ...t.run!, ...plans.normal, planned: true }, step: { kind: 'ask', q: 'batch' } };
@@ -110,7 +110,7 @@ describe('Discord views', () => {
     const enemy = ticketView({ ...t, step: { kind: 'ask', q: 'enemy' } }, cfg).components;
     // The row on the owner's screenshot.
     expect(enemy.map((r) => r.components.map((b) => b.label))).toEqual([['Done', "I know what I'm doing"], ['Redo', 'Cancel']]);
-    const run = { ...newRun(t, 66, { normal: runPlan(66, 12, false, 4, () => false), gauntlet: runPlan(66, 12, true, 4, () => false) }), gauntlet: false };
+    const run = { ...newRun(t, 66, { normal: runPlan(12, false, 4, () => false), gauntlet: runPlan(12, true, 4, () => false) }), gauntlet: false };
     run.run = { ...run.run!, ...run.run!.plans.normal, planned: true };
     const steps = (['gauntlet', 'enemy', 'cards', 'power', 'junk', 'more', 'chapter_wave', 'fix', 'all'] as const).map((q) => ({ ...t, step: { kind: 'ask' as const, q } }));
     const views = [

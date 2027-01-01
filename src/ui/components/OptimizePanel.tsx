@@ -6,7 +6,7 @@
  */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import type { LoadoutIssue } from '../../engine/loadout';
-import { type KeyAction, moveBy, reachShift, rotateCw } from '../state/layoutOps';
+import { type KeyAction, moveBy, reachShift } from '../state/layoutOps';
 import { resolveEnemies } from '../../engine/combat/montecarlo';
 import { MonsterSummary, type Section } from './BattleTab';
 import { type OptimizeSetup, bagForMode, optimizeSetup } from '../state/optimizeSetup';
@@ -15,7 +15,7 @@ import type { GameData } from '../../engine/loader';
 import { type Loadout, buildLoadout, buildValue } from '../../engine/loadout';
 import type { EnemyBuild, LayoutData, Profile } from '../../engine/model';
 import { formatShown } from '../../engine/numbers';
-import { type Candidate, type OptimizeOptions, type RunPlan, optimizeStaged, type OptimizeProgress, type OptimizeResult, type Opponent, optimize, optimizeMany, skinQuestGuard, withMyBaseStats } from '../../engine/optimize';
+import { type Candidate, type OptimizeOptions, type RunPlan, optimizeStaged, type OptimizeProgress, type OptimizeResult, type Opponent, optimize, skinQuestGuard, withMyBaseStats } from '../../engine/optimize';
 import { checkSkinQuest } from '../../engine/skinQuests';
 import { freshSeed } from '../../engine/rng';
 import { enginePool } from '../workers/pool';

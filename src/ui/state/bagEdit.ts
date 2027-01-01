@@ -203,7 +203,7 @@ export function keyOnSelected(layout: UiLayout, loadout: Loadout, selected: stri
 // ---------------------------------------------------------------- several selected items, as one group
 
 /** Where a group of selected items would end up, and whether it may go there. */
-export interface GroupLanding extends Landing {
+interface GroupLanding extends Landing {
   /** The layout with every item of the group moved (and turned). */
   layout: UiLayout;
   /** Every group item's cells there (the preview), not only the held one's. */
@@ -225,7 +225,7 @@ type Placed = UiLayout['placements'][number];
  * It's valid when every cell is on a usable bag cell and on no item outside the group. Items in the storage box
  * aren't part of it. Null when no selected item is in the bag.
  */
-export function moveGroup(layout: UiLayout, loadout: Loadout, ids: readonly string[], t: { turns?: number; dx?: number; dy?: number }): GroupLanding | null {
+function moveGroup(layout: UiLayout, loadout: Loadout, ids: readonly string[], t: { turns?: number; dx?: number; dy?: number }): GroupLanding | null {
   const set = new Set(ids);
   let group: Placed[] = layout.placements.filter((p) => set.has(p.id));
   if (!group.length) return null;

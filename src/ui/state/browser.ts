@@ -2,7 +2,7 @@
 import type { GameData, Gear, Item } from '../../engine/loader';
 import { RARITIES } from '../../engine/model';
 
-export type EntryKind = 'item' | 'gear' | 'pet_spawn';
+type EntryKind = 'item' | 'gear' | 'pet_spawn';
 
 export interface BrowserEntry {
   id: string;

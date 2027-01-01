@@ -6,7 +6,7 @@ import type { ModChannel } from './suggestions-discord';
 import { allThreads, fetchAll, reactIn } from './suggestions-discord';
 import { type PostFile, type PostInfo, type Shrinker, type VideosConfig, buildVideoZips, mediaKind, sameName, videoMessage } from './videos';
 
-export interface VideoDeps {
+interface VideoDeps {
   cfg: VideosConfig;
   client: Client;
   /** Remembers what was sent, so a restart never sends it twice. */

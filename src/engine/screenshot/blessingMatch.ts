@@ -11,7 +11,7 @@ export interface MatchedBlessing {
   sure: boolean;
 }
 
-export interface MatchedRow {
+interface MatchedRow {
   row: BlessingText;
   /** Null: no blessing in the data reads like this. */
   blessing: MatchedBlessing | null;

@@ -2,7 +2,7 @@
 import { sizeMask } from '../../engine/bag';
 import type { GameData } from '../../engine/loader';
 
-export interface BagSize {
+interface BagSize {
   /** "Full", "x26" … as the user calls them. */
   name: string;
   /** Row-major, 8 wide (null = the full bag, no mask). */

@@ -3,7 +3,7 @@
  */
 import { z } from 'zod';
 
-export const ID_RE = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
+const ID_RE = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
 export const Id = z.string().regex(ID_RE, 'must be a snake_case id (lowercase letters, digits, single underscores)');
 
 /** snake_case id from a display name: "Hero's Longsword" → "heros_longsword". */
@@ -36,7 +36,7 @@ export const Abbrev = z.union([
 ]);
 
 /** An in-game observation of a scaled value: the number shown and the basic stat at the time. */
-export const Observation = z
+const Observation = z
   .object({
     shown: z.string().regex(ABBREV_RE, 'must be the number exactly as shown in-game, like "2.01M"'),
     stat: z.string().regex(ABBREV_RE, 'must be the basic stat exactly as shown in-game, like "1.34M"'),
@@ -44,7 +44,7 @@ export const Observation = z
   .strict();
 
 /** atk / hp = the owner's; enemy_hp = the enemy's max HP ("30% of the enemy's Max HP"). */
-export const ScalesWith = z.enum(['atk', 'hp', 'enemy_hp', 'unknown']);
+const ScalesWith = z.enum(['atk', 'hp', 'enemy_hp', 'unknown']);
 
 /** A value stored as a ratio of a basic stat (SPEC §4.3), from the wiki and/or observations. */
 export const ScaledValue = z
@@ -59,7 +59,7 @@ export const ScaledValue = z
   });
 export type ScaledValue = z.infer<typeof ScaledValue>;
 
-export const CellTuple = z.tuple([z.number().int(), z.number().int()]);
+const CellTuple = z.tuple([z.number().int(), z.number().int()]);
 
 /** Provenance fields every entry carries (SPEC §2). Not merged as overrides. */
 export const provenance = {

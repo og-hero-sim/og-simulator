@@ -22,7 +22,7 @@ type Kind =
   | { t: 'yaml'; hint: string };
 
 /** Every effect parameter and how to edit it (from model/effects.ts). */
-export const FIELDS: Record<string, { kind: Kind; label: string }> = {
+const FIELDS: Record<string, { kind: Kind; label: string }> = {
   text: { kind: { t: 'text' }, label: 'Description' },
   trigger: { kind: { t: 'enum', options: TRIGGERS }, label: 'Trigger' },
   action: { kind: { t: 'enum', options: ACTIONS }, label: 'Action' },

@@ -56,7 +56,7 @@ export function findBags(img: RgbaImage, opts: Partial<GridSearch> = {}): FoundB
   return best(sim) > best(game) ? sim : game;
 }
 
-export interface BagReading {
+interface BagReading {
   grid: FoundGrid | null;
   items: Recognized[];
 }

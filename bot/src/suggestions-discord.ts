@@ -27,7 +27,7 @@ export interface SuggestionForum {
 }
 
 /** Remembers which "Done!" replies were handled, so a 👍 the owner takes off again stays off. */
-export interface DoneMemory {
+interface DoneMemory {
   get(key: string): string | null;
   set(key: string, value: string): void;
 }

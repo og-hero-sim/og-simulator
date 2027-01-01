@@ -146,7 +146,7 @@ export const useStore = (): SaveStore => useContext(StoreContext) ?? fileStore()
 const DRAFT_KEY = `${PREFIX}draft`;
 
 /** The build being edited, kept while it has unsaved changes so closing the tab doesn't lose them. */
-export interface Draft {
+interface Draft {
   /** The saved build it started from ('' = a new build). */
   name: string;
   /** The build, as a build file. */

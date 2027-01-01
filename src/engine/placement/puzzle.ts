@@ -17,7 +17,7 @@ import { puzzleResult } from './score';
 type Placement = LayoutData['placements'][number];
 
 /** What a puzzle asks for: the most damage to the target dummy, or beating an opponent. */
-export type PuzzleGoal = 'damage' | 'win';
+type PuzzleGoal = 'damage' | 'win';
 
 export interface Puzzle {
   seed: string;
@@ -31,9 +31,9 @@ export interface Puzzle {
   opponent?: { name: string; profile: Profile; layout: LayoutData };
 }
 
-export type Deal = 'real' | 'strong' | 'random';
+type Deal = 'real' | 'strong' | 'random';
 
-export interface PuzzleOptions {
+interface PuzzleOptions {
   goal?: PuzzleGoal;
   /** Whose items to deal: a build people play (data/real_builds.yaml), one the simulator made (data/strong_builds.yaml), or random gear and items. Left out = a real build's. */
   deal?: Deal;

@@ -11,7 +11,7 @@ import { buttonRows } from './ui';
 import { DEFAULT_TEXTS, TEXT_KEYS, checkText, getOverrides, isTextKey, setOverrides, txt } from './texts';
 
 export type ModAction = 'approve' | 'reject' | 'undo' | 'explain';
-export const MOD_ID = (submission: number, action: ModAction) => `ogb:mod:${submission}:${action}`;
+const MOD_ID = (submission: number, action: ModAction) => `ogb:mod:${submission}:${action}`;
 
 export function parseModButton(customId: string): { submission: number; action: ModAction } | null {
   const m = /^ogb:mod:(\d+):(approve|reject|undo|explain)$/.exec(customId);
@@ -73,7 +73,7 @@ const fmt = (x: number) => x.toLocaleString('en-US');
  * `/usage`: the configured model, the one that last answered, and usage per month (newest first). The cost is the
  * bot's own estimate from the token counts; the Anthropic dashboard has the real bill and the spending cap.
  */
-export function usageReport(store: Store, cfg: BotConfig, now = Date.now()): string {
+function usageReport(store: Store, cfg: BotConfig, now = Date.now()): string {
   const last = store.get('claude:last_model');
   const out = [
     `**Model:** \`${cfg.claude.model}\` (set in bot/config.yaml)${cfg.claude.fallbacks ? ', with the automatic fallback if it declines' : ''}`,
@@ -113,7 +113,7 @@ const addUp = (list: (UsageTotals | undefined)[]): UsageTotals =>
   list.reduce<UsageTotals>((a, u) => (u ? { calls: a.calls + u.calls, input: a.input + u.input, cacheRead: a.cacheRead + u.cacheRead, cacheWrite: a.cacheWrite + u.cacheWrite, output: a.output + u.output, usd: a.usd + u.usd } : a), { calls: 0, input: 0, cacheRead: 0, cacheWrite: 0, output: 0, usd: 0 });
 
 /** `/usage` per day (last 30 days) and per week (last 4 weeks of 7 days, ending today). Days are UTC, like the game. */
-export function usageByPeriod(store: Store, kind: 'day' | 'week', now = Date.now()): string[] {
+function usageByPeriod(store: Store, kind: 'day' | 'week', now = Date.now()): string[] {
   const DAY = 86_400_000;
   const days = kind === 'day' ? 30 : 28;
   const list = Array.from({ length: days }, (_, i) => dayOf(now - i * DAY)); // newest first
@@ -135,9 +135,9 @@ export interface CommandReply {
   content: string;
   files?: string[];
 }
-export type CommandAnswer = string | CommandReply | (string | CommandReply)[];
+type CommandAnswer = string | CommandReply | (string | CommandReply)[];
 
-export interface CommandDeps {
+interface CommandDeps {
   /** Reads one submission again (null in tests without Discord); returns what to say. */
   retry?: ((submission: number, who: string) => Promise<string>) | null;
   store: Store;
@@ -233,7 +233,7 @@ export function pack(blocks: string[], max = 1990): string[] {
 }
 
 /** Everything a moderator needs to judge one monster without opening the test link. */
-export function monsterDetails(store: Store, cfg: BotConfig, row: StoredMonster): string {
+function monsterDetails(store: Store, cfg: BotConfig, row: StoredMonster): string {
   const sub = store.getSubmission(row.submission_id);
   const ticket = sub ? (JSON.parse(sub.state_json) as Ticket) : null;
   const notes = store.itemNotes(row.submission_id);
@@ -268,7 +268,7 @@ export function monsterDetails(store: Store, cfg: BotConfig, row: StoredMonster)
 }
 
 /** `/ticket`: what was sent, said and read, from the server's copy. */
-export function ticketReport(store: Store, n: number): CommandAnswer {
+function ticketReport(store: Store, n: number): CommandAnswer {
   const sub = store.getSubmission(n);
   if (!sub) return `No submission #${n}.`;
   const t = JSON.parse(sub.state_json) as Ticket;

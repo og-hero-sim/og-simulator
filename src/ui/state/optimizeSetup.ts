@@ -41,7 +41,7 @@ const LABEL: Record<BattleKind, string> = { arena: 'Arena', raid: 'Raid', chapte
 const CHAPTER_MODES = ['stage', 'boss_rush', 'gauntlet'];
 
 /** The kind of battle a mode's Optimize page is for; Testing has two, picked on its Battle page. */
-export function optimizeKind(section: Section, battle: Battle | undefined): BattleKind {
+function optimizeKind(section: Section, battle: Battle | undefined): BattleKind {
   if (section === 'testing') return battle?.mode === 'target_dummy' ? 'dummy' : 'sandbox';
   return section;
 }

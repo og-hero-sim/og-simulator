@@ -7,14 +7,14 @@
  * item's ratio. Several observations are intersected.
  */
 
-export type Rounding = 'round' | 'truncate';
+type Rounding = 'round' | 'truncate';
 
 const SUFFIX: Record<string, number> = { '': 1, K: 1e3, M: 1e6, B: 1e9 };
 const NUMBER_RE = /^(\d+)(?:\.(\d+))?\s*([KMB]?)$/i;
 
 export class NumberFormatError extends Error {}
 
-export interface ShownNumber {
+interface ShownNumber {
   /** The value as written (1.34M → 1,340,000). */
   value: number;
   /** Size of one step in the last shown digit (1.34M → 10,000). */
@@ -52,7 +52,7 @@ export function shownRange(text: string | number, rounding: Rounding = 'round'):
   return rounding === 'round' ? { lo: value - step / 2, hi: value + step / 2 } : { lo: value, hi: value + step };
 }
 
-export interface Observation {
+interface Observation {
   shown: string;
   stat: string;
 }
@@ -73,11 +73,11 @@ export function intersect(ranges: Range[]): Range | null {
   return lo <= hi ? { lo, hi } : null;
 }
 
-export const midpoint = (r: Range) => (r.lo + r.hi) / 2;
+const midpoint = (r: Range) => (r.lo + r.hi) / 2;
 /** Relative uncertainty (± fraction of the midpoint). */
 export const uncertainty = (r: Range) => (midpoint(r) === 0 ? 0 : (r.hi - r.lo) / 2 / midpoint(r));
 
-export interface ScaledValueInput {
+interface ScaledValueInput {
   ratio?: number;
   scales_with: 'atk' | 'hp' | 'enemy_hp' | 'unknown';
   observations?: Observation[];

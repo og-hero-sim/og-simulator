@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { Id, Rarity, ScaledValue, geometry, geometryCheck, provenance, TurnedImages } from './common';
 import { ItemEffects } from './effects';
 
-export const GearSlot = z.enum(['weapon', 'shield', 'ring', 'glove']);
-export type GearSlot = z.infer<typeof GearSlot>;
+const GearSlot = z.enum(['weapon', 'shield', 'ring', 'glove']);
+type GearSlot = z.infer<typeof GearSlot>;
 
 /** A weapon skill (gear; also custom enemy items). Haste and Freeze never change its timing. */
 export const GearSkillSchema = z
@@ -37,7 +37,6 @@ export const GearSkillSchema = z
     hit_spacing_s: z.number().positive().optional(),
   })
   .strict();
-export type GearSkill = z.infer<typeof GearSkillSchema>;
 
 /**
  * A change an artifact makes to its weapon (artifacts.ts): a number in one of the weapon's effects (every effect
@@ -70,7 +69,7 @@ export type ArtifactMod = z.infer<typeof ArtifactModSchema>;
  * Its main stat is config gear.artifact (the same for every artifact); its Special Ability is effects added to the
  * weapon and mods to the weapon's own effects or skill, each from a star level.
  */
-export const ArtifactSchema = z
+const ArtifactSchema = z
   .object({
     name: z.string().min(1),
     /** Its picture (path under data/, cut from the user's in-game screenshots, 2026-12-12). */

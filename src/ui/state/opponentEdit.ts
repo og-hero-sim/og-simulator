@@ -12,7 +12,7 @@ import { gearLanding, missingGear } from './bagEdit';
 import { reclassMask } from './bagSizes';
 import { type UiLayout, addPlacement, addStored, removePlacement, removeStored, withIds } from './layoutOps';
 
-export const bagOf = (b: EnemyBuild): UiLayout => withIds({ placements: b.placements, bag: b.bag, enhanced_cells: b.enhanced_cells, storage: b.storage });
+const bagOf = (b: EnemyBuild): UiLayout => withIds({ placements: b.placements, bag: b.bag, enhanced_cells: b.enhanced_cells, storage: b.storage });
 
 const withBag = (b: EnemyBuild, l: UiLayout): EnemyBuild => ({
   ...b,

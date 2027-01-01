@@ -42,7 +42,7 @@ export interface Realism extends ShopTripResult {
 }
 
 /** The stars of the build's merge pet (Mimic); null: it doesn't bring one. */
-export const mimicStars = (data: GameData, limits: Limits, e: Pick<ArenaEntry, 'pets'>): number | null => {
+const mimicStars = (data: GameData, limits: Limits, e: Pick<ArenaEntry, 'pets'>): number | null => {
   const { pet } = shopOf(data).merge_coins;
   return e.pets.includes(pet) ? limits.pet(pet) : null;
 };
@@ -91,7 +91,7 @@ function startSets(data: GameData, limits: Limits, e: ArenaEntry, items: readonl
       if (into < 0) return false;
       const rest = [...(data.items.get(open[into]!)!.components ?? [])];
       const own = rest.findIndex((x) => deep(x).includes(id));
-      rest.splice(own, 1, ...(rest[own] === id ? [] : (data.items.get(rest[own]!)!.components ?? []).filter((x, i, xs) => i !== xs.indexOf(id))));
+      rest.splice(own, 1, ...(rest[own] === id ? [] : (data.items.get(rest[own]!)!.components ?? []).filter((_, i, xs) => i !== xs.indexOf(id))));
       open.splice(into, 1, ...rest);
       return true;
     });

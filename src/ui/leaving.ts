@@ -1,7 +1,7 @@
 /** Opening and closing that shows (Discord suggestion, 2026-12-29): what closes stays drawn for the time its way out takes. */
 import { useEffect, useRef, useState } from 'react';
 
-export const LEAVE_MS = 170;
+const LEAVE_MS = 170;
 
 /** Whether this browser draws animations and the player hasn't turned them down. */
 export const canAnimate = (): boolean =>

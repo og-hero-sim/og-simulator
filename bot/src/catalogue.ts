@@ -37,7 +37,7 @@ export function samplesFrom(m: MonsterSubmission): WeaponSample[] {
   return m.custom_items.filter((c) => (c.damage ?? 0) > 0).map((c) => ({ name: c.name, damage: c.damage!, power: m.combat_power! }));
 }
 
-export interface PowerEstimate {
+interface PowerEstimate {
   power: number;
   /** Weapons the estimate came from. */
   from: string[];

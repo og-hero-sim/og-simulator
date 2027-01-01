@@ -5,14 +5,14 @@
  */
 import { isSpawnItem, wantedSpawns } from '../combat/setup';
 import { type Slot, slotIssue } from '../enhanced';
-import type { GameData, Gear, Hero, Item } from '../loader';
+import type { GameData, Gear, Hero } from '../loader';
 import { type Loadout, buildLoadout } from '../loadout';
 import { type ArenaBuild, type LayoutData, type Profile, RARITIES, type Rarity } from '../model';
 import { shopItemsFor } from '../optimize';
 import { parseAbbrev } from '../numbers';
 import { Rng } from '../rng';
 import { petCost, validateLoadout } from '../validate';
-import { type Losses, fieldAverage, lossesOf, ratingsOf } from './groups';
+import { type Losses, lossesOf, ratingsOf } from './groups';
 
 export type Placement = LayoutData['placements'][number];
 

@@ -64,7 +64,7 @@ export interface Shrinker {
   picture(from: string, to: string): Promise<void>;
 }
 
-export interface VideoZips {
+interface VideoZips {
   files: { name: string; data: Buffer }[];
   videos: number;
   pictures: number;
@@ -102,7 +102,7 @@ export function videoShare(c: VideosConfig, zipMb: number, videos: number, other
 }
 
 /** The ZIP's name: the day it was posted and the post's title. */
-export function zipName(p: PostInfo, part: number, parts: number): string {
+function zipName(p: PostInfo, part: number, parts: number): string {
   const title = p.title.normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).toLowerCase() || 'post';
   return `video-${new Date(p.createdAt).toISOString().slice(0, 10)}-${title}${parts > 1 ? `-part${part}` : ''}.zip`;
 }

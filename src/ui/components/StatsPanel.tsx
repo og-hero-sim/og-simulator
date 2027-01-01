@@ -1,6 +1,5 @@
 /** Stats panel (SPEC §8): player stats and per-item final stats with where each bonus came from. */
 import { IconText } from '../keywordIcons';
-import { Panel } from './Panel';
 import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { LoadoutIssue } from '../../engine/loadout';
 import type { SynergyEntry } from '../../engine/effects/synergy';
@@ -137,7 +136,7 @@ export function StatsPanel(p: Props) {
 }
 
 /** Each attacking item's final numbers; a click opens its breakdown in the side panel. */
-export function ItemStats({ stats, selected, onSelect }: Props) {
+function ItemStats({ stats, selected, onSelect }: Props) {
   const sel = selected ? stats.items.get(selected) : undefined;
   const dmgItems = [...stats.items.values()].filter((s) => s.damage || s.cooldown);
   return (

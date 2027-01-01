@@ -16,7 +16,7 @@ import type { RunPuzzle } from './puzzle-runner';
 import { CHANNELS, ID, NEEDED, type Part, type PuzzleChannel, WHY, arenaBoardView, arenaDayBoard, arenaMonthBoard, arenaPost, arenaResultLine, arenaScoreLine, boardView, dailyPost, dayBoard, monthBoard, parseReview, partKey, puzzleUrl, resultLine, reviewCode, reviewRow, reviewView, setupButtons, setupList, underDay } from './puzzles';
 import type { Store } from './store';
 
-export interface PuzzleDeps {
+interface PuzzleDeps {
   cfg: BotConfig['puzzles'];
   site: string;
   client: Client;
@@ -448,7 +448,7 @@ export class Puzzles {
 
   /** True when it posted a new day's puzzle just now. */
   private async placementTick(): Promise<boolean> {
-    const { store, cfg, site } = this.d;
+    const { store, site } = this.d;
     const day = this.today();
     let posted = false;
     if (this.posting || !this.ready() || store.get('puzzle:posted') === day) return posted;

@@ -109,7 +109,7 @@ export interface OptimizeOptions {
 /** Diminishing returns above 0: +50 counts as +34.7, +100 as +54.9, +150 as +69.3; losses count in full. */
 export const balanced = (s: number) => (s <= 0 ? s : 50 * Math.log(1 + s / 50));
 
-export interface MatchScore {
+interface MatchScore {
   score: number;
   win: boolean;
   myHpPct: number;
@@ -129,7 +129,7 @@ export interface Breakdown {
   items: Record<string, { name: string; damage: number; healing: number; block: number; statuses: number; moved: number; triggers: number }>;
 }
 
-export interface OpponentSummary {
+interface OpponentSummary {
   name: string;
   matches: MatchScore[];
   meanScore: number;
@@ -146,7 +146,7 @@ export interface OpponentSummary {
 }
 
 /** What a build is good and bad at, read from its battles. */
-export interface Diagnosis {
+interface Diagnosis {
   /** My damage by source, largest first, as shares of my total. */
   strengths: { source: string; share: number }[];
   /** The opponent I do worst against, and what hurts me most there. */
@@ -326,7 +326,7 @@ function summarize(name: string, matches: MatchScore[], breakdown: Breakdown): O
 }
 
 /** Strengths, the worst matchup's threats and the weakest shop items of a scored build. */
-export function diagnose(data: GameData, lo: Loadout, opponents: OpponentSummary[]): Diagnosis {
+function diagnose(data: GameData, lo: Loadout, opponents: OpponentSummary[]): Diagnosis {
   const my: Record<string, number> = {};
   const items: Breakdown['items'] = {};
   for (const o of opponents) {
@@ -439,7 +439,7 @@ export function boostsFor(source: string, data: GameData, steals = false): strin
 }
 
 /** Does this build steal enemy buffs (a steal effect, or "steal instead of remove")? */
-export function buildSteals(lo: Loadout): boolean {
+function buildSteals(lo: Loadout): boolean {
   const owners = [...heroSkillSources(lo).map((s) => s.effects.map((e) => e.effect)), ...[...lo.entries.values()].map((e) => (e.def.effects ?? []) as ItemEffect[])];
   return owners.some((es) => es.some((e) => e.action === 'steal_status' || e.player_stat === 'steal_on_remove_pct'));
 }
@@ -536,7 +536,7 @@ export function activity(lo: Loadout, id: string, synergy = buildSynergyReport(l
 }
 
 /** Items (not gear) that do nothing where they sit (activity 0), by index in the placements. */
-export function idleItems(data: GameData, lo: Loadout, placements: Placement[]): number[] {
+function idleItems(data: GameData, lo: Loadout, placements: Placement[]): number[] {
   const syn = buildSynergyReport(lo);
   return placements.map((p, k) => [p, k] as const).filter(([p]) => !data.gear.has(p.item) && activity(lo, p.id!, syn) === 0).map(([, k]) => k);
 }
@@ -620,7 +620,7 @@ function spotsFor(data: GameData, item: string, width: number, height: number) {
 }
 
 /** Effects in the layout that reach other items (through dots): the number of links. */
-export function totalLinks(lo: Loadout): number {
+function totalLinks(lo: Loadout): number {
   let n = 0;
   for (const s of buildSynergyReport(lo).values()) n += s.gives.reduce((a, g) => a + g.targets.length, 0);
   return n;
@@ -988,7 +988,7 @@ const TRYOUT_SHARE = 0.1;
 function tableLayouts(data: GameData, profile: Profile, base: LayoutData, placements: Placement[], worth: PlacementWorth, rng: Rng, fits: Fits, keep: number): { placements: Placement[]; lo: Loadout }[] {
   if (keep < 1) return [];
   const now = shapeOf(placements);
-  return searchByTable(data, worth, buildLoadout(data, profile, { ...base, placements }), placements, rng, { keep })
+  return searchByTable(worth, buildLoadout(data, profile, { ...base, placements }), placements, rng, { keep })
     .filter((x) => shapeOf(x.placements) !== now)
     .flatMap((x) => {
       const lo = fits(x.placements);
@@ -1086,7 +1086,7 @@ export function* optimize(
     let w = table;
     for (let k = 0; k < n; k++) {
       if (k && k % TRYOUT.round === 0) w = correct(table, tried);
-      const [found] = searchByTable(data, w, startLo, placements, mine, { keep: 1, steps: 6000, shake: SHAKE[byDamage ? 'damage' : 'win'] });
+      const [found] = searchByTable(w, startLo, placements, mine, { keep: 1, steps: 6000, shake: SHAKE[byDamage ? 'damage' : 'win'] });
       const lo = found && fits(found.placements);
       if (!lo) {
         total -= each;

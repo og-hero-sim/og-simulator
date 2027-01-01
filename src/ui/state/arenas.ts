@@ -2,7 +2,7 @@
 import type { ArenaEntry } from '../../engine/arena/league';
 import type { Stored } from './layoutOps';
 
-export interface SavedArena {
+interface SavedArena {
   /** The puzzle's check (engine/arena/puzzle.ts): with other opponents now, the best score is dropped. */
   check: string;
   now: ArenaEntry;

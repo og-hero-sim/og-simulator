@@ -28,7 +28,7 @@ export interface Deps {
   now?: () => number;
 }
 
-export interface ReadOutcome {
+interface ReadOutcome {
   /** Set when the ticket can't go on (Claude declined, an exact duplicate). */
   stop?: string;
   cw: ChapterWave | null;
@@ -45,7 +45,7 @@ export interface ReadOutcome {
 const EMPTY: Reading = { chapter: null, wave: null, wave_total: null, chapter_name: null, monsters: [], items: [], problems: [] };
 
 /** Where a submission's screenshots are kept on the server. */
-export const submissionDir = (dataDir: string, id: number) => join(dataDir, 'submissions', String(id));
+const submissionDir = (dataDir: string, id: number) => join(dataDir, 'submissions', String(id));
 
 /** Downloads pictures as soon as they arrive, so the ticket can be read again after its thread is gone. */
 export async function keepPictures(deps: Pick<Deps, 'dataDir' | 'fetchBytes'>, id: number, pictures: Picture[]): Promise<Picture[]> {

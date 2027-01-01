@@ -9,7 +9,7 @@
 import type { GameData } from './loader';
 import type { LayoutData } from './model';
 
-export interface ChapterInfo {
+interface ChapterInfo {
   number: number;
   /** How many enemies (waves) it has: 12, 5 in a Boss Rush, fewer in the intro chapter. */
   enemies: number;

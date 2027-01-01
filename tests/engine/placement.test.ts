@@ -253,7 +253,7 @@ describe('the placement table', () => {
     const w = data.placement!.damage;
     const lo = buildLoadout(data, p.profile, p.layout);
     const fixed = p.layout.placements[0]!;
-    const found = searchByTable(data, w, lo, p.layout.placements, new Rng(1), { keep: 5, fixed: new Set([fixed.id!]) });
+    const found = searchByTable(w, lo, p.layout.placements, new Rng(1), { keep: 5, fixed: new Set([fixed.id!]) });
     expect(found).toHaveLength(5);
     for (const f of found) {
       const there = tryLayout(data, p.profile, p.layout, f.placements)!;
