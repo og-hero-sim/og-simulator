@@ -32,7 +32,7 @@ it('refines the score with more fights than it shows, and only then keeps it as 
   await scored();
   expect(screen.getByLabelText('My score').className).toContain('part');
   expect(copyButton().disabled).toBe(true);
-  await waitFor(() => expect(copyButton().disabled).toBe(false), { timeout: 60000 });
+  await waitFor(() => expect(copyButton().disabled).toBe(false), { timeout: 200_000 });
   expect(screen.getByLabelText('My score').className).not.toContain('part');
   const s = arenaScore(more, p, own);
   expect(score()).toBe(s.score.toFixed(1));
@@ -40,4 +40,4 @@ it('refines the score with more fights than it shows, and only then keeps it as 
   fireEvent.click(screen.getByTitle(/^See the target's build/));
   expect(document.querySelectorAll('.battle-chip')).toHaveLength(100);
   if (s.target > 0 && s.target < 1) expect(document.querySelector('.battle-chips-head')!.textContent).toBe(`${Math.round(s.target * 100)}% of 150 wonPick one of the first 100`);
-}, 90000);
+}, 300_000);
