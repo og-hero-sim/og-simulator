@@ -28,6 +28,11 @@ export interface Deps {
   now?: () => number;
 }
 
+export interface ReadDeps extends Deps {
+  /** Something went wrong on the bot's side (Reporter.error): the server log and #mod-channel. */
+  problem: (where: string, e: unknown) => unknown;
+}
+
 interface ReadOutcome {
   /** Set when the ticket can't go on (Claude declined, an exact duplicate). */
   stop?: string;
@@ -78,7 +83,7 @@ export async function keepPictures(deps: Pick<Deps, 'dataDir' | 'fetchBytes'>, i
 }
 
 /** `rereadOf`: a moderator is reading this submission again; its own earlier monsters don't count as duplicates. */
-export async function readTicket(deps: Deps, t: Ticket, rereadOf?: number): Promise<ReadOutcome> {
+export async function readTicket(deps: ReadDeps, t: Ticket, rereadOf?: number): Promise<ReadOutcome> {
   const { cfg, store } = deps;
   const now = deps.now ?? Date.now;
   const problems: string[] = [];
@@ -89,6 +94,8 @@ export async function readTicket(deps: Deps, t: Ticket, rereadOf?: number): Prom
   const shots: Shot[] = [];
   /** Enemy screens only, for their trait icons: a decoded screenshot takes about 10 MB, and the server has 1 GB. */
   const images = new Map<number, ReturnType<typeof decodeImage>>();
+  /** Pictures that couldn't be opened through no fault of the player: the download, the disk, the bot itself. */
+  const failed: string[] = [];
   for (const [i, p] of t.pictures.entries()) {
     try {
       let bytes: Uint8Array;
@@ -97,18 +104,26 @@ export async function readTicket(deps: Deps, t: Ticket, rereadOf?: number): Prom
         bytes = await deps.fetchBytes(p.url);
         if (deps.dataDir) p.file = savePicture(submissionDir(deps.dataDir, t.id), p.name, bytes);
       }
-      const img = decodeImage(bytes);
+      let img: ReturnType<typeof decodeImage>;
+      try {
+        img = decodeImage(bytes);
+      } catch {
+        problems.push(`Picture ${i + 1} (${p.name}) isn't a PNG or JPEG screenshot I can open.`);
+        continue;
+      }
       const shot = prepareShot(img, i + 1, cfg);
       if (shot.kind === 'enemy') images.set(shot.n, img);
       shots.push(shot);
-    } catch {
-      problems.push(`Picture ${i + 1} (${p.name}) isn't a PNG or JPEG screenshot I can open.`);
+    } catch (e) {
+      await deps.problem(`opening picture ${i + 1} of submission #${t.id}`, e);
+      failed.push(`Picture ${i + 1} (${p.name}) again: something went wrong on my side while opening it.`);
     }
   }
   markTapped(shots);
-  const missing: string[] = [];
+  const missing: string[] = [...failed];
   if (!shots.some((s) => s.kind === 'enemy' || s.kind === 'card')) missing.push('The enemy bag (tap the bag icon next to the enemy, before the fight).');
   if (!shots.some((s) => s.kind === 'result')) missing.push('The victory screen (win, tap View Backpack).');
+  if (!shots.length && failed.length) return { ...fail('something went wrong on my side while opening your pictures. A moderator has been told. Press a button in the listing channel to send them again.'), missing };
   if (!shots.length) return { ...fail('No pictures I could open.'), missing };
 
   // 2. Claude. No spending stop here: the cap is set in the Anthropic dashboard (owner, 2026-12-13).

@@ -270,6 +270,11 @@ export class Tickets {
     return { t, room };
   }
 
+  /** Reads the ticket's pictures; what goes wrong on the bot's side is reported. */
+  private read(t: Ticket, rereadOf?: number) {
+    return readTicket({ ...this.ctx, problem: (where, e) => this.tell.error(where, e) }, t, rereadOf);
+  }
+
   private async apply(id: number, input: Input, thread: Room) {
     const t = this.load(id);
     if (!t) return;
@@ -295,7 +300,7 @@ export class Tickets {
     if (t.step.kind === 'reading') {
       let res;
       try {
-        res = await readTicket(this.ctx, t);
+        res = await this.read(t);
       } catch (e) {
         await this.tell.error(`reading submission #${t.id} (its screenshots are saved: \`/retry\` ${t.id} once it's fixed)`, e);
         return this.run({ ...t, step: { kind: 'cancelled', reason: 'something went wrong while reading. Your screenshots are saved and a moderator has been told, so you don\'t need to send them again.' } }, thread);
@@ -373,7 +378,7 @@ export class Tickets {
     let answer = '';
     await this.serial(n, async () => {
       const pictures = await keepPictures(this.ctx, n, t.pictures);
-      const res = await readTicket(this.ctx, { ...t, pictures, step: { kind: 'reading' } }, n);
+      const res = await this.read({ ...t, pictures, step: { kind: 'reading' } }, n);
       if (res.stop) return void (answer = `#${n}: ${res.stop}`);
       if (!res.built.length || !(res.cw ?? t.cw)) return void (answer = `#${n}: no monster could be built. ${[...res.missing, ...res.problems].join(' ')}`.trim());
       const done: Ticket = { ...t, pictures, cw: res.cw ?? t.cw, reading: res.reading, built: res.built, problems: res.problems, step: { kind: 'done' } };
