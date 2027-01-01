@@ -30,7 +30,7 @@ export class Bot {
   private board: SuggestionBoard;
 
   constructor(private ctx: BotContext) {
-    loadTexts(ctx.store);
+    loadTexts(ctx.store, ctx.log);
     this.tickets = new Tickets(ctx, this);
     this.board = new SuggestionBoard(ctx, this);
   }

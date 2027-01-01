@@ -9,7 +9,7 @@ import type { Ticket } from './session';
 import { dayOf, type ItemNote, monthOf, type Store, type StoredMonster, type UsageTotals } from './store';
 import { buttonRows } from './ui';
 import { DEFAULT_TEXTS, TEXT_KEYS, checkText, getOverrides, isTextKey, setOverrides, txt } from './texts';
-import { cut } from './words';
+import { cut, errorText } from './words';
 
 export type ModAction = 'approve' | 'reject' | 'undo' | 'explain';
 const MOD_ID = (submission: number, action: ModAction) => `ogb:mod:${submission}:${action}`;
@@ -362,11 +362,16 @@ export function changeText(key: string, value: string, store: Store): string {
 
 const block = (t: string) => `\`\`\`\n${t.replace(/```/g, "'''")}\n\`\`\``;
 
-/** Loads the moderators' text changes saved in the database. */
-export function loadTexts(store: Store) {
+const DAMAGED_TEXTS = 'texts:damaged';
+
+/** Loads the moderators' text changes saved in the database. Damaged ones are kept under another key: the next `/text change` writes over them. */
+export function loadTexts(store: Store, log: (msg: string) => void) {
+  const saved = store.get('texts') ?? '{}';
   try {
-    setOverrides(JSON.parse(store.get('texts') ?? '{}') as Record<string, string>);
-  } catch {
+    setOverrides(JSON.parse(saved) as Record<string, string>);
+  } catch (e) {
     setOverrides({});
+    store.set(DAMAGED_TEXTS, saved);
+    log(`The moderators' saved texts are damaged (${errorText(e)}), so the original texts show. Kept in the database under ${DAMAGED_TEXTS}.`);
   }
 }
