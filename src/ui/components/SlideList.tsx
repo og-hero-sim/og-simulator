@@ -18,7 +18,6 @@ interface Props<T extends string> {
   onPick: (id: T) => void;
   /** Pictures only (the thin strip); the name is in the tooltip. */
   small?: boolean;
-  across?: boolean;
   /** The picked one is the page you're on ('page'), or the group it's in ('true'). */
   current?: 'page' | 'true';
   /** Nothing of this list is open now (Profile): the pill is only an outline of the last pick. */
@@ -28,7 +27,7 @@ interface Props<T extends string> {
 
 type Place = { x: number; y: number; w: number; h: number };
 
-export function SlideList<T extends string>({ label, items, value, onPick, small = false, across = false, current = 'true', idle = false, className = '' }: Props<T>) {
+export function SlideList<T extends string>({ label, items, value, onPick, small = false, current = 'true', idle = false, className = '' }: Props<T>) {
   const ref = useRef<HTMLUListElement>(null);
   const [at, setAt] = useState<Place | null>(null);
   useLayoutEffect(() => {
@@ -43,9 +42,9 @@ export function SlideList<T extends string>({ label, items, value, onPick, small
     const seen = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     seen?.observe(list);
     return () => seen?.disconnect();
-  }, [value, small, across, items]);
+  }, [value, small, items]);
   return (
-    <ul ref={ref} className={`slide-list${across ? ' across' : ''}${small ? ' small' : ''}${idle ? ' idle' : ''} ${className}`} aria-label={label}>
+    <ul ref={ref} className={`slide-list${small ? ' small' : ''}${idle ? ' idle' : ''} ${className}`} aria-label={label}>
       {at && <li aria-hidden="true" className="slide-pill" style={{ width: at.w, height: at.h, transform: `translate(${at.x}px, ${at.y}px)` }} />}
       {items.map((it) => {
         const on = it.id === value;
@@ -55,7 +54,7 @@ export function SlideList<T extends string>({ label, items, value, onPick, small
               data-on={on ? '' : undefined}
               className={`slide-item${on ? ' on' : ''}`}
               aria-label={it.label}
-              title={small || across ? it.label : undefined}
+              title={small ? it.label : undefined}
               aria-current={on && !idle ? current : undefined}
               onClick={() => onPick(it.id)}
             >

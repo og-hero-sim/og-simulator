@@ -42,6 +42,8 @@ export const HeroSchema = z
              * cells). count: how many; color: how they're drawn; label: what the enhancement does there.
              */
             enhanced_slots: z.object({ count: z.number().int().positive(), color: z.string().min(1), label: z.string().min(1) }).strict().optional(),
+            /** What the skill does in the shop, only for how realistic an arena bag is: the chance (%) that a shop has one more item, on sale. */
+            shop: z.object({ extra_sale_pct: z.number().min(0).max(100) }).strict().optional(),
           })
           .strict(),
       )

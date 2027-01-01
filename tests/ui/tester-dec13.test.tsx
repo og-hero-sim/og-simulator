@@ -66,7 +66,7 @@ describe('Settings and the top bar', () => {
     return import('../../src/ui/settings');
   };
 
-  it('"around the tile you click" is offered for items in the bag; pictures per row is a slider', async () => {
+  it('"around the tile you click" is offered for items in the bag; pictures per row is a slider in the Items box', async () => {
     const { getSettings } = await open();
     fireEvent.click(await screen.findByRole('button', { name: 'Settings' }, { timeout: 10000 }));
     const dialog = screen.getByRole('dialog', { name: 'Settings' });
@@ -75,11 +75,17 @@ describe('Settings and the top bar', () => {
     expect([...placed.options].map((o) => o.textContent)).toContain('around the tile you click');
     fireEvent.change(placed, { target: { value: 'cursor' } });
     expect(getSettings().placedOtherPivot).toBe('cursor');
-    fireEvent.click(within(dialog).getByRole('checkbox', { name: /fit every item on one screen/ }));
-    const slider = within(dialog).getByRole('slider', { name: 'Pictures per row' });
+    // It moved from here to the box it's about (Discord suggestion, 2026-12-31).
+    expect(within(dialog).queryByRole('slider', { name: 'Pictures per row' })).toBeNull();
+    const slider = within(screen.getByRole('region', { name: 'Items' })).getByRole('slider', { name: 'Pictures per row' });
     fireEvent.change(slider, { target: { value: '9' } });
     expect(getSettings().compactCols).toBe(9);
     expect(document.documentElement.style.getPropertyValue('--compact-cols')).toBe('9');
+    // All the way left: every item on one screen again. The list view has no pictures per row.
+    fireEvent.change(slider, { target: { value: '2' } });
+    expect(getSettings().compactCols).toBe(0);
+    fireEvent.click(within(screen.getByRole('region', { name: 'Items' })).getByRole('radio', { name: 'List view' }));
+    expect(screen.queryByRole('slider', { name: 'Pictures per row' })).toBeNull();
   }, 30000);
 
   it('the sidebar folds away and back, remembered', async () => {

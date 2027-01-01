@@ -164,7 +164,7 @@ describe('build picker: temp build, rename, search, previews', () => {
     expect(screen.getByText('bag of temp')).toBeTruthy();
     const card = screen.getByText('bag of raven').closest('.picker-card')!;
     // The name is the caption above the bag.
-    expect(card.querySelector('.picker-caption')!.textContent).toMatch(/^raven/);
+    expect(card.firstElementChild!.textContent).toMatch(/^raven/);
   });
 });
 

@@ -80,7 +80,6 @@ describe('settings persist across updates', () => {
       abbrevSearch: false,
       compactCols: 17,
       sidebarHidden: true,
-      navOnPage: true,
       itemsWidth: 420,
       arrangement: swapBoxes(usualPlaces(), 'bag', 'items'),
       itemClick: 'hold',

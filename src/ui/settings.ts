@@ -75,8 +75,6 @@ export interface Settings {
   compactCols: number;
   /** Wide screens: the left sidebar folded away for more room (tester's Discord suggestion, 2026-12-13). */
   sidebarHidden: boolean;
-  /** The mode and page lists on the page instead of in the sidebar (tester, 2026-12-27). */
-  navOnPage: boolean;
   /** Wide screens: the item list's width in px, dragged with the border beside the bag; null = shared out by itself (tester, 2026-12-27). */
   itemsWidth: number | null;
   /** Wide screens: the Build page's boxes where you put them (arrange.ts); null = their usual places (tester, 2026-12-27). */
@@ -174,7 +172,6 @@ export const DEFAULT_SETTINGS: Settings = { animateRotation: false, rotationMs: 
   abbrevSearch: true,
   compactCols: COMPACT_FIT,
   sidebarHidden: false,
-  navOnPage: false,
   itemsWidth: null,
   arrangement: null,
   itemClick: 'place',
@@ -283,7 +280,6 @@ function fromStored(stored: Stored | null): Settings {
       linkColor: isHex(raw.linkColor) ? raw.linkColor : null,
       abbrevSearch: raw.abbrevSearch !== false,
       sidebarHidden: raw.sidebarHidden === true,
-      navOnPage: raw.navOnPage === true,
       itemsWidth: typeof raw.itemsWidth === 'number' && Number.isFinite(raw.itemsWidth) ? Math.max(MIN_ITEMS, Math.round(raw.itemsWidth)) : null,
       arrangement: readArrangement(raw.arrangement),
       itemClick: ITEM_CLICKS.includes(raw.itemClick as ItemClick) ? (raw.itemClick as ItemClick) : 'place',

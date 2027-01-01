@@ -211,6 +211,24 @@ export function measure({ locked }: MeasureOptions): Problem[] {
     add('covered', name(el), `under ${name(top)}`);
   }
 
+  // --- words lying over a button beside them (Discord suggestion, 2026-12-31: a blessing's range under its Max button)
+  for (const b of document.querySelectorAll('.panel button, [role=dialog] button')) {
+    const row = b.parentElement!;
+    if (!visible(b)) continue;
+    const r = b.getBoundingClientRect();
+    for (const el of row.querySelectorAll('span')) {
+      if (b.contains(el) || el.contains(b) || el.closest('button') || getComputedStyle(el).position === 'absolute' || !visible(el)) continue;
+      for (const t of el.childNodes) {
+        if (t.nodeType !== 3 || !t.textContent!.trim()) continue;
+        const range = document.createRange();
+        range.selectNodeContents(t);
+        // Line by line: a button may stand in the room a text's last line leaves.
+        const wide = Math.max(0, ...[...range.getClientRects()].filter((o) => Math.min(r.bottom, o.bottom) - Math.max(r.top, o.top) > 3).map((o) => Math.min(r.right, o.right) - Math.max(r.left, o.left)));
+        if (wide > 3) add('covered', `${name(el)} beside ${name(b)}`, `${px(wide)} of the words lie on the button`);
+      }
+    }
+  }
+
   // --- a shortened name with too little left to read, because its box is narrow or something lies over the rest
   for (const el of document.querySelectorAll('span, b, button, div')) {
     const s = getComputedStyle(el);

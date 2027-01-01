@@ -7,7 +7,7 @@ import { type Losses, fieldAverage, groupWeights, ratingsOf } from '../../src/en
 import { type ArenaEntry, arenaRules, entryIssues, entryOf, fromArenaBuild, gearIds, isSameBuild, leagueList, leagueRatings, limitsOf, linkChoices, loadoutOf, profileOf, sideOf } from '../../src/engine/arena/league';
 import { arenaBuildsOn, arenaCheck, arenaDailySeed, arenaFight, arenaPuzzle, arenaScore, arenaSeedParts, isDecided, rivalsOf, scoreOf, winShare } from '../../src/engine/arena/puzzle';
 import { arenaFile, standings, withPlayers } from '../../src/engine/arena/standings';
-import { realismOf, realismText, suppliesOf } from '../../src/engine/arena/realism';
+import { extraSaleOf, realismOf, realismText, suppliesOf } from '../../src/engine/arena/realism';
 import { shopTrip, shopsOf } from '../../src/engine/arena/shop-run';
 import { runBattle } from '../../src/engine/combat/battle';
 import { sellPrice } from '../../src/engine/economy';
@@ -354,6 +354,19 @@ describe("players' builds in a league", () => {
 });
 
 describe('realism (owner, 2026-12-30: "no fixed coin limits. We need a realisticness score")', () => {
+  it('a skill that adds items on sale to the shop makes a bag easier to buy, its own or linked (players, 2026-12-31)', { timeout: 120_000 }, () => {
+    const items = ['mithril_shield', 'mithril_helmet', 'mithril_gloves', 'greatsword', 'lance', 'steak', 'plate_helmet'];
+    const plain = bag(items);
+    const linked = { ...plain, links: ['master_negotiator'] };
+    expect(extraSaleOf(data, plain)).toBe(0);
+    expect(extraSaleOf(data, linked)).toBe(15);
+    const owner = data.skills.get('master_negotiator')!.hero;
+    expect(extraSaleOf(data, { hero: owner, links: [] })).toBe(15);
+    // Its own skill linked as well counts once.
+    expect(extraSaleOf(data, { hero: owner, links: ['master_negotiator'] })).toBe(15);
+    expect(share(linked)).toBeGreaterThan(share(plain));
+  });
+
   const bag = (items: readonly string[], pets: string[] = [], hero = 'rose'): ArenaEntry => ({ hero, gear: { weapon: null, shield: null, rings: [], gloves: [] }, mythic: [], pets, links: [], placements: items.map((item, i) => ({ id: `p${i}`, item, x: 0, y: 0, rotation: 0, supply: false })) });
   const wear = ['mithril_shield', 'mithril_helmet', 'mithril_helmet', 'mithril_gloves', 'spiked_shield', 'plate_helmet', 'greatsword', 'lance', 'steak'];
   const share = (e: ArenaEntry, league = 'master', start?: string[]) => realismOf(data, limits(league), e, start).share;

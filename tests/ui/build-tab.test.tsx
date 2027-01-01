@@ -500,6 +500,6 @@ describe('the Build tab', () => {
     // Kept: the open build changed (not saved yet).
     expect(screen.getByText(/Kept the new arrangement in "bows"/)).toBeTruthy();
     goTo('Build');
-    expect(screen.getByText(/unsaved/)).toBeTruthy();
+    expect(screen.getByLabelText('Unsaved changes')).toBeTruthy();
   }, 30000);
 });

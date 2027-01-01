@@ -36,8 +36,6 @@ interface Props {
   section: NavSection;
   /** The mode that is open, or the last one from Profile and Developer. */
   mode: Section;
-  /** Off: the mode and page lists are on the page instead (Settings). */
-  lists?: boolean;
   page: Page;
   onGo: (section: NavSection, page: Page) => void;
   /** Shown next to Data (problems in the game data). */
@@ -117,32 +115,23 @@ const PROFILE_ITEM = [{ id: 'profile' as ListedPage, label: 'Profile', icon: <Na
 /** Placement puzzles: a page of its own, for no mode (players' idea, 2026-12-29). */
 const PUZZLE_ITEM = [{ id: 'puzzle' as ListedPage, label: 'Puzzle', icon: <NavIcon name="puzzle" /> }];
 const ALL_PAGES = [...PROFILE_ITEM, ...PAGE_ITEMS, ...PUZZLE_ITEM];
-const OWN_PAGES = [...PROFILE_ITEM, ...PUZZLE_ITEM];
 const isMode = (s: NavSection): s is Section => s !== 'profile' && s !== 'puzzle' && s !== 'dev';
 
-/** Profile, the open mode's pages and Puzzle, one list; `profileOnly`: the others are on the page itself (Settings). */
-function PageList({ section, mode, page, onGo, small = false, profileOnly = false }: { section: NavSection; mode: Section; page: Page; onGo: (section: NavSection, page: Page) => void; small?: boolean; profileOnly?: boolean }) {
-  const here: ListedPage | null = section === 'profile' || section === 'puzzle' ? section : isMode(section) && !profileOnly ? (page as ListedPage) : null;
-  return <SlideList label="Pages" className="page-list" items={profileOnly ? OWN_PAGES : ALL_PAGES} value={here} current="page" onPick={(p) => (p === 'profile' || p === 'puzzle' ? onGo(p, p) : onGo(isMode(section) ? section : mode, p))} small={small} />;
+/** Profile, the open mode's pages and Puzzle, one list. */
+function PageList({ section, mode, page, onGo, small = false }: { section: NavSection; mode: Section; page: Page; onGo: (section: NavSection, page: Page) => void; small?: boolean }) {
+  const here: ListedPage | null = section === 'profile' || section === 'puzzle' ? section : isMode(section) ? (page as ListedPage) : null;
+  return <SlideList label="Pages" className="page-list" items={ALL_PAGES} value={here} current="page" onPick={(p) => (p === 'profile' || p === 'puzzle' ? onGo(p, p) : onGo(isMode(section) ? section : mode, p))} small={small} />;
 }
 
 /**
  * Two lists: which mode, and which page of it (Discord suggestion, 2026-12-27: Build, Battle and Optimize were listed
- * again under every mode). A mode opens on the page you're on, so Arena's Build goes to Raid's Build. In the sidebar,
- * in the thin strip, and with a setting on the page itself (`across`).
+ * again under every mode). A mode opens on the page you're on, so Arena's Build goes to Raid's Build. In the sidebar
+ * and in the thin strip.
  */
-export function ModeAndPage({ section, mode, page, onGo, small = false, across = false }: { section: NavSection; mode: Section; page: Page; onGo: (section: NavSection, page: Page) => void; small?: boolean; across?: boolean }) {
+export function ModeAndPage({ section, mode, page, onGo, small = false }: { section: NavSection; mode: Section; page: Page; onGo: (section: NavSection, page: Page) => void; small?: boolean }) {
   const open = isMode(section);
   const here = open ? (page as 'bag' | 'battle' | 'optimize') : null;
-  const modes = <SlideList label="Game mode" className="mode-list" items={MODE_ITEMS} value={open ? section : mode} idle={!open} onPick={(m) => onGo(m, here ?? 'bag')} small={small} across={across} />;
-  // On the page itself, Profile stays in the sidebar.
-  if (across)
-    return (
-      <>
-        {modes}
-        <SlideList label="Pages" className="page-list" items={PAGE_ITEMS} value={here} current="page" onPick={(p) => onGo(open ? section : mode, p)} across />
-      </>
-    );
+  const modes = <SlideList label="Game mode" className="mode-list" items={MODE_ITEMS} value={open ? section : mode} idle={!open} onPick={(m) => onGo(m, here ?? 'bag')} small={small} />;
   return (
     <>
       <PageList section={section} mode={mode} page={page} onGo={onGo} small={small} />
@@ -152,14 +141,14 @@ export function ModeAndPage({ section, mode, page, onGo, small = false, across =
 }
 
 /** The sidebar folded away: a thin strip of its own that covers nothing, with ☰ to bring it back, the same lists and the same tools. */
-export function SideRail({ section, mode, page, onGo, tools, onShow, lists = true }: { section: NavSection; mode: Section; page: Page; onGo: (section: NavSection, page: Page) => void; tools: SideTools; onShow: () => void; lists?: boolean }) {
+export function SideRail({ section, mode, page, onGo, tools, onShow }: { section: NavSection; mode: Section; page: Page; onGo: (section: NavSection, page: Page) => void; tools: SideTools; onShow: () => void }) {
   return (
     <div className="side-rail" role="toolbar" aria-label="Quick controls" aria-orientation="vertical">
       <button className="menu-button" aria-label="Show sidebar" title="Show sidebar" aria-expanded={false} onClick={onShow}>
         ☰
       </button>
       <nav className="rail-nav" aria-label="Sections">
-        {lists ? <ModeAndPage section={section} mode={mode} page={page} onGo={onGo} small /> : <PageList section={section} mode={mode} page={page} onGo={onGo} small profileOnly />}
+        <ModeAndPage section={section} mode={mode} page={page} onGo={onGo} small />
       </nav>
       <SideToolButtons tools={tools} small />
     </div>
@@ -181,7 +170,7 @@ const Chevron = ({ open }: { open: boolean }) => (
   </svg>
 );
 
-export function Sidebar({ section, mode, page, onGo, dataErrors = 0, tools, onHide, onAbout, leaving = false, lists = true, version = LAST_CHANGE, versionNumber = VERSION_NUMBER }: Props) {
+export function Sidebar({ section, mode, page, onGo, dataErrors = 0, tools, onHide, onAbout, leaving = false, version = LAST_CHANGE, versionNumber = VERSION_NUMBER }: Props) {
   // Developer opens into its pages; it starts open when one of them is shown.
   const [open, setOpen] = useState<Set<NavSection>>(() => new Set([section]));
   // A page opened some other way (the tour, a link to the Data page) opens its group.
@@ -232,7 +221,7 @@ export function Sidebar({ section, mode, page, onGo, dataErrors = 0, tools, onHi
         </button>
       </div>
       <div className="side-lists">
-        {lists ? <ModeAndPage section={section} mode={mode} page={page} onGo={onGo} /> : <PageList section={section} mode={mode} page={page} onGo={onGo} profileOnly />}
+        <ModeAndPage section={section} mode={mode} page={page} onGo={onGo} />
       </div>
       <div className="side-bottom">
         <ul>{group('dev', 'Developer', DEV_PAGES)}</ul>

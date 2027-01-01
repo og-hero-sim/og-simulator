@@ -137,6 +137,12 @@ export function sacrificeOf(data: GameData, limits: Limits, e: ArenaEntry): Sacr
   return undefined;
 }
 
+/** The chance (%) of one more item on sale in every shop, from the hero's own skills and the linked ones (players, 2026-12-31: Master Negotiator). */
+export function extraSaleOf(data: GameData, e: Pick<ArenaEntry, 'hero' | 'links'>): number {
+  const skills = new Set([...data.heroes.get(e.hero)!.skills.map((s) => s.id), ...e.links]);
+  return Math.min(100, sum([...skills].map((id) => data.heroes.get(data.skills.get(id)?.hero ?? '')?.skill_effects[id]?.shop?.extra_sale_pct ?? 0)));
+}
+
 /** The items' values together, with what a skin's quest takes. */
 export const costOf = (data: GameData, limits: Limits, e: ArenaEntry): number => sum(itemsOf(data, e).map((id) => data.items.get(id)!.value)) + (sacrificeOf(data, limits, e)?.cost ?? 0);
 
@@ -170,11 +176,12 @@ export function realismOf(data: GameData, limits: Limits, e: ArenaEntry, start?:
   const coins = sum((e.skins ?? []).map((id) => { const c = data.skins.get(id)?.shop_coins ?? [0]; return c[Math.min(limits.skin(id), c.length - 1)]!; }));
   const sacrifice = sacrificeOf(data, limits, e);
   const taken = sacrifice?.cost ?? 0;
-  // The gear, links and other pets don't change what the shop does.
-  const key = JSON.stringify([limits.id, limits.hero(e.hero), e.hero, items, pets, start ?? null, coins, taken]);
+  const extraSalePct = extraSaleOf(data, e);
+  // The gear, other links and other pets don't change what the shop does.
+  const key = JSON.stringify([limits.id, limits.hero(e.hero), e.hero, items, pets, start ?? null, coins, taken, extraSalePct]);
   const old = mine.get(key);
   if (old) return old;
-  const go = (s: readonly string[], runs?: number) => shopTrip(data, { hero: e.hero, items, pets, start: s, runs, coins, sacrifice });
+  const go = (s: readonly string[], runs?: number) => shopTrip(data, { hero: e.hero, items, pets, start: s, runs, coins, sacrifice, extraSalePct });
   let best = start ?? [];
   if (!start && items.length) {
     let most = -1;

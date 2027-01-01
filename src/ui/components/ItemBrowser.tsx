@@ -3,13 +3,13 @@
  * starting equipment the build's hero can bring (against its Supply Ability), with the same filters. Gear
  * isn't listed: it's put in the bag from the Gear box. Click an item to put it in the bag, or drag it.
  */
-import { type ItemClick, clickAction, getSettings, otherClicks, setSettings, useSettings } from '../settings';
+import { COMPACT_FIT, COMPACT_MAX, COMPACT_MIN, type ItemClick, clickAction, getSettings, otherClicks, setSettings, useSettings } from '../settings';
 import { coinIcon } from '../assets';
 import { PHONE, useMedia } from '../useMedia';
 import { keysFor, matches, showCombo } from '../keybinds';
 import { mostPerClass, useFitCols } from '../fitCols';
 import { plainDots } from '../keywordIcons';
-import { type PointerEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type PointerEvent, type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { footprintOf, placeFootprint } from '../../engine/bag';
 import type { GameData, Item } from '../../engine/loader';
 import { CLASSES, RARITIES } from '../../engine/model';
@@ -302,6 +302,21 @@ const loadView = (): View => {
     return 'compact';
   }
 };
+/** The view that's on, for the list and for the slider in the box's title. */
+const viewListeners = new Set<() => void>();
+const useItemView = (): View =>
+  useSyncExternalStore((f) => {
+    viewListeners.add(f);
+    return () => void viewListeners.delete(f);
+  }, loadView);
+function setItemView(v: View) {
+  try {
+    localStorage.setItem(VIEW_KEY, v);
+  } catch {
+    /* a convenience only */
+  }
+  viewListeners.forEach((f) => f());
+}
 export function ViewToggle({ view, onChange, label = 'View', titles = ['List: pictures and names', 'Compact: pictures only'], names = ['List view', 'Compact view'] }: { view: View; onChange: (v: View) => void; label?: string; titles?: [string, string]; names?: [string, string] }) {
   return (
     <span className="view-toggle" role="radiogroup" aria-label={label}>
@@ -343,6 +358,30 @@ export function CostToggle() {
   );
 }
 
+/**
+ * How many pictures are in a row, in the title of the Items box (Discord suggestion, 2026-12-31; it was in Settings). All the way
+ * left = as many as it takes to show every item. Only for the pictures-only view.
+ */
+export function RowsSlider() {
+  const { compactCols } = useSettings();
+  if (useItemView() !== 'compact') return null;
+  const fit = compactCols === COMPACT_FIT;
+  return (
+    <label className="rows-slider small muted" title={fit ? 'Pictures per row: every item fits on one screen' : `Pictures per row: ${compactCols}. All the way left fits every item on one screen.`}>
+      <input
+        type="range"
+        aria-label="Pictures per row"
+        aria-valuetext={fit ? 'Every item on one screen' : String(compactCols)}
+        min={COMPACT_MIN - 1}
+        max={COMPACT_MAX}
+        value={fit ? COMPACT_MIN - 1 : compactCols}
+        onChange={(e) => setSettings({ compactCols: Number(e.target.value) < COMPACT_MIN ? COMPACT_FIT : Number(e.target.value) })}
+      />
+      <span className="rows-n">{fit ? 'Fit' : compactCols}</span>
+    </label>
+  );
+}
+
 /** The box with the items: rows, or pictures sized so that `most` of them fit. */
 function ItemRows({ compact, most, label, costs = false, fit = false, children }: { fit?: boolean; compact: boolean; most: number; label?: string; /** Each picture leaves room for its cost under it. */ costs?: boolean; children: ReactNode }) {
   return (
@@ -355,15 +394,8 @@ function ItemRows({ compact, most, label, costs = false, fit = false, children }
 export function ItemBrowser({ data, supplyIds, onPick, onEdit, onHover, onShow, showEnemyItems = false, starting, heroClass = null, numberKeys = false, classLocked = false, heroOptions, stats, alwaysFit = false }: Props) {
   const saved = useMemo(loadSearch, []);
   const [tab, setTab] = useState<SavedSearch['tab']>(saved?.tab ?? 'items');
-  const [view, setViewState] = useState<View>(loadView);
-  const setView = (v: View) => {
-    setViewState(v);
-    try {
-      localStorage.setItem(VIEW_KEY, v);
-    } catch {
-      /* a convenience only */
-    }
-  };
+  const view = useItemView();
+  const setView = setItemView;
   const [f, setF] = useState<BrowserFilter & Order>(() => ({ ...(saved?.f ?? START), ...(saved?.manual ? {} : { cls: heroClass ?? '' }) }));
   const [sf, setSf] = useState<BrowserFilter & Order>(() => ({ ...(saved?.sf ?? START), ...(saved?.manual ? {} : { cls: heroClass ?? '' }) }));
   // The class filter follows the hero's class (items for any class always show) until it's picked by hand.
@@ -419,7 +451,7 @@ export function ItemBrowser({ data, supplyIds, onPick, onEdit, onHover, onShow, 
       {starting && (
         <div className="tabs item-tabs" role="tablist" aria-label="Which items" style={{ marginBottom: 6 }}>
           <button role="tab" aria-selected={!onStart && !onStats} className={!onStart && !onStats ? 'active' : ''} onClick={() => setTab('items')}>
-            Shop items
+            Shop <span className="tab-items">items</span>
           </button>
           <button role="tab" aria-selected={onStart} className={onStart ? 'active' : ''} onClick={() => setTab('starting')} aria-label={`Starting equipment${starting.heroName ? ` ${starting.used}/${starting.capacity}` : ''}`}>
             Starting <span className="tab-long">equipment </span>

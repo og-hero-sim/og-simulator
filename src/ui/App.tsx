@@ -50,7 +50,7 @@ import { DataPanel } from './components/DataPanel';
 import { EnemyItemEditor } from './components/EnemyItemEditor';
 import { MonsterMaker } from './components/MonsterMaker';
 import { monsterCodeFromHash } from '../engine/saves/monsterCode';
-import { CostToggle, ItemBrowser, ViewToggle } from './components/ItemBrowser';
+import { CostToggle, ItemBrowser, RowsSlider, ViewToggle } from './components/ItemBrowser';
 import { type EditTarget, ItemEditor } from './components/ItemEditor';
 import { BuildPicker } from './components/BuildPicker';
 import { ArrangeLayer } from './components/ArrangeLayer';
@@ -937,8 +937,6 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     };
   };
 
-  /** Phones: the Item box is under the list, so it comes into view when something is bought (Discord suggestion, 2026-12-28). */
-  const showDetails = () => setTimeout(() => document.querySelector<HTMLElement>('.item-panel')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }), 0);
   const focusBag = () => setTimeout(() => document.querySelector<HTMLElement>('.bag')?.focus(), 0);
 
   /** An item or gear piece as it would be placed now (gear at the rarity it's equipped at). */
@@ -963,8 +961,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     const { layout: next, id } = addPlacement(bagLayout, { item: itemId, ...at, supply });
     editBag(() => next);
     selectPlaced(id);
-    if (mobile) showDetails();
-    else focusBag();
+    // Phones stay where they are, so the next item can be tapped right away: its details are in the Item box under the list (Discord, 2026-12-29).
+    if (!mobile) focusBag();
   };
 
   /**
@@ -1049,25 +1047,32 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     if (id && at) selectPlaced(id);
     if (id && !at) flashStashed([id]);
   };
+  /** These gear pieces put in a bag: each in the first free spot, or in the storage if there's no room (those ids come back as `stashed`). */
+  const withGear = (start: UiLayout, ids: string[]) => {
+    let l = start;
+    const stashed: string[] = [];
+    if (data && bagProfile)
+      for (const item of ids) {
+        const fp = placeDef(item) ? footprintOf(placeDef(item)!) : null;
+        if (!fp) continue;
+        const at = gearLanding(solidLayout(data, buildLoadout(data, bagProfile, l).layout), fp);
+        if (at) l = addPlacement(l, { item, x: at.x, y: at.y, rotation: at.rotation, supply: false }).layout;
+        else {
+          const r = addStored(l, item, 1, 1);
+          l = r.layout;
+          stashed.push(r.id);
+        }
+      }
+    return { layout: l, stashed };
+  };
   /** "Place all" in the Bag box (user, 2026-12-14): each equipped piece missing from the bag and storage goes in, or to storage if there's no room. */
   const placeAllGear = (ids: string[]) => {
-    if (!data || !bagProfile) return;
-    let l = bagLayout;
-    const stashed: string[] = [];
-    for (const item of ids) {
-      const fp = placeDef(item) ? footprintOf(placeDef(item)!) : null;
-      if (!fp) continue;
-      const at = gearLanding(solidLayout(data, buildLoadout(data, bagProfile, l).layout), fp);
-      if (at) l = addPlacement(l, { item, x: at.x, y: at.y, rotation: at.rotation, supply: false }).layout;
-      else {
-        const r = addStored(l, item, 1, 1);
-        l = r.layout;
-        stashed.push(r.id);
-      }
-    }
+    const { layout: l, stashed } = withGear(bagLayout, ids);
     editBag(() => l);
     flashStashed(stashed);
   };
+  /** A new build's bag: the equipped gear is already in it (Discord suggestion, 2026-12-31). */
+  const withAllGear = (l: UiLayout): UiLayout => (data && bagProfile ? withGear(l, missingGear({ data, profile: bagProfile, entries: new Map() })).layout : l);
   /** Put an item in the first free spot; with no room, over the first bag cell anyway (it shows red: move it). */
   const placeForced = (itemId: string, supply = false, fallback?: { x: number; y: number; rotation: 0 | 90 | 180 | 270 }) => {
     if (!loadout) return null;
@@ -1433,7 +1438,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         /* no preview for it */
       }
     }
-    if (previewOn) setPreviewTexts(out);
+    setPreviewTexts(out); // also for names only: the switch to bag pictures is in the open list
     if (data) setBuildContents(Object.fromEntries(Object.entries(out).map(([n, text]) => [n, buildContentNames(text, data)])));
     setBuildModes(Object.fromEntries(Object.entries(out).flatMap(([n, text]) => (gameModeOf(text) ? [[n, gameModeOf(text)!]] : []))));
   };
@@ -1791,8 +1796,30 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   // 3 cells wide beside the bag (user, 2026-12-13: less dead space, so the Items box gets the room).
   const storageW = (mobile ? loadout.bag.width : STORAGE_CELLS) * cell;
   // The Items box: beside the bag on wide screens; on phones right under the bag (tester, 2026-12-12).
+  const bagSizePick = (
+    <label className="muted" title={`The bags ${heroClass ? `a ${heroClass}` : 'this class'} can have: the full 8 × 6 one, or a smaller one`}>
+      Bag{' '}
+      <select
+        aria-label="Bag size"
+        value={bagSize ?? ''}
+        onChange={(e) => {
+          const size = bagSizes.find((b) => b.name === e.target.value);
+          if (!size) return;
+          setMaskEdit(false);
+          editBag((l) => (size.mask ? { ...l, bag: { mask: size.mask } } : { ...l, bag: undefined }));
+        }}
+      >
+        {bagSize === null && <option value="">Custom</option>}
+        {bagSizes.map((b) => (
+          <option key={b.name} value={b.name}>
+            {b.name === 'Full' ? 'Full (48)' : b.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
   const itemsPanel = (
-    <Panel id="battle.items" title="Items" tools={<CostToggle />}>
+    <Panel id="battle.items" title="Items" tools={<><RowsSlider /><CostToggle /></>}>
       <ItemBrowser
         data={data}
         heroClass={itemClasses}
@@ -1876,10 +1903,6 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     setTab(t);
     setMenuOpen(false);
   };
-  // The mode and page lists on the page (Settings): in the Build box on the Build page, in a bar of their own elsewhere.
-  const navOnPage = settings.navOnPage && !mobile;
-  const pageNav = <ModeAndPage section={section} mode={modeSection} page={tab} onGo={goPage} across />;
-  const navInBox = navOnPage && tab === 'bag' && !editingEnemy;
   /** What the bag and the item list share now, for the border between them. */
   const columnRoom = () => {
     const width = (sel: string) => document.querySelector<HTMLElement>(`.main.build > ${sel}`)?.offsetWidth ?? 0;
@@ -1899,14 +1922,14 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         dirty={editingEnemy ? false : unsaved}
         saveEnabled={editingEnemy}
         noTemp={editingEnemy}
-        tempHasItems={!layoutName && layout.placements.length > 0}
+        // Only the gear a new build starts with isn't work that could be lost.
+        tempHasItems={!layoutName && layout.placements.some((x) => !data.gear.has(x.item))}
         what={editingEnemy ? `${enemyName}'s build` : 'your build'}
         previews={previewOn}
-        // Line 1: Build, the build list, its list / bag-pictures toggle; line 2: Save / New build / Import / Export (user, 2026-12-13).
+        // The list: names only, or each build's bag too; its toggle is in the open list, the only thing it changes (2026-12-31).
         hotkeys={tab === 'bag'}
         label={editingEnemy ? `${enemyName}'s build` : 'Build'}
-        headButtons={<>
-          {/* The build list: names only, or each build's bag too (user, 2026-12-13: the list / grid toggle, not a button). */}
+        listButtons={
           <ViewToggle
             label="Build list view"
             names={['Build names only', 'Build bag pictures']}
@@ -1914,6 +1937,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
             view={previewOn ? 'compact' : 'list'}
             onChange={(v) => (v === 'compact') !== previewOn && togglePreview()}
           />
+        }
+        headButtons={<>
           {tab === 'bag' && wideBuild && !mobile && (
             <span className="view-toggle arrange-toggle">
             <button className={arranging ? 'active' : ''} aria-pressed={arranging} aria-label="Arrange the boxes" title="Arrange the boxes: move and resize them" onClick={() => (arranging ? setArranging(false) : startArranging())}>
@@ -1924,7 +1949,6 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
             </span>
           )}
         </>}
-        nav={navInBox ? pageNav : undefined}
         shareButtons={
           tab === 'bag' && (
             <span className="copy-wrap">
@@ -2000,12 +2024,12 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         }
         onNew={() => {
           if (editingEnemy) {
-            editBag(() => ({ placements: [] }));
+            editBag(() => withAllGear({ placements: [] }));
             setSelected(null);
             return;
           }
-          // A new build starts in the temp build, with this build's hero, blessings, gear, pets and skins, and an empty bag.
-          setLayout((l) => ({ placements: [], ...(l.hero ? { hero: l.hero } : {}), ...(l.setup ? { setup: l.setup } : {}), ...(l.battle ? { battle: l.battle } : {}) }));
+          // A new build starts in the temp build, with this build's hero, blessings, gear, pets and skins, and only the gear in the bag.
+          setLayout((l) => withAllGear({ placements: [], ...(l.hero ? { hero: l.hero } : {}), ...(l.setup ? { setup: l.setup } : {}), ...(l.battle ? { battle: l.battle } : {}) }));
           setLayoutName('');
           setLayoutDirty(false);
           lastBuild.set(TEMP_BUILD);
@@ -2134,12 +2158,11 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         </div>
       )}
       <div className={`shell${mobile ? ' mobile' : ''}${menuOpen ? ' menu-open' : ''}${small ? ' small' : ''}${rail ? ' no-sidebar' : ''}`}>
-      {rail && <SideRail section={section} mode={modeSection} lists={!navOnPage} page={tab} onGo={goPage} tools={sideTools} onShow={() => (small ? setMenuOpen(true) : setSettings({ sidebarHidden: false }))} />}
+      {rail && <SideRail section={section} mode={modeSection} page={tab} onGo={goPage} tools={sideTools} onShow={() => (small ? setMenuOpen(true) : setSettings({ sidebarHidden: false }))} />}
       {sidebarShown && (
         <Sidebar
           section={section}
           mode={modeSection}
-          lists={!navOnPage}
           page={tab}
           dataErrors={dataErrors}
           tools={sideTools}
@@ -2154,7 +2177,6 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         />
       )}
       <div className="content">
-      {navOnPage && !navInBox && <div className="page-nav panel">{pageNav}</div>}
       {askTour && (
         <Dialog
           title="Take the tour?"
@@ -2499,6 +2521,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                 )}
                 {/* At the right (Discord suggestion, 2026-12-28). A screenshot into the bag is under Import, and the bag as a
                     picture beside Export, in the Build box (Discord suggestion, 2026-12-29). */}
+                {/* Phones: here, so the line under this one is the build value's alone (Discord, 2026-12-29). */}
+                {mobile && bagSizePick}
                 <span className="bag-icons">
                   <button ref={clearButton} className="bag-tool icon-only" aria-label="Clear all" title="Clear all: empty the bag" disabled={!bagLayout.placements.length && !storedOwn} onClick={() => (setClearStorage(!bagLayout.placements.length), setAskClear(true))}>
                     <img className="bag-tool-pic" src={trashIcon()} alt="" />
@@ -2552,26 +2576,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                   </button>
                 )}
                 <span className="row">
-                  <label className="muted" title={`The bags ${heroClass ? `a ${heroClass}` : 'this class'} can have: the full 8 × 6 one, or a smaller one`}>
-                    Bag{' '}
-                    <select
-                      aria-label="Bag size"
-                      value={bagSize ?? ''}
-                      onChange={(e) => {
-                        const size = bagSizes.find((b) => b.name === e.target.value);
-                        if (!size) return;
-                        setMaskEdit(false);
-                        editBag((l) => (size.mask ? { ...l, bag: { mask: size.mask } } : { ...l, bag: undefined }));
-                      }}
-                    >
-                      {bagSize === null && <option value="">Custom</option>}
-                      {bagSizes.map((b) => (
-                        <option key={b.name} value={b.name}>
-                          {b.name === 'Full' ? 'Full (48)' : b.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  {!mobile && bagSizePick}
                   {/* No "Edit cells" (user, 2026-12-12: clutter): bags are picked by size; saved custom cells still load. */}
                   {(enhancer || (bagLayout.enhanced_cells?.length ?? 0) > 0) && (
                     <button
@@ -3003,11 +3008,6 @@ function SettingsDialog({ settings, onClose }: { settings: Settings; onClose: ()
               </button>
             </div>
           )}
-          {/* Discord suggestion, 2026-12-27: the two lists where the page is, for those who fold the sidebar away. */}
-          <label className="check-line small" style={{ marginTop: 8 }}>
-            <input type="checkbox" checked={settings.navOnPage} onChange={(e) => setSettings({ navOnPage: e.target.checked })} />
-            Game modes and pages at the top of the page instead of in the sidebar
-          </label>
           {/* The owner, 2026-12-28: top right unless changed. */}
           <div className="row small" style={{ marginTop: 8, gap: 8 }}>
             <span className="muted">Messages</span>
@@ -3117,28 +3117,6 @@ function SettingsDialog({ settings, onClose }: { settings: Settings; onClose: ()
             <input type="checkbox" checked={settings.abbrevSearch} onChange={(e) => setSettings({ abbrevSearch: e.target.checked })} />
             <span>Abbreviations and nicknames</span>
           </label>
-          <label className="check-line small" style={{ marginTop: 8 }}>
-            <input
-              type="checkbox"
-              checked={settings.compactCols === COMPACT_FIT}
-              onChange={(e) => setSettings({ compactCols: e.target.checked ? COMPACT_FIT : 10 })}
-            />
-            <span>Compact view: fit every item on one screen</span>
-          </label>
-          {settings.compactCols !== COMPACT_FIT && (
-            <label className="row small compact-cols" style={{ marginTop: 8 }}>
-              <span className="muted">Pictures per row</span>
-              <input
-                type="range"
-                aria-label="Pictures per row"
-                min={COMPACT_MIN}
-                max={COMPACT_MAX}
-                value={settings.compactCols}
-                onChange={(e) => setSettings({ compactCols: Number(e.target.value) })}
-              />
-              <span>{settings.compactCols}</span>
-            </label>
-          )}
         </section>
         <section className="settings-card" aria-label="Animations">
           <h3>Animations</h3>

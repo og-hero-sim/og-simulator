@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { build, preview } from 'vite';
 import type { Page } from 'playwright-core';
 import { openBrowser } from './browser';
-import { animations, arenaPuzzles, arranged, buildLadder, checksAndShare, buildWindows, fightResult, firstVisit, gearList, look, navOnPage, puzzle, raidResult, touchBuild, tryOuts, returning, type Screen, SCREENS, tour, zoomed } from './flows';
+import { animations, arenaPuzzles, arranged, buildLadder, checksAndShare, buildWindows, fightResult, firstVisit, gearList, look, columnBorder, buildList, manyBuilds, puzzle, raidResult, touchBuild, tryOuts, returning, type Screen, SCREENS, tour, zoomed } from './flows';
 import { FIX, type Problem } from './rules';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -98,7 +98,8 @@ await Promise.all(
       ['buildWindows', returning('compact'), buildWindows],
       ['fightResult', returning('compact'), fightResult],
       ['animations', returning('compact'), animations],
-      ['navOnPage', returning('compact', { navOnPage: true }), navOnPage],
+      ['columnBorder', returning('compact'), columnBorder],
+      ['buildList', { ...returning('compact'), ...manyBuilds }, buildList],
       ['firstVisit', {}, firstVisit],
       ['tryOuts', returning('compact'), tryOuts],
       ['touchBuild', returning('compact'), touchBuild],
