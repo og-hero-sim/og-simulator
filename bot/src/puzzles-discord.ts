@@ -1,8 +1,5 @@
-/**
- * Placement and arena puzzles on Discord: `/submit`, the officials' review, the daily puzzle, the leaderboard, and `/puzzles setup`,
- * which makes the channels and roles. It only adds, and renames a channel of its own whose name changed: nothing is deleted.
- */
-import { type ButtonInteraction, ChannelType, type ChatInputCommandInteraction, type Client, type Guild, MessageFlags, PermissionFlagsBits as P, type TextChannel } from 'discord.js';
+/** Placement and arena puzzles on Discord: `/submit`, the officials' review, the daily puzzle and the leaderboard (`/puzzles setup`: puzzles-setup.ts). */
+import { type ButtonInteraction, type ChatInputCommandInteraction, type Client, type Guild, MessageFlags, type TextChannel } from 'discord.js';
 import { RANDOM } from '../../src/engine/arena/league';
 import { arenaSeedParts } from '../../src/engine/arena/puzzle';
 import { dailySeed, dayOf } from '../../src/engine/placement/code';
@@ -13,7 +10,8 @@ import { rankedLines } from './leaderboard';
 import { showLeaderboard } from './leaderboard-discord';
 import type { ArenaFacts, JobResult } from './puzzle-job';
 import type { RunPuzzle } from './puzzle-runner';
-import { CHANNELS, ID, NEEDED, type Part, type PuzzleChannel, WHY, arenaBoardView, arenaDayBoard, arenaMonthBoard, arenaPost, arenaResultLine, arenaScoreLine, boardView, dailyPost, dayBoard, monthBoard, parseReview, partKey, puzzleUrl, resultLine, reviewCode, reviewRow, reviewView, setupButtons, setupList, underDay } from './puzzles';
+import { ID, NEEDED, type Part, type PuzzleChannel, WHY, arenaBoardView, arenaDayBoard, arenaMonthBoard, arenaPost, arenaResultLine, arenaScoreLine, boardView, dailyPost, dayBoard, monthBoard, parseReview, partKey, puzzleUrl, resultLine, reviewCode, reviewRow, reviewView, underDay } from './puzzles';
+import { createParts, idOf, setupPlan } from './puzzles-setup';
 import type { Store } from './store';
 
 interface PuzzleDeps {
@@ -32,15 +30,6 @@ interface PuzzleDeps {
   secret?: () => number;
 }
 
-type SetupReply = { content: string; components?: unknown[] };
-
-const NEEDS: [bigint, string][] = [
-  [P.ManageChannels, 'Manage Channels'],
-  [P.ManageRoles, 'Manage Roles'],
-];
-/** What I need in the new channels. A bot can only hand out permissions it has itself. */
-const MINE = [P.ViewChannel, P.SendMessages, P.EmbedLinks, P.ReadMessageHistory];
-
 /** A code's puzzle: its seed and check. */
 function puzzleOf(code: string): string | null {
   const m = /ogp1\.([a-z0-9-]{1,40})\.([a-z0-9]{1,8})\./i.exec(code);
@@ -58,7 +47,7 @@ export class Puzzles {
 
   private now = () => this.d.now?.() ?? Date.now();
   private today = () => new Date(this.now()).toISOString().slice(0, 10);
-  private idOf = (part: Part) => this.d.store.get(partKey(part)) || null;
+  private idOf = (part: Part) => idOf(this.d.store, part);
   /** True once `/puzzles setup` has run. */
   ready = () => NEEDED.every((c) => this.idOf(c));
 
@@ -199,7 +188,7 @@ export class Puzzles {
     if (i.user.id !== user) return void (await i.reply({ content: 'Only the person who typed the command can answer.', flags: MessageFlags.Ephemeral }));
     if (`ogp:${action}` !== ID.create) return void (await i.update({ content: 'Cancelled, nothing was made.', components: [] }));
     await i.update({ content: 'Making the channels and roles…', components: [] });
-    await i.message.edit({ content: await this.create(i.guild!, officials === 'new' ? null : officials!), allowedMentions: { parse: [] } });
+    await i.message.edit({ content: await createParts(this.d, i.guild!, officials === 'new' ? null : officials!), allowedMentions: { parse: [] } });
     await this.tick();
   }
 
@@ -216,75 +205,8 @@ export class Puzzles {
 
   // ------------------------------------------------------------------ /puzzles setup
 
-  /** What isn't there yet (never made, or deleted since). */
-  private async missing(guild: Guild): Promise<Set<Part>> {
-    const roles = await guild.roles.fetch();
-    const channels = await guild.channels.fetch();
-    const all: Part[] = ['trainer', 'official', 'category', ...CHANNELS];
-    return new Set(all.filter((part) => {
-      const id = this.idOf(part);
-      return !id || !(part === 'trainer' || part === 'official' ? roles : channels).has(id);
-    }));
-  }
-
-  private async lacking(guild: Guild): Promise<string[]> {
-    const me = await guild.members.fetchMe({ force: true });
-    return NEEDS.filter(([bit]) => !me.permissions.has(bit)).map(([, name]) => name);
-  }
-
-  /** Channels that still have the name they were made with before it changed. One the owner renamed stays as it is. */
-  private async oldNames(guild: Guild): Promise<PuzzleChannel[]> {
-    const channels = await guild.channels.fetch();
-    return CHANNELS.filter((c) => this.d.cfg.channels[c].was && channels.get(this.idOf(c) ?? '')?.name === this.d.cfg.channels[c].was);
-  }
-
-  private rename = () => this.d.client.user!.username !== this.d.cfg.bot_name;
-
-  /** The list to read before anything happens. */
-  async setup(guild: Guild, userId: string, officials: string | null): Promise<SetupReply> {
-    const missing = await this.missing(guild);
-    // A role picked now only matters while the review channel still has to be made.
-    const role = missing.has('review') ? officials : null;
-    const list = setupList(this.d.cfg, missing, role, this.rename(), await this.oldNames(guild));
-    if (!list.length) return { content: `Everything is there already: <#${this.idOf('daily')}>, <#${this.idOf('arena')}>, <#${this.idOf('results')}>, <#${this.idOf('leaderboard')}>, <#${this.idOf('review')}>.` };
-    const lacks = await this.lacking(guild);
-    const intro = ['**This is what I will do.** Nothing else on the server is changed, and nothing is deleted.', ...list];
-    if (lacks.length) return { content: [...intro, '', `First give me: **${lacks.join(', ')}** (Server Settings > Roles > my role). Then type \`/puzzles setup\` again.`].join('\n') };
-    return { content: intro.join('\n'), components: setupButtons(userId, role) };
-  }
-
-  /** Makes what's missing. Each id is saved at once, so a second try goes on where the first stopped. */
-  private async create(guild: Guild, officials: string | null): Promise<string> {
-    const { cfg, store, client } = this.d;
-    const missing = await this.missing(guild);
-    const made = (part: Part, id: string) => store.set(partKey(part), id);
-    const me = client.user!.id;
-    const everyone = guild.roles.everyone.id;
-    const reason = 'Placement puzzles (/puzzles setup)';
-    try {
-      if (missing.has('trainer')) made('trainer', (await guild.roles.create({ name: cfg.trainer_role, permissions: [], reason })).id);
-      if (officials) made('official', officials);
-      else if (missing.has('official')) made('official', (await guild.roles.create({ name: cfg.official_role, permissions: [], reason })).id);
-      if (missing.has('category')) made('category', (await guild.channels.create({ name: cfg.category, type: ChannelType.GuildCategory, reason })).id);
-      for (const c of await this.oldNames(guild)) await guild.channels.edit(this.idOf(c)!, { name: cfg.channels[c].name, topic: cfg.channels[c].topic, reason });
-      for (const c of CHANNELS) {
-        if (!missing.has(c)) continue;
-        const mine = { id: me, allow: MINE };
-        const permissionOverwrites =
-          c === 'review' ? [{ id: everyone, deny: [P.ViewChannel] }, { id: this.idOf('official')!, allow: [P.ViewChannel] }, mine] : c === 'results' ? [mine] : [{ id: everyone, deny: [P.SendMessages] }, mine];
-        made(c, (await guild.channels.create({ name: cfg.channels[c].name, topic: cfg.channels[c].topic, type: ChannelType.GuildText, parent: this.idOf('category')!, permissionOverwrites, reason })).id);
-      }
-    } catch (e) {
-      await this.d.problem('making the puzzle channels', e);
-      return 'Discord refused one of them (see the error here). What was made stays. Fix the permission and type `/puzzles setup` again: I go on from there.';
-    }
-    const lines = [
-      `Done: <#${this.idOf('daily')}>, <#${this.idOf('arena')}>, <#${this.idOf('results')}>, <#${this.idOf('leaderboard')}>, <#${this.idOf('review')}>.`,
-      `Give <@&${this.idOf('trainer')}> to players whose entries may train Optimize, and <@&${this.idOf('official')}> to whoever approves them.`,
-    ];
-    if (this.rename()) await client.user!.setUsername(cfg.bot_name).catch(async (e) => (await this.d.problem('changing my name', e), lines.push(`Discord didn't let me change my name. You can do it in the Developer Portal: **${cfg.bot_name}**.`)));
-    return lines.join('\n');
-  }
+  /** `/puzzles setup`: the list to read before anything happens. */
+  setup = (guild: Guild, userId: string, officials: string | null) => setupPlan(this.d, guild, userId, officials);
 
   /** `/puzzles entries`. */
   async entries(): Promise<{ content: string; files?: { attachment: Buffer; name: string }[] }> {
