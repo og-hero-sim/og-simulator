@@ -47,6 +47,7 @@ import {
   type ItemReport,
   type Side,
   type StatusMoves,
+  type StatusStack,
   other,
 } from './types';
 
@@ -72,6 +73,18 @@ interface Listener {
   effect: ItemEffect;
   index: number;
   listening: boolean;
+}
+
+/** A side's effects by what sets them off, for the bags (`mine`, `theirs`) they were read from. */
+interface EffectIndex {
+  mine: readonly CombatItem[];
+  theirs: readonly CombatItem[];
+  /** How many owners each side had: items could also be added in place. */
+  counts: readonly [number, number];
+  byTrigger: Map<string, Listener[]>;
+  /** My own "Every Ns" effects and passive Executes, asked for every tick. */
+  timers: (Omit<Listener, 'listening'> & { key: string })[];
+  executes: Omit<Listener, 'listening'>[];
 }
 
 export class BattleSetupError extends Error {}
@@ -199,7 +212,7 @@ class Battle implements EffectApi {
   /** cooldown_s: the tick an effect can fire again. */
   private readonly readyAt = new Map<string, number>();
   private readonly bumps = new Map<string, number>();
-  private rateCounts = new Map<string, number>();
+  private readonly rateCounts = new Map<string, number>();
   private readonly hpArmed = new Map<string, boolean>();
   /** Recasts ("activate again") per item this tick (weapon spells' recasts wait in the hit queue, weaponSlot). */
   private recastCounts = { tick: -1, counts: new Map<string, number>() };
@@ -254,7 +267,7 @@ class Battle implements EffectApi {
   private scaledBonuses: { target: CombatItem; owner: CombatItem; effect: ItemEffect }[] = [];
   /** One chance roll per (item, roll_group) while an event is handled. */
   private rollCache: Map<string, boolean> | null = null;
-  private listenerCache: Partial<Record<Side, { stamp: unknown[]; byTrigger: Map<string, Listener[]> }>> = {};
+  private listenerCache: Partial<Record<Side, EffectIndex>> = {};
   /** The "On Weapon Hit: x% chance to Attack" effects that rolled already for the attack whose hit is being handled. */
   private rolledThisAttack = new Set<string>();
   /** The item whose event set off the effect being run (credited with statuses it helped apply). */
@@ -557,7 +570,7 @@ class Battle implements EffectApi {
   private step() {
     this.tick++;
     this.fightTick++;
-    this.rateCounts = new Map();
+    this.rateCounts.clear();
     this.rollOrder();
     for (const side of this.order) this.updateBerserk(this.sides[side]);
 
@@ -1880,9 +1893,13 @@ class Battle implements EffectApi {
   private statusTimers() {
     for (const side of this.order) {
       const c = this.sides[side];
-      for (const [id, s] of [...c.statuses]) {
+      // Listed first: a proc can add or remove statuses.
+      const held: { id: string; s: StatusStack; d: StatusData }[] = [];
+      for (const [id, s] of c.statuses) {
         const d = this.defs.get(id);
-        if (d?.trigger !== 'timer') continue;
+        if (d?.trigger === 'timer') held.push({ id, s, d });
+      }
+      for (const { id, s, d } of held) {
         // Venom's blessing: the inflicter's Poison ticks faster (<status>_interval_bonus_s, negative = faster).
         const base = d.interval_s ?? this.cfg.timing.status_timer_seconds;
         const bonus = d.behaviour === 'damage_holder' ? this.stat(this.sides[s.inflicter], `${id}_interval_bonus_s`) : 0;
@@ -1901,15 +1918,12 @@ class Battle implements EffectApi {
   /** passive execute effects: the enemy dies the moment the condition holds. */
   private checkExecutes() {
     for (const side of this.order) {
-      for (const it of this.owners(this.sides[side])) {
-        for (const { effect, index } of it.effects) {
-          if (effect.trigger !== 'passive' || effect.action !== 'execute') continue;
-          if (effect.condition && !this.conditionHolds(it, effect.condition)) continue;
-          this.runEffect(it, effect, index, 0);
-          if (this.fightOver || this.dying.size) {
-            this.settleDeaths();
-            return;
-          }
+      for (const { owner, effect, index } of this.effectIndex(side).executes) {
+        if (effect.condition && !this.conditionHolds(owner, effect.condition)) continue;
+        this.runEffect(owner, effect, index, 0);
+        if (this.fightOver || this.dying.size) {
+          this.settleDeaths();
+          return;
         }
       }
     }
@@ -1931,8 +1945,7 @@ class Battle implements EffectApi {
   }
 
   /** An item's "Every Ns" (owner, 2026-12-26: haste speeds up all of them, only pets and weapon skills are fixed): it gains 1 + haste per tick and is due at the full interval, keeping what's left over. */
-  private hastedTimerDue(it: CombatItem, index: number, intervalS: number): boolean {
-    const key = `${it.side}:${it.id}:${index}`;
+  private hastedTimerDue(it: CombatItem, key: string, intervalS: number): boolean {
     const full = this.ticksFor(intervalS);
     const progress = (this.hastedTimers.get(key) ?? 0) + Math.max(0, 1 + this.hasteOf(it) / 100);
     const due = progress >= full - 1e-9;
@@ -1942,17 +1955,14 @@ class Battle implements EffectApi {
 
   private effectTimers() {
     for (const side of this.order) {
-      for (const it of [...this.owners(this.sides[side])]) {
-        for (const { effect, index } of it.effects) {
-          if (effect.trigger !== 'timer') continue;
-          if (effect.until_s !== undefined && this.tick > Math.round(effect.until_s / this.tickS)) continue;
-          const due =
-            (effect.interval_s !== undefined && (it.kind !== 'skill' ? this.hastedTimerDue(it, index, effect.interval_s) : this.tick % this.ticksFor(effect.interval_s) === 0)) ||
-            (effect.at_s !== undefined && this.tick === Math.max(1, Math.round(effect.at_s / this.tickS)));
-          if (!due) continue;
-          this.runEffect(it, effect, index, 0);
-          if (this.fightOver) return;
-        }
+      for (const { owner, effect, index, key } of this.effectIndex(side).timers) {
+        if (effect.until_s !== undefined && this.tick > Math.round(effect.until_s / this.tickS)) continue;
+        const due =
+          (effect.interval_s !== undefined && (owner.kind !== 'skill' ? this.hastedTimerDue(owner, key, effect.interval_s) : this.tick % this.ticksFor(effect.interval_s) === 0)) ||
+          (effect.at_s !== undefined && this.tick === Math.max(1, Math.round(effect.at_s / this.tickS)));
+        if (!due) continue;
+        this.runEffect(owner, effect, index, 0);
+        if (this.fightOver) return;
       }
     }
   }
@@ -2008,18 +2018,33 @@ class Battle implements EffectApi {
     }
   }
 
+  /** What a side's effects are set off by, kept until either bag changes (transform clears it: it changes a bag in place). */
+  private effectIndex(side: Side): EffectIndex {
+    const me = this.sides[side];
+    const them = this.sides[other(side)];
+    const mine = me.items.length + (me.skillSources?.length ?? 0);
+    const theirs = them.items.length + (them.skillSources?.length ?? 0);
+    const now = this.listenerCache[side];
+    if (now && now.mine === me.items && now.theirs === them.items && now.counts[0] === mine && now.counts[1] === theirs) return now;
+    const index: EffectIndex = { mine: me.items, theirs: them.items, counts: [mine, theirs], byTrigger: new Map(), timers: [], executes: [] };
+    for (const owner of this.owners(me))
+      for (const { effect, index: i } of owner.effects) {
+        if (effect.trigger === 'timer') index.timers.push({ owner, effect, index: i, key: `${owner.side}:${owner.id}:${i}` });
+        else if (effect.trigger === 'passive' && effect.action === 'execute') index.executes.push({ owner, effect, index: i });
+      }
+    return (this.listenerCache[side] = index);
+  }
+
   /**
    * The effects an event on `side` can set off, in the order they run: my items' (then skill sources') effects, then
    * the opponent's that listen to my events (listen: enemy). Kept per side and trigger until either bag changes.
    */
   private listenersFor(trigger: ItemEffect['trigger'], side: Side): Listener[] {
-    const me = this.sides[side];
-    const them = this.sides[other(side)];
-    const stamp = [me.items, me.items.length, me.skillSources?.length ?? 0, them.items, them.items.length, them.skillSources?.length ?? 0];
-    let cache = this.listenerCache[side];
-    if (!cache || cache.stamp.some((v, i) => v !== stamp[i])) cache = this.listenerCache[side] = { stamp, byTrigger: new Map() };
+    const cache = this.effectIndex(side);
     let list = cache.byTrigger.get(trigger);
     if (list) return list;
+    const me = this.sides[side];
+    const them = this.sides[other(side)];
     list = [];
     const matches = (t: ItemEffect['trigger']) => t === trigger || (trigger === 'on_activation' && t === 'on_use');
     for (const [owners, listening] of [[this.owners(me), false], [this.owners(them), true]] as const)
@@ -2116,7 +2141,7 @@ class Battle implements EffectApi {
     if (scale === 0) return;
     if (this.sealed(owner) && !(ev === owner && OWN_SKILL_TRIGGERS.has(effect.trigger) && !this.skillSealed(owner))) return;
     const key = `${owner.id}#${index}`;
-    const limitKey = this.limitKey(owner, effect, index);
+    const limitKey = effect.limit?.shared ? this.limitKey(owner, effect, index) : key;
     if (effect.limit && (this.limitCounts.get(limitKey) ?? 0) >= effect.limit.per_battle) return;
     const rate = this.cfg.timing.trigger_rate_limits[effect.trigger];
     if (rate !== undefined && (this.rateCounts.get(key) ?? 0) >= rate) return;
