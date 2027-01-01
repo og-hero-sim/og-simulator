@@ -1,9 +1,11 @@
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { add, problems, show } from '../../tools/knowledge/ask';
+import { reminder } from '../../tools/knowledge/hook';
 import { Knowledge, loadKnowledge } from '../../tools/knowledge/search';
 import { chunksOf, isFact, privateFolders } from '../../tools/knowledge/sources';
 
@@ -122,4 +124,28 @@ describe.skipIf(!questions)('the real questions', () => {
     });
     expect(missed).toEqual([]);
   }, 60_000);
+});
+
+describe('the facts shown before an answer (hook.ts)', () => {
+  const notes = new Knowledge([
+    ...open.sources.filter((s) => s.file === 'data/items.yaml'),
+    { file: 'docs/handoff/knowledge/gear.md', private: true, text: '# Gear\n- [replaced 2026-12-12] No longer true: Broom gives 0.20x Block.\n- [measured 2026-12-31] Broom gives 0.05x Block. (cmsg_abc123)\n' },
+  ]);
+  const said = (prompt: string) => reminder(notes.ask(prompt), notes.thingsIn(prompt).map((t) => t.name));
+
+  it('gives the facts about what a message names, without old ones or message ids', () => {
+    const text = said('how much block does my broom give');
+    expect(text).toContain('Game notes on Broom');
+    expect(text).toContain('2026-12-31: Broom gives 0.05x Block.');
+    expect(text).not.toMatch(/0\.20x|cmsg_/);
+  });
+
+  it('says nothing about a message that names nothing of the game', () => {
+    expect(said('merge the branch and push it please')).toBe('');
+  });
+
+  it('never stops a message, whatever it is handed', () => {
+    const run = spawnSync(process.execPath, ['--import', 'tsx', join(ROOT, 'tools/knowledge/hook.ts')], { cwd: ROOT, input: 'not json', encoding: 'utf8' });
+    expect([run.status, run.stdout]).toEqual([0, '']);
+  });
 });
