@@ -2,7 +2,7 @@
  * Each day's top arena builds join their league as opponents (owner, 2026-12-29: "we need to add top user builds from each day
  * as some of the new meta competitors"): one pull request to data/arena_builds.yaml, kept up to date every day until it's merged.
  */
-import type { GitHub } from './github';
+import { type GitHub, notThere } from './github';
 import type { RunPuzzle } from './puzzle-runner';
 import type { Store } from './store';
 
@@ -36,7 +36,13 @@ export async function joinTopBuilds(d: { store: Store; gh: GitHub; run: RunPuzzl
   let open = read<OpenPull>(store, PR);
   if (open) {
     // Merged = they're in; closed without merging = the owner doesn't want them.
-    if ((await gh.pull(open.number)).state !== 'open') {
+    const pr = await gh.pull(open.number).catch((e) => {
+      if (notThere(e)) return null;
+      throw e;
+    });
+    // Gone from GitHub says nothing about what the owner wants: the builds go into a new one.
+    if (!pr) open = null;
+    else if (pr.state !== 'open') {
       open = null;
       store.set(PR, '');
       store.set(WAITING, '');

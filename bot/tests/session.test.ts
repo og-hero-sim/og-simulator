@@ -167,14 +167,14 @@ describe('a submission, question by question', () => {
 
   it('a round of a chapter run takes its round from the victory screen', () => {
     const t: Ticket = { ...newTicket(2, 'u', 'quick'), cw: { chapter: 66, wave: 6 }, waveFromScreenshot: true, step: { kind: 'reading' } };
-    const res = { cw: { chapter: 66, wave: 7 }, missing: [], reading: EMPTY_READING, built: [], problems: [] };
+    const res = { cw: { chapter: 66, wave: 7 }, missing: [], reading: EMPTY_READING, built: [], problems: [], failed: [] };
     expect(afterReading(t, res).cw).toEqual({ chapter: 66, wave: 7 });
     expect(afterReading({ ...t, waveFromScreenshot: false }, res).cw).toEqual({ chapter: 66, wave: 6 });
   });
 
   it('after a reading: asks for what is missing (twice at most), then the round, then confirms', () => {
     let t: Ticket = { ...newTicket(1, 'u', 'questions'), step: { kind: 'reading' } };
-    const res = { cw: null, missing: ['Send a screenshot of Snowball.'], reading: EMPTY_READING, built: [], problems: [] };
+    const res = { cw: null, missing: ['Send a screenshot of Snowball.'], reading: EMPTY_READING, built: [], problems: [], failed: [] };
     t = afterReading(t, res);
     expect(t.step).toEqual({ kind: 'ask', q: 'more', detail: ['Send a screenshot of Snowball.'] });
     t = step(t, { kind: 'pictures', pictures: [pic(9)] }, { kind: 'button', id: 'done' });

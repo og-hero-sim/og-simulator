@@ -28,6 +28,11 @@ export interface Deps {
   now?: () => number;
 }
 
+export interface ReadDeps extends Deps {
+  /** Something went wrong on the bot's side (Reporter.error): the server log and #mod-channel. */
+  problem: (where: string, e: unknown) => unknown;
+}
+
 interface ReadOutcome {
   /** Set when the ticket can't go on (Claude declined, an exact duplicate). */
   stop?: string;
@@ -40,6 +45,8 @@ interface ReadOutcome {
   flags: string[];
   reading: Reading;
   built: BuiltSummary[];
+  /** The ticket's pictures that couldn't be opened through no fault of the player (the download, the disk, the bot itself). */
+  failed: Picture[];
 }
 
 const EMPTY: Reading = { chapter: null, wave: null, wave_total: null, chapter_name: null, monsters: [], items: [], problems: [] };
@@ -78,12 +85,14 @@ export async function keepPictures(deps: Pick<Deps, 'dataDir' | 'fetchBytes'>, i
 }
 
 /** `rereadOf`: a moderator is reading this submission again; its own earlier monsters don't count as duplicates. */
-export async function readTicket(deps: Deps, t: Ticket, rereadOf?: number): Promise<ReadOutcome> {
+export async function readTicket(deps: ReadDeps, t: Ticket, rereadOf?: number): Promise<ReadOutcome> {
   const { cfg, store } = deps;
   const now = deps.now ?? Date.now;
   const problems: string[] = [];
   const flags: string[] = [];
-  const fail = (stop: string): ReadOutcome => ({ stop, cw: null, missing: [], problems, flags, reading: EMPTY, built: [] });
+  const failed: Picture[] = [];
+  const missing: string[] = [];
+  const fail = (stop: string): ReadOutcome => ({ stop, cw: null, missing: [], problems, flags, reading: EMPTY, built: [], failed });
 
   // 1. Pictures → screens and crops.
   const shots: Shot[] = [];
@@ -97,18 +106,27 @@ export async function readTicket(deps: Deps, t: Ticket, rereadOf?: number): Prom
         bytes = await deps.fetchBytes(p.url);
         if (deps.dataDir) p.file = savePicture(submissionDir(deps.dataDir, t.id), p.name, bytes);
       }
-      const img = decodeImage(bytes);
+      let img: ReturnType<typeof decodeImage>;
+      try {
+        img = decodeImage(bytes);
+      } catch {
+        problems.push(`Picture ${i + 1} (${p.name}) isn't a PNG or JPEG screenshot I can open.`);
+        continue;
+      }
       const shot = prepareShot(img, i + 1, cfg);
       if (shot.kind === 'enemy') images.set(shot.n, img);
       shots.push(shot);
-    } catch {
-      problems.push(`Picture ${i + 1} (${p.name}) isn't a PNG or JPEG screenshot I can open.`);
+    } catch (e) {
+      await deps.problem(`opening picture ${i + 1} of submission #${t.id}`, e);
+      failed.push(p);
+      missing.push(`Picture ${i + 1} (${p.name}) again: something went wrong on my side while opening it.`);
+      problems.push(`Picture ${i + 1} (${p.name}) couldn't be opened: something went wrong on my side.`);
     }
   }
   markTapped(shots);
-  const missing: string[] = [];
   if (!shots.some((s) => s.kind === 'enemy' || s.kind === 'card')) missing.push('The enemy bag (tap the bag icon next to the enemy, before the fight).');
   if (!shots.some((s) => s.kind === 'result')) missing.push('The victory screen (win, tap View Backpack).');
+  if (!shots.length && failed.length) return { ...fail('something went wrong on my side while opening your pictures. A moderator has been told. Press a button in the listing channel to send them again.'), missing };
   if (!shots.length) return { ...fail('No pictures I could open.'), missing };
 
   // 2. Claude. No spending stop here: the cap is set in the Anthropic dashboard (owner, 2026-12-13).
@@ -188,7 +206,7 @@ export async function readTicket(deps: Deps, t: Ticket, rereadOf?: number): Prom
   // 8. Trait icons (to fill in the trait pictures).
   if (deps.dataDir) saveTraitIcons(deps, reading, shots, images);
 
-  return { cw, missing: [...new Set(missing)].slice(0, 8), problems: [...new Set(problems)], flags: [...new Set(flags)], reading, built: summaries };
+  return { cw, missing: [...new Set(missing)].slice(0, 8), problems: [...new Set(problems)], flags: [...new Set(flags)], reading, built: summaries, failed };
 }
 
 function saveTraitIcons(deps: Deps, reading: Reading, shots: Shot[], images: Map<number, ReturnType<typeof decodeImage>>) {

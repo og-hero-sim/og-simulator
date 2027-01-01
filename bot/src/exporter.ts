@@ -1,8 +1,9 @@
 /** Puts approved monsters into the simulator's data with a GitHub pull request (one open bot PR at a time). */
 import type { BotConfig } from './config';
 import { appendEntries, describe, idsIn, toEntry } from './export';
-import type { GitHub } from './github';
+import { type GitHub, notThere } from './github';
 import type { Store, StoredMonster } from './store';
+import { errorText } from './words';
 
 const HEADER = '# Chapter monsters collected by the Discord bot. See bot/README.md.\n';
 const KEY_PR = 'export:pr';
@@ -32,7 +33,8 @@ function body(rows: StoredMonster[], store: Store): string {
   ].join('\n');
 }
 
-export async function exportApproved(store: Store, gh: GitHub, cfg: BotConfig, now = Date.now()): Promise<ExportResult> {
+/** `log`: the server log, for what goes wrong after the monsters are in the PR. */
+export async function exportApproved(store: Store, gh: GitHub, cfg: BotConfig, log: (msg: string) => void, now = Date.now()): Promise<ExportResult> {
   const rows = store.byReview('approved');
   store.set(KEY_LAST, String(now));
   if (!rows.length) return { count: 0 };
@@ -42,7 +44,11 @@ export async function exportApproved(store: Store, gh: GitHub, cfg: BotConfig, n
   let pr: number | null = Number(store.get(KEY_PR)) || null;
   let branch: string | null = null;
   if (pr) {
-    const p = await gh.pull(pr).catch(() => null);
+    // Any other error stops this round: the PR may well be open, and the monsters wait for the next one.
+    const p = await gh.pull(pr).catch((e) => {
+      if (notThere(e)) return null;
+      throw e;
+    });
     if (p && p.state === 'open') branch = p.head.ref;
     else pr = null;
   }
@@ -60,13 +66,13 @@ export async function exportApproved(store: Store, gh: GitHub, cfg: BotConfig, n
 
   if (pr) {
     store.markExported(rows.map((r) => r.id), pr);
-    await gh.updatePullBody(pr, body(store.byPr(pr), store)).catch(() => {});
+    await gh.updatePullBody(pr, body(store.byPr(pr), store)).catch((err) => log(`updating the text of the data PR: ${errorText(err)}`));
     return { count: rows.length, addedTo: true };
   }
   const opened = await gh.openPull(branch, `Chapter monsters from Discord (${new Date(now).toISOString().slice(0, 10)})`, body(rows, store));
   store.set(KEY_PR, String(opened.number));
   store.markExported(rows.map((r) => r.id), opened.number);
-  if (e.assignee) await gh.assign(opened.number, e.assignee).catch(() => {});
+  if (e.assignee) await gh.assign(opened.number, e.assignee).catch((err) => log(`assigning the data PR: ${errorText(err)}`));
   return { count: rows.length };
 }
 
