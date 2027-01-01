@@ -4545,21 +4545,22 @@
   tags: [weapon, spell, ice]
   class_restriction: [wizard]
   footprint: "## / ##"
-  stats: {damage: {ratio: 2.7, scales_with: atk}, accuracy: 85}
+  stats: {damage: {ratio: 2.7, scales_with: atk}, accuracy: 85, cast_s: 0.4}
   effect_text: "On Activation: Seal 3 random enemy item(s) for 1.8s and inflict 10 Freeze."
   value: 28
   value_unknown: false
   merges_into: []
   components: [fusion_magic_icicle_rain, alchemy_magic_ice_shield]
   effects:
-    - {text: "On Activation: Seal 3 random enemy item(s) for 1.8s", trigger: on_activation, target: enemy, action: seal_item, count: 3, duration_s: 1.8}
-    - {text: and inflict 10 Freeze., trigger: on_activation, target: enemy, action: apply_status, status: freeze, stacks: 10}
+    - {text: "On Activation: Seal 3 random enemy item(s) for 1.8s", trigger: on_hit, target: enemy, action: seal_item, count: 3, duration_s: 1.8}
+    - {text: and inflict 10 Freeze., trigger: on_hit, target: enemy, action: apply_status, status: freeze, stacks: 10}
   effects_status: complete
   image: items/ultimate_magic_blizzard.png
   image_size: {w: 29, h: 29}
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
+  notes: 'The card says "On Activation", but in a recording (2027-01-01) the Seal and the Freeze come with the hit, 0.4s after it''s set off: 6 of 6 clean hits did both, and none of the hits that missed or that Mithril Shield answered did either.'
 
 - id: alchemy_magic_ice_spear
   name: "Alchemy Magic: Ice Spear"
