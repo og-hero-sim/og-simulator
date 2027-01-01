@@ -23,6 +23,21 @@ export const enemyKind = (e: { kind?: 'monster' | 'player'; build?: { placements
 export const enemyPrefix = (index: number) => (index > 0 ? `enemy${index + 1}:` : 'enemy:');
 
 /**
+ * An enemy fought as a player. A player is never a boss, and monster-only settings (DMG reduction, starting statuses,
+ * resistances, vulnerabilities, immunities) never apply to one (user, 2026-10-18). `ignored`: the ones it had.
+ */
+export function asPlayer(enemy: EnemyInput): { input: EnemyInput; ignored: string[] } {
+  const ignored = [
+    enemy.damage_reduction ? 'DMG reduction' : '',
+    enemy.starting_statuses?.length ? 'starting statuses' : '',
+    Object.keys(enemy.resistances ?? {}).length ? 'resistances' : '',
+    Object.keys(enemy.vulnerabilities ?? {}).length ? 'vulnerabilities' : '',
+    enemy.immunities?.length ? 'immunities' : '',
+  ].filter(Boolean);
+  return { input: { ...enemy, boss: false, damage_reduction: 0, starting_statuses: [], resistances: {}, vulnerabilities: {}, immunities: [] }, ignored };
+}
+
+/**
  * An enemy with a build: built exactly like me (bag items, gear and its skills, hero skills,
  * blessings, pets, auras, calculated stats), then moved to the enemy side.
  */
