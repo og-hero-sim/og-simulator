@@ -305,6 +305,11 @@ export class Knowledge {
     return { text, readAs };
   }
 
+  /** The things a typed message names, without guessing at misspellings: most messages aren't about the game. */
+  thingsIn(text: string): Thing[] {
+    return [...this.named(this.longForms(text), true).things];
+  }
+
   /** A question in two halves ("does X stack and when does Y start") leads with the best pieces for each half. */
   ask(question: string): Answer {
     const whole = this.answer(question);

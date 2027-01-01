@@ -28,7 +28,7 @@ const TEASER = 150;
 /** Of them from the logs: some numbers stand nowhere else. */
 const LOGGED = 8;
 
-const tidy = (text: string, ids: boolean) => (ids ? text : text.replace(/[;,]?\s*cmsg_\w+/g, '').replace(/\(\s*[;,]\s*/g, '(').replace(/\(\s*\)/g, '').trim());
+export const tidy = (text: string, ids: boolean) => (ids ? text : text.replace(/[;,]?\s*cmsg_\w+/g, '').replace(/\(\s*[;,]\s*/g, '(').replace(/\(\s*\)/g, '').trim());
 const place = (c: Chunk) => `${c.file}:${c.start}`;
 
 /** Keys of an entry that don't say what it does. */
