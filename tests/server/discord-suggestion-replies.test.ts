@@ -133,4 +133,11 @@ describe('no pull requests in Discord (owner, 2027-01-01)', () => {
     expect(said).toContain('New pets (an update)');
     expect(said).not.toMatch(/github|70/);
   });
+
+  it('also "PR: 70" and every number of a list', () => {
+    const body = '## Patch notes\n- New pets (PR: 70)\n- New items (PRs 70 and 71)\n- New heroes (PRs #70, #71 and #72)';
+    const said = plannedReplies({ number: 70, title: 'x', body: `## Suggestions\n- https://discord.com/channels/11111/22222\n${body}` }).map((r) => r.content).join('\n');
+    for (const what of ['pets', 'items', 'heroes']) expect(said).toContain(`New ${what} (an update)`);
+    expect(said).not.toMatch(/7[012]/);
+  });
 });

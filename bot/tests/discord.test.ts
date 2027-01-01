@@ -175,6 +175,49 @@ describe('Discord flow (fake Discord, fake Claude)', () => {
     expect(d.deleted).toEqual(['th1']); // only once
   });
 
+  it('a thread that could not be looked up is deleted later; only a deleted one is forgotten', async () => {
+    const d = fakeDiscord();
+    const store = new Store();
+    const id = store.createSubmission('u1', false, null);
+    store.update(id, { status: 'cancelled', thread_id: 'th1' });
+    let answer: unknown = Object.assign(new Error('Service Unavailable'), { code: 0, status: 503 });
+    let asked = 0;
+    const client = { ...d.client, channels: { fetch: async (x: string) => (asked++, answer ? Promise.reject(answer) : d.client.channels.fetch(x)) } };
+    const logs: string[] = [];
+    const bot = new Bot({ cfg, data, store, claude: fakeClaude(null).client, client: client as never, fetchBytes: async () => new Uint8Array(), dataDir: null, listingChannelId: 'list', modChannelId: null, log: (m) => void logs.push(m) });
+    const late = Date.now() + 3600_000;
+    await bot.closeDue(late);
+    expect(store.getSubmission(id)!.thread_id).toBe('th1');
+    expect(logs).toEqual([expect.stringMatching(/submission #1.*Service Unavailable/)]);
+    await bot.closeDue(late + 5000); // closeDue runs every 5 seconds; a thread that failed waits 10 minutes
+    expect(asked).toBe(1);
+    answer = null;
+    await bot.closeDue(late + 11 * 60_000);
+    expect(d.deleted).toEqual(['th1']);
+    expect(store.getSubmission(id)!.thread_id).toBeNull();
+
+    store.update(id, { thread_id: 'th1' });
+    answer = Object.assign(new Error('Unknown Channel'), { code: 10003 });
+    await bot.closeDue(late + 12 * 60_000);
+    expect(store.getSubmission(id)!.thread_id).toBeNull();
+  });
+
+  it('posts a new listing only when the old one was deleted', async () => {
+    const d = fakeDiscord();
+    const store = new Store();
+    store.set('listing:list', 'old');
+    let code = 50001;
+    const list = { ...(await d.client.channels.fetch('list') as object), messages: { fetch: async () => Promise.reject(Object.assign(new Error('no'), { code })) } };
+    const bot = new Bot({ cfg, data, store, claude: fakeClaude(null).client, client: { ...d.client, channels: { fetch: async () => list } } as never, fetchBytes: async () => new Uint8Array(), dataDir: null, listingChannelId: 'list', modChannelId: null, log: () => {} });
+    await expect(bot.refreshListing()).rejects.toThrow('no');
+    expect(d.sent).toEqual([]);
+    expect(store.get('listing:list')).toBe('old');
+    code = 10008;
+    await bot.refreshListing();
+    expect(d.sent).toHaveLength(1);
+    expect(store.get('listing:list')).toBe('m1');
+  });
+
   it('a submission opened as a channel before the change goes on there, and that channel is deleted at the end', async () => {
     const d = fakeDiscord();
     const store = new Store();

@@ -4,9 +4,12 @@
  * edit and answer passes on its way out.
  */
 const LINK = /<?(?:https?:\/\/)?(?:www\.|api\.)?github\.com\/(?:repos\/)?[\w.-]+\/[\w.-]+\/(?:pulls?|compare)(?:\/[^\s<>)\]]*)?>?/gi;
-const NUMBER = /\b(?:PRs?|pull requests?)\s*(?:number\s*|no\.?\s*)?#?\d+/gi;
+/** "PR 70", "PR: 70" and lists: "PRs 70, 71 and 72". The same in tools/discord-patch-notes.ts and tools/discord-suggestion-replies.ts. */
+const NUMBER = /\b(?:PRs?|pull requests?)[\s:]*(?:number\s*|no\.?\s*)?#?\d+(?:\s*(?:,?\s*and|[,&\/])\s*#?\d+\b(?!%|\.\d))*/gi;
+/** The address in an error of github.ts: "GitHub GET /pulls/70: 502 …". */
+const ERROR = /\bGitHub [A-Z]+ \/(?:pulls|issues)\/\d+(?:\/\w+)?/g;
 
-export const withoutPulls = (text: string) => text.replace(LINK, '(link removed)').replace(NUMBER, 'an update');
+export const withoutPulls = (text: string) => text.replace(LINK, '(link removed)').replace(NUMBER, 'an update').replace(ERROR, 'GitHub');
 
 /** The same for every text in a message: content, embeds, buttons. */
 function clean(x: unknown): unknown {

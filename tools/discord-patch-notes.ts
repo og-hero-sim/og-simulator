@@ -20,7 +20,7 @@ export const DISCORD_MAX_CONTENT = 2000;
 export const withoutPulls = (text: string) =>
   text
     .replace(/<?(?:https?:\/\/)?(?:www\.|api\.)?github\.com\/(?:repos\/)?[\w.-]+\/[\w.-]+\/(?:pulls?|compare)(?:\/[^\s<>)\]]*)?>?/gi, '(link removed)')
-    .replace(/\b(?:PRs?|pull requests?)\s*(?:number\s*|no\.?\s*)?#?\d+/gi, 'an update');
+    .replace(/\b(?:PRs?|pull requests?)[\s:]*(?:number\s*|no\.?\s*)?#?\d+(?:\s*(?:,?\s*and|[,&\/])\s*#?\d+\b(?!%|\.\d))*/gi, 'an update');
 
 export interface PullRequestInfo {
   number: number;
