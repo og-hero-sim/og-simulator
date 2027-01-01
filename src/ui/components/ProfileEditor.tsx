@@ -9,18 +9,21 @@ import type { LoadoutIssue } from '../../engine/loadout';
 import { CLASSES, type Profile } from '../../engine/model';
 import { formatShown, parseAbbrev } from '../../engine/numbers';
 import { type IssueAction, IssueLine } from './StatsPanel';
-import { AbbrevInput, ArtifactStars, BlessingsEditor, sortPets } from './SetupEditors';
+import { AbbrevInput } from './AbbrevInput';
+import { ArtifactStars } from './GearEditor';
+import { BlessingsEditor } from './BlessingsEditor';
+import { sortPets } from './PetsEditor';
 import { IconText } from '../keywordIcons';
 import { skinSkillText } from '../state/skinText';
 import { MaxFoeButton } from './MaxFoe';
-import { GearIcon, rarityColor } from './BagGrid';
+import { GearIcon } from './Sprite';
+import { rarityColor } from './BagGrid';
 import { artifactMainStat, artifactStarsOf } from '../../engine/artifacts';
 import { LockPic, Pic } from './Pic';
 import { classIcon, statusIcon } from '../assets';
 import { StatTile } from './Chips';
 import { useEffect, useRef, useState } from 'react';
 
-export { sortPets } from './SetupEditors';
 
 type OwnedHero = Profile['heroes'][number];
 

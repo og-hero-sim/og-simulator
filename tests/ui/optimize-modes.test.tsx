@@ -7,7 +7,7 @@ import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { loadProfile } from '../../src/engine/loader';
 import { buildLoadout } from '../../src/engine/loadout';
 import { LayoutSchema } from '../../src/engine/model';
-import type { Section } from '../../src/ui/components/BattleTab';
+import type { Section } from '../../src/ui/state/battleKinds';
 import { OptimizePanel } from '../../src/ui/components/OptimizePanel';
 import { stylesheet } from '../css';
 

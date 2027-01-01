@@ -11,10 +11,7 @@ import { BattleSetupError } from '../../engine/combat/battle';
 import { resolveEnemies } from '../../engine/combat/montecarlo';
 import type { EnemyInput } from '../../engine/combat/setup';
 import type { GameData } from '../../engine/loader';
-import type { LayoutData } from '../../engine/model';
-import type { BattleKind, Section } from '../components/BattleTab';
-
-type Battle = NonNullable<LayoutData['battle']>;
+import type { Battle, BattleKind, Section } from './battleKinds';
 
 export interface OptimizeSetup {
   kind: BattleKind;

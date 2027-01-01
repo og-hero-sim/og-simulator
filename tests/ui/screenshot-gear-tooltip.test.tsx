@@ -12,7 +12,7 @@ import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { buildLoadout } from '../../src/engine/loadout';
 import { LayoutSchema } from '../../src/engine/model';
 import { BagView } from '../../src/ui/components/ScreenshotImport';
-import { GearEditor } from '../../src/ui/components/SetupEditors';
+import { GearEditor } from '../../src/ui/components/GearEditor';
 import { createImage } from '../../src/engine/screenshot/image';
 import { equipFromScreenshot } from '../../src/ui/state/layoutOps';
 

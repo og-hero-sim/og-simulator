@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
-import { MonsterSummary } from '../../src/ui/components/BattleTab';
+import { MonsterSummary } from '../../src/ui/components/MonsterSummary';
 import { IconText, KEYWORD_ICONS } from '../../src/ui/keywordIcons';
 
 const ROOT = join(__dirname, '../..');

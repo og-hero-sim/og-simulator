@@ -7,7 +7,7 @@ import { buildSynergyReport } from '../../engine/effects/synergy';
 import type { Loadout } from '../../engine/loadout';
 import { formatShown } from '../../engine/numbers';
 import { aggregateStats } from '../../engine/stats';
-import { BuildStats } from './SetupEditors';
+import { BuildStats } from './BuildStats';
 import { ItemDetail } from './StatsPanel';
 
 /** Phones: folded under its side. Both sides open and close together so they can be compared (tester, 2026-10-20). */

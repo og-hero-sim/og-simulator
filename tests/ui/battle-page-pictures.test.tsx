@@ -8,7 +8,8 @@ import { loadProfile } from '../../src/engine/loader';
 import { BattlePanel } from '../../src/ui/components/BattlePanel';
 import { runMonteCarlo } from '../../src/engine/combat/montecarlo';
 import { formatShown } from '../../src/engine/numbers';
-import { MonsterSummary, SideSummary } from '../../src/ui/components/BattleTab';
+import { MonsterSummary } from '../../src/ui/components/MonsterSummary';
+import { SideSummary } from '../../src/ui/components/SideSummary';
 import { StatusChip } from '../../src/ui/components/Chips';
 import { combatData, combatLoadout } from '../combat-fixture';
 

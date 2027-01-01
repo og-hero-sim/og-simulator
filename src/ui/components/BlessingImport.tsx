@@ -11,7 +11,7 @@ import { type BlessingText, type MatchedBlessing, type MatchedShot, type RgbaIma
 import { decodePicture, pictureIn } from '../screenshotImport';
 import { rarityColor } from './BagGrid';
 import { Dialog } from './Dialog';
-import type { Update } from './SetupEditors';
+import type { Update } from './setupTypes';
 import { ShotIcon } from './ShotIcon';
 
 /** The button that opens the import (beside the hero's blessings). */

@@ -7,7 +7,7 @@ import { loadProfile } from '../../src/engine/loader';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { buildLoadout } from '../../src/engine/loadout';
 import { LayoutSchema, type Profile } from '../../src/engine/model';
-import { ArtifactStars, GearEditor } from '../../src/ui/components/SetupEditors';
+import { ArtifactStars, GearEditor } from '../../src/ui/components/GearEditor';
 import { ProfileEditor } from '../../src/ui/components/ProfileEditor';
 
 afterEach(cleanup);

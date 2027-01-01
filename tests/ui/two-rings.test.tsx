@@ -8,7 +8,7 @@ import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { buildLoadout } from '../../src/engine/loadout';
 import { LayoutSchema } from '../../src/engine/model';
 import { validateLoadout } from '../../src/engine/validate';
-import { GearEditor } from '../../src/ui/components/SetupEditors';
+import { GearEditor } from '../../src/ui/components/GearEditor';
 import { missingGear } from '../../src/ui/state/bagEdit';
 
 afterEach(cleanup);

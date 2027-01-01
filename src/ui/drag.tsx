@@ -6,7 +6,8 @@
 import { matches } from './keybinds';
 import { type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import type { Cell, Rotation } from '../engine/bag';
-import { SIZE, Sprite, type SpriteInfo, rarityPaint } from './components/BagGrid';
+import { SIZE, rarityPaint } from './components/BagGrid';
+import { Sprite, type SpriteInfo } from './components/Sprite';
 import { type Anchor, getSettings, useSettings } from './settings';
 
 export interface DragItem {

@@ -2,7 +2,7 @@
 /** The Hero box header (tester + user, 2026-12-14): no class or Supply, the stars beside the hero's name in the picker. */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HeroEditor, HeroInfo } from '../../src/ui/components/SetupEditors';
+import { HeroEditor, HeroInfo } from '../../src/ui/components/HeroEditor';
 import { makeData, makeProfile } from '../helpers';
 import { stylesheet } from '../css';
 

@@ -7,7 +7,7 @@
 import { isUsable } from '../engine/bag';
 import type { Loadout } from '../engine/loadout';
 import { SIM_CELL, SIM_RARITY } from '../engine/screenshot/grid';
-import { SPRITE_FILL, anchorOf, spriteNudge } from './components/BagGrid';
+import { SPRITE_FILL, anchorOf, spriteNudge } from './components/Sprite';
 import { footprintOf } from '../engine/bag';
 import { type Settings, getSettings } from './settings';
 import { imageUrl } from './staticData';

@@ -13,7 +13,8 @@ import { imageUrl } from '../staticData';
 import { TrashIcon } from './BuildPicker';
 import { IconText } from '../keywordIcons';
 import { rarityColor } from './BagGrid';
-import { blessingHow, blessingSimulated, petCost, sortPets } from './SetupEditors';
+import { blessingHow, blessingSimulated } from './BlessingsEditor';
+import { petCost, sortPets } from './PetsEditor';
 import { Chips, PicGrid, PicGroups, SlotHost } from './SlotPopout';
 import { type SlotTile, SlotTiles, useOpenSlot } from './SlotTiles';
 

@@ -8,7 +8,7 @@ import { loadProfile } from '../../src/engine/loader';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { buildLoadout } from '../../src/engine/loadout';
 import { LayoutSchema } from '../../src/engine/model';
-import { GearEditor } from '../../src/ui/components/SetupEditors';
+import { GearEditor } from '../../src/ui/components/GearEditor';
 import { POPOUT_CLOSE_MS } from '../../src/ui/components/SlotPopout';
 
 afterEach(cleanup);
