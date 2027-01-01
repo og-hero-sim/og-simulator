@@ -9,7 +9,7 @@ import { arenaRules, RANDOM, fromArenaBuild, leagueList } from '../../src/engine
 import type { GameData } from '../../src/engine/loader';
 import { readBuildCode } from '../../src/ui/state/puzzleCodes';
 import type { CommandCall, Suggestion } from './commands';
-import { type Ladder, plain } from './ladder';
+import { type Ladder, plain, timeText } from './ladder';
 import { pack } from './mod';
 
 const priceOf = (data: GameData, code: string) => {
@@ -40,13 +40,11 @@ export const ownList = (data: GameData, path = fileURLToPath(new URL('../ladder-
 /** Every code in that file, also ones that don't fit the rules now. */
 export const ownCodes = (path = fileURLToPath(new URL('../ladder-builds.yaml', import.meta.url))) => (parse(readFileSync(path, 'utf8')) as { code: string }[]).map((b) => b.code);
 
-const time = (min: number) => (min < 90 ? `about ${min} minute${min === 1 ? '' : 's'}` : `about ${Math.round(min / 60)} hours`);
-
 export function ladderCommand({ sub, opts }: CommandCall, d: { ladder: Ladder; data: GameData; who: string; published: boolean }): string[] {
   const { ladder, data } = d;
   const wait = () => {
     const min = ladder.minutesLeft();
-    return min ? ` Everything is fought in ${time(min)}.` : '';
+    return min ? ` Everything is fought in ${timeText(min)}.` : '';
   };
   const plus = opts.plus === undefined ? null : Number(opts.plus);
   if (sub === 'add') {

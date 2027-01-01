@@ -29,7 +29,7 @@ export function sampleLadder(data: GameData, updated = new Date().toISOString(),
   };
   return {
     ...(day ? { days: { [day]: Object.fromEntries(leagues.flatMap(draw)) } } : {}),
-    v: 2, updated, fights: 100, waiting: 2, left: 17,
+    v: 2, updated, fights: 100, waiting: 2, left: 780, again: 763, minutes: 65,
     builds: order.map((i) => ({ code: code(all[i]!), name: all[i]!.b.name, ...(i % 3 === 0 ? { by: 'A player with a long name' } : {}), rating: ratings[i]!, wins: order.map((j) => wins[i]![j]!), cost: 100 + ((i * 37) % 90), max: 107, achievable: 40 + ((i * 13) % 60) })),
   };
 }

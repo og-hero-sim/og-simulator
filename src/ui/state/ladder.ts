@@ -16,6 +16,15 @@ export async function fetchLadder(): Promise<LadderFile | null> {
   return file;
 }
 
+/** What the top of the ladder says while builds still fight (the owner, 2027-01-01: "I need a text at the top of the ladder saying that its calculating"), null when every fight is done. */
+export function calculating(f: Pick<LadderFile, 'waiting' | 'left' | 'again' | 'minutes'>): string | null {
+  if (!f.left) return null;
+  const many = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;
+  const why = f.again ? 'An update changed the fights, so every build fights again' : f.waiting ? `${many(f.waiting, 'new build')} still fighting` : 'Builds are still fighting';
+  const time = !f.minutes ? '' : f.minutes < 90 ? `, about ${many(f.minutes, 'minute')}` : `, about ${Math.round(f.minutes / 60)} hours`;
+  return `${why}. ${many(f.left, 'matchup')} left${time}. The ranking can still change.`;
+}
+
 let known: { at: number; draws: ArenaDraws } | null = null;
 /** The arena puzzles drawn from the ladder. A file without this day may be from before it was drawn, so it's only believed for a while. */
 export async function drawsFor(day: string): Promise<ArenaDraws> {

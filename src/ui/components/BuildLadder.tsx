@@ -10,8 +10,8 @@ import { type ArenaEntry, loadoutOf, sideOf } from '../../engine/arena/league';
 import { mimicText, suggestedCoins } from '../../engine/arena/realism';
 import type { GameData } from '../../engine/loader';
 import { formatShown } from '../../engine/numbers';
-import { coinIcon } from '../assets';
-import { LADDER_EVERY_MS, ago, fetchLadder } from '../state/ladder';
+import { coinIcon, statusIcon } from '../assets';
+import { LADDER_EVERY_MS, ago, calculating, fetchLadder } from '../state/ladder';
 import { loadLadderSearch, metricOf, metricText, saveLadderSearch, searchLadder } from '../state/ladderSearch';
 import { puzzleBuildCode } from '../state/puzzleCodes';
 import { BuildPics, winTone } from './ArenaPics';
@@ -65,16 +65,24 @@ export function BuildLadder({ data, onTry }: { data: GameData; onTry: Try }) {
         <p className="muted">{failed ? "Couldn't load the build ladder. It tries again every minute." : file === undefined ? 'Loading the build ladder…' : file?.waiting ? 'The first builds are still fighting.' : 'No builds yet.'}</p>
       </section>
     );
-  const news = [failed ? "couldn't look for new results" : '', file.waiting ? `${file.waiting} new build${file.waiting === 1 ? '' : 's'} still fighting` : '', file.left ? `${file.left} matchup${file.left === 1 ? '' : 's'} left` : ''].filter(Boolean);
+  const busy = calculating(file);
   const found = searchLadder(data, builds, search);
   // By code: its place can change under it.
   const me = builds.find((b) => b.code === picked) ?? null;
   return (
     <section className="panel ladder" aria-label="Build ladder">
+      {busy && (
+        <div className="issue warning ladder-busy" role="status">
+          <img src={statusIcon('Cooldown')} alt="" />
+          <span>
+            <b>Calculating…</b> {busy}
+          </span>
+        </div>
+      )}
       <header>
         <LadderTools data={data} search={search} onSearch={setSearch} shown={found.length} all={builds.length} onEnter={() => setEntering(true)} />
         <span className="small muted ladder-news" title={`Every build fights every other one up to ${file.fights} times, half from each side`}>
-          {[`Updated ${ago(file.updated)}`, ...news].join(' · ')}
+          {`Updated ${ago(file.updated)}${failed ? " · couldn't look for new results" : ''}`}
         </span>
       </header>
       {found.length ? (

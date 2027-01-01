@@ -40,7 +40,24 @@ describe('Build ladder', () => {
     expect(first.querySelector('.bag-preview')).toBeTruthy();
     expect(first.querySelectorAll('.ladder-pics .slot-tile').length).toBeGreaterThan(8);
     expect(within(first).getByText(/% *$/, { selector: '.ladder-cost' })).toBeTruthy();
-    expect(screen.getByText(/2 new builds still fighting · 17 matchups left/)).toBeTruthy();
+  });
+
+  it('says at the top that it\'s calculating, and why, until every fight is done (the owner, 2027-01-01: "I need a text at the top of the ladder saying that its calculating")', async () => {
+    const top = async (change: object) => {
+      answer = { status: 200, body: { ...sampleLadder(data), again: undefined, minutes: undefined, waiting: 0, left: 0, ...change } };
+      open();
+      await waitFor(() => cards());
+      const first = document.querySelector('.ladder')!.firstElementChild!;
+      const says = first.getAttribute('role') === 'status' ? first.textContent : null;
+      cleanup();
+      return says;
+    };
+    expect(await top({ left: 780, again: 780, minutes: 65 })).toBe('Calculating… An update changed the fights, so every build fights again. 780 matchups left, about 65 minutes. The ranking can still change.');
+    expect(await top({ left: 1, waiting: 1, minutes: 1 })).toBe('Calculating… 1 new build still fighting. 1 matchup left, about 1 minute. The ranking can still change.');
+    expect(await top({ left: 1900, again: 900, waiting: 2, minutes: 158 })).toContain('every build fights again. 1900 matchups left, about 3 hours.');
+    // A file from before this existed.
+    expect(await top({ left: 17 })).toContain('17 matchups left. The');
+    expect(await top({})).toBeNull();
   });
 
   it("shows the weapon's +x on every build, +0 as well (the owner, 2026-12-31)", async () => {

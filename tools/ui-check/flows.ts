@@ -1002,6 +1002,7 @@ export async function buildLadder(page: Page, screen: Screen, take: Take) {
   await page.reload();
   const cards = page.locator('.ladder-card');
   await cards.nth(5).waitFor();
+  await page.getByText('Calculating…').waitFor();
   // The owner, 2026-12-31: "I need the +4 to be visible on the page along with the same for all other builds".
   const levels = await page.locator('.ladder-card .gear-level').evaluateAll((els) => els.filter((e) => e.getClientRects().length && /^\+\d$/.test(e.textContent!)).length);
   await take('ladder', { locked, extra: levels === (await cards.count()) ? [] : [{ rule: 'puzzle', what: "the weapons' +x", detail: `shows on ${levels} of ${await cards.count()} cards` }] });
@@ -1047,6 +1048,12 @@ export async function buildLadder(page: Page, screen: Screen, take: Take) {
   await cards.getByRole('button', { name: 'Try it' }).first().click();
   await page.locator('.arena-room .bag').waitFor();
   await take('ladder-tried', { locked });
+  // Every fight is done: nothing says it's calculating.
+  answer = { status: 200, body: JSON.stringify({ ...JSON.parse(answer.body), waiting: 0, left: 0, again: undefined, minutes: undefined }) };
+  await page.evaluate(() => (location.hash = '#puzzle=ladder'));
+  await page.reload();
+  await cards.nth(5).waitFor();
+  await take('ladder-done', { locked, extra: (await page.locator('.ladder-busy').count()) ? [{ rule: 'puzzle', what: 'the build ladder', detail: "says it's calculating when every fight is done" }] : [] });
   answer = { status: 404, body: '' };
   await page.evaluate(() => (location.hash = '#puzzle=ladder'));
   await page.reload();
