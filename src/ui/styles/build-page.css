@@ -211,7 +211,7 @@
   .main.build > .build-gear { margin-top: -4px; }
 }
 /* The floating Item box opens over the left side (sidebar + Hero/Pets/Skins/Skill links/Gear), up to the bag's
-   edge: never over the item list or the bag (user, 2026-12-14). App.tsx sets its place (itemFloat.ts). Only the box
+   edge: never over the item list or the bag (user, 2026-12-14). app/useItemBox.ts sets its place (itemFloat.ts). Only the box
    itself catches the mouse; the space under it stays usable. */
 @media (min-width: 1481px) {
   .main.build.slim-left > .item-float { position: fixed; z-index: 30; pointer-events: none; display: flex; flex-direction: column; }

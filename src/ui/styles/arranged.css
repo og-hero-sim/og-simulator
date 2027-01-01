@@ -1,4 +1,4 @@
-/* The Build page with boxes a player moved (ArrangeLayer.tsx): every box gets its place in px from App.tsx. */
+/* The Build page with boxes a player moved (ArrangeLayer.tsx): every box gets its place in px from app/useArrangement.ts. */
 .arrange-toggle { margin-left: 6px; }
 @media (min-width: 1481px) {
   .app.locked .main.build.slim-left.arranged { position: relative; display: block; padding: 0; margin: 12px 16px; }

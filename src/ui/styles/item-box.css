@@ -263,7 +263,7 @@ select.field-warn { border-color: var(--warn); background: var(--warn-bg); }
 .bp-chip.r-mythic { border-color: var(--r-mythic); }
 .opp-preview { margin-left: 6px; padding: 0 6px; line-height: 1.4; vertical-align: middle; }
 .build-preview-dialog { width: min(780px, calc(100vw - 24px)); }
-/* Phones, "Items & bag" step (tester, 2026-12-12): the item list sits right under the bag (App: itemsPanel)
+/* Phones, "Items & bag" step (tester, 2026-12-12): the item list sits right under the bag (app/ItemsPanel.tsx)
    and scrolls in its own box, so both are on screen together; the bag's cells shrink to fit (App: fitCellSize). */
 @media (max-width: 820px) {
   .main.build .build-bag .items-box .list { max-height: 60vh; min-height: 0; overflow-y: auto; }
