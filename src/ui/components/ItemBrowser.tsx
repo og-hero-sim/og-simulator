@@ -10,15 +10,13 @@ import { keysFor, matches, showCombo } from '../keybinds';
 import { mostPerClass, useFitCols } from '../fitCols';
 import { type PointerEvent, type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { GameData } from '../../engine/loader';
-import { CLASSES, RARITIES } from '../../engine/model';
 import type { AvailableSupply } from '../../engine/validate';
-import { type BrowserEntry, type BrowserFilter, type BrowserSort, EMPTY_FILTER, NO_EXCLUSIVES, allTags, shopEntries, directFirst, filterEntries, searchMatches, sortEntries } from '../state/browser';
+import { type BrowserEntry, type BrowserFilter, EMPTY_FILTER, NO_EXCLUSIVES, allTags, shopEntries, directFirst, filterEntries, searchMatches, sortEntries } from '../state/browser';
 import { rarityColor } from './BagGrid';
 import { type DragItem, beginDrag, dragJustEnded, holdItem } from '../drag';
 import { imageUrl } from '../staticData';
-import { SearchInput } from './SearchInput';
-import { PicSelect } from './PicSelect';
-import { useHoverClose } from '../hoverClose';
+import { Filters, type HeroOption, type Order } from './ItemFilters';
+import { remember, remembered, rememberedJson } from '../remember';
 
 interface StartingEquipment {
   heroName: string | null;
@@ -56,8 +54,7 @@ interface Props {
   /** The class filter is fixed to the mode's hero class(es) and hidden (user, 2026-12-12: only Testing lets you pick). */
   classLocked?: boolean;
   /** Heroes offered in the hero filter (left out: every hero), with their portraits. */
-  heroOptions?: { id: string; name: string; src?: string; tag?: string; only?: string[] }[];
-  // only: a hero you aren't playing lists just the exclusives your stars unlock as starting equipment (user, 2026-12-13).
+  heroOptions?: HeroOption[];
   /** Number keys 1 … 9, 0 put the list's first ten items on the cursor (user, 2026-11-24): only where it's on screen. */
   numberKeys?: boolean;
   /** The Stats tab (left out: no tab); `changed` marks it while stats are typed over. */
@@ -127,8 +124,6 @@ function clickRow(ev: React.MouseEvent, id: string, supply: boolean, place: () =
 }
 const listItem = (id: string, supply = false): DragItem => ({ kind: 'item', id, item: id, rotation: 0, grab: 0, inCell: { x: 0.5, y: 0.5 }, scope: 'build', ...(supply ? { supply: true } : {}) });
 
-const ITEM_RARITIES = RARITIES.slice(0, 5);
-
 function Icon({ def, kind }: { def: BrowserEntry['def']; kind: string }) {
   const src = kind === 'gear' && 'icon' in def && def.icon ? def.icon : 'image' in def && def.image ? def.image : null;
   return <span className="icon">{src ? <img src={imageUrl(src)} alt="" draggable={false} /> : null}</span>;
@@ -138,150 +133,6 @@ function Icon({ def, kind }: { def: BrowserEntry['def']; kind: string }) {
 const dragFromList = (ev: PointerEvent, item: { id: string }, supply = false) =>
   beginDrag(ev, { kind: 'item', id: item.id, item: item.id, rotation: 0, grab: 0, inCell: { x: 0.5, y: 0.5 }, scope: 'build', ...(supply ? { supply: true } : {}) });
 
-/** The list's order and rarity filter (rarity sorts common → legendary; hovering it offers one rarity only). */
-interface Order {
-  sort: BrowserSort;
-  rarity: string;
-}
-
-const orderLabel = (o: Order) =>
-  o.rarity ? `${o.rarity[0]!.toUpperCase()}${o.rarity.slice(1)} only` : o.sort === 'value' ? 'Value' : o.sort === 'rarity' ? 'Rarity' : 'Alphabetical';
-
-/** Sort menu: Alphabetical, Value, Rarity (click: all, common → legendary; hover or ▸: one rarity only). */
-function SortMenu({ value, onChange }: { value: Order; onChange: (o: Order) => void }) {
-  const [open, setOpen] = useState(false);
-  const hover = useHoverClose(open, () => {
-    setOpen(false);
-    setSub(false);
-  });
-  const [sub, setSub] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    window.addEventListener('mousedown', close);
-    window.addEventListener('keydown', esc);
-    return () => {
-      window.removeEventListener('mousedown', close);
-      window.removeEventListener('keydown', esc);
-    };
-  }, [open]);
-  const pick = (o: Order) => {
-    onChange(o);
-    setOpen(false);
-    setSub(false);
-  };
-  const isOn = (o: Order) => o.sort === value.sort && o.rarity === value.rarity;
-  return (
-    <div className="sort-menu" ref={box} {...hover}>
-      <button
-        className="sort-button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={`Sort: ${orderLabel(value)}`}
-        onClick={() => {
-          setOpen((x) => !x);
-          setSub(false);
-        }}
-      >
-        <span className="muted">Sort:</span> {orderLabel(value)} <span aria-hidden="true">▾</span>
-      </button>
-      {open && (
-        <div className="menu" role="menu" aria-label="Sort">
-          <button role="menuitemradio" aria-checked={isOn({ sort: 'name', rarity: '' })} onMouseEnter={() => setSub(false)} onClick={() => pick({ sort: 'name', rarity: '' })}>
-            Alphabetical
-          </button>
-          <button role="menuitemradio" aria-checked={isOn({ sort: 'value', rarity: '' })} onMouseEnter={() => setSub(false)} onClick={() => pick({ sort: 'value', rarity: '' })}>
-            Value
-          </button>
-          <div className="menu-row" onMouseEnter={() => setSub(true)}>
-            <button role="menuitemradio" aria-checked={value.sort === 'rarity'} onClick={() => pick({ sort: 'rarity', rarity: '' })}>
-              Rarity
-            </button>
-            <button className="sub-arrow" aria-label="One rarity only" aria-haspopup="menu" aria-expanded={sub} onClick={() => setSub((x) => !x)}>
-              ▸
-            </button>
-            {sub && (
-              <div className="menu submenu" role="menu" aria-label="Rarity">
-                <button role="menuitemradio" aria-checked={isOn({ sort: 'rarity', rarity: '' })} onClick={() => pick({ sort: 'rarity', rarity: '' })}>
-                  All
-                </button>
-                {ITEM_RARITIES.map((r) => (
-                  <button key={r} role="menuitemradio" aria-checked={value.rarity === r} onClick={() => pick({ sort: 'rarity', rarity: r })}>
-                    <span className="swatch" style={{ background: rarityColor(r) }} /> {r[0]!.toUpperCase() + r.slice(1)} only
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Search, kind, class, tag and hero filters with the Sort menu (the starting equipment tab leaves some out). */
-function Filters({ f, set, tags, data, kinds = true, heroes = true, classLocked = false, heroOptions }: { f: BrowserFilter & Order; set: (patch: Partial<BrowserFilter & Order> & { clsByHand?: boolean }) => void; tags: string[]; data: GameData; kinds?: boolean; heroes?: boolean; classLocked?: boolean; heroOptions?: Props['heroOptions'] }) {
-  const heroList: NonNullable<Props['heroOptions']> = heroOptions ?? [...data.heroes.values()].map((h) => ({ id: h.id, name: h.name }));
-  return (
-    // No Kind filter any more: the list only has shop items (pet and skin spawns left it, user 2026-12-14).
-    <div className={`filters${kinds && !classLocked ? ' three' : ''}`}>
-      <SearchInput
-        placeholder="Search by name…"
-        value={f.text}
-        onChange={(e) => set({ text: e.target.value })}
-        aria-label={kinds ? 'Search items' : 'Search starting equipment'}
-        // Entering the box selects what's there, so typing replaces it (user, 2026-10-22).
-        onFocus={(e) => {
-          e.currentTarget.select();
-          e.currentTarget.dataset.justFocused = '1';
-        }}
-        onMouseUp={(e) => {
-          // The click that focused it would put the caret down and drop the selection.
-          if (e.currentTarget.dataset.justFocused) e.preventDefault();
-          delete e.currentTarget.dataset.justFocused;
-        }}
-      />
-      {!classLocked && (
-      <select value={f.cls} onChange={(e) => set({ cls: e.target.value, clsByHand: true })} aria-label="Class">
-        <option value="">Any class</option>
-        {f.cls.includes('+') && <option value={f.cls}>{f.cls.split('+').join(' + ')}</option>}
-        {CLASSES.map((c) => (
-          <option key={c} value={c}>
-            {c}
-          </option>
-        ))}
-      </select>
-      )}
-      <select value={f.tag} onChange={(e) => set({ tag: e.target.value })} aria-label="Tag">
-        <option value="">Any tag</option>
-        {tags.map((t) => (
-          <option key={t} value={t}>
-            {t}
-          </option>
-        ))}
-      </select>
-      <SortMenu value={{ sort: f.sort, rarity: f.rarity }} onChange={(o) => set(o)} />
-      {heroes && (
-        <div style={{ gridColumn: '1 / -1' }}>
-          <PicSelect
-            label="Hero"
-            value={f.hero === NO_EXCLUSIVES || heroList.some((h) => h.id === f.hero) ? f.hero : ''}
-            placeholder="All items (no hero filter)"
-            picSize={22}
-            options={[
-              { value: NO_EXCLUSIVES, label: 'Shared items (no hero exclusives)' },
-              ...heroList.map((h) => ({ value: h.id, label: `${h.name} exclusives`, src: h.src, tag: h.tag })),
-            ]}
-            onChange={(v) => set({ hero: v })}
-          />
-        </div>
-      )}
-    </div>
-  );
-}
-
 const START: BrowserFilter & Order = { ...EMPTY_FILTER, sort: 'name' };
 /** A search saved while the list still had a "Pet-spawned" kind would now show nothing. */
 const noSpawnKind = <T extends BrowserFilter>(x: T): T => (x.kind === 'pet_spawn' ? { ...x, kind: '' } : x);
@@ -289,17 +140,9 @@ const noSpawnKind = <T extends BrowserFilter>(x: T): T => (x.kind === 'pet_spawn
 /** List (picture and text) or Compact (pictures only, like the codex), kept in this browser (user, 2026-12-12). */
 const VIEW_KEY = 'og-sim/item-view';
 type View = 'list' | 'compact';
-const loadView = (): View => {
-  try {
-    const saved = localStorage.getItem(VIEW_KEY);
-    if (saved === 'compact' || saved === 'list') return saved;
-    // New users start on the pictures-only view everywhere (user, 2026-12-13; phones since 2026-12-12);
-    // a saved choice is kept and the toggle still switches.
-    return 'compact';
-  } catch {
-    return 'compact';
-  }
-};
+// New users start on the pictures-only view everywhere (user, 2026-12-13; phones since 2026-12-12);
+// a saved choice is kept and the toggle still switches.
+const loadView = (): View => (remembered(VIEW_KEY) === 'list' ? 'list' : 'compact');
 /** The view that's on, for the list and for the slider in the box's title. */
 const viewListeners = new Set<() => void>();
 const useItemView = (): View =>
@@ -308,11 +151,7 @@ const useItemView = (): View =>
     return () => void viewListeners.delete(f);
   }, loadView);
 function setItemView(v: View) {
-  try {
-    localStorage.setItem(VIEW_KEY, v);
-  } catch {
-    /* a convenience only */
-  }
+  remember(VIEW_KEY, v);
   viewListeners.forEach((f) => f());
 }
 export function ViewToggle({ view, onChange, label = 'View', titles = ['List: pictures and names', 'Compact: pictures only'], names = ['List view', 'Compact view'] }: { view: View; onChange: (v: View) => void; label?: string; titles?: [string, string]; names?: [string, string] }) {
@@ -338,12 +177,8 @@ interface SavedSearch {
   manual: boolean;
 }
 function loadSearch(): SavedSearch | null {
-  try {
-    const s = JSON.parse(localStorage.getItem(SEARCH_KEY) ?? 'null') as SavedSearch | null;
-    return s && typeof s === 'object' && s.f && s.sf ? { tab: s.tab === 'starting' ? 'starting' : 'items', f: noSpawnKind({ ...START, ...s.f }), sf: noSpawnKind({ ...START, ...s.sf }), manual: !!s.manual } : null;
-  } catch {
-    return null;
-  }
+  const s = rememberedJson<SavedSearch | null>(SEARCH_KEY, null);
+  return s && typeof s === 'object' && s.f && s.sf ? { tab: s.tab === 'starting' ? 'starting' : 'items', f: noSpawnKind({ ...START, ...s.f }), sf: noSpawnKind({ ...START, ...s.sf }), manual: !!s.manual } : null;
 }
 
 /** The coin that shows or hides what each shop item costs: grey while off (owner, 2026-12-28). */
@@ -399,11 +234,7 @@ export function ItemBrowser({ data, supplyIds, onPick, onEdit, onHover, onShow, 
   // The class filter follows the hero's class (items for any class always show) until it's picked by hand.
   const manualCls = useRef(saved?.manual ?? false);
   useEffect(() => {
-    try {
-      localStorage.setItem(SEARCH_KEY, JSON.stringify({ tab, f, sf, manual: manualCls.current } satisfies SavedSearch));
-    } catch {
-      /* a convenience only */
-    }
+    remember(SEARCH_KEY, JSON.stringify({ tab, f, sf, manual: manualCls.current } satisfies SavedSearch));
   }, [tab, f, sf]);
   useEffect(() => {
     if (manualCls.current) return;

@@ -2,7 +2,8 @@
 /** Two heroes in the Hero box (no "Double up" box since 2026-12-14) and the item filter for two classes. */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HeroEditor, petPoints } from '../../src/ui/components/SetupEditors';
+import { HeroEditor } from '../../src/ui/components/HeroEditor';
+import { petPoints } from '../../src/ui/components/PetsEditor';
 import { EMPTY_FILTER, browserEntries, filterEntries } from '../../src/ui/state/browser';
 import { bagSizesFor } from '../../src/ui/state/bagSizes';
 import { makeData, makeProfile } from '../helpers';

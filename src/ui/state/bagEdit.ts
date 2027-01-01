@@ -8,7 +8,8 @@ import { type Cell, type Footprint, type Layout, type Rotation, findFirstFit, fi
 import { isSpawnItem, solidLayout } from '../../engine/combat/setup';
 import type { Gear, Item } from '../../engine/loader';
 import { type Loadout, nextGearDef } from '../../engine/loadout';
-import { rarityColor, spriteOf } from '../components/BagGrid';
+import { rarityColor } from '../components/BagGrid';
+import { spriteOf } from '../components/Sprite';
 import { type DragItem, type DragLook, anchorShift } from '../drag';
 import { getSettings } from '../settings';
 import { type KeyAction, type UiLayout, addPlacement, toStorage, fromStorage, moveBy, reachShift, removePlacement, removeStored, rotateCw, updatePlacement, updateStored } from './layoutOps';

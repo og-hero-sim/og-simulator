@@ -5,10 +5,10 @@
 import { useMemo, useState } from 'react';
 import { buildSynergyReport } from '../../engine/effects/synergy';
 import type { Loadout } from '../../engine/loadout';
-import { formatShown } from '../../engine/numbers';
 import { aggregateStats } from '../../engine/stats';
-import { BuildStats } from './SetupEditors';
+import { BuildStats } from './BuildStats';
 import { ItemDetail } from './StatsPanel';
+import { ItemNumberCells, ItemNumberHeads } from './ItemNumbers';
 
 /** Phones: folded under its side. Both sides open and close together so they can be compared (tester, 2026-10-20). */
 export function DetailedStats({ loadout, label, shown, onShown }: { loadout: Loadout; label: string; shown: boolean; onShown: (open: boolean) => void }) {
@@ -46,22 +46,14 @@ export function StatsBody({ loadout, label }: { loadout: Loadout; label: string 
         <table className="stats compact" aria-label={`${label} items`}>
           <thead>
             <tr>
-              <th>Item</th>
-              <th>DMG/hit</th>
-              <th>CD</th>
-              <th>Acc</th>
-              <th>Crit</th>
+              <ItemNumberHeads />
               <th>Crit DMG</th>
             </tr>
           </thead>
           <tbody>
             {items.map((s) => (
               <tr key={s.instanceId} className={`clickable${s.instanceId === open ? ' sel' : ''}`} onClick={() => setOpen(s.instanceId === open ? null : s.instanceId)} title="Click for its breakdown and synergies">
-                <td>{s.name}</td>
-                <td>{s.damage ? formatShown(s.damage.perHit) : '—'}</td>
-                <td>{s.cooldown ? `${s.cooldown.final.toFixed(2)}s` : '—'}</td>
-                <td>{s.accuracy ? `${s.accuracy.total}%` : '—'}</td>
-                <td>{s.critChance ? `${s.critChance.capped}%` : '—'}</td>
+                <ItemNumberCells s={s} />
                 <td>{s.critDamage ? `+${Number(s.critDamage.total.toFixed(1))}%` : '—'}</td>
               </tr>
             ))}

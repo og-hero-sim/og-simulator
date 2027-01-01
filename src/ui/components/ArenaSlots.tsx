@@ -13,11 +13,12 @@ import { imageUrl } from '../staticData';
 import { TrashIcon } from './BuildPicker';
 import { IconText } from '../keywordIcons';
 import { rarityColor } from './BagGrid';
-import { blessingHow, blessingSimulated, petCost, sortPets } from './SetupEditors';
+import { blessingHow, blessingSimulated } from './BlessingsEditor';
+import { petCost, sortPets } from './PetsEditor';
 import { Chips, PicGrid, PicGroups, SlotHost } from './SlotPopout';
 import { type SlotTile, SlotTiles, useOpenSlot } from './SlotTiles';
+import { cap } from '../words';
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const heroPic = (h: Hero) => (h.icon ? assetUrl(h.icon) : classIcon(h.class));
 export const gearPic = (g: Gear | undefined) => (g?.icon ? imageUrl(g.icon) : undefined);
 

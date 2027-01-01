@@ -5,6 +5,7 @@
  * margin round the box counts as inside), on Escape, on ✕, or at once on a click anywhere else (tester, 2026-12-15).
  */
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { Lock } from './Pic';
 
 /**
  * How long the popout waits after the mouse leaves before it closes (user, 2026-12-14: it closed unless the mouse
@@ -37,10 +38,7 @@ export function PicGrid({ label, options, value, onPick, onNone, noneLabel = 'No
           {o.corner && <span className="gear-pic-s" aria-hidden="true">{o.corner}</span>}
           {o.badge && <span className="pic-badge" aria-hidden="true">{o.badge}</span>}
           {o.locked && (
-            <svg className="pic-lock" viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor" />
-              <path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" strokeWidth="1.8" />
-            </svg>
+            <Lock className="pic-lock" />
           )}
         </button>
       ))}

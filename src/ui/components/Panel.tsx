@@ -1,15 +1,12 @@
 /** A box with a title and a chevron in its top-right corner to fold it away (remembered in this browser). */
 import { type CSSProperties, type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
+import { remember, remembered } from '../remember';
 
 const KEY = 'og-sim/folded/';
 
 function readFolded(id: string, byDefault: boolean): boolean {
-  try {
-    const v = localStorage.getItem(KEY + id);
-    return v === null ? byDefault : v === '1';
-  } catch {
-    return byDefault;
-  }
+  const v = remembered(KEY + id);
+  return v === null ? byDefault : v === '1';
 }
 
 const folds = new Set<() => void>();
@@ -33,11 +30,7 @@ export function rereadFolded() {
 }
 /** Opens a box if it's folded, brings it into view and lights its edge for a moment. */
 export function showBox(id: string) {
-  try {
-    if (localStorage.getItem(KEY + id) === '1') localStorage.setItem(KEY + id, '0');
-  } catch {
-    /* a convenience only */
-  }
+  if (remembered(KEY + id) === '1') remember(KEY + id, '0');
   rereadFolded();
   // The page it's on may only be drawn now.
   let tries = 20;
@@ -82,11 +75,7 @@ export function Panel({ id, title, aside, tools, className = '', defaultFolded =
     return () => void reopen.delete(read);
   }, [id, defaultFolded]);
   const toggle = () => {
-    try {
-      if (id) localStorage.setItem(KEY + id, folded ? '0' : '1');
-    } catch {
-      /* a convenience only */
-    }
+    if (id) remember(KEY + id, folded ? '0' : '1');
     setFolded(!folded);
     for (const f of folds) f();
   };

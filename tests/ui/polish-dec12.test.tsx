@@ -8,7 +8,8 @@ import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { buildLoadout } from '../../src/engine/loadout';
 import { LayoutSchema, type Profile, ProfileSchema } from '../../src/engine/model';
 import { validateLoadout } from '../../src/engine/validate';
-import { BattleTab, SideSummary } from '../../src/ui/components/BattleTab';
+import { BattleTab } from '../../src/ui/components/BattleTab';
+import { SideSummary } from '../../src/ui/components/SideSummary';
 import { APP_TOUR } from '../../src/ui/components/Tour';
 
 afterEach(cleanup);
@@ -82,7 +83,7 @@ describe('checks in plain words', () => {
 
 describe('Gear box: S weapon bonus stat', () => {
   it('a known value shows as the stat itself, with no "known for …" note (user, 2026-12-12)', async () => {
-    const { GearEditor } = await import('../../src/ui/components/SetupEditors');
+    const { GearEditor } = await import('../../src/ui/components/GearEditor');
     const p = loadProfile({ path: 'p.yaml', text: 'basic_stats: { hp: 1M, atk: 100K, initial_block: 0 }\ngear:\n  weapon: { id: everfrozen, rarity: legendary, tier: 0 }\n' }, data).profile!;
     render(<GearEditor data={data} profile={p} update={vi.fn()} loadout={buildLoadout(data, p, LayoutSchema.parse({ placements: [] }))} />);
     const input = screen.getByLabelText(/bonus as shown in game/) as HTMLInputElement;

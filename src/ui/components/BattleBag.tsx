@@ -4,7 +4,7 @@
  */
 import type { GameData } from '../../engine/loader';
 import type { BagSnapshot } from '../../engine/combat/types';
-import { Sprite, spriteOf } from './BagGrid';
+import { Sprite, spriteOf } from './Sprite';
 import { imageUrl } from '../staticData';
 
 type Def = Parameters<typeof spriteOf>[0];

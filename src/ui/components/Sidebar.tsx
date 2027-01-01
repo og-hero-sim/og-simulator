@@ -5,7 +5,7 @@
  */
 import { type ReactNode, useEffect, useState } from 'react';
 import { menuIcon, navIcon } from '../assets';
-import type { Section } from './BattleTab';
+import type { Section } from '../state/battleKinds';
 import { SlideList } from './SlideList';
 
 export type Page = 'bag' | 'battle' | 'optimize' | 'profile' | 'puzzle' | 'editor' | 'data' | 'monster';

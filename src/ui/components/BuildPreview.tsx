@@ -9,10 +9,10 @@ import { buildBlessings, buildHeroes, type Loadout } from '../../engine/loadout'
 import { blessingValue } from '../state/blessingText';
 import { BagPreview } from './BagPreview';
 import { LockPic, Pic } from './Pic';
+import { cap } from '../words';
 
 const icon = (x: unknown) => (x as { icon?: string } | undefined)?.icon;
 const nameOf = (x: unknown, id: string) => (x as { name?: string } | undefined)?.name ?? id;
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (

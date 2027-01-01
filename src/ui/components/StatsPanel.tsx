@@ -5,6 +5,7 @@ import type { LoadoutIssue } from '../../engine/loadout';
 import type { SynergyEntry } from '../../engine/effects/synergy';
 import { formatShown } from '../../engine/numbers';
 import type { ItemFinalStats, PctStat, StatsResult } from '../../engine/stats';
+import { ItemNumberCells, ItemNumberHeads } from './ItemNumbers';
 
 const sign = (n: number) => `${n >= 0 ? '+' : ''}${Number(n.toFixed(2))}`;
 
@@ -148,21 +149,13 @@ function ItemStats({ stats, selected, onSelect }: Props) {
         <table className="stats" style={{ marginTop: 8 }}>
           <thead>
             <tr>
-              <th>Item</th>
-              <th>DMG/hit</th>
-              <th>CD</th>
-              <th>Acc</th>
-              <th>Crit</th>
+              <ItemNumberHeads />
             </tr>
           </thead>
           <tbody>
             {dmgItems.map((s) => (
               <tr key={s.instanceId} className={`clickable${s.instanceId === selected ? ' sel' : ''}`} onClick={() => onSelect(s.instanceId)}>
-                <td>{s.name}</td>
-                <td>{s.damage ? formatShown(s.damage.perHit) : '—'}</td>
-                <td>{s.cooldown ? `${s.cooldown.final.toFixed(2)}s` : '—'}</td>
-                <td>{s.accuracy ? `${s.accuracy.total}%` : '—'}</td>
-                <td>{s.critChance ? `${s.critChance.capped}%` : '—'}</td>
+                <ItemNumberCells s={s} />
               </tr>
             ))}
           </tbody>

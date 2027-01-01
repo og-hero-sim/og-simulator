@@ -10,7 +10,7 @@ import { CLASSES, ItemRarity, PetRarity, slugify } from '../../engine/model';
 import { resolveRatio } from '../../engine/numbers';
 import { useStore } from '../saves';
 import { imageUrl } from '../staticData';
-import { sortPets } from './ProfileEditor';
+import { sortPets } from './PetsEditor';
 import { nameMatches } from '../state/browser';
 import {
   type Draft,

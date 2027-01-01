@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseFootprint } from '../../src/engine/bag';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
-import { SIZE, anchorOf, spriteNudge, spriteOf, spriteScale } from '../../src/ui/components/BagGrid';
+import { SIZE } from '../../src/ui/components/BagGrid';
+import { anchorOf, spriteNudge, spriteOf, spriteScale } from '../../src/ui/components/Sprite';
 
 const data = loadGameDataFromDir(join(__dirname, '..', '..', 'data')).data;
 

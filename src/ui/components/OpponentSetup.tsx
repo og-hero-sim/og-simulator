@@ -11,14 +11,19 @@ import { CLASSES, type EnemyBuild } from '../../engine/model';
 import { assetUrl, classIcon, petCostIcon } from '../assets';
 import { editProfile, gearOutside, pickHero, placeAllGear, swapGear } from '../state/opponentEdit';
 import { rarityColor } from './BagGrid';
-import { BlessingsEditor, GearEditor, LinksEditor, petPoints, PetsEditor, SkinsEditor, type Update } from './SetupEditors';
+import { BlessingsEditor } from './BlessingsEditor';
+import { GearEditor } from './GearEditor';
+import { LinksEditor } from './LinksEditor';
+import { petPoints, PetsEditor } from './PetsEditor';
+import { SkinsEditor } from './SkinsEditor';
+import type { Update } from './setupTypes';
 import { Thumb } from './Chips';
 import { Chips, PicGroups, SlotHost, StarChips } from './SlotPopout';
 import { type SlotTile, SlotTiles, useOpenSlot } from './SlotTiles';
 import type { ReactNode } from 'react';
+import { cap } from '../words';
 
 const heroPic = (h: Hero) => (h.icon ? assetUrl(h.icon) : classIcon(h.class));
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function Group({ label, aside, children }: { label: string; aside?: ReactNode; children: ReactNode }) {
   return (

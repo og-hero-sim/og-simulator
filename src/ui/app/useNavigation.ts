@@ -2,12 +2,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { puzzleSeedFromHash } from '../../engine/placement/code';
 import { monsterCodeFromHash } from '../../engine/saves/monsterCode';
-import type { Section } from '../components/BattleTab';
+import type { Section } from '../state/battleKinds';
 import { MODES, type NavSection, type Page } from '../components/Sidebar';
 import { useLeaving } from '../leaving';
 import type { Settings } from '../settings';
 import { PHONE, useMedia } from '../useMedia';
 import { STEPS, type StepId } from './steps';
+import { remember, remembered } from '../remember';
 
 /** Sidebar entries that aren't a game mode (Profile, Puzzle, Developer). */
 const isOwnPage = (s: NavSection): s is 'profile' | 'puzzle' | 'dev' => s === 'profile' || s === 'puzzle' || s === 'dev';
@@ -32,20 +33,12 @@ export function useNavigation(settings: Settings) {
   }, [monsterLink, puzzleLink]);
   /** The sidebar's mode (or Profile / Developer) the page belongs to (user, 2026-12-12). Remembered in this browser. */
   const [section, setSectionState] = useState<NavSection>(() => {
-    try {
-      const v = localStorage.getItem(SECTION_KEY) as NavSection | null;
-      return v && [...MODES.map((m) => m.id), 'profile', 'dev'].includes(v) ? v : 'chapter';
-    } catch {
-      return 'chapter';
-    }
+    const v = remembered(SECTION_KEY) as NavSection | null;
+    return v && [...MODES.map((m) => m.id), 'profile', 'dev'].includes(v) ? v : 'chapter';
   });
   const setSection = (v: NavSection) => {
     setSectionState(v);
-    try {
-      localStorage.setItem(SECTION_KEY, v);
-    } catch {
-      /* a convenience only */
-    }
+    remember(SECTION_KEY, v);
   };
   /** Phones: the sidebar opens over the page from the ☰ button. */
   const [menuOpen, setMenuOpen] = useState(false);

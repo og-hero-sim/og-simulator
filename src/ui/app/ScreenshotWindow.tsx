@@ -1,7 +1,7 @@
 /** The screenshot import window, and putting what it read in the build. */
 import type { Profile } from '../../engine/model';
 import { ScreenshotImport } from '../components/ScreenshotImport';
-import { petCost, petPoints } from '../components/SetupEditors';
+import { petCost, petPoints } from '../components/PetsEditor';
 import { equipFromScreenshot, importedBag, petsFromScreenshot } from '../state/layoutOps';
 import type { ShownBuild } from './shownBuild';
 import type { BuildEdit } from './useBuildEdit';

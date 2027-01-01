@@ -7,7 +7,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadProfile } from '../../src/engine/loader';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import type { Profile } from '../../src/engine/model';
-import { LinksEditor, PetsEditor, SkinsEditor } from '../../src/ui/components/SetupEditors';
+import { LinksEditor } from '../../src/ui/components/LinksEditor';
+import { PetsEditor } from '../../src/ui/components/PetsEditor';
+import { SkinsEditor } from '../../src/ui/components/SkinsEditor';
 import { DEFAULT_SETTINGS, getSettings, setSettings } from '../../src/ui/settings';
 import { stylesheet } from '../css';
 

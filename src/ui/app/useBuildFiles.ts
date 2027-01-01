@@ -12,6 +12,7 @@ import type { BuildEdit } from './useBuildEdit';
 import type { Loadouts } from './useLoadouts';
 import type { Messages } from './useMessages';
 import type { Saves } from './useSaves';
+import { remember, remembered } from '../remember';
 
 interface Inputs {
   store: SaveStore;
@@ -25,13 +26,7 @@ interface Inputs {
 export function useBuildFiles({ store, data, saves, loadouts: { enemyBuild, enemyName }, setEnemyBuild, say }: Inputs) {
   const { setBuilds, buildModes, setBuildModes, layout, setLayout, layoutName, setLayoutName, setLayoutDirty } = saves;
   /** The build list shows each build's bag (remembered in this browser). */
-  const [previewOn, setPreviewOn] = useState(() => {
-    try {
-      return localStorage.getItem('og-sim/preview-bags') === '1';
-    } catch {
-      return false;
-    }
-  });
+  const [previewOn, setPreviewOn] = useState(() => remembered('og-sim/preview-bags') === '1');
   /** Saved builds' files, read when the list opens with previews on. */
   const [previewTexts, setPreviewTexts] = useState<Record<string, string>>({});
   /** The names of what's in each saved build, for the build list's search. */
@@ -40,11 +35,7 @@ export function useBuildFiles({ store, data, saves, loadouts: { enemyBuild, enem
   const togglePreview = () => {
     const next = !previewOn;
     setPreviewOn(next);
-    try {
-      localStorage.setItem('og-sim/preview-bags', next ? '1' : '0');
-    } catch {
-      /* a convenience only */
-    }
+    remember('og-sim/preview-bags', next ? '1' : '0');
   };
 
   const setBuildMode = (name: string, mode: GameMode | undefined) =>
