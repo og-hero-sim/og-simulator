@@ -2,7 +2,7 @@
  * Secrets and server settings, from the environment only (on the server: /etc/og-bot/env, readable by the bot's user
  * alone). Never put these in the repo or config.yaml.
  */
-export interface Env {
+interface Env {
   discordToken: string;
   anthropicKey: string;
   /** The channel with the listing and the submit buttons (private threads open under it). */

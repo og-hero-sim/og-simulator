@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 /** Monster builder bag (user, 2026-12-13: "You need to color code this stuff, This is illegible"): every placed item has its own colour, the same in the grid and the list, and a clear outline. */
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -8,6 +7,7 @@ import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { emptyMonster, encodeMonsterCode } from '../../src/engine/saves/monsterCode';
 import { MonsterMaker } from '../../src/ui/components/MonsterMaker';
 import { blankCustomItem, place, placementColors, PLACEMENT_COLORS } from '../../src/ui/state/monsterOps';
+import { stylesheet } from '../css';
 
 const data = loadGameDataFromDir(join(__dirname, '..', '..', 'data')).data;
 afterEach(cleanup);
@@ -64,9 +64,8 @@ describe('monster bag colours', () => {
     render(<MonsterMaker data={data} />);
     const main = document.querySelector<HTMLElement>('.main.monster-maker')!;
     expect(main.style.gridTemplateColumns).toBe('');
-    const css = readFileSync(join(__dirname, '..', '..', 'src', 'ui', 'styles.css'), 'utf8');
-    expect(css).toMatch(/@media \(max-width: 820px\) \{ \.main\.monster-maker \{ grid-template-columns: minmax\(0, 1fr\); \} \}/);
-    expect(css).toMatch(/\.monster-maker \.mname \{[^}]*text-overflow: ellipsis/);
+    expect(stylesheet).toMatch(/@media \(max-width: 820px\) \{ \.main\.monster-maker \{ grid-template-columns: minmax\(0, 1fr\); \} \}/);
+    expect(stylesheet).toMatch(/\.monster-maker \.mname \{[^}]*text-overflow: ellipsis/);
   });
 });
 

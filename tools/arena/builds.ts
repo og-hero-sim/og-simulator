@@ -14,7 +14,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ARENA_CODE, decodeEntry } from '../../src/engine/arena/code';
-import { type ArenaEntry, arenaRules, entryIssues, fromArenaBuild, leagueRatings, limitsOf } from '../../src/engine/arena/league';
+import { type ArenaEntry, arenaRules, fromArenaBuild, leagueRatings } from '../../src/engine/arena/league';
 import { shownRating } from '../../src/engine/arena/groups';
 import { arenaSeedParts } from '../../src/engine/arena/puzzle';
 import { type Found, arenaFile, leagueBuilds, standings } from '../../src/engine/arena/standings';
@@ -46,7 +46,6 @@ function approved(league: string): Found[] {
 }
 
 function finish(league: string): ArenaBuild[] {
-  const limits = limitsOf(data, league)!;
   const state = existsSync(out(league)) ? (JSON.parse(readFileSync(out(league), 'utf8')) as { members: { entry: ArenaEntry }[] }) : { members: [] };
   const here = leagueBuilds(data, league).map((b): Found => ({ entry: fromArenaBuild(b), ...(b.by ? { by: b.by } : {}) }));
   const players = [...here.filter((f) => f.by), ...approved(league)];

@@ -116,7 +116,7 @@ export interface BreakdownTab {
   damage: number;
 }
 
-export interface BreakdownView {
+interface BreakdownView {
   side: Side;
   luck: Luck | null;
   tabs: BreakdownTab[];
@@ -148,7 +148,7 @@ const FIXED: Record<string, { label: string; unit: BreakdownTab['unit'] }> = {
 };
 
 /** A tab's name and unit from its category. */
-export function categoryInfo(category: string, names: BreakdownNames): { label: string; unit: BreakdownTab['unit'] } {
+function categoryInfo(category: string, names: BreakdownNames): { label: string; unit: BreakdownTab['unit'] } {
   if (FIXED[category]) return FIXED[category]!;
   const [head, rest = ''] = category.split(/:(.*)/s, 2) as [string, string?];
   if (head === 'status') return { label: rest === 'picked' ? 'Most common debuff' : names.status(rest), unit: 'stacks' };

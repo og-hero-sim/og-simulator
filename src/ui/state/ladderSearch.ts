@@ -8,8 +8,9 @@ import type { ShownBuild } from '../../engine/arena/ladder';
 import { gearIds, linkInfo } from '../../engine/arena/league';
 import type { GameData } from '../../engine/loader';
 import { nameMatches } from './browser';
+import { remember, rememberedJson } from '../remember';
 
-export interface Metric {
+interface Metric {
   id: string;
   name: string;
   unit?: '%' | '★' | '+' | 'K';
@@ -61,31 +62,24 @@ const KEY = 'og-sim/ladder-search';
 const count = (x: unknown): number => (typeof x === 'number' && Number.isInteger(x) && x > 0 ? x : 0);
 
 export function loadLadderSearch(): LadderSearch {
-  try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<LadderSearch>;
-    const ranges = Object.entries(v.ranges ?? {}).flatMap(([id, r]) => {
-      const ok = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : undefined);
-      const [min, max] = [ok(r?.min), ok(r?.max)];
-      return METRICS.some((m) => m.id === id) && (min !== undefined || max !== undefined) ? [[id, { ...(min !== undefined ? { min } : {}), ...(max !== undefined ? { max } : {}) }] as const] : [];
-    });
-    return {
-      text: typeof v.text === 'string' ? v.text : '',
-      sort: metricOf(String(v.sort)).id,
-      up: v.up === true,
-      ranges: Object.fromEntries(ranges),
-      mine: { on: v.mine?.on === true, have: Object.fromEntries(Object.entries(v.mine?.have ?? {}).filter(([, n]) => count(n))), copies: count(v.mine?.copies) },
-    };
-  } catch {
-    return NO_SEARCH;
-  }
+  const v = rememberedJson<Partial<LadderSearch> | null>(KEY, {});
+  if (!v) return NO_SEARCH;
+  const ranges = Object.entries(v.ranges ?? {}).flatMap(([id, r]) => {
+    const ok = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : undefined);
+    const [min, max] = [ok(r?.min), ok(r?.max)];
+    return METRICS.some((m) => m.id === id) && (min !== undefined || max !== undefined) ? [[id, { ...(min !== undefined ? { min } : {}), ...(max !== undefined ? { max } : {}) }] as const] : [];
+  });
+  return {
+    text: typeof v.text === 'string' ? v.text : '',
+    sort: metricOf(String(v.sort)).id,
+    up: v.up === true,
+    ranges: Object.fromEntries(ranges),
+    mine: { on: v.mine?.on === true, have: Object.fromEntries(Object.entries(v.mine?.have ?? {}).filter(([, n]) => count(n))), copies: count(v.mine?.copies) },
+  };
 }
 
 export function saveLadderSearch(s: LadderSearch): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(s));
-  } catch {
-    /* a convenience only */
-  }
+  remember(KEY, JSON.stringify(s));
 }
 
 /** Whether my Mythics make this build: every Mythic piece it has, and enough copies for its weapon's +x. They move freely between weapons, so it's one number. */
@@ -94,7 +88,7 @@ export function canMake(data: GameData, mine: LadderSearch['mine'], b: ShownBuil
 }
 
 /** All names in a build: hero, class, name, player, items, gear, pets, links, skins and blessings. */
-export function namesIn(data: GameData, b: ShownBuild): string[] {
+function namesIn(data: GameData, b: ShownBuild): string[] {
   const e = b.entry;
   const hero = data.heroes.get(e.hero)!;
   const of = (ids: readonly string[] | undefined, from: ReadonlyMap<string, { name: string }>) => [...new Set(ids ?? [])].flatMap((id) => from.get(id)?.name ?? []);
@@ -107,7 +101,7 @@ export function namesIn(data: GameData, b: ShownBuild): string[] {
 }
 
 /** Each part between commas has to be somewhere in the build: as one name, or its words each in a name ("rose spike"). */
-export function textMatches(names: readonly string[], text: string): boolean {
+function textMatches(names: readonly string[], text: string): boolean {
   const some = (q: string) => names.some((n) => nameMatches(n, q));
   return text.split(',').map((x) => x.trim()).filter(Boolean).every((q) => some(q) || q.split(/\s+/).every(some));
 }

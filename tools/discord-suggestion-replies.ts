@@ -39,7 +39,7 @@ export interface PullRequestInfo {
   merged_at?: string | null;
 }
 
-export interface SuggestionReply {
+interface SuggestionReply {
   /** The forum post (a thread) to reply in. */
   threadId: string;
   /** The link as written in the PR, for logs. */
@@ -49,7 +49,7 @@ export interface SuggestionReply {
 }
 
 /** The lines of a "## <name>" section (until the next heading of the same or a higher level), or null if absent. */
-export function sectionLines(body: string | null | undefined, name: RegExp): string[] | null {
+function sectionLines(body: string | null | undefined, name: RegExp): string[] | null {
   if (!body) return null;
   const lines = body.replace(/\r\n/g, '\n').replace(/<!--[\s\S]*?-->/g, '').split('\n');
   const start = lines.findIndex((l) => {
@@ -159,7 +159,7 @@ export function replyMessage(reply: SuggestionReply, pr: PullRequestInfo, siteUr
   return fitToLimit(`${header}\n${withoutPulls(text)}${footer}`, max);
 }
 
-export interface PlannedReply {
+interface PlannedReply {
   threadId: string;
   link: string;
   content: string;

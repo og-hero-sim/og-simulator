@@ -10,7 +10,7 @@ import type { ItemNote, StoredMonster } from './store';
 const COLS = 'ABCDEF';
 const cellName = (i: number, width: number) => `${COLS[i % width]}${Math.floor(i / width) + 1}`;
 /** A number as the game writes it, without losing digits (45840000 → "45.84M"; formatShown rounds to 3). */
-export function exact(n: number): string | number {
+function exact(n: number): string | number {
   for (const [div, suf] of [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']] as const) {
     if (Math.abs(n) >= div) {
       const v = Number((n / div).toFixed(4));

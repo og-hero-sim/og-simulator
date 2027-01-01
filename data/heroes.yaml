@@ -938,7 +938,7 @@
     - {stars: 7, item: reroll_sale_card}
   skill_effects:
     magical_aptitude: {status: complete, effects: [{text: Increase all DMG by 5%., trigger: passive, target: player, action: add_player_stat, player_stat: all_dmg_increase, amount: 5}]}
-    master_negotiator: {status: shop, effects: []}
+    master_negotiator: {status: shop, effects: [], shop: {extra_sale_pct: 15}, notes: "[UNVERIFIED] Every shop rolls for it, rerolls too, and the extra item is drawn like the others."}
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Mage
   verified: false

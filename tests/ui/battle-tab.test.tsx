@@ -11,7 +11,7 @@ import { BattlePanel } from '../../src/ui/components/BattlePanel';
 import { BuildPicker } from '../../src/ui/components/BuildPicker';
 import { ItemBrowser } from '../../src/ui/components/ItemBrowser';
 import { Panel } from '../../src/ui/components/Panel';
-import { SkinsEditor } from '../../src/ui/components/SetupEditors';
+import { SkinsEditor } from '../../src/ui/components/SkinsEditor';
 import { availableSupplies } from '../../src/engine/validate';
 import { itemWorth } from '../../src/ui/state/worth';
 
@@ -164,7 +164,7 @@ describe('build picker: temp build, rename, search, previews', () => {
     expect(screen.getByText('bag of temp')).toBeTruthy();
     const card = screen.getByText('bag of raven').closest('.picker-card')!;
     // The name is the caption above the bag.
-    expect(card.querySelector('.picker-caption')!.textContent).toMatch(/^raven/);
+    expect(card.firstElementChild!.textContent).toMatch(/^raven/);
   });
 });
 

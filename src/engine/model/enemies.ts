@@ -10,7 +10,7 @@ import { ProfileSchema } from './profile';
  * auras) and bag. With a build, the enemy's hp / atk / block / attacks are ignored: everything comes
  * from the build, as for me. Resistances, immunities and starting statuses still add on top.
  */
-export const EnemyBuildSchema = z
+const EnemyBuildSchema = z
   .object({
     profile: ProfileSchema,
     placements: z.array(LayoutPlacementSchema).default([]),
@@ -27,7 +27,7 @@ export type EnemyBuild = z.infer<typeof EnemyBuildSchema>;
 /** execute: Execute effects do nothing; hp_based: damage worked out from its max HP does nothing (raid bosses, SPEC §7.5). */
 export const IMMUNITIES = ['burn', 'poison', 'freeze', 'stun', 'weapon_attack', 'spike', 'execute', 'hp_based'] as const;
 
-export const EnemyAttack = z
+const EnemyAttack = z
   .object({
     name: z.string().optional(),
     /** Flat damage per hit. */
@@ -48,7 +48,7 @@ export const EnemyAttack = z
  * An attack of an enemy in data/enemies.yaml: a weapon in its bag. On top of a typed-in attack it can have no
  * cooldown of its own (only something else sets it off), and a Powerful Attack that a tool triggers.
  */
-export const EnemyWeapon = EnemyAttack.extend({
+const EnemyWeapon = EnemyAttack.extend({
   /** Missing: it never attacks on its own. */
   cooldown: z.number().positive().optional(),
   /**
@@ -77,7 +77,7 @@ export const EnemyWeapon = EnemyAttack.extend({
 }).strict();
 
 /** An item in an enemy's bag that isn't a weapon. Its effects are ordinary item effects. */
-export const EnemyTool = z
+const EnemyTool = z
   .object({
     name: z.string().min(1),
     /** Names of the attacks under its dots (items_under_dots, watch: dots). */

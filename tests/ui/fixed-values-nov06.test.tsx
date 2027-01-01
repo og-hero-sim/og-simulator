@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { loadProfile } from '../../src/engine/loader';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import type { Profile } from '../../src/engine/model';
-import { BlessingsEditor, PetsEditor } from '../../src/ui/components/SetupEditors';
+import { BlessingsEditor } from '../../src/ui/components/BlessingsEditor';
+import { PetsEditor } from '../../src/ui/components/PetsEditor';
 
 afterEach(cleanup);
 

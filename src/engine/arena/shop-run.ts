@@ -10,6 +10,7 @@
  * - The merge pet is kept for a few merges at once while it might not come back; without it nothing is merged for profit.
  * - Items a skin's quest takes are bought, after what the bag needs, when one costs at most twice what it takes off the cheapest way to finish the quest.
  * - Real players make more with the merge pet than this player does: `extra_by_stars` is what's missing.
+ * - A skill can add one more item on sale to some of the shops (`extraSalePct`).
  * - The pet with its own shop opens it at the start, and rerolls it while it shows nothing the build needs.
  * The shops are the same for every build of a hero, so two builds are compared on the same luck.
  */
@@ -18,7 +19,7 @@ import type { GameData } from '../loader';
 import { Rng } from '../rng';
 import type { Sacrifice } from './sacrifice';
 
-export interface ShopTrip {
+interface ShopTrip {
   hero: string;
   /** What the bag should have at the end (gear left out: it's free). */
   items: readonly string[];
@@ -31,6 +32,8 @@ export interface ShopTrip {
   runs?: number;
   /** What a skin's quest takes. */
   sacrifice?: Sacrifice;
+  /** The chance (%) of one more item on sale in every shop (hero skills). */
+  extraSalePct?: number;
 }
 
 export interface ShopTripResult {
@@ -69,6 +72,8 @@ interface Shops {
   /** Per run: the merge pet's and special shop's own draws. */
   special: string[][][];
   luck: number[][];
+  /** Per run, per reroll: the one more item a skill can add, and its roll (0 to 100). */
+  extra: { id: string; roll: number }[][];
   recipes: Recipe[];
   /** Items worth holding for a merge. */
   useful: Set<string>;
@@ -94,19 +99,21 @@ export function shopsOf(data: GameData, hero: string, runs = RUNS): Shops {
   const regular: Shops['regular'] = [];
   const special: Shops['special'] = [];
   const luck: number[][] = [];
+  const extra: Shops['extra'] = [];
   for (let run = 0; run < runs; run++) {
     const rng = new Rng(`shop-run|${run}`);
     const any = <T,>(xs: readonly T[]) => xs[rng.int(xs.length)]!;
-    regular.push(
-      Array.from({ length: cfg.max_rerolls + 1 }, () =>
-        Array.from({ length: cfg.slots }, () => {
-          let at = rng.next() * total;
-          const kind = kinds.find(([, w]) => (at -= w) < 0)?.[0] ?? 'merged';
-          const list = kind === 'merged' ? any(shown) : plain[kind];
-          return list?.length ? { id: any(list), sale: kind === 'merged' || rng.next() * 100 < cfg.other_sale_pct } : null;
-        }).filter((x) => !!x),
-      ),
-    );
+    const draw = (rng: Rng) => {
+      const any = <T,>(xs: readonly T[]) => xs[rng.int(xs.length)]!;
+      let at = rng.next() * total;
+      const kind = kinds.find(([, w]) => (at -= w) < 0)?.[0] ?? 'merged';
+      const list = kind === 'merged' ? any(shown) : plain[kind];
+      return list?.length ? { id: any(list), sale: kind === 'merged' || rng.next() * 100 < cfg.other_sale_pct } : null;
+    };
+    regular.push(Array.from({ length: cfg.max_rerolls + 1 }, () => Array.from({ length: cfg.slots }, () => draw(rng)).filter((x) => !!x)));
+    // Its own luck, so a build without the skill sees the same shops as ever.
+    const more = new Rng(`shop-run-extra|${run}`);
+    extra.push(Array.from({ length: cfg.max_rerolls + 1 }, () => ({ roll: more.next() * 100, id: draw(more)?.id ?? '' })));
     const most = (xs: number[]) => Math.max(...xs);
     special.push(Array.from({ length: 1 + most(cfg.merged_shop.rerolls_by_stars) }, () => Array.from({ length: most(cfg.merged_shop.items_by_stars) }, () => any(any(shown)))));
     luck.push(Array.from({ length: 60 }, () => rng.next()));
@@ -118,7 +125,7 @@ export function shopsOf(data: GameData, hero: string, runs = RUNS): Shops {
     for (const c of needs) if (!kept(c)) used.set(c, (used.get(c) ?? 0) + 1);
     return { id: i.id, used: [...used], tools: needs.filter(kept), gain: sellPrice(data, i.id) - [...used].reduce((a, [c, n]) => a + n * sellPrice(data, c), 0) };
   });
-  const out: Shops = { regular, special, luck, recipes, useful: new Set(recipes.flatMap((r) => [...r.used.map(([c]) => c), ...r.tools])) };
+  const out: Shops = { regular, special, luck, extra, recipes, useful: new Set(recipes.flatMap((r) => [...r.used.map(([c]) => c), ...r.tools])) };
   mine.set(key, out);
   return out;
 }
@@ -301,7 +308,9 @@ export function shopTrip(data: GameData, trip: ShopTrip): ShopTripResult {
 
     let rerolls = 0;
     for (;;) {
-      for (const { id, sale } of shops.regular[run]![rerolls]!) {
+      const more = shops.extra[run]![rerolls]!;
+      const offers = more.id && more.roll < (trip.extraSalePct ?? 0) ? [...shops.regular[run]![rerolls]!, { id: more.id, sale: true }] : shops.regular[run]![rerolls]!;
+      for (const { id, sale } of offers) {
         const price = sale ? Math.ceil((value(id) * cfg.sale_price_pct) / 100) : value(id);
         const put = given && toCover() ? given.put(covered, id) : null;
         if (coins + (stock.size ? worth() : 0) >= price && place(id)) {

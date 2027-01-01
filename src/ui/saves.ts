@@ -8,7 +8,7 @@ import { createContext, useContext } from 'react';
 import type { SourceFile } from '../engine/loader';
 import { BUILD_NAME_RE, BUILD_NAME_RULE } from '../engine/saves/names';
 import { readEdits, removeEdit, upsertEdit, writeEdits } from '../engine/userEdits';
-import { deleteManualEntry, fetchSnapshot, saveManualEntry } from './api';
+import { deleteManualEntry, fetchSnapshot, saveManualEntry, okResponse } from './api';
 import { bundledData } from './staticData';
 
 export interface SaveStore {
@@ -38,34 +38,21 @@ function checkName(name: string) {
   if (!BUILD_NAME_RE.test(name)) throw new Error(`"${name}" can't be a build name (${BUILD_NAME_RULE}).`);
 }
 
-async function ok(res: Response): Promise<Response> {
-  if (!res.ok) {
-    let msg = `${res.status} ${res.statusText}`;
-    try {
-      msg = ((await res.json()) as { error?: string }).error ?? msg;
-    } catch {
-      /* not JSON */
-    }
-    throw new Error(msg);
-  }
-  return res;
-}
-
 /** The dev server's file API (src/server). */
 export function fileStore(): SaveStore {
   const url = (name: string) => `/api/layouts/${encodeURIComponent(name)}`;
   return {
     kind: 'files',
     where: (name) => (name === undefined ? 'profile/profile.yaml' : `layouts/${name}.yaml`),
-    readAccount: async () => ((await (await ok(await fetch('/api/profile'))).json()) as { text: string | null }).text,
-    writeAccount: async (text) => void (await ok(await fetch('/api/profile', { method: 'PUT', body: text }))),
-    listBuilds: async () => (await (await ok(await fetch('/api/layouts'))).json()) as string[],
-    readBuild: async (name) => (await ok(await fetch(url(name)))).text(),
+    readAccount: async () => ((await (await okResponse(await fetch('/api/profile'))).json()) as { text: string | null }).text,
+    writeAccount: async (text) => void (await okResponse(await fetch('/api/profile', { method: 'PUT', body: text }))),
+    listBuilds: async () => (await (await okResponse(await fetch('/api/layouts'))).json()) as string[],
+    readBuild: async (name) => (await okResponse(await fetch(url(name)))).text(),
     writeBuild: async (name, text) => {
       checkName(name);
-      await ok(await fetch(url(name), { method: 'PUT', body: text }));
+      await okResponse(await fetch(url(name), { method: 'PUT', body: text }));
     },
-    deleteBuild: async (name) => void (await ok(await fetch(url(name), { method: 'DELETE' }))),
+    deleteBuild: async (name) => void (await okResponse(await fetch(url(name), { method: 'DELETE' }))),
     readData: async () => (await fetchSnapshot()).data,
     writeEdit: (category, entry) => saveManualEntry(category, entry),
     deleteEdit: (category, id) => deleteManualEntry(category, id),
@@ -146,7 +133,7 @@ export const useStore = (): SaveStore => useContext(StoreContext) ?? fileStore()
 const DRAFT_KEY = `${PREFIX}draft`;
 
 /** The build being edited, kept while it has unsaved changes so closing the tab doesn't lose them. */
-export interface Draft {
+interface Draft {
   /** The saved build it started from ('' = a new build). */
   name: string;
   /** The build, as a build file. */

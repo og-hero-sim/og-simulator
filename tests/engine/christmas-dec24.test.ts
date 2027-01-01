@@ -3,11 +3,11 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { validateLoadout } from '../../src/engine/validate';
 import { runBattle } from '../../src/engine/combat/battle';
-import { carriedCounterSources } from '../../src/engine/combat/setup';
+import { carriedCounterSources } from '../../src/engine/combat/skillSources';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { type Loadout, buildLoadout } from '../../src/engine/loadout';
 import { ItemEffectSchema, LayoutSchema, ProfileSchema } from '../../src/engine/model';
-import { shopItemsFor } from '../../src/engine/optimize';
+import { shopItemsFor } from '../../src/engine/optimizer/arrange';
 import { readBuild, writeBuild } from '../../src/engine/saves';
 import { ENEMY, combatData, combatLoadout } from '../combat-fixture';
 

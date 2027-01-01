@@ -8,9 +8,9 @@ import { type FoundGrid, cellColourMask, findGrids } from '../../src/engine/scre
 import { type RgbaImage, crop, resampleArea } from '../../src/engine/screenshot/image';
 import type { BotConfig, Region } from './config';
 
-export type ShotKind = 'enemy' | 'card' | 'battle' | 'result' | 'unknown';
+type ShotKind = 'enemy' | 'card' | 'battle' | 'result' | 'unknown';
 
-export interface Crop {
+interface Crop {
   /** What the crop shows, as told to Claude ("enemy screen 2: traits, HP and bag"). */
   label: string;
   role: 'enemy' | 'name' | 'card' | 'bag' | 'header' | 'power' | 'whole';
@@ -57,7 +57,7 @@ export function encodePng(img: RgbaImage): Buffer {
 
 // ------------------------------------------------------------------ regions
 
-export interface Box {
+interface Box {
   x: number;
   y: number;
   w: number;
@@ -74,7 +74,7 @@ export function regionBox(img: RgbaImage, g: FoundGrid, r: Region): Box {
 }
 
 /** Mean and spread of all colour values in a box. */
-export function boxStats(img: RgbaImage, b: Box): { mean: number; std: number } {
+function boxStats(img: RgbaImage, b: Box): { mean: number; std: number } {
   let n = 0;
   let sum = 0;
   let sq = 0;
@@ -135,7 +135,7 @@ function whole(img: RgbaImage, label: string): Crop {
  * pure white and right next to the empty-cell colour. An item's own white parts (a Snowball, a ring's shine) also
  * count a little, which is why `markTapped` compares screenshots instead of trusting one alone.
  */
-export function outlineCounts(img: RgbaImage, g: FoundGrid): number[] {
+function outlineCounts(img: RgbaImage, g: FoundGrid): number[] {
   const bag = cellColourMask(img);
   const { width: W, height: H, data } = img;
   const reach = Math.max(2, Math.round(g.pitch / 45)); // about half an art pixel
@@ -163,7 +163,7 @@ const CELL = 32;
 const EDGE = 8;
 
 /** How white the bag is, spot by spot (the lowest colour value of the whitest pixel in each spot, so thin lines survive). */
-export function bagWhiteness(img: RgbaImage, g: FoundGrid): Uint8Array {
+function bagWhiteness(img: RgbaImage, g: FoundGrid): Uint8Array {
   const w = g.cols * CELL + 2 * EDGE, h = g.rows * CELL + 2 * EDGE;
   const step = g.pitch / CELL;
   const out = new Uint8Array(w * h);
@@ -216,7 +216,7 @@ function enclosed(wall: Uint8Array, w: number, h: number): Uint8Array {
  * The tapped item's exact cells, whatever its shape: the white outline that isn't on the other screenshots, filled
  * in like a mask. Empty when no closed outline is found: better no answer than half an item.
  */
-export function outlinedCells(own: Uint8Array, others: readonly Uint8Array[], cols: number, rows: number): number[] {
+function outlinedCells(own: Uint8Array, others: readonly Uint8Array[], cols: number, rows: number): number[] {
   const w = cols * CELL + 2 * EDGE, h = rows * CELL + 2 * EDGE;
   for (const white of WHITES) {
     const line = own.map((v) => (v >= white ? 1 : 0));
@@ -273,7 +273,7 @@ export function outlinedCells(own: Uint8Array, others: readonly Uint8Array[], co
 }
 
 /** "B2": column letter A.., row number 1.. (the names Claude is told to use). */
-export const cellName = (col: number, row: number) => `${String.fromCharCode(65 + col)}${row + 1}`;
+const cellName = (col: number, row: number) => `${String.fromCharCode(65 + col)}${row + 1}`;
 
 const sameGrid = (a: FoundGrid, b: FoundGrid) =>
   a.cols === b.cols && a.rows === b.rows && Math.abs(a.pitch - b.pitch) <= a.pitch * 0.03 && Math.abs(a.x - b.x) <= a.pitch * 0.1 && Math.abs(a.y - b.y) <= a.pitch * 0.1;

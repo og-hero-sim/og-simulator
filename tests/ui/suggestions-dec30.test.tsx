@@ -7,7 +7,7 @@ import { loadProfile } from '../../src/engine/loader';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { buildLoadout } from '../../src/engine/loadout';
 import { LayoutSchema } from '../../src/engine/model';
-import { GearEditor } from '../../src/ui/components/SetupEditors';
+import { GearEditor } from '../../src/ui/components/GearEditor';
 import { HOLD_MS, beginDrag, dragState } from '../../src/ui/drag';
 import { useLeaving } from '../../src/ui/leaving';
 import { DEFAULT_SETTINGS, getSettings, reloadSettings, setSettings } from '../../src/ui/settings';

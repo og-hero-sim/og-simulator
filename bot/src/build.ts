@@ -21,8 +21,6 @@ import {
 } from '../../src/engine/saves/monsterCode';
 import type { Reading } from './extract';
 
-/** Text compared loosely: case, spaces, punctuation and the wiki's _(…)_ markup ignored. */
-const normText = (s: string) => s.toLowerCase().replace(/[_*()]/g, '').replace(/[^a-z0-9%]+/g, ' ').trim();
 
 export const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
 
@@ -57,7 +55,7 @@ function levenshtein(a: string, b: string): number {
   return d[b.length]!;
 }
 
-export interface NameMatch {
+interface NameMatch {
   id: string | null;
   /** Close to a game name but not equal: flagged for the owner, never fixed. */
   nearly?: string;
@@ -90,7 +88,7 @@ export function fitShape(shape: readonly MonsterCell[], cells: readonly MonsterC
 }
 
 /** An item screenshot whose tapped item the bot found in the bag itself. */
-export interface TappedItem {
+interface TappedItem {
   screenshot: number;
   /** Bag cells like "B2". */
   cells: string[];
@@ -139,7 +137,7 @@ export interface BuiltMonster {
   traits: Reading['monsters'][number]['traits'];
 }
 
-export interface BuildOptions {
+interface BuildOptions {
   site: string;
   /** "66-1" etc., written in the code's notes. */
   label: string;

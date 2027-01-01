@@ -13,7 +13,7 @@ import { decodeLeagueBuild, encodeLeagueBuild } from './code';
 import { type ArenaEntry, arenaRules, bought, entryIssues, isSameBuild, keepSetup, limitsOf, linkChoices, mythicPieces } from './league';
 import { tooDear } from './realism';
 
-export interface DrawnBuild {
+interface DrawnBuild {
   /** With the league's account (OGL1). */
   code: string;
   name: string;

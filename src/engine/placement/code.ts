@@ -6,9 +6,9 @@
  * The seed makes the puzzle again and `check` says whether it came out with the same items and bag (game data
  * changes now and then), so a code from an old page is refused instead of read wrong.
  */
-import { isSpawnItem, wantedSpawns } from '../combat/setup';
+import { isSpawnItem, wantedSpawns } from '../combat/spawns';
 import { type Slot, slotIssue } from '../enhanced';
-import { tryLayout } from '../optimize';
+import { tryLayout } from '../optimizer/arrange';
 import type { GameData } from '../loader';
 import { buildLoadout } from '../loadout';
 import type { LayoutData } from '../model';
@@ -47,7 +47,7 @@ export function encodePuzzle(data: GameData, p: Puzzle, placements: readonly Pla
   return [HEAD, p.seed, puzzleCheck(data, p), spots.join(''), ...(more.length ? [more.join('')] : [])].join('.');
 }
 
-export type ReadPuzzle = { ok: true; puzzle: Puzzle; placements: Placement[]; /** Enhanced slots I marked. */ slots: Slot[] } | { ok: false; why: 'unreadable' | 'changed' | 'does_not_fit' };
+type ReadPuzzle = { ok: true; puzzle: Puzzle; placements: Placement[]; /** Enhanced slots I marked. */ slots: Slot[] } | { ok: false; why: 'unreadable' | 'changed' | 'does_not_fit' };
 
 /** Reads a code: `changed` means the puzzle has other items now (the page or this copy of the data is older). */
 export function decodePuzzle(data: GameData, code: string): ReadPuzzle {

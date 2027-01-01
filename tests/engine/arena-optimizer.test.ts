@@ -1,9 +1,11 @@
 /** Arena mode, the enemy kind from its items, and the optimizer's rotation / link / starting-equipment rules. */
 import { describe, expect, it } from 'vitest';
 import { runBattle } from '../../src/engine/combat/battle';
-import { enemyKind, hasPlayerItems } from '../../src/engine/combat/setup';
+import { enemyKind, hasPlayerItems } from '../../src/engine/combat/enemy';
 import { LayoutSchema } from '../../src/engine/model';
-import { type OptimizeOptions, activity, balanced, distinctRotations, fixIdle, optimize, optimizeMany, optimizeStaged, tryLayout, withMyBaseStats } from '../../src/engine/optimize';
+import { type OptimizeOptions, optimize, optimizeMany, optimizeStaged, withMyBaseStats } from '../../src/engine/optimize';
+import { activity, distinctRotations, fixIdle, tryLayout } from '../../src/engine/optimizer/arrange';
+import { balanced } from '../../src/engine/optimizer/score';
 import { buildLoadout } from '../../src/engine/loadout';
 import { DATA_, ENEMY, combatData, combatLoadout, combatProfile } from '../combat-fixture';
 

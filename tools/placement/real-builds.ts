@@ -13,7 +13,7 @@ import { parse } from 'yaml';
 import { accountIn, decodeOwnBuild } from '../../src/engine/arena/account';
 import { encodeLeagueBuild } from '../../src/engine/arena/code';
 import { type ArenaEntry, limitsOf } from '../../src/engine/arena/league';
-import { isSpawnItem } from '../../src/engine/combat/setup';
+import { isSpawnItem } from '../../src/engine/combat/spawns';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 
 /** This much of two bags the same = the same build. */

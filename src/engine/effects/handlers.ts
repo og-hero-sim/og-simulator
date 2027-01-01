@@ -77,7 +77,7 @@ export interface EffectApi {
 }
 
 /** `ev` = the item whose event fired the trigger, if any. */
-export type Handler = (api: EffectApi, owner: CombatItem, effect: ItemEffect, index: number, depth: number, ev?: CombatItem) => void;
+type Handler = (api: EffectApi, owner: CombatItem, effect: ItemEffect, index: number, depth: number, ev?: CombatItem) => void;
 
 /** Combatant an effect targets: 'player' = the owner's side, 'enemy' = the other side. */
 const who = (api: EffectApi, owner: CombatItem, effect: ItemEffect, fallback: 'player' | 'enemy'): Combatant => {

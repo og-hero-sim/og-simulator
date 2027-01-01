@@ -55,7 +55,7 @@ const press = (label: string, style: number, custom_id: string) => ({ type: 2, s
 export const setupButtons = (userId: string, officialRoleId: string | null) =>
   row(press('Create', 3, `${ID.create}:${userId}:${officialRoleId ?? 'new'}`), press('Cancel', 2, `${ID.cancel}:${userId}:-`));
 
-export const goalText = (p: PuzzleFacts) => (p.goal !== 'damage' ? `Beat **${p.opponent}**` : 'Deal the most damage in 30 seconds');
+const goalText = (p: PuzzleFacts) => (p.goal !== 'damage' ? `Beat **${p.opponent}**` : 'Deal the most damage in 30 seconds');
 export const puzzleUrl = (site: string, what: string) => `${site}#puzzle=${what}`;
 
 export function dailyPost(site: string, day: string, p: PuzzleFacts, winners: string[]) {

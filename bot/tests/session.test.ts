@@ -126,13 +126,13 @@ describe('a submission, question by question', () => {
 
   it('plans a full chapter: every round not known; a gauntlet asks per burst', () => {
     const known = new Set([3, 6]);
-    expect(runPlan(66, 12, false, 4, (w) => known.has(w))).toEqual({ todo: [1, 2, 4, 5, 7, 8, 9, 10, 11, 12], known: [3, 6] });
-    expect(runPlan(66, 12, true, 4, (w) => [1, 2, 3, 4].includes(w))).toEqual({ todo: [5, 9], known: [1, 2, 3, 4] });
-    expect(runPlan(66, 12, true, 4, (w) => w === 2)).toEqual({ todo: [1, 5, 9], known: [2] });
+    expect(runPlan(12, false, 4, (w) => known.has(w))).toEqual({ todo: [1, 2, 4, 5, 7, 8, 9, 10, 11, 12], known: [3, 6] });
+    expect(runPlan(12, true, 4, (w) => [1, 2, 3, 4].includes(w))).toEqual({ todo: [5, 9], known: [1, 2, 3, 4] });
+    expect(runPlan(12, true, 4, (w) => w === 2)).toEqual({ todo: [1, 5, 9], known: [2] });
   });
 
   it('a full chapter run: gauntlet first, a batch per missing round, skip, extra round, then Send all', () => {
-    const plans = { normal: runPlan(66, 8, false, 4, (w) => w === 6), gauntlet: runPlan(66, 8, true, 4, () => false) };
+    const plans = { normal: runPlan(8, false, 4, (w) => w === 6), gauntlet: runPlan(8, true, 4, () => false) };
     let t = newRun(newTicket(1, 'u', 'questions'), 66, plans);
     expect(t.mode).toBe('chapter');
     expect(t.step).toMatchObject({ q: 'gauntlet' });

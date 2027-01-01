@@ -22,7 +22,7 @@ type Kind =
   | { t: 'yaml'; hint: string };
 
 /** Every effect parameter and how to edit it (from model/effects.ts). */
-export const FIELDS: Record<string, { kind: Kind; label: string }> = {
+const FIELDS: Record<string, { kind: Kind; label: string }> = {
   text: { kind: { t: 'text' }, label: 'Description' },
   trigger: { kind: { t: 'enum', options: TRIGGERS }, label: 'Trigger' },
   action: { kind: { t: 'enum', options: ACTIONS }, label: 'Action' },
@@ -233,19 +233,11 @@ export function EffectForm({ effect, onChange, onRemove, data }: { effect: Effec
       case 'text':
         return <input aria-label={aria} value={typeof v === 'string' ? v : ''} onChange={(e) => set(k, e.target.value || undefined)} style={{ width: '100%' }} />;
       case 'status':
-        return (
-          <select aria-label={aria} value={typeof v === 'string' ? v : ''} onChange={(e) => set(k, e.target.value || undefined)}>
-            <option value="">—</option>
-            {statuses.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        );
       case 'stat':
         return (
           <select aria-label={aria} value={typeof v === 'string' ? v : ''} onChange={(e) => set(k, e.target.value || undefined)}>
             <option value="">—</option>
-            {stats(kind.group).map((s) => (
+            {(kind.t === 'status' ? statuses : stats(kind.group)).map((s) => (
               <option key={s}>{s}</option>
             ))}
           </select>

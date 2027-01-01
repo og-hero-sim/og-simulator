@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { Id } from './common';
 
-export const PlacementWorthSchema = z
+const PlacementWorthSchema = z
   .object({
     /** An item or gear id → what it's worth to have anything it affects under its dots. */
     gives: z.record(Id, z.number()),

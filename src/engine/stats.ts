@@ -14,9 +14,9 @@ import type { Loadout, LoadoutIssue, PlacedEntry } from './loadout';
 import { buildBlessings, buildHeroIds, copyName, copyNumbers } from './loadout';
 import { perDotCount, resolveApplications, isStaticStatEffect } from './effects/resolve';
 import { type ItemStatPct, type ScaledValue, statBoostsItem } from './model';
-import { type ResolvedRatio, parseAbbrev, resolveRatio } from './numbers';
+import { type ResolvedRatio, resolveRatio } from './numbers';
 
-export interface Contribution {
+interface Contribution {
   amount: number;
   source: 'base' | 'global' | 'item';
   label: string;
@@ -68,7 +68,7 @@ export interface ItemFinalStats {
   effectValues: Record<string, { ratio: ResolvedRatio; scalesWith: ScaledValue['scales_with']; value: number | null }>;
 }
 
-export interface PlayerStats {
+interface PlayerStats {
   hp: number;
   atk: number;
   initialBlock: number;
@@ -81,8 +81,8 @@ export interface PlayerStats {
  * item with these tags. Blessings that raise a Stat Details stat are never added (already there).
  * Returns 0 when config says tag bonuses are already in Stat Details.
  */
-export function blessingTagBonuses(loadout: Loadout): { label: string; tags: string[]; amount: number }[] {
-  const { data, profile } = loadout;
+function blessingTagBonuses(loadout: Loadout): { label: string; tags: string[]; amount: number }[] {
+  const { data } = loadout;
   if (data.config?.blessings.tag_bonuses_in_stat_details) return [];
   const out: { label: string; tags: string[]; amount: number }[] = [];
   for (const b of buildBlessings(loadout)) {
@@ -100,8 +100,8 @@ export function blessingTagBonus(loadout: Loadout, tags: readonly string[]): num
 }
 
 /** The active hero's blessings the simulator doesn't use (skill buffs, conditional bonuses …). */
-export function unsimulatedBlessings(loadout: Loadout): string[] {
-  const { data, profile } = loadout;
+function unsimulatedBlessings(loadout: Loadout): string[] {
+  const { data } = loadout;
   const tagged = new Set(blessingTagBonuses(loadout).map((b) => b.label));
   return buildBlessings(loadout)
     .map((b) => data.blessings.get(b.id))

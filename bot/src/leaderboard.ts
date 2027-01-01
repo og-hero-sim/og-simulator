@@ -10,7 +10,7 @@ import { pack } from './mod';
 import type { Store, SuggestionPost } from './store';
 
 /** How long Discord keeps audit log entries. */
-export const AUDIT_DAYS = 45;
+const AUDIT_DAYS = 45;
 
 /** A post that is in the forum now. */
 export interface LivePost {
@@ -52,7 +52,7 @@ export async function syncLeaderboard(store: Store, src: LeaderboardSource, owne
   if (last) store.set(KEY_LAST, last.entryId);
 }
 
-export interface Standing {
+interface Standing {
   userId: string;
   approved: number;
 }

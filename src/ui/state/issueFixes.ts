@@ -13,7 +13,7 @@ import type { Profile } from '../../engine/model';
 import { gearLanding } from './bagEdit';
 import { type UiLayout, addPlacement, addStored, removePlacement, removeStored, toStorage, updatePlacement, updateStored } from './layoutOps';
 
-export interface IssueFix {
+interface IssueFix {
   /** Button text ("Move to storage"). */
   label: string;
   layout?: (l: UiLayout) => UiLayout;
@@ -183,7 +183,7 @@ export function fixAll(issues: readonly LoadoutIssue[], ctx: FixContext): { layo
 }
 
 /** Where a check's problem is: the phone's step, the box on the page, and the bag item when it's about one. */
-export interface IssuePlace {
+interface IssuePlace {
   step: 'profile' | 'hero' | 'gear' | 'pets' | 'skins' | 'items';
   /** The box's id (Panel). */
   box: string;

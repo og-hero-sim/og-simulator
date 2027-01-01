@@ -40,19 +40,12 @@ import { type EffectDraft, EffectForm, abilityCatalog } from './EffectForm';
 import { Num, ShapeEditor, TagInput } from './ItemEditor';
 import { PicSelect } from './PicSelect';
 import { SearchInput } from './SearchInput';
+import { remember, remembered, rememberedJson } from '../remember';
 
 const CELL = 44;
 const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
 
-function loadDraft(): MonsterSubmission {
-  try {
-    const raw = localStorage.getItem(LOCAL_KEY);
-    if (raw) return { ...emptyMonster(), ...(JSON.parse(raw) as MonsterSubmission) };
-  } catch {
-    /* a fresh one */
-  }
-  return emptyMonster();
-}
+const loadDraft = (): MonsterSubmission => ({ ...emptyMonster(), ...rememberedJson<Partial<MonsterSubmission>>(LOCAL_KEY, {}) });
 
 /** A box for game numbers: "12.5M", "830K" or plain digits. */
 function GameNumber({ value, onChange, label, placeholder }: { value: number | undefined; onChange: (v: number | undefined) => void; label: string; placeholder?: string }) {
@@ -103,12 +96,8 @@ function GameNumber({ value, onChange, label, placeholder }: { value: number | u
 function fromLink(code: string): { monster: MonsterSubmission; lines: string[] } | { error: string } {
   try {
     const d = decodeMonsterCode(code);
-    try {
-      const before = localStorage.getItem(LOCAL_KEY);
-      if (before) localStorage.setItem(BEFORE_LINK_KEY, before);
-    } catch {
-      /* a convenience only */
-    }
+    const before = remembered(LOCAL_KEY);
+    if (before) remember(BEFORE_LINK_KEY, before);
     return { monster: d.monster, lines: [`Loaded ${d.monster.name || 'the monster'} from a test link.`, ...d.warnings] };
   } catch (e) {
     return { error: `That test link doesn't hold a monster: ${(e as Error).message}.` };
@@ -118,13 +107,7 @@ function fromLink(code: string): { monster: MonsterSubmission; lines: string[] }
 export function MonsterMaker({ data, linkCode }: { data: GameData; linkCode?: string | null }) {
   const [linked] = useState(() => (linkCode ? fromLink(linkCode) : null));
   const [m, setM] = useState<MonsterSubmission>(() => (linked && 'monster' in linked ? linked.monster : loadDraft()));
-  useEffect(() => {
-    try {
-      localStorage.setItem(LOCAL_KEY, JSON.stringify(m));
-    } catch {
-      /* a convenience only */
-    }
-  }, [m]);
+  useEffect(() => remember(LOCAL_KEY, JSON.stringify(m)), [m]);
   /** The item being put in the bag (follows the mouse), and how it's turned. */
   const [pick, setPick] = useState<MonsterItemRef | null>(null);
   const [rotation, setRotation] = useState(0);
@@ -139,13 +122,7 @@ export function MonsterMaker({ data, linkCode }: { data: GameData; linkCode?: st
   const [loadMsg, setLoadMsg] = useState<{ ok: boolean; lines: string[] } | null>(() =>
     linked ? ('monster' in linked ? { ok: true, lines: linked.lines } : { ok: false, lines: [linked.error] }) : null,
   );
-  const [canRestore, setCanRestore] = useState(() => {
-    try {
-      return !!linked && 'monster' in linked && localStorage.getItem(BEFORE_LINK_KEY) !== null;
-    } catch {
-      return false;
-    }
-  });
+  const [canRestore, setCanRestore] = useState(() => !!linked && 'monster' in linked && remembered(BEFORE_LINK_KEY) !== null);
   const restoreDraft = () => {
     try {
       const raw = localStorage.getItem(BEFORE_LINK_KEY);

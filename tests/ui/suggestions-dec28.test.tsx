@@ -50,16 +50,16 @@ describe('the game mode of a saved build', () => {
   const rows = () => within(screen.getByRole('listbox', { name: 'Saved builds' })).getAllByRole('option').map((r) => r.querySelector('.picker-name')!.textContent).slice(1);
   const openList = () => fireEvent.click(document.querySelector('.picker-button')!);
 
-  it("lists the open mode's builds first and the others under them", async () => {
+  it("lists the open mode's builds first and each other mode's under its own heading", async () => {
     await start();
     await loaded();
     openList();
     await waitFor(() => expect(screen.getAllByTitle(/^Made for/)).toHaveLength(2));
-    expect(rows()).toEqual(['arena one', 'bows', 'raid one']);
+    expect(rows()).toEqual(['arena one', 'raid one', 'bows']);
     goTo('Build', 'Raid');
     if (!screen.queryByRole('listbox', { name: 'Saved builds' })) openList();
     expect(rows()).toEqual(['raid one', 'arena one', 'bows']);
-    expect([...document.querySelectorAll('.picker-heading')].map((h) => h.textContent)).toEqual(['Made for Raid', 'Other builds']);
+    expect([...document.querySelectorAll('.picker-heading')].map((h) => h.textContent)).toEqual(['Made for Raid', 'Made for Arena', 'Any mode']);
   }, 30000);
 
   it('can be changed without renaming, and stays when the build is saved again', async () => {

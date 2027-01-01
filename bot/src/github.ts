@@ -3,7 +3,7 @@
  * commit the file, open the PR. The token lives only in the server's env file (GITHUB_TOKEN), never in the repo.
  */
 
-export interface GitHubOptions {
+interface GitHubOptions {
   token: string;
   /** owner/name */
   repo: string;

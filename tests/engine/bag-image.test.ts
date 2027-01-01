@@ -11,8 +11,8 @@ import { LayoutSchema } from '../../src/engine/model';
 import { catalogFrom, findBags, recognizeItems } from '../../src/engine/screenshot';
 import { RARITY_INDEX, layoutBagPicture, tileColour } from '../../src/ui/bagImage';
 import { SIM_RARITY } from '../../src/engine/screenshot/grid';
-import { readFileSync } from 'node:fs';
 import { DATA, readPng, spriteLoader } from '../screenshot-helpers';
+import { stylesheet } from '../css';
 
 const data = loadGameDataFromDir(DATA).data;
 const catalog = catalogFrom([...data.items.values(), ...data.gear.values()], spriteLoader());
@@ -65,14 +65,13 @@ describe('bag picture', () => {
 
   describe('every rarity has the colour the bag shows (user, 2026-12-12: legendary came out green)', () => {
     const profile = loadProfile({ path: 'p', text: 'basic_stats: { hp: 1M, atk: 100K, initial_block: 0 }\nheroes: [{ id: erwen, stars: 9 }]\nactive_hero: erwen' }, data).profile!;
-    const css = readFileSync(join(import.meta.dirname, '..', '..', 'src', 'ui', 'styles.css'), 'utf8');
     const hex = (v: readonly number[]) => '#' + v.map((n) => n.toString(16).padStart(2, '0')).join('');
     const colourOf = (lo: ReturnType<typeof buildLoadout>, x: number, y: number) => layoutBagPicture(lo, 32).cells[y * lo.bag.width + x]!.colour;
     const want = (r: string) => `rgb(${tileColour(RARITY_INDEX[r]!).map(Math.round).join(', ')})`;
 
     it("the picture's palette is the bag's own rarity colours", () => {
-      for (const [r, i] of Object.entries(RARITY_INDEX)) expect(css).toContain(`--r-${r}: ${hex(SIM_RARITY[i]!)};`);
-      expect(css).toContain(`--r-gear: ${hex(SIM_RARITY[6]!)};`);
+      for (const [r, i] of Object.entries(RARITY_INDEX)) expect(stylesheet).toContain(`--r-${r}: ${hex(SIM_RARITY[i]!)};`);
+      expect(stylesheet).toContain(`--r-gear: ${hex(SIM_RARITY[6]!)};`);
     });
 
     for (const r of data.config!.rarities.item) {

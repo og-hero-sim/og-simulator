@@ -6,8 +6,9 @@
  * Heroes, gear and items are drawn by rank (each id gets its own random number from the seed, the lowest win), so a
  * new item in the data leaves most puzzles as they were.
  */
-import { distinctRotations, shopItemsFor, tryLayout } from '../optimize';
+import { distinctRotations, shopItemsFor, tryLayout } from '../optimizer/arrange';
 import { sizeMask } from '../bag';
+import { placementsOf } from '../bagLines';
 import type { GameData, Gear, Item } from '../loader';
 import { buildLoadout } from '../loadout';
 import type { LayoutData, Profile, StrongBuild } from '../model';
@@ -17,7 +18,7 @@ import { puzzleResult } from './score';
 type Placement = LayoutData['placements'][number];
 
 /** What a puzzle asks for: the most damage to the target dummy, or beating an opponent. */
-export type PuzzleGoal = 'damage' | 'win';
+type PuzzleGoal = 'damage' | 'win';
 
 export interface Puzzle {
   seed: string;
@@ -31,9 +32,9 @@ export interface Puzzle {
   opponent?: { name: string; profile: Profile; layout: LayoutData };
 }
 
-export type Deal = 'real' | 'strong' | 'random';
+type Deal = 'real' | 'strong' | 'random';
 
-export interface PuzzleOptions {
+interface PuzzleOptions {
   goal?: PuzzleGoal;
   /** Whose items to deal: a build people play (data/real_builds.yaml), one the simulator made (data/strong_builds.yaml), or random gear and items. Left out = a real build's. */
   deal?: Deal;
@@ -111,11 +112,7 @@ function accountWith(hero: string, gear: GearIds, extra: Pick<StrongBuild, 'myth
 
 /** A strong build as a profile and a bag. */
 export function fromStrongBuild(b: StrongBuild): { profile: Profile; layout: LayoutData } {
-  const placements = b.bag.map((line, i): Placement => {
-    const [item, x, y, rotation] = line.split(' ') as [string, string, string, string];
-    return { id: `p${i + 1}`, item, x: Number(x), y: Number(y), rotation: Number(rotation) as Placement['rotation'], supply: false };
-  });
-  return { profile: accountWith(b.hero, b.gear, b), layout: { hero: b.hero, placements } };
+  return { profile: accountWith(b.hero, b.gear, b), layout: { hero: b.hero, placements: placementsOf(b.bag) } };
 }
 
 /** The opponent's HP and ATK as a multiple of mine: steps of a quarter doubling, from 1/16 to 16 times. */

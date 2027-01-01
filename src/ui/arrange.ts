@@ -9,7 +9,7 @@ export const BOX_NAMES: Record<BoxId, string> = { build: 'Build', hero: 'Hero', 
 /** Item details can stay out: they open over the left side then, as always. */
 export const OPTIONAL: BoxId[] = ['details'];
 
-export type Dir = 'row' | 'col';
+type Dir = 'row' | 'col';
 export type Side = 'left' | 'right' | 'top' | 'bottom';
 /** `size` is a share of the row or column it's in; only how it compares with its neighbours' counts. */
 export type Node = { box: BoxId; size: number } | { dir: Dir; size: number; of: Node[] };

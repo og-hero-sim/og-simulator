@@ -3,7 +3,7 @@
  * in the regular simulator", "imports too"): the same codes as Export and Import on the Build page.
  */
 import { parse as parseYaml, stringify } from 'yaml';
-import { isSpawnItem } from '../../engine/combat/setup';
+import { isSpawnItem } from '../../engine/combat/spawns';
 import type { GameData } from '../../engine/loader';
 import { applySetup, setupFromProfile } from '../../engine/layoutSetup';
 import type { LayoutData, Profile } from '../../engine/model';
@@ -11,7 +11,7 @@ import { type OwnBuild, accountOf, decodeOwnBuild, encodeOwnBuild, limitsOfAccou
 import { ARENA_CODE, decodeEntry, encodeLeagueBuild } from '../../engine/arena/code';
 import { arenaSeedParts } from '../../engine/arena/puzzle';
 import { type ArenaEntry, type Limits, RANDOM, entryIssues, entryOf, gearIds, keepSetup, limitsOf, linkChoices, loadoutOf, mythicPieces, sideOf } from '../../engine/arena/league';
-import { shopItemsFor } from '../../engine/optimize';
+import { shopItemsFor } from '../../engine/optimizer/arrange';
 import type { Slot } from '../../engine/enhanced';
 import { type CodeParts, decodeBuildCode, encodeBuildCode, mergeCodeParts } from '../../engine/saves/buildCode';
 import { readAccount, readBuild, writeAccount, writeBuild } from '../../engine/saves';
@@ -78,7 +78,7 @@ export function arenaFromCode(data: GameData, limits: Limits, code: string, curr
 const NOTHING: Omit<ArenaEntry, 'hero'> = { gear: { weapon: null, shield: null, rings: [], gloves: [] }, mythic: [], pets: [], links: [], placements: [] };
 
 /** A regular code with its profile as a build with that account's stars, rarities and weapon level, for the build ladder. `bare`: it has no profile. */
-export function ownFromCode(data: GameData, code: string): { code: string; left: string[]; bare: boolean } {
+function ownFromCode(data: GameData, code: string): { code: string; left: string[]; bare: boolean } {
   const { layout, account } = readCode(data, code, { placements: [] });
   if (!account) return { code: '', left: [], bare: true };
   const hero = layout.hero ?? '';
@@ -110,7 +110,7 @@ export function arrangementFromCode(data: GameData, dealt: readonly Placement[],
   return { placements, ...(read.enhanced_cells?.length ? { slots: read.enhanced_cells } : {}), others };
 }
 
-export type ReadBuild = { ok: true; league: string; code: string; /** What the hero can't have, left out. */ left: string[] } | { ok: false; why: string };
+type ReadBuild = { ok: true; league: string; code: string; /** What the hero can't have, left out. */ left: string[] } | { ok: false; why: string };
 
 /** The same build always written the same way, so it can't join twice: the pets' items where the battle would put them. `plus`: with its weapon at that +x. */
 function oneWay(data: GameData, b: OwnBuild, plus: number | null): string | null {

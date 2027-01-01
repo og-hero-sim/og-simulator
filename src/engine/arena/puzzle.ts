@@ -13,7 +13,7 @@ import { opponentOf } from '../placement/score';
 import { Rng } from '../rng';
 import { type ArenaDraws, drawnOn } from './draw';
 import { type Losses, fieldAverage } from './groups';
-import { playIssues, realismOf } from './realism';
+import { playIssues } from './realism';
 import { type ArenaEntry, type Limits, RANDOM, type Side, arenaRules, bought, entryIssues, fromArenaBuild, keepSetup, leagueRatings, limitsOf, lossesIn, loadoutOf, sideOf } from './league';
 
 export interface ArenaRival extends Side {
@@ -145,7 +145,7 @@ function scoreShare(data: GameData, me: Loadout, mine: Side, foe: Side, fights: 
   return (won + Math.round(rest * winShare(data, me, mine, foe, rest, seedBase + first / 2))) / fights;
 }
 
-export interface ArenaScore {
+interface ArenaScore {
   /** 0 to 100. */
   score: number;
   /** Share won, 0 to 1. */

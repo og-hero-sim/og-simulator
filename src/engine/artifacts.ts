@@ -39,7 +39,7 @@ export function artifactMainStat(cfg: Cfg, artifact: Artifact, stars: number | u
 const atStars = (x: { min_stars?: number; max_stars?: number }, stars: number) => (x.min_stars ?? 0) <= stars && (x.max_stars === undefined || stars <= x.max_stars);
 
 /** The artifact's effects and mods that are on at these stars. */
-export function activeArtifactParts(artifact: Artifact, stars: number): { effects: ItemEffect[]; mods: ArtifactMod[] } {
+function activeArtifactParts(artifact: Artifact, stars: number): { effects: ItemEffect[]; mods: ArtifactMod[] } {
   return { effects: artifact.effects.filter((e) => atStars(e, stars)), mods: artifact.mods.filter((m) => atStars(m, stars)) };
 }
 

@@ -8,12 +8,13 @@
  */
 import { type BattleOptions, runBattle } from '../combat/battle';
 import { type MonteCarloResult, resolveEnemies } from '../combat/montecarlo';
-import type { EnemyInput } from '../combat/setup';
+import type { EnemyInput } from '../combat/enemy';
 import { type Slot, bestSlots } from '../enhanced';
 import type { GameData } from '../loader';
 import { buildLoadout } from '../loadout';
 import type { LayoutData, Profile } from '../model';
-import { type OptimizeOptions, type OptimizeProgress, type OptimizeResult, type ScoredBattle, matchScore, optimize, scoredBattle } from '../optimize';
+import { type OptimizeOptions, type OptimizeProgress, type OptimizeResult, optimize } from '../optimize';
+import { type ScoredBattle, matchScore, scoredBattle } from '../optimizer/score';
 import { type Puzzle, REAL_FROM } from './puzzle';
 
 type Placement = LayoutData['placements'][number];

@@ -16,14 +16,14 @@ import { type Profile, RARITIES, type Rarity } from './model';
 import { parseAbbrev } from './numbers';
 import { artifactMainStat, artifactStars, artifactStarsOf } from './artifacts';
 
-export interface StatPart {
+interface StatPart {
   stat: string;
   amount: number;
   /** "Primal Flame (mythic): Burn DMG +35%", "Blessing: All DMG". */
   label: string;
 }
 
-export interface AccountStats {
+interface AccountStats {
   /** Every non-basic stat: defaults + gear + blessings + auras + manual adjustments. */
   detailed: Record<string, number>;
   hp: number;
@@ -39,7 +39,7 @@ export interface AccountStats {
   basic: BasicStatsSource;
 }
 
-export interface BasicStatsSource {
+interface BasicStatsSource {
   mode: 'direct';
 }
 
@@ -53,7 +53,7 @@ export function basicStats(_data: GameData, profile: Profile): { hp: number; atk
   };
 }
 
-export interface BonusMissing {
+interface BonusMissing {
   slot: string;
   gearId: string;
   name: string;

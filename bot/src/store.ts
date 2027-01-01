@@ -3,9 +3,9 @@ import Database from 'better-sqlite3';
 import { keyOf } from './chapters';
 import type { WeaponSample } from './catalogue';
 
-export type SubmissionStatus = 'open' | 'reading' | 'confirm' | 'done' | 'cancelled';
+type SubmissionStatus = 'open' | 'reading' | 'confirm' | 'done' | 'cancelled';
 
-export interface SubmissionRow {
+interface SubmissionRow {
   id: number;
   user_id: string;
   thread_id: string | null;
@@ -20,9 +20,9 @@ export interface SubmissionRow {
 }
 
 /** A moderator's call on a saved monster: pending → approved → exported (in a bot PR), or rejected. */
-export type Review = 'pending' | 'approved' | 'rejected' | 'exported';
+type Review = 'pending' | 'approved' | 'rejected' | 'exported';
 
-export interface MonsterRow {
+interface MonsterRow {
   submission_id: number;
   chapter: number;
   wave: number;
@@ -91,6 +91,7 @@ CREATE TABLE IF NOT EXISTS monsters (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS monsters_cw ON monsters(chapter, wave);
+CREATE INDEX IF NOT EXISTS monsters_submission ON monsters(submission_id);
 CREATE TABLE IF NOT EXISTS weapon_samples (name TEXT NOT NULL, damage REAL NOT NULL, power REAL NOT NULL, monster_id INTEGER);
 CREATE TABLE IF NOT EXISTS gauntlets (chapter INTEGER PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS traits (name TEXT PRIMARY KEY, icon_path TEXT, tooltip TEXT, seen INTEGER NOT NULL DEFAULT 1);
@@ -125,6 +126,7 @@ CREATE TABLE IF NOT EXISTS puzzle_entries (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS puzzle_entries_day ON puzzle_entries(day);
+CREATE INDEX IF NOT EXISTS puzzle_entries_code ON puzzle_entries(code);
 CREATE TABLE IF NOT EXISTS ladder_builds (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   league TEXT NOT NULL, code TEXT NOT NULL UNIQUE,
@@ -185,9 +187,9 @@ export class Store {
     return this.db.prepare('SELECT * FROM submissions WHERE id = ?').get(id) as SubmissionRow | undefined;
   }
 
-  /** The newest ones first, for the slash commands' suggestions. */
-  recentSubmissions(limit = 200): SubmissionRow[] {
-    return this.db.prepare('SELECT * FROM submissions ORDER BY id DESC LIMIT ?').all(limit) as SubmissionRow[];
+  /** The newest ones first, for the slash commands' suggestions (asked for at every key press, so without their long state). */
+  recentSubmissions(limit = 200): Pick<SubmissionRow, 'id' | 'status'>[] {
+    return this.db.prepare('SELECT id, status FROM submissions ORDER BY id DESC LIMIT ?').all(limit) as Pick<SubmissionRow, 'id' | 'status'>[];
   }
 
   byThread(threadId: string): SubmissionRow | undefined {
@@ -495,31 +497,59 @@ export class Store {
 
   // ---- the build ladder (ladder.ts)
 
+  /** The ladder is looked at every few seconds and after every matchup, so both tables are kept here. Only this class writes to them. */
+  private builds: readonly LadderRow[] | null = null;
+  private pairs: Map<number, LadderPair> | null = null;
+  /** Goes up with every change to the ladder. */
+  ladderVersion = 0;
+
+  private buildsChanged() {
+    this.builds = null;
+    this.ladderVersion++;
+  }
+
   /** The new build's number, or null when it's there already. */
   addLadderBuild(b: { league: string; code: string; name: string; player: string | null; added_by: string }, now = Date.now()): number | null {
     const r = this.db.prepare('INSERT OR IGNORE INTO ladder_builds (league, code, name, player, added_by, added_at) VALUES (?, ?, ?, ?, ?, ?)').run(b.league, b.code, b.name, b.player, b.added_by, now);
+    this.buildsChanged();
     return r.changes ? Number(r.lastInsertRowid) : null;
   }
 
-  ladderBuilds(): LadderRow[] {
-    return this.db.prepare('SELECT * FROM ladder_builds ORDER BY id').all() as LadderRow[];
+  /** In the order they were added. */
+  ladderBuilds(): readonly LadderRow[] {
+    return (this.builds ??= this.db.prepare('SELECT * FROM ladder_builds ORDER BY id').all() as LadderRow[]);
+  }
+
+  private pairMap(): Map<number, LadderPair> {
+    return (this.pairs ??= new Map((this.db.prepare('SELECT * FROM ladder_pairs').all() as LadderPair[]).map((p) => [pairId(p.a, p.b), p])));
   }
 
   ladderPairs(): LadderPair[] {
-    return this.db.prepare('SELECT * FROM ladder_pairs').all() as LadderPair[];
+    return [...this.pairMap().values()];
+  }
+
+  /** The result of two builds, whichever way round they're asked for. */
+  ladderPair(a: number, b: number): LadderPair | undefined {
+    return this.pairMap().get(pairId(a, b));
   }
 
   /** Nothing is saved for a build that was taken out in the meantime. */
   saveLadderPair(p: LadderPair) {
-    this.db.prepare('INSERT OR REPLACE INTO ladder_pairs (a, b, won, fights, rules) SELECT ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM ladder_builds WHERE id IN (?, ?)) = 2').run(p.a, p.b, p.won, p.fights, p.rules, p.a, p.b);
+    const r = this.db.prepare('INSERT OR REPLACE INTO ladder_pairs (a, b, won, fights, rules) SELECT ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM ladder_builds WHERE id IN (?, ?)) = 2').run(p.a, p.b, p.won, p.fights, p.rules, p.a, p.b);
+    if (!r.changes) return;
+    this.pairs?.set(pairId(p.a, p.b), { ...p });
+    this.ladderVersion++;
   }
 
   saveLadderFacts(id: number, name: string, facts: string, rules: string) {
     this.db.prepare('UPDATE ladder_builds SET name = ?, facts = ?, facts_rules = ? WHERE id = ?').run(name, facts, rules, id);
+    this.buildsChanged();
   }
 
   ladderTold(ids: readonly number[]) {
-    for (const id of ids) this.db.prepare('UPDATE ladder_builds SET told = 1 WHERE id = ?').run(id);
+    const st = this.db.prepare('UPDATE ladder_builds SET told = 1 WHERE id = ?');
+    for (const id of ids) st.run(id);
+    this.buildsChanged();
   }
 
   removeLadderBuild(id: number) {
@@ -527,6 +557,8 @@ export class Store {
       this.db.prepare('DELETE FROM ladder_pairs WHERE a = ? OR b = ?').run(id, id);
       this.db.prepare('DELETE FROM ladder_builds WHERE id = ?').run(id);
     })();
+    this.pairs = null;
+    this.buildsChanged();
   }
 
   get(key: string): string | null {
@@ -556,7 +588,7 @@ export interface LadderRow {
 }
 
 /** How often build `a` beat build `b` (a < b), and with which rules of the simulator. */
-export interface LadderPair {
+interface LadderPair {
   a: number;
   b: number;
   won: number;
@@ -581,9 +613,12 @@ export interface PuzzleEntry {
   created_at: number;
 }
 
-export interface UsageRow { model: string; input: number; cacheRead: number; cacheWrite: number; output: number }
+interface UsageRow { model: string; input: number; cacheRead: number; cacheWrite: number; output: number }
 
 export interface UsageTotals { calls: number; input: number; cacheRead: number; cacheWrite: number; output: number; usd: number }
+
+/** One number for two builds, the same whichever comes first (build numbers stay far below 2^26). */
+const pairId = (a: number, b: number) => Math.min(a, b) * 2 ** 26 + Math.max(a, b);
 
 export const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
 export const monthOf = (t: number) => new Date(t).toISOString().slice(0, 7);

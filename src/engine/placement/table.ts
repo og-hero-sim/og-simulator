@@ -8,7 +8,6 @@
  */
 import { type Cell, footprintOf, orient } from '../bag';
 import { activeEffects, dotAffects } from '../effects/resolve';
-import type { GameData } from '../loader';
 import type { Loadout } from '../loadout';
 import type { LayoutData, PlacementWorth } from '../model';
 import type { Rng } from '../rng';
@@ -60,7 +59,7 @@ interface Piece {
 
 const cellsKey = (t: Turned) => [t.cells, t.dots].map((l) => l.map((c) => `${c.x},${c.y}`).sort().join(';')).join('|');
 
-export interface TableSearchOptions {
+interface TableSearchOptions {
   /** Changes to try. */
   steps?: number;
   /** Layouts to give back, best first. */
@@ -75,7 +74,7 @@ export interface TableSearchOptions {
  * Searches layouts of these items by the table alone (simulated annealing: moves, turns and swaps), and gives back
  * the best different ones. No fights, so it's fast; `placements` must fit the bag.
  */
-export function searchByTable(data: GameData, w: PlacementWorth, lo: Loadout, placements: readonly Placement[], rng: Rng, opts: TableSearchOptions = {}): { placements: Placement[]; worth: number }[] {
+export function searchByTable(w: PlacementWorth, lo: Loadout, placements: readonly Placement[], rng: Rng, opts: TableSearchOptions = {}): { placements: Placement[]; worth: number }[] {
   const { steps = 20_000, keep = 8 } = opts;
   const { width, height, mask } = lo.bag;
   const n = placements.length;

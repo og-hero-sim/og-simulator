@@ -115,9 +115,9 @@ export const ConfigSchema = z.object({
 });
 export type BotConfig = z.infer<typeof ConfigSchema>;
 
-export const CONFIG_PATH = fileURLToPath(new URL('../config.yaml', import.meta.url));
+const CONFIG_PATH = fileURLToPath(new URL('../config.yaml', import.meta.url));
 
-export function parseConfig(text: string): BotConfig {
+function parseConfig(text: string): BotConfig {
   return ConfigSchema.parse(parse(text));
 }
 

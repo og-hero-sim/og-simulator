@@ -10,7 +10,7 @@ import { loadProfile } from '../../src/engine/loader';
 import { loadGameDataFromDir, readDataDir } from '../../src/engine/loader-node';
 import { buildLoadout } from '../../src/engine/loadout';
 import { LayoutSchema } from '../../src/engine/model';
-import { currentPage, goTo } from './nav';
+import { currentPage } from './nav';
 
 const ROOT = join(__dirname, '..', '..');
 vi.mock('../../src/ui/api', () => ({

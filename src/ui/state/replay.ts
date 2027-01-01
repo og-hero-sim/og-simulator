@@ -6,7 +6,7 @@
 import type { BattleEvent, BattleFrame, BattleResult, Side } from '../../engine/combat/types';
 
 const SIDES = ['player', 'enemy'] as const;
-export const otherSide = (s: Side): Side => (s === 'player' ? 'enemy' : 'player');
+const otherSide = (s: Side): Side => (s === 'player' ? 'enemy' : 'player');
 
 /** The last recorded tick at or before `t`. */
 export function frameAt(frames: readonly BattleFrame[], t: number): number {
@@ -49,7 +49,7 @@ export interface Pop {
 }
 
 /** Stacks shown on the item that gave them. */
-export interface ItemPop {
+interface ItemPop {
   key: string;
   item: string;
   status: string;
@@ -68,7 +68,7 @@ export interface Streak {
   age: number;
 }
 
-export interface Moment {
+interface Moment {
   /** Items that did something: seconds ago. */
   acted: Map<string, number>;
   /** Attack pose and red flash, per side: seconds since. */
@@ -80,7 +80,7 @@ export interface Moment {
 }
 
 /** Copies of one item count as one in numbers and lines: gives them the same name. */
-export type Same = (id: string) => string;
+type Same = (id: string) => string;
 
 /** What happened in the last `window` seconds of the battle (never less than the tick shown), up to frame `at`. */
 export function momentAt(result: Pick<BattleResult, 'log'> & { frames: readonly BattleFrame[] }, at: number, window: number, now = result.frames[at]!.t, same: Same = (id) => id): Moment {
@@ -186,7 +186,7 @@ export const LANES = [
 ] as const;
 
 /** What a column has added up to. */
-export interface Tally {
+interface Tally {
   hits: number;
   misses: number;
   damage: number;
@@ -195,7 +195,7 @@ export interface Tally {
 }
 
 /** One line across the four columns: everything that happened in the same tenth of a second. */
-export interface Beat {
+interface Beat {
   t: number;
   /** One list per column of LANES. */
   lanes: Note[][];

@@ -2,7 +2,8 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { runBattle } from '../../src/engine/combat/battle';
-import { buildPlayer, carryOverAtkSources } from '../../src/engine/combat/setup';
+import { buildPlayer } from '../../src/engine/combat/setup';
+import { carryOverAtkSources } from '../../src/engine/combat/skillSources';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { buildLoadout, type Loadout } from '../../src/engine/loadout';
 import { ItemEffectSchema, LayoutSchema, ProfileSchema } from '../../src/engine/model';

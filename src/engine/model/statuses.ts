@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import { Id, provenance } from './common';
 
-export const STATUS_BEHAVIOURS = [
+const STATUS_BEHAVIOURS = [
   /** +pct_per_stack accuracy on the holder's attacks (Focus). */
   'accuracy_bonus',
   /** +pct_per_stack evasion against the opponent's attacks (Dodge). */
@@ -44,7 +44,7 @@ export const STATUS_BEHAVIOURS = [
   'evade_all',
 ] as const;
 
-export const STATUS_TRIGGERS = [
+const STATUS_TRIGGERS = [
   /** When one of the holder's weapons hits. */
   'holder_weapon_hit',
   /** When the holder is hit by a weapon. */

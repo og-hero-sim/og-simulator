@@ -2,7 +2,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { isUsable } from '../../engine/bag';
 import type { Loadout } from '../../engine/loadout';
-import { Sprite, rarityColor, spriteOf } from './BagGrid';
+import { Sprite, spriteOf } from './Sprite';
+import { rarityColor } from './BagGrid';
 
 /** As wide as the space it's in (the build list's cards, user 2026-10-20: no dead space round it), cells of `cell` px until measured. */
 export function FitBagPreview({ loadout, cell = 14 }: { loadout: Loadout; cell?: number }) {

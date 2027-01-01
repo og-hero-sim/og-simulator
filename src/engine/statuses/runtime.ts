@@ -5,30 +5,38 @@
 import type { Combatant, Side, StatusStack } from '../combat/types';
 import type { StatusData } from '../model';
 
-export type StatusDefs = ReadonlyMap<string, StatusData>;
+type StatusDefs = ReadonlyMap<string, StatusData>;
 
 export function stacksOf(c: Combatant, status: string): number {
   return c.statuses.get(status)?.stacks ?? 0;
 }
 
+type ByBehaviour = Map<StatusData['behaviour'], { id: string; pct: number }[]>;
+const NONE: { id: string; pct: number }[] = [];
 /** Each behaviour's statuses, per set of definitions (found once: these are read many times a tick). */
-const byBehaviour = new WeakMap<StatusDefs, Map<StatusData['behaviour'], { id: string; pct: number }[]>>();
+const byBehaviour = new WeakMap<StatusDefs, ByBehaviour>();
+/** The set read last: a battle keeps asking about the same one. */
+let last: { defs: StatusDefs; by: ByBehaviour } | null = null;
 function withBehaviour(defs: StatusDefs, behaviour: StatusData['behaviour']): { id: string; pct: number }[] {
-  let m = byBehaviour.get(defs);
-  if (!m) {
-    m = new Map();
-    for (const [id, def] of defs) {
-      const list = m.get(def.behaviour) ?? [];
-      list.push({ id, pct: def.pct_per_stack ?? 1 });
-      m.set(def.behaviour, list);
+  if (last?.defs !== defs) {
+    let by = byBehaviour.get(defs);
+    if (!by) {
+      by = new Map();
+      for (const [id, def] of defs) {
+        const list = by.get(def.behaviour) ?? [];
+        list.push({ id, pct: def.pct_per_stack ?? 1 });
+        by.set(def.behaviour, list);
+      }
+      byBehaviour.set(defs, by);
     }
-    byBehaviour.set(defs, m);
+    last = { defs, by };
   }
-  return m.get(behaviour) ?? [];
+  return last.by.get(behaviour) ?? NONE;
 }
 
 /** Sum of pct_per_stack × stacks over the holder's statuses with a behaviour. */
 export function statusPct(c: Combatant, defs: StatusDefs, behaviour: StatusData['behaviour']): number {
+  if (c.statuses.size === 0) return 0;
   // Usually the holder has at most one status with this behaviour: then it's that one's value.
   let held: { stacks: number; pct: number } | null = null;
   let count = 0;
@@ -51,6 +59,7 @@ export function statusPct(c: Combatant, defs: StatusDefs, behaviour: StatusData[
 
 /** True while the holder has any status with this behaviour (Stun, Invincible). */
 export function hasBehaviour(c: Combatant, defs: StatusDefs, behaviour: StatusData['behaviour']): boolean {
+  if (c.statuses.size === 0) return false;
   for (const d of withBehaviour(defs, behaviour)) if (c.statuses.has(d.id)) return true;
   return false;
 }

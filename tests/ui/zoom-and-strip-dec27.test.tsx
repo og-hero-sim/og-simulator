@@ -2,7 +2,7 @@
 /** Tester, 2026-12-25: modes from the folded sidebar, the bag growing with the window, no phone page from zooming in. */
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { growCellSize } from '../../src/ui/App';
+import { growCellSize } from '../../src/ui/app/cellSize';
 import { BASE_SIZE, BIG_SIZE, setCellSize, SIZE } from '../../src/ui/components/BagGrid';
 import { MODES, SideRail, type SideTools } from '../../src/ui/components/Sidebar';
 import { PHONE } from '../../src/ui/useMedia';

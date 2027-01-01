@@ -10,7 +10,7 @@ const byRarity = <T extends z.ZodTypeAny>(v: T) => z.object({ rare: v, epic: v, 
 /** Coins by the stars of the build's merge pet (Mimic); `without` it, and from 0★ up. More stars than listed count as the last. */
 const byMimic = z.object({ without: z.number().int().positive(), by_stars: z.array(z.number().int().positive()).min(1) }).strict();
 
-export const ArenaLeagueSchema = z
+const ArenaLeagueSchema = z
   .object({
     id: z.string().regex(/^[a-z]+$/),
     name: z.string().min(1),
@@ -28,7 +28,6 @@ export const ArenaLeagueSchema = z
     skin_stars: stars,
   })
   .strict();
-export type ArenaLeague = z.infer<typeof ArenaLeagueSchema>;
 
 export const ArenaLeaguesFileSchema = z
   .object({
@@ -97,7 +96,7 @@ export const ArenaLeaguesFileSchema = z
   .strict();
 export type ArenaLeagues = z.infer<typeof ArenaLeaguesFileSchema>;
 
-export const ArenaBuildSchema = z
+const ArenaBuildSchema = z
   .object({
     league: z.string().min(1),
     /** What it deals most of its damage with. */

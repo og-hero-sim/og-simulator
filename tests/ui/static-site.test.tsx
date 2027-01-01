@@ -16,7 +16,7 @@ import { seedStarter } from '../../src/ui/starter';
 import { accountArchive, readAccountArchive } from '../../src/ui/state/accountArchive';
 import { unzipFiles } from '../../src/ui/state/zip';
 import { bundledData, imageUrl } from '../../src/ui/staticData';
-import { currentPage, goTo } from './nav';
+import { goTo } from './nav';
 
 const DATA = join(__dirname, '..', '..', 'data');
 const onDisk = readDataDir(DATA);
@@ -113,7 +113,7 @@ describe('first visit', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Close' }));
     goTo('Build');
     expect(screen.getAllByRole('button', { name: 'Blessings' })[0]!.textContent).toMatch(/1 \/ \d/);
-    expect(screen.queryByText(/unsaved/)).toBeNull(); // an account change isn't a build change
+    expect(screen.queryByLabelText('Unsaved changes')).toBeNull(); // an account change isn't a build change
   }, 30000);
 });
 

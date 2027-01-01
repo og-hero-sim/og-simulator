@@ -18,7 +18,7 @@ const show = (v: unknown) => {
   const s = JSON.stringify(v);
   return s === undefined ? 'nothing' : s.length > 80 ? `${s.slice(0, 77)}…` : s;
 };
-export const pathText = (path: (string | number)[]) => path.map((k) => (typeof k === 'number' ? `[${k}]` : `.${k}`)).join('').replace(/^\./, '') || '(the whole file)';
+const pathText = (path: (string | number)[]) => path.map((k) => (typeof k === 'number' ? `[${k}]` : `.${k}`)).join('').replace(/^\./, '') || '(the whole file)';
 /** "placements[2] (black_bow)": list positions shift as entries are dropped, so name the entry too. */
 const where = (root: unknown, path: (string | number)[]) => {
   const v = at(root, path);

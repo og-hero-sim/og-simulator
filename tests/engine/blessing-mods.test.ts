@@ -1,7 +1,8 @@
 /** Unique blessings that change hero skills; copy numbers for repeated items. */
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { combatItemFromDef, heroSkillSources } from '../../src/engine/combat/setup';
+import { combatItemFromDef } from '../../src/engine/combat/setup';
+import { heroSkillSources } from '../../src/engine/combat/skillSources';
 import type { Combatant } from '../../src/engine/combat/types';
 import { loadProfile } from '../../src/engine/loader';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';

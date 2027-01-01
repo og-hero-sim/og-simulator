@@ -15,7 +15,7 @@ vi.mock('../../src/ui/api', () => ({
 }));
 import { App } from '../../src/ui/App';
 import { browserStore, lastBuild } from '../../src/ui/saves';
-import { setSettings } from '../../src/ui/settings';
+import { readSettingsCode } from '../../src/ui/settingsCode';
 
 afterEach(cleanup);
 beforeEach(() => localStorage.clear());
@@ -61,7 +61,7 @@ describe('sidebar', () => {
     goTo('Battle', 'Arena');
     expect(screen.getByLabelText('Opponent build')).toBeTruthy();
     goTo('Build');
-    expect(screen.queryByText(/● unsaved/)).toBeNull();
+    expect(screen.queryByLabelText('Unsaved changes')).toBeNull();
     // The mode is remembered in this browser.
     expect(localStorage.getItem('og-sim/section')).toBe('arena');
   }, 30000);
@@ -155,18 +155,13 @@ describe('sidebar', () => {
     expect(screen.queryByLabelText('Second hero')).toBeNull();
   }, 30000);
 
-  it('with the setting on, the two lists are on the page instead: in the Build box, and in a bar on the other pages', async () => {
-    setSettings({ navOnPage: true });
+  it('with the old "modes at the top of the page" setting saved, the two lists are in the sidebar like for everyone (setting dropped, 2026-12-31)', async () => {
+    const code = 'OGS1.' + btoa(JSON.stringify({ v: 2, s: { navOnPage: true, compactCols: 9 }, b: {} }));
+    expect(readSettingsCode(code)!.settings).toEqual({ compactCols: 9 });
+    localStorage.setItem('og-sim/settings', JSON.stringify({ navOnPage: true }));
     await start();
-    expect(side().queryByRole('list', { name: 'Game mode' })).toBeNull();
-    const box = within(screen.getByRole('region', { name: 'Build' }));
-    fireEvent.click(within(box.getByRole('list', { name: 'Game mode' })).getByRole('button', { name: 'Raid' }));
-    fireEvent.click(within(box.getByRole('list', { name: 'Pages' })).getByRole('button', { name: 'Battle' }));
-    expect(screen.getByRole('region', { name: 'Raid boss' })).toBeTruthy();
-    const bar = document.querySelector<HTMLElement>('.page-nav')!;
-    fireEvent.click(within(bar).getByRole('button', { name: 'Build' }));
-    expect(document.querySelector('.page-nav')).toBeNull();
-    setSettings({ navOnPage: false });
+    expect(side().getByRole('list', { name: 'Game mode' })).toBeTruthy();
+    expect(document.querySelector('.page-nav, .picker-nav')).toBeNull();
   }, 30000);
 
   it('the Monster builder sits under Developer (user, 2026-12-12: a dev tool, not a player page)', async () => {

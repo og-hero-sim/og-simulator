@@ -8,16 +8,17 @@ import { join } from 'node:path';
 import type { GameData } from '../../src/engine/loader';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { buildLoadout } from '../../src/engine/loadout';
-import { optimize, shopItemsFor } from '../../src/engine/optimize';
+import { optimize } from '../../src/engine/optimize';
+import { shopItemsFor } from '../../src/engine/optimizer/arrange';
 import { type Puzzle, makePuzzle, scatter } from '../../src/engine/placement/puzzle';
 import { opponentOf } from '../../src/engine/placement/score';
 import { Rng } from '../../src/engine/rng';
 
-export const THEMES = ['spike', 'burn', 'poison', 'weapon', 'freeze', 'vamp', 'dodge', 'focus'];
+const THEMES = ['spike', 'burn', 'poison', 'weapon', 'freeze', 'vamp', 'dodge', 'focus'];
 /** What fights alone win with: without a rule, every theme ends up as a Burn build. */
 const DOTS = ['burn', 'poison', 'spike'];
 type Def = { stats?: { damage?: unknown }; effects: unknown };
-export const isAbout = (d: Def, theme: string) => (theme === 'weapon' ? !!d.stats?.damage : JSON.stringify(d.effects).includes(`"${theme}"`));
+const isAbout = (d: Def, theme: string) => (theme === 'weapon' ? !!d.stats?.damage : JSON.stringify(d.effects).includes(`"${theme}"`));
 /** Items a theme may buy: its own, and those of no other damage kind (Spike builds don't buy Burn, Poison or weapons). */
 const allowed = (d: Def, theme: string) => isAbout(d, theme) || (!DOTS.some((s) => isAbout(d, s)) && !(DOTS.includes(theme) && isAbout(d, 'weapon')));
 /** The same data, with the other items out of the shop. */

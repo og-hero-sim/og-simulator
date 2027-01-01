@@ -356,6 +356,10 @@ async function heroPopup(page: Page, take: Take) {
   await popup.getByRole('combobox', { name: / stars$/ }).selectOption('3');
   const add = popup.getByRole('button', { name: 'Add blessing' });
   while (await add.isEnabled()) await add.click();
+  // The longest possible values ("10.5 ~ 12"), with a value that isn't one of them: they stand clear of the Max button.
+  await popup.locator('.blessing-row .rarity-pick .ps-button, .blessing-row .rarity-pick.ps-button').last().click();
+  await page.getByRole('option', { name: 'Mythic' }).last().click();
+  await popup.getByLabel('Blessing value').last().fill('1');
   const texts = await popup.locator('.hero-skill .panel-note:visible').count();
   await take('profile-hero-open', { extra: texts ? [] : [{ rule: 'page-error', what: 'hero skills', detail: 'their texts are gone' }] });
   // The names stay readable while a list hangs from the row.
@@ -561,6 +565,64 @@ export async function checksAndShare(page: Page, screen: Screen, take: Take) {
   await take('settings-share');
 }
 
+/** Saved builds of every game mode, with names as long as players give them. */
+const LONG_NAME = 'Meow Mage Final Raid with Ice Dogs and the Golden Hammer';
+export const manyBuilds: Record<string, string> = Object.fromEntries(
+  ([[LONG_NAME, 'raid'], ['Raven Final Raid', 'raid'], ['Blizzard - No Mirror', 'arena'], ['Erwen - Burst', 'chapter'], ['Rose - Poison', 'endless'], ['Freeze Loop - Ice Dogs', 'double_up'], ['Mystic Raven 1', 'testing'], ['Trying things', '']] as const).map(([name, mode]) => [
+    `og-sim/build/${name}`,
+    `version: 14\nname: ${name}\n${mode ? `game_mode: ${mode}\n` : ''}hero: erwen\ngear: { weapon: { id: spiral_spear, rarity: common, tier: 0, level: 1 } }\nplacements: [{ id: "rock#1", item: rock, x: 2, y: 1 }]\n`,
+  ]),
+);
+
+/**
+ * The build list (Discord suggestions, 2026-12-31): a long name can be read in the bar with changes not saved yet, every mode has its
+ * heading, the bag pictures stay inside the window, and on a phone the page behind the open list stands still.
+ */
+export async function buildList(page: Page, screen: Screen, take: Take) {
+  const phone = screen.name === 'phone';
+  await page.waitForSelector('.bag', { state: 'attached' });
+  if (phone) await page.locator('nav.steps button', { hasText: 'Items' }).click();
+  const button = page.locator('.picker-button:visible').first();
+  const list = page.getByRole('listbox', { name: 'Saved builds' });
+  await button.click();
+  await list.getByRole('button', { name: LONG_NAME, exact: true }).click();
+  await button.getByText(LONG_NAME).waitFor();
+  await page.locator('.items-box .list-row').first().click();
+  await page.locator('.picker-button .unsaved:visible').waitFor();
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.mouse.move(2, 2);
+  const shown = await button.locator('.name').evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1);
+  await take('build-long-name', { locked: screen.locked, extra: shown ? [] : [{ rule: 'squeezed-name', what: 'the open build in the build bar', detail: 'not all of its name shows' }] });
+  await button.click();
+  for (const [view, name] of [['Build names only', 'build-list-names'], ['Build bag pictures', 'build-list-pictures']] as const) {
+    await list.getByRole('radio', { name: view }).click();
+    // The bags of the builds that aren't open are read when the list opens.
+    await page.waitForFunction(() => ![...document.querySelectorAll('.picker-preview')].some((e) => e.textContent === '…' || e.textContent === '...'));
+    await page.waitForTimeout(300);
+    const extra: Problem[] = [];
+    const b = (await list.boundingBox())!;
+    const past = Math.max(-b.x, b.x + b.width - screen.width, b.y + b.height - screen.height);
+    if (past > 0) extra.push({ rule: 'off-screen', what: 'the build list', detail: `${Math.round(past)}px past the window` });
+    if (phone) {
+      const was = await page.evaluate(() => scrollY);
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 400);
+      await page.waitForTimeout(150);
+      if ((await page.evaluate(() => scrollY)) !== was) extra.push({ rule: 'page-scroll', what: 'the page behind the build list', detail: 'moves when the list is scrolled' });
+      await list.locator('.picker-items').evaluate((el) => el.scrollTo(0, 0));
+    }
+    await take(name, { extra });
+  }
+  await list.getByRole('radio', { name: 'Build names only' }).click();
+  await page.keyboard.press('Escape');
+  // A new build has the gear in its bag already.
+  await page.locator('.build-picker:visible').getByRole('button', { name: 'New build' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Start without saving' }).click();
+  await page.waitForTimeout(200);
+  const left = await page.getByRole('button', { name: /^Place all gear/ }).count();
+  await take('build-new-gear', { locked: screen.locked, extra: left ? [{ rule: 'page-error', what: 'a new build', detail: 'its gear is not in the bag' }] : [] });
+}
+
 /** The windows of the build list: starting over with unsaved changes, naming a build with its game mode, the list itself. */
 export async function buildWindows(page: Page, screen: Screen, take: Take) {
   await page.waitForSelector('.bag', { state: 'attached' });
@@ -666,15 +728,11 @@ export async function animations(page: Page, screen: Screen, take: Take) {
   await take('animations-raid');
 }
 
-/** The mode and page lists on the page (Settings), and the border between the bag and the items dragged both ways. */
-export async function navOnPage(page: Page, screen: Screen, take: Take) {
+/** The border between the bag and the items dragged both ways. */
+export async function columnBorder(page: Page, screen: Screen, take: Take) {
   if (screen.name === 'phone') return;
   await page.waitForSelector('.bag .item-cell');
   await page.getByRole('button', { name: 'Hide sidebar' }).click();
-  await take('nav-on-page-build', { locked: screen.locked });
-  await page.locator('.picker-nav').getByRole('button', { name: 'Battle' }).click();
-  await take('nav-on-page-battle');
-  await page.locator('.page-nav').getByRole('button', { name: 'Build' }).click();
   const border = page.locator('.column-drag');
   if (!(await border.isVisible())) return;
   for (const [name, by] of [['wide-bag', 2000], ['wide-items', -2000]] as const) {
@@ -1050,13 +1108,21 @@ export async function tryOuts(page: Page, screen: Screen, take: Take) {
   );
   await take('build-costs', { ...build, extra: [...(await itemsFit(page)), ...(covered.length ? [{ rule: 'covered' as const, what: 'item cost', detail: `over the picture of ${covered.length} items` }] : [])] });
   if (phone) {
-    // Tapping an item in the shop puts it in the bag and shows its details, on screen.
+    // Tapping an item in the shop puts it in the bag and leaves the list where it is, for the next tap (Discord, 2026-12-29);
+    // its details are in the Item box under the list.
     await page.locator('.bag-tools').getByRole('button', { name: 'Clear all' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Clear all' }).click();
-    await list.locator('.list-row').nth(3).click();
+    const fourth = list.locator('.list-row').nth(3);
+    await fourth.scrollIntoViewIfNeeded();
+    const before = (await fourth.boundingBox())!.y;
+    await fourth.click();
     await page.waitForTimeout(900);
-    const at = await page.locator('.item-panel .item-dock').boundingBox();
-    await take('build-bought', { extra: at && at.y < screen.height - 150 ? [] : [{ rule: 'off-screen', what: 'details of a bought item', detail: at ? `${Math.round(at.y)}px down` : 'not there' }] });
+    const moved = Math.abs((await fourth.boundingBox())!.y - before);
+    const details = await page.locator('.item-panel .item-dock').count();
+    await take('build-bought', { extra: [
+      ...(moved > 2 ? [{ rule: 'page-scroll' as const, what: 'the item list after a tap', detail: `moved ${Math.round(moved)}px` }] : []),
+      ...(details ? [] : [{ rule: 'page-error' as const, what: 'details of a bought item', detail: 'not there' }]),
+    ] });
   } else {
     await page.locator('.items-box').getByRole('radio', { name: 'List view' }).click();
     await take('build-costs-list', build);

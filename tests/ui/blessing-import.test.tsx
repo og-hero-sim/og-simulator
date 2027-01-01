@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadProfile } from '../../src/engine/loader';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import type { Profile } from '../../src/engine/model';
-import { BlessingsEditor } from '../../src/ui/components/SetupEditors';
+import { BlessingsEditor } from '../../src/ui/components/BlessingsEditor';
 
 let file = 'raven';
 vi.mock('../../src/ui/screenshotImport', async (original) => ({

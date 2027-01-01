@@ -3,6 +3,7 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { IconText, plainDots } from '../../src/ui/keywordIcons';
+import { stylesheet } from '../css';
 
 afterEach(cleanup);
 
@@ -22,7 +23,7 @@ describe('dot words', () => {
   });
 
   it('the dot is the bag dot: same yellow, no colour setting', async () => {
-    const css = (await import('node:fs')).readFileSync('src/ui/styles.css', 'utf8');
+    const css = stylesheet;
     expect(css).toMatch(/\.dot\.touches \{ background: #facc15; border: 2px solid #854d0e; \}/);
     expect(css).toMatch(/\.kw-dot \{[^}]*background: #facc15; border: 2px solid #854d0e;/);
   });

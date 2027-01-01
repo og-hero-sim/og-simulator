@@ -1,9 +1,8 @@
 /** Small game data for combat tests: real config / stats / statuses, test items. */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parse } from 'yaml';
 import { type BattleOptions, runBattle } from '../src/engine/combat/battle';
-import type { EnemyInput } from '../src/engine/combat/setup';
+import type { EnemyInput } from '../src/engine/combat/enemy';
 import { type GameData, type SourceFile, formatIssue, loadGameData, loadProfile } from '../src/engine/loader';
 import { buildLoadout } from '../src/engine/loadout';
 import { LayoutSchema } from '../src/engine/model';
@@ -16,7 +15,7 @@ const P = 'value: 1, source: manual, verified: true';
 const W = (dmg: number, cd: number | null, acc = 1000, extra = '') =>
   `stats: { damage: { ratio: ${dmg}, scales_with: atk }${cd !== null ? `, cooldown: ${cd}` : ''}, accuracy: ${acc}${extra} }`;
 
-export const COMBAT_ITEMS = `
+const COMBAT_ITEMS = `
 - { id: blade, name: Blade, rarity: common, tags: [weapon, sword], footprint: "#", ${W(1, 2, 100)}, ${P} }
 - { id: sure, name: Sure Shot, rarity: common, tags: [weapon], footprint: "#", ${W(1, 0.1)}, ${P} }
 - { id: blind, name: Blind Shot, rarity: common, tags: [weapon], footprint: "#", ${W(1, 0.1, 0)}, ${P} }
@@ -82,13 +81,13 @@ export const COMBAT_ITEMS = `
 - { id: whipper, name: Whipper, rarity: common, tags: [weapon], footprint: "#", ${W(1, 1)}, effects: [{ trigger: on_hit, target: self_item, action: add_stat_pct, stat: damage_pct, amount: 10, max_stacks: 3 }], ${P} }
 `;
 
-export const COMBAT_GEAR = `
+const COMBAT_GEAR = `
 - { id: skillblade, name: Skill Blade, slot: weapon, tags: [weapon, sword], footprint: "#", basic_attack: { damage: { ratio: 1, scales_with: atk }, cooldown: 100, accuracy: 1000 }, skill: { text: "", damage: { ratio: 2, scales_with: atk }, hits: 2, interval_s: 2, always_hit: true }, source: manual, verified: true }
 - { id: meteor, name: Meteor, slot: weapon, tags: [weapon], footprint: "#", basic_attack: { damage: { ratio: 1, scales_with: atk }, cooldown: 100, accuracy: 1000 }, skill: { text: "", damage: { ratio: 1, scales_with: atk }, hits: 1, interval_s: 2, always_hit: true, extra_hits_per_status: wish }, effects: [{ trigger: battle_start, target: player, action: apply_status, status: wish, stacks: 2 }], source: manual, verified: true }
 - { id: gaugeblade, name: Gauge Blade, slot: weapon, tags: [weapon], footprint: "#", basic_attack: { damage: { ratio: 1, scales_with: atk }, cooldown: 1, accuracy: 1000 }, skill: { text: "", damage: { ratio: 3, scales_with: atk }, gauge: true, always_hit: true }, effects: [{ trigger: on_hit, target: self_item, action: charge_skill, pct: 50 }], source: manual, verified: true }
 `;
 
-export const COMBAT_PETS = `
+const COMBAT_PETS = `
 - { id: spawner, name: Spawner, rarity: rare, activation_cost: 1, skill: { name: Eggs, text: "" }, role: bag_items, spawns: [{ item: egg, count: 3, stars: 0 }], spawn_inflict_multiplier: [{ stars: 1, status: poison, factor: 2 }], spawn_cooldown_delta: [{ stars: 2, seconds: -0.5 }], source: manual, verified: true }
 `;
 
@@ -147,4 +146,3 @@ export function fight(items: string[], enemy: Partial<EnemyInput> = {}, opts: Ba
   return runBattle(combatLoadout(items, stats), ENEMY(enemy), { log: true, ...o });
 }
 
-export const parseLayout = (yaml: string) => LayoutSchema.parse(parse(yaml));

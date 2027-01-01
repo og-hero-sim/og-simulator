@@ -54,7 +54,7 @@ export interface Placement {
 // ------------------------------------------------------------------ cells
 
 export const cellKey = (c: Cell): string => `${c.x},${c.y}`;
-export const formatCell = (c: Cell): string => `(${c.x},${c.y})`;
+const formatCell = (c: Cell): string => `(${c.x},${c.y})`;
 const formatCells = (cells: Cell[]): string => cells.map(formatCell).join(', ');
 
 function itemLabel(def: { id: string; name?: string }): string {
@@ -93,7 +93,7 @@ export function fullBag(): Bag {
   return createBag(new Array(BAG_WIDTH * 6).fill(1));
 }
 
-export function inBounds(bag: Bag, x: number, y: number): boolean {
+function inBounds(bag: Bag, x: number, y: number): boolean {
   return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < bag.width && y < bag.height;
 }
 
@@ -176,7 +176,7 @@ export function rotateCell(c: Cell, rotation: Rotation): Cell {
 }
 
 /** Translate shape and dots together so the shape's bounding box starts at (0, 0). */
-export function normalize(fp: Footprint): Footprint {
+function normalize(fp: Footprint): Footprint {
   if (fp.cells.length === 0) return { cells: [], dots: fp.dots.map((d) => ({ ...d })) };
   const minX = Math.min(...fp.cells.map((c) => c.x));
   const minY = Math.min(...fp.cells.map((c) => c.y));
@@ -268,7 +268,7 @@ export function assertValidShapeDefinition(def: ShapeDef): void {
 
 // ------------------------------------------------------------------ layout
 
-export type PlacementIssueCode =
+type PlacementIssueCode =
   | 'duplicate_instance'
   | 'unknown_item'
   | 'needs_shape'
@@ -277,7 +277,7 @@ export type PlacementIssueCode =
   | 'masked_cell'
   | 'overlap';
 
-export interface PlacementIssue {
+interface PlacementIssue {
   code: PlacementIssueCode;
   message: string;
   /** Instances involved (one, or two for an overlap). */
@@ -286,7 +286,7 @@ export interface PlacementIssue {
   cells: Cell[];
 }
 
-export interface PlacedItem {
+interface PlacedItem {
   placement: Placement;
   def: ShapeDef;
   /** Absolute bag cells occupied by the item (may include out-of-bag cells if invalid). */
@@ -308,7 +308,7 @@ export interface Layout {
   valid: boolean;
 }
 
-export type ShapeLookup = ReadonlyMap<string, ShapeDef> | Readonly<Record<string, ShapeDef>>;
+type ShapeLookup = ReadonlyMap<string, ShapeDef> | Readonly<Record<string, ShapeDef>>;
 
 function lookup(defs: ShapeLookup, id: string): ShapeDef | undefined {
   return defs instanceof Map ? defs.get(id) : (defs as Record<string, ShapeDef>)[id];
@@ -484,7 +484,7 @@ export function findNearestFit(layout: Layout, fp: Footprint, rotation: Rotation
 
 // ------------------------------------------------------------------ item-dot resolution
 
-export type DotStatus =
+type DotStatus =
   /** Lands on another item. */
   | 'touches'
   /** Lands on a usable but empty cell. */
@@ -494,14 +494,14 @@ export type DotStatus =
   /** Lands outside the bag. Does nothing. */
   | 'outside';
 
-export interface DotHit {
+interface DotHit {
   cell: Cell;
   status: DotStatus;
   /** For 'touches': the instance under the dot. */
   target?: string;
 }
 
-export interface DotResolution {
+interface DotResolution {
   /** One entry per dot, for display (outside / masked dots can be shown faded). */
   dots: DotHit[];
   /** Unique instances touched, in the order first reached. A target covered by several dots counts once. */

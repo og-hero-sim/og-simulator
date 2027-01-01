@@ -13,12 +13,12 @@ import type { ArenaBuild } from '../../src/engine/model';
 import type { Suggestion } from './commands';
 import { escape } from './leaderboard';
 import { puzzleUrl } from './puzzles';
+import { cut } from './words';
 
 export const BUILD_MENU = 'builds:';
 const COLOR = 0xe5a84b;
 /** Discord's limits: lines of a menu or suggestion list, letters in one of them. */
 const MAX = 25;
-const cut = (t: string, n = 100) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 const cap = (t: string) => t[0]!.toUpperCase() + t.slice(1);
 
 interface Row {

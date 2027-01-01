@@ -5,8 +5,8 @@
 import type { GameData, Issue, LoadResult } from '../../engine/loader';
 import type { Loadout } from '../../engine/loadout';
 
-export const FLAG_CATEGORIES = ['items', 'gear', 'heroes', 'blessings', 'pets', 'skins', 'auras', 'statuses', 'enemies', 'enemy_traits'] as const;
-export type FlagCategory = (typeof FLAG_CATEGORIES)[number];
+const FLAG_CATEGORIES = ['items', 'gear', 'heroes', 'blessings', 'pets', 'skins', 'auras', 'statuses', 'enemies', 'enemy_traits'] as const;
+type FlagCategory = (typeof FLAG_CATEGORIES)[number];
 
 export interface DataRef {
   category: FlagCategory;
@@ -14,7 +14,7 @@ export interface DataRef {
   name: string;
 }
 
-export interface Unverified extends DataRef {
+interface Unverified extends DataRef {
   source: string;
   url?: string;
 }
@@ -53,7 +53,7 @@ export function buildDataRefs(lo: Loadout): DataRef[] {
   return [...seen.values()];
 }
 
-export interface BuildFlag extends DataRef {
+interface BuildFlag extends DataRef {
   unverified: boolean;
   /** Errors and warnings the loader reported for this entry. */
   problems: Issue[];

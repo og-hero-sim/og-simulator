@@ -38,7 +38,7 @@ export function customFromGame(data: GameData, id: string): CustomMonsterItem | 
   };
 }
 
-export function shapeOf(m: MonsterSubmission, data: GameData, ref: MonsterItemRef): { cells: MonsterCell[]; dots: MonsterCell[] } | null {
+function shapeOf(m: MonsterSubmission, data: GameData, ref: MonsterItemRef): { cells: MonsterCell[]; dots: MonsterCell[] } | null {
   if (ref.kind === 'custom') {
     const c = m.custom_items[ref.index];
     return c && c.shape.length ? { cells: c.shape, dots: c.dots } : null;
@@ -146,7 +146,7 @@ export function updateCustomItem(m: MonsterSubmission, data: GameData, index: nu
   return { monster: out, removed };
 }
 
-export interface MonsterIssue {
+interface MonsterIssue {
   level: 'error' | 'warning';
   text: string;
 }

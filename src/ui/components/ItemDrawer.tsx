@@ -13,7 +13,9 @@ import type { ItemEffect } from '../../engine/model';
 import { formatShown } from '../../engine/numbers';
 import { type ItemFinalStats, type PctStat, cooldownWithHaste } from '../../engine/stats';
 import { imageUrl } from '../staticData';
-import { LockPic, Pic } from './Pic';
+import { LockPic } from './Pic';
+import { remember, remembered } from '../remember';
+import { cap } from '../words';
 
 /** What an item is worth: its shop price in coins (and what it sells for), or why it has none. */
 export type ItemWorth =
@@ -98,20 +100,10 @@ const RECIPES_KEY = 'og-sim/item-recipes-open';
 /** The Products list in it: closed until asked for, an item can make a lot (tester, 2026-12-15). */
 const PRODUCTS_KEY = 'og-sim/item-products-open';
 const readOpen = (key: string, byDefault: boolean) => {
-  try {
-    const v = localStorage.getItem(key);
-    return v === null ? byDefault : v === '1';
-  } catch {
-    return byDefault;
-  }
+  const v = remembered(key);
+  return v === null ? byDefault : v === '1';
 };
-const writeOpen = (key: string, open: boolean) => {
-  try {
-    localStorage.setItem(key, open ? '1' : '0');
-  } catch {
-    /* a convenience only */
-  }
-};
+const writeOpen = (key: string, open: boolean) => remember(key, open ? '1' : '0');
 
 /** A small item picture with its name, for the recipes. */
 function RecipeChip({ item, into }: { item: Item | undefined; id: string; into?: string }) {
@@ -252,7 +244,6 @@ export function joinSentences<T extends { text: string; targets: string[] }>(giv
 
 const sign = (n: number) => `${n >= 0 ? '+' : ''}${Number(n.toFixed(2))}`;
 const pct = (n: number) => `${Number(n.toFixed(1))}%`;
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const changed = (a: number | null | undefined, b: number | null | undefined) => a != null && b != null && Math.abs(a - b) > 1e-6;
 
 function Worth({ w }: { w: ItemWorth }) {

@@ -2,11 +2,11 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { runBattle } from '../../src/engine/combat/battle';
-import { heroSkillSources } from '../../src/engine/combat/setup';
+import { heroSkillSources } from '../../src/engine/combat/skillSources';
 import { loadProfile } from '../../src/engine/loader';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { buildLoadout } from '../../src/engine/loadout';
-import type { EnemyInput } from '../../src/engine/combat/setup';
+import type { EnemyInput } from '../../src/engine/combat/enemy';
 import { LayoutSchema } from '../../src/engine/model';
 import { opponentOf } from '../../src/engine/placement/score';
 import { ENEMY, combatData, combatLoadout, combatProfile } from '../combat-fixture';

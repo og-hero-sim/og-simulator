@@ -63,7 +63,7 @@ export function buildClasses(loadout: Pick<Loadout, 'hero' | 'partner'>): ClassI
 }
 
 /** The profile entries (stars, links, blessings) of the heroes a build plays that I own. */
-export function ownedBuildHeroes(loadout: Pick<Loadout, 'heroId' | 'partnerId' | 'profile'>): Profile['heroes'] {
+function ownedBuildHeroes(loadout: Pick<Loadout, 'heroId' | 'partnerId' | 'profile'>): Profile['heroes'] {
   return buildHeroIds(loadout).flatMap((id) => loadout.profile.heroes.filter((h) => h.id === id).slice(0, 1));
 }
 
@@ -80,7 +80,7 @@ export const isDualHero = (loadout: Pick<Loadout, 'hero' | 'partner'>): boolean 
 
 type SkinRule = { all?: boolean; classes?: readonly string[]; heroes?: readonly string[] } | undefined | null;
 /** A skin's `available` rule (everyone, a class, a hero) fits this hero. */
-export const skinFits = (h: Hero, a: SkinRule): boolean => !!a && (!!a.all || (a.classes ?? []).includes(h.class) || (a.heroes ?? []).includes(h.id));
+const skinFits = (h: Hero, a: SkinRule): boolean => !!a && (!!a.all || (a.classes ?? []).includes(h.class) || (a.heroes ?? []).includes(h.id));
 
 /** A skin's `available` rule fits one of the build's heroes. */
 export function skinAvailable(loadout: Pick<Loadout, 'hero' | 'partner'>, a: SkinRule): boolean {
@@ -146,8 +146,6 @@ export function petActivationPoints(loadout: Pick<Loadout, 'hero' | 'partner' | 
 /** "Rose" or "Rose + Beta". */
 export const buildHeroNames = (loadout: Pick<Loadout, 'hero' | 'partner'>): string => buildHeroes(loadout).map((h) => h.name).join(' + ');
 
-export const isGear = (e: PlacedEntry): e is PlacedEntry & { def: Gear } => e.kind === 'gear';
-export const tagsOf = (e: PlacedEntry): string[] => e.def.tags;
 
 /**
  * Copy numbers for items placed more than once: #1, #2 … in bag order (top to bottom, then left to right),
@@ -186,6 +184,16 @@ export function buildValue(loadout: Pick<Loadout, 'entries'>): { total: number; 
     else total += def.value;
   }
   return { total, items, unknown };
+}
+
+/** The entries these ids stand for, for buildLayout (every optimizer try builds a bag: only what's in it is looked up). */
+export function shapesOf(data: GameData, ids: readonly string[]): Map<string, Item | Gear> {
+  const out = new Map<string, Item | Gear>();
+  for (const id of ids) {
+    const def = data.gear.get(id) ?? data.items.get(id);
+    if (def) out.set(id, def);
+  }
+  return out;
 }
 
 /** "Wyrdwood Staff #2" for a copy, the plain name otherwise. */
@@ -238,8 +246,7 @@ export function buildLoadout(data: GameData, profile: Profile, layoutData: Layou
     }
   }
 
-  const defs = new Map<string, Item | Gear>([...data.items, ...data.gear, ...instanceDefs]);
-  const layout = buildLayout(bag, placements, defs);
+  const layout = buildLayout(bag, placements, new Map([...shapesOf(data, placements.map((p) => p.itemId)), ...instanceDefs]));
   return { data, profile, heroId, hero, partnerId, partner, bag, layout, layoutData, entries, issues };
 }
 
@@ -264,7 +271,7 @@ function withArtifact(data: GameData, gear: Gear, stars: number | null, issues: 
 }
 
 /** Gear with the footprint for its rarity (rarity_footprints), or the gear itself. */
-export function gearAtRarity(gear: Gear, rarity: Rarity, issues: LoadoutIssue[] = []): Gear {
+function gearAtRarity(gear: Gear, rarity: Rarity, issues: LoadoutIssue[] = []): Gear {
   const rank = (r: Rarity) => RARITIES.indexOf(r);
   const pick = gear.rarity_footprints.filter((f) => rank(f.min_rarity) <= rank(rarity)).sort((a, b) => rank(b.min_rarity) - rank(a.min_rarity))[0];
   if (!pick) return gear;

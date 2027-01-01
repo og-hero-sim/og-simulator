@@ -16,7 +16,7 @@ vi.mock('../../src/ui/api', () => ({
   deleteManualEntry: vi.fn(),
 }));
 import { App } from '../../src/ui/App';
-import { PetsEditor } from '../../src/ui/components/SetupEditors';
+import { PetsEditor } from '../../src/ui/components/PetsEditor';
 import { browserStore, lastBuild } from '../../src/ui/saves';
 import { DEFAULT_SETTINGS, setSettings } from '../../src/ui/settings';
 import { goTo } from './nav';

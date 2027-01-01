@@ -7,6 +7,7 @@
  * Discord-free like suggestions.ts; suggestions-discord.ts does the reading, reacting and deleting.
  */
 import { buttonRows } from './ui';
+import { cut, errorText, plural } from './words';
 
 /** How the workflow's reply starts (a test keeps this in step with replyMessage in tools/discord-suggestion-replies.ts). */
 const DONE_REPLY = /^✅ \*\*Done!\*\* This suggestion is in the simulator/;
@@ -41,8 +42,7 @@ export function newClearList(userId: string, found: readonly FinishedPost[]): Cl
   return { userId, posts, more: found.length - posts.length, ticked: new Set(posts.map((p) => p.id)) };
 }
 
-const cut = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
-const count = (n: number) => `${n} post${n === 1 ? '' : 's'}`;
+const count = (n: number) => plural(n, 'post');
 
 /** The list with its menus (everything ticked at first) and the Delete button. */
 export function clearView(l: ClearList) {
@@ -87,7 +87,7 @@ export async function clearTicked(l: ClearList, remove: (id: string) => Promise<
       if ((await remove(p.id)) === 'deleted') deleted++;
       else stayed.push(`- ${cut(p.title, 80)}: kept, my reaction is no longer on it`);
     } catch (e) {
-      stayed.push(`- ${cut(p.title, 80)}: ${cut(String((e as Error)?.message ?? e), 120)}`);
+      stayed.push(`- ${cut(p.title, 80)}: ${cut(errorText(e), 120)}`);
     }
   }
   return cut([`🗑️ Deleted ${count(deleted)}.`, ...(stayed.length ? [`Not deleted (${stayed.length}):`, ...stayed] : [])].join('\n'), 2000);

@@ -6,7 +6,7 @@ import { runBattle } from '../../src/engine/combat/battle';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { abilityCatalog, effectErrors, shownFields } from '../../src/ui/components/EffectForm';
 import { EnemyItemEditor, enemyItemErrors, enemyItemPayload } from '../../src/ui/components/EnemyItemEditor';
-import { DEFAULT_PROFILE } from '../../src/ui/App';
+import { DEFAULT_PROFILE } from '../../src/ui/app/defaultProfile';
 import { ENEMY, combatData, combatLoadout } from '../combat-fixture';
 
 vi.mock('../../src/ui/api', () => ({ saveManualEntry: vi.fn(async () => undefined), deleteManualEntry: vi.fn(async () => undefined) }));

@@ -2,11 +2,13 @@
  * Saved builds: one dropdown, with a search box. The temp build is always first: a scratch build that isn't
  * in the list, kept as it's edited until it's saved under a name. Each saved build's row opens it; its white
  * pencil renames it, its green arrow saves the build being edited over it and its red bin deletes it (all ask
- * first). With "Preview bag" on, the list shows each build's bag under its name, 3 to a row.
+ * first). With "Preview bag" on, the list shows each build's bag under its name. The list opens right under its button.
  * Beside it: New build and Save (to the open build, or under a new name); under it Import and Export (build codes, 2026-11-24).
+ * On a phone the name has the line to itself and every button is on the one under it (owner, 2026-12-31, about what hid the
+ * name: "I'd rather just move the stuff covering it").
  */
 import { matches, typing } from '../keybinds';
-import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BUILD_NAME_RE, BUILD_NAME_RULE } from '../../engine/saves/names';
 import { nameMatches } from '../state/browser';
 import type { CodeParts } from '../../engine/saves/buildCode';
@@ -14,9 +16,11 @@ import { ExportCodeDialog, ImportCodeDialog } from './CodeDialogs';
 import { Dialog } from './Dialog';
 import { SearchInput } from './SearchInput';
 import { useHoverClose } from '../hoverClose';
+import { PHONE, useMedia } from '../useMedia';
 import type { GameMode } from '../../engine/model';
 import { navIcon } from '../assets';
 import { MODES } from './Sidebar';
+import { useCloseOutside } from '../closeOutside';
 
 interface Props {
   builds: string[];
@@ -31,14 +35,14 @@ interface Props {
   previews?: boolean;
   /** More buttons at the end of the row (the Preview bag toggle, user 2026-12-13: beside the bar, not far right). */
   extraButtons?: ReactNode;
-  /** The mode and page lists, at the right of the box (Settings). */
-  nav?: ReactNode;
   /** The box's name, before the build list on its line. */
   label?: ReactNode;
   /** Beside Export: the bag as a picture. */
   shareButtons?: ReactNode;
-  /** Buttons at the end of the second line (Preview bag, Arrange). */
+  /** Buttons at the end of the second line (Arrange). */
   headButtons?: ReactNode;
+  /** What changes how the list looks (names or bag pictures), beside its search box. */
+  listButtons?: ReactNode;
   /** What each build has in it (gear, items, pets), for the search box. */
   contents?: Record<string, string[]>;
   /** Its keyboard shortcuts work (only the picker on screen). */
@@ -89,13 +93,13 @@ type Ask =
   | { kind: 'import-leave'; code: string; useAccount: boolean }
   | { kind: 'export' };
 
-export const DownloadIcon = () => (
+const DownloadIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
     <path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z" fill="currentColor" />
   </svg>
 );
 /** Into the tray (Import) or out of it (Export). */
-export const TrayIcon = ({ dir }: { dir: 'in' | 'out' }) => (
+const TrayIcon = ({ dir }: { dir: 'in' | 'out' }) => (
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
     <path d={dir === 'in' ? 'M12 3.5v11.5M7.5 10.8L12 15l4.5-4.2' : 'M12 15V3.5M7.5 7.7L12 3.5l4.5 4.2'} />
@@ -111,7 +115,7 @@ export const TrashIcon = () => (
     <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor" />
   </svg>
 );
-export const PencilIcon = () => (
+const PencilIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
     <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" fill="currentColor" />
   </svg>
@@ -161,6 +165,44 @@ function ModeField({ value, onChange }: { value: GameMode | null; onChange: (m: 
   );
 }
 
+/** Room left between the list and the window's edge, and how wide one bag picture is with the space beside it. */
+const EDGE = 12;
+const CARD = 210;
+
+/**
+ * The open list stays inside the window: under its button, as wide as `cards` bag pictures need (0: names only, sized by the
+ * styles), ending before the window's right edge and bottom. On a phone the page behind it stands still (Discord suggestions, 2026-12-31).
+ */
+function useListPlace(open: boolean, line: { current: HTMLElement | null }, cards: number, phone: boolean): CSSProperties | undefined {
+  const [style, setStyle] = useState<CSSProperties>();
+  useLayoutEffect(() => {
+    const el = line.current;
+    if (!open || !el) return;
+    const bottom = () => (phone ? (document.querySelector('.step-nav')?.getBoundingClientRect().top ?? innerHeight) : innerHeight) - EDGE;
+    if (phone && bottom() - el.getBoundingClientRect().bottom < 260) el.scrollIntoView?.({ block: 'start' });
+    const place = () => {
+      const at = el.getBoundingClientRect();
+      const full = document.documentElement.clientWidth || innerWidth;
+      const width = Math.min(cards * CARD + 2 * EDGE, 1600, Math.max(full - EDGE - at.left, Math.min(560, full - 2 * EDGE)));
+      setStyle({
+        maxHeight: Math.max(200, Math.min(bottom() - at.bottom, cards ? 0.8 * innerHeight : 460)),
+        ...(cards && !phone ? { width: Math.max(width, 440), left: Math.min(0, full - EDGE - Math.max(width, 440) - at.left) } : {}),
+      });
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [open, cards, phone, line]);
+  useEffect(() => {
+    if (!open || !phone) return;
+    const root = document.documentElement;
+    const was = root.style.overflow;
+    root.style.overflow = 'hidden';
+    return () => void (root.style.overflow = was);
+  }, [open, phone]);
+  return style;
+}
+
 export function BuildPicker(p: Props) {
   const { builds, active, dirty, saveEnabled = false, what = 'your build', previews = false } = p;
   const [open, setOpen] = useState(false);
@@ -176,16 +218,9 @@ export function BuildPicker(p: Props) {
     setAsk({ kind: 'name', ...(then ? { then } : {}) });
   };
   const box = useRef<HTMLDivElement>(null);
-  /** Too narrow for the mode names beside the buttons (the lists on the page). */
-  const [tight, setTight] = useState(false);
-  const withNav = !!p.nav;
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!withNav || !el || typeof ResizeObserver === 'undefined') return;
-    const seen = new ResizeObserver(() => setTight(el.clientWidth < 1080));
-    seen.observe(el);
-    return () => seen.disconnect();
-  }, [withNav]);
+  const line = useRef<HTMLDivElement>(null);
+  const phone = useMedia(PHONE);
+  const listStyle = useListPlace(open, line, previews ? builds.length + 1 : 0, phone);
   const isTemp = !active && !p.noTemp;
   /** A copy needs a build to copy (the temp build would only copy itself). */
   const canCopy = !!p.onCopy && !!active && !p.noTemp;
@@ -216,18 +251,10 @@ export function BuildPicker(p: Props) {
   }, [p.hotkeys]);
 
   useEffect(() => {
-    if (!open) return;
-    p.onOpenList?.();
-    const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    window.addEventListener('mousedown', close);
-    window.addEventListener('keydown', esc);
-    return () => {
-      window.removeEventListener('mousedown', close);
-      window.removeEventListener('keydown', esc);
-    };
+    if (open) p.onOpenList?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+  useCloseOutside(open, box, setOpen);
 
   const done = () => {
     setAsk(null);
@@ -279,13 +306,10 @@ export function BuildPicker(p: Props) {
   const found = builds.filter((b) => nameMatches(b, q) || holds(b));
   /** What a build was found by, when it isn't its name. */
   const foundBy = (b: string) => (q && !nameMatches(b, q) ? <span className="picker-has small muted">{holds(b)}</span> : null);
-  // This mode's builds first, the others under them (Discord suggestion, 2026-12-27).
-  const forMode = p.mode ? found.filter((b) => modeOf(b) === p.mode) : [];
-  const shown = [...forMode, ...found.filter((b) => !forMode.includes(b))];
-  const heading = (b: string) =>
-    forMode.length === 0 || (b !== forMode[0] && b !== shown[forMode.length]) ? null : (
-      <div className="picker-heading small muted">{b === forMode[0] ? `Made for ${MODES.find((m) => m.id === p.mode)!.label}` : 'Other builds'}</div>
-    );
+  // This mode's builds first (Discord suggestion, 2026-12-27), then each other mode's under its own heading (2026-12-31), then the rest.
+  const groups = [...[...MODES].sort((a, b) => Number(b.id === p.mode) - Number(a.id === p.mode)).map((m) => m.id), null]
+    .map((mode) => ({ mode, names: found.filter((b) => modeOf(b) === mode) }))
+    .filter((g) => g.names.length > 0);
   const modeMark = (b: string) => {
     const m = MODES.find((x) => x.id === modeOf(b));
     return m && <img className="picker-mode" src={navIcon(m.id)} alt={m.label} title={`Made for ${m.label}`} />;
@@ -334,82 +358,49 @@ export function BuildPicker(p: Props) {
     </span>
   );
 
-  return (
-    <div className={`build-picker${p.nav ? ` with-nav${tight ? ' tight' : ''}` : ''}`} ref={box} {...hover}>
-      {p.nav && <div className="picker-nav">{p.nav}</div>}
-      {/* Line 1: the box's name, the build list, New and Save; line 2: Import, Export, the bag as a picture, then the box's own buttons. */}
-      <div className="row picker-bar picker-line">
-        {p.label && <h2 className={`picker-label${p.noTemp ? ' whose' : ''}`} title={typeof p.label === 'string' ? p.label : undefined}>{p.label}</h2>}
-        <button className="picker-button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((o) => !o)} title="Open, rename, save over or delete a saved build">
-          <span className="name">{active || (p.noTemp ? 'Not saved' : 'Temp build')}</span>
-          {isTemp && <span className="small muted">not in your list</span>}
-          {dirty && <span className="unsaved" title="Unsaved changes (kept in this browser until you save)">●<span className="unsaved-word"> unsaved</span></span>}
-          <span aria-hidden="true">▾</span>
-        </button>
-        {/* New build and Save beside the list; pictures for New build, Import and Export (Discord suggestion, 2026-12-29). */}
-        <button
-          className="bar-icon"
-          aria-label="New build"
-          onClick={() => (dirty || (isTemp && p.tempHasItems) || canCopy ? askNew() : p.onNew())}
-          title="New build: start over in the temp build, with the same hero, gear, pets and skins"
-        >
-          <PlusIcon />
-        </button>
-        <button
-          className="primary"
-          disabled={!!active && !dirty && !saveEnabled}
-          onClick={() => (active ? setAsk({ kind: 'save' }) : askName())}
-          title={active ? `Save the changes to "${active}"` : 'Save the temp build under a name (it joins your list)'}
-        >
-          Save
-        </button>
+  const list = (
+    <div className={`picker-list${previews ? ' previews' : ''}`} role="listbox" aria-label="Saved builds" style={listStyle}>
+      <div className="picker-top">
+        <SearchInput className="picker-search" placeholder="Search by name, gear, item or pet…" aria-label="Search builds" value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
+        {p.listButtons}
       </div>
-      <div className="row picker-bar picker-actions">
-        <button className="bar-icon" aria-label="Import" onClick={() => setAsk({ kind: 'import' })} title={`Import: ${p.onScreenshot ? 'a build code someone shared, or a game screenshot' : 'a build code someone shared'}`}>
-          <TrayIcon dir="in" />
-        </button>
-        <button className="bar-icon" aria-label="Export" onClick={() => setAsk({ kind: 'export' })} title="Export: this build as a short code to copy and share">
-          <TrayIcon dir="out" />
-        </button>
-        {p.shareButtons}
-        {p.headButtons}
-        {p.extraButtons}
-      </div>
-      {open && (
-        <div className={`picker-list${previews ? ' previews' : ''}`} role="listbox" aria-label="Saved builds">
-          <SearchInput className="picker-search" placeholder="Search by name, gear, item or pet…" aria-label="Search builds" value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
-          <div className="picker-items">
-            {showTemp &&
-              (previews ? (
-                <div className={`picker-card temp${isTemp ? ' current' : ''}`} role="option" aria-selected={isTemp}>
-                  <div className="picker-caption">
-                    <button className="picker-name" onClick={() => pick(null)} title="Open the temp build">
-                      Temp build
-                    </button>
-                  </div>
-                  <button className="picker-preview" onClick={() => pick(null)} aria-label="Open the temp build" tabIndex={-1}>
-                    {p.renderPreview?.(null)}
+      <div className="picker-items">
+        {showTemp &&
+          (previews ? (
+            <div className="picker-group">
+              {/* Level with the cards that have a heading. */}
+              <div className="picker-heading small blank" aria-hidden="true">&nbsp;</div>
+              <div className={`picker-card temp${isTemp ? ' current' : ''}`} role="option" aria-selected={isTemp}>
+                <div className="picker-caption">
+                  <button className="picker-name" onClick={() => pick(null)} title="Open the temp build">
+                    Temp build
                   </button>
                 </div>
-              ) : (
-                <div className={`picker-row temp${isTemp ? ' current' : ''}`} role="option" aria-selected={isTemp}>
-                  <button className="picker-name" onClick={() => pick(null)} title="A scratch build for trying things out: not in your list, kept until you save it or start over">
-                    Temp build <span className="small muted">not in your list</span>
+                <button className="picker-preview" onClick={() => pick(null)} aria-label="Open the temp build" tabIndex={-1}>
+                  {p.renderPreview?.(null)}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className={`picker-row temp${isTemp ? ' current' : ''}`} role="option" aria-selected={isTemp}>
+              <button className="picker-name" onClick={() => pick(null)} title="A scratch build for trying things out: not in your list, kept until you save it or start over">
+                Temp build <span className="small muted">not in your list</span>
+              </button>
+            </div>
+          ))}
+        {builds.length === 0 && <div className="small muted" style={{ padding: 8 }}>No saved builds yet: save the temp build to start your list.</div>}
+        {builds.length > 0 && found.length === 0 && <div className="small muted" style={{ padding: 8 }}>No build matches "{query}".</div>}
+        {groups.map((g) => (
+          <div className="picker-group" key={g.mode ?? 'any'}>
+            {(groups.length > 1 || g.mode) && <div className="picker-heading small muted">{g.mode ? `Made for ${MODES.find((m) => m.id === g.mode)!.label}` : 'Any mode'}</div>}
+            {g.names.map((b) =>
+              previews ? (
+                <div key={b} className={`picker-card${b === active ? ' current' : ''}`} role="option" aria-selected={b === active}>
+                  <button className="picker-name" onClick={() => pick(b)} title={`Open "${b}"`}>
+                    {b}
                   </button>
-                </div>
-              ))}
-            {builds.length === 0 && <div className="small muted" style={{ padding: 8 }}>No saved builds yet: save the temp build to start your list.</div>}
-            {builds.length > 0 && shown.length === 0 && <div className="small muted" style={{ padding: 8 }}>No build matches "{query}".</div>}
-            {shown.map((b) => (
-              <Fragment key={b}>
-              {heading(b)}
-              {previews ? (
-                <div className={`picker-card${b === active ? ' current' : ''}`} role="option" aria-selected={b === active}>
                   <div className="picker-caption">
                     {modeMark(b)}
-                    <button className="picker-name" onClick={() => pick(b)} title={`Open "${b}"`}>
-                      {b}
-                    </button>
                     {icons(b)}
                   </div>
                   <button className="picker-preview" onClick={() => pick(b)} aria-label={`Open ${b}`} tabIndex={-1}>
@@ -417,7 +408,7 @@ export function BuildPicker(p: Props) {
                   </button>
                 </div>
               ) : (
-                <div className={`picker-row${b === active ? ' current' : ''}`} role="option" aria-selected={b === active}>
+                <div key={b} className={`picker-row${b === active ? ' current' : ''}`} role="option" aria-selected={b === active}>
                   {modeMark(b)}
                   <button className="picker-name" onClick={() => pick(b)} title={`Open "${b}"`}>
                     {b}
@@ -425,13 +416,64 @@ export function BuildPicker(p: Props) {
                   </button>
                   {icons(b)}
                 </div>
-              )}
-              </Fragment>
-            ))}
+              ),
+            )}
           </div>
-        </div>
-      )}
+        ))}
+      </div>
+    </div>
+  );
+  /* New build and Save beside the list; pictures for New build, Import and Export (Discord suggestion, 2026-12-29). */
+  const newButton = (
+    <button
+      className="bar-icon"
+      aria-label="New build"
+      onClick={() => (dirty || (isTemp && p.tempHasItems) || canCopy ? askNew() : p.onNew())}
+      title="New build: start over in the temp build, with the same hero, gear, pets and skins"
+    >
+      <PlusIcon />
+    </button>
+  );
+  const saveButton = (
+    <button
+      className="primary picker-save"
+      disabled={!!active && !dirty && !saveEnabled}
+      onClick={() => (active ? setAsk({ kind: 'save' }) : askName())}
+      title={active ? `Save the changes to "${active}"` : 'Save the temp build under a name (it joins your list)'}
+    >
+      Save
+    </button>
+  );
 
+  return (
+    <div className="build-picker" ref={box} {...hover}>
+      {/* Line 1: the box's name, the build list, New and Save; line 2: Import, Export, the bag as a picture, then the box's own buttons.
+          Phones: New and Save are on line 2. */}
+      <div className="row picker-bar picker-line" ref={line}>
+        {p.label && <h2 className={`picker-label${p.noTemp ? ' whose' : ''}`} title={typeof p.label === 'string' ? p.label : undefined}>{p.label}</h2>}
+        <button className="picker-button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((o) => !o)} title="Open, rename, save over or delete a saved build">
+          <span className="name">{active || (p.noTemp ? 'Not saved' : 'Temp build')}</span>
+          {/* Only the dot: words beside the name hid it (Discord suggestion, 2026-12-31). */}
+          {dirty && <span className="unsaved" role="img" aria-label="Unsaved changes" title="Unsaved changes (kept in this browser until you save)">●</span>}
+          <span aria-hidden="true">▾</span>
+        </button>
+        {!phone && newButton}
+        {!phone && saveButton}
+        {open && list}
+      </div>
+      <div className="row picker-bar picker-actions">
+        {phone && newButton}
+        <button className="bar-icon" aria-label="Import" onClick={() => setAsk({ kind: 'import' })} title={`Import: ${p.onScreenshot ? 'a build code someone shared, or a game screenshot' : 'a build code someone shared'}`}>
+          <TrayIcon dir="in" />
+        </button>
+        <button className="bar-icon" aria-label="Export" onClick={() => setAsk({ kind: 'export' })} title="Export: this build as a short code to copy and share">
+          <TrayIcon dir="out" />
+        </button>
+        {p.shareButtons}
+        {phone && saveButton}
+        {p.headButtons}
+        {p.extraButtons}
+      </div>
       {ask?.kind === 'load' && (
         <Dialog
           title={ask.name === null ? 'Open the temp build?' : `Open "${ask.name}"?`}
@@ -452,7 +494,7 @@ export function BuildPicker(p: Props) {
           ]}
         >
           <p>
-            Your hero, gear, pets and skins stay as they are. The bag starts empty{canCopy ? ', or with a copy of this one' : ''}.
+            Your hero, gear, pets and skins stay as they are. The bag starts with your gear{canCopy ? ', or as a copy of this one' : ''}.
             {dirty ? ` ${unsaved}` : isTemp && p.tempHasItems ? ' What the temp build has now is replaced.' : ''}
           </p>
         </Dialog>
