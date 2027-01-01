@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 /** Compact Gear / Pets / Skins boxes with the game's empty slots, the skill-link colour, and folding the sidebar (user, 2026-12-13). */
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
@@ -10,6 +9,7 @@ import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import type { Profile } from '../../src/engine/model';
 import { LinksEditor, PetsEditor, SkinsEditor } from '../../src/ui/components/SetupEditors';
 import { DEFAULT_SETTINGS, getSettings, setSettings } from '../../src/ui/settings';
+import { stylesheet } from '../css';
 
 const data = loadGameDataFromDir(join(__dirname, '..', '..', 'data')).data;
 const prof = (extra = '') =>
@@ -157,7 +157,7 @@ describe('Build box lines', () => {
   });
 
   it('the compact left column: Gear beside Skins and links, Pets below, no points bar in compact pets', () => {
-    const css = readFileSync('src/ui/styles.css', 'utf8');
+    const css = stylesheet;
     // Compact boxes: Gear beside Skins over Skill links (same size), side by side without compact Gear.
     expect(css).toMatch(/\.slots-cluster > \.cluster-right > \* \{ flex: 1 1 0;/);
     expect(css).toMatch(/\.slots-cluster\.no-gear > \.cluster-right \{ flex-direction: row; \}/);

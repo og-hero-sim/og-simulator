@@ -4,7 +4,6 @@
  * on a click outside, the top bar's controls are in the sidebar, two compared items are readable, and a hero's skill
  * can't have more enhanced slots marked than it enhances.
  */
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -23,8 +22,8 @@ import { SlotHost } from '../../src/ui/components/SlotPopout';
 import { browserStore, lastBuild } from '../../src/ui/saves';
 import { DEFAULT_SETTINGS, setSettings } from '../../src/ui/settings';
 import { toggleEnhancedCell } from '../../src/engine/enhanced';
+import { stylesheet } from '../css';
 
-const css = readFileSync(join(ROOT, 'src/ui/styles.css'), 'utf8');
 const hadMedia = window.matchMedia;
 afterEach(() => {
   cleanup();
@@ -144,7 +143,7 @@ describe('the sidebar has what the top bar had', () => {
 
 describe('comparing two items', () => {
   it('a box too narrow for two readable columns puts one item above the other', () => {
-    expect(css).toMatch(/@container compare \(max-width: 419px\) \{\s*\.item-dock\.compare \{ display: flex; flex-direction: column; \}/);
+    expect(stylesheet).toMatch(/@container compare \(max-width: 419px\) \{\s*\.item-dock\.compare \{ display: flex; flex-direction: column; \}/);
   });
 });
 

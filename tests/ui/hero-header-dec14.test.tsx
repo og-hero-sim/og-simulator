@@ -2,15 +2,15 @@
 /** The Hero box header (tester + user, 2026-12-14): no class or Supply, the stars beside the hero's name in the picker. */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { HeroEditor, HeroInfo } from '../../src/ui/components/SetupEditors';
 import { makeData, makeProfile } from '../helpers';
+import { stylesheet } from '../css';
 
 afterEach(cleanup);
 
 const data = makeData();
 const profile = makeProfile(data);
-const css = readFileSync('src/ui/styles.css', 'utf8');
+const css = stylesheet;
 
 describe('Hero box header', () => {
   it('shows nothing for a hero I own: no class name, stars or Supply', () => {

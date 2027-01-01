@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 /** Text size sliders in Settings (user, 2026-12-12): the whole app, then the sidebar, item details and the Battle page. */
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,20 +15,20 @@ vi.mock('../../src/ui/api', () => ({
 import { App } from '../../src/ui/App';
 import { browserStore } from '../../src/ui/saves';
 import { DEFAULT_SETTINGS, getSettings, setSettings } from '../../src/ui/settings';
+import { stylesheet } from '../css';
 
 afterEach(cleanup);
 beforeEach(() => {
   localStorage.clear();
   setSettings({ ...DEFAULT_SETTINGS });
 });
-const css = readFileSync(join(ROOT, 'src/ui/styles.css'), 'utf8');
 
 describe('text size', () => {
   it('every font size in the stylesheet follows the sliders; each area multiplies the whole-app size', () => {
-    expect(css).not.toMatch(/font-size:\s*[0-9.]+px\s*;/);
-    expect(css).toMatch(/\.sidebar \{ --fs: calc\(var\(--fs-app\) \* var\(--fs-side\)\)/);
-    expect(css).toMatch(/\.item-drawer \{ --fs: calc\(var\(--fs-app\) \* var\(--fs-item\)\)/);
-    expect(css).toMatch(/\.battle-tab \{ --fs: calc\(var\(--fs-app\) \* var\(--fs-battle\)\)/);
+    expect(stylesheet).not.toMatch(/font-size:\s*[0-9.]+px\s*;/);
+    expect(stylesheet).toMatch(/\.sidebar \{ --fs: calc\(var\(--fs-app\) \* var\(--fs-side\)\)/);
+    expect(stylesheet).toMatch(/\.item-drawer \{ --fs: calc\(var\(--fs-app\) \* var\(--fs-item\)\)/);
+    expect(stylesheet).toMatch(/\.battle-tab \{ --fs: calc\(var\(--fs-app\) \* var\(--fs-battle\)\)/);
   });
 
   it('is checked when read back (70–150%, 100 by default)', async () => {

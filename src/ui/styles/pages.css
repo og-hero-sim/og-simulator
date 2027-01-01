@@ -1,0 +1,287 @@
+/* Battle page: the opponent's hero, gear, pets … as the Build page's picture slots, edited in place. */
+.foe-setup { display: flex; flex-direction: column; gap: 10px; }
+.foe-setup .slot-tiles { margin-bottom: 0; justify-content: flex-start; }
+.foe-setup .blessing-line { margin-top: 0; }
+.foe-hero { display: flex; align-items: center; gap: 10px; min-width: 128px; }
+.foe-groups { display: flex; gap: 12px 22px; align-items: flex-start; }
+.foe-rest { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: flex-start; }
+.foe-group .chip-label { height: 21px; padding: 0; white-space: nowrap; }
+.foe-hero-host .slot-popout .gear-pics { grid-template-columns: repeat(var(--cols, 14), 50px); gap: 5px; }
+.foe-hero-host .slot-popout .gear-pic { width: 50px; height: 50px; }
+@media (max-width: 820px) {
+  .foe-groups { flex-wrap: wrap; }
+  .foe-rest { display: contents; }
+  /* Every picture picker: as many pictures a row as the sheet has room for, none cut off on the right. */
+  .slot-popout .gear-pics { grid-template-columns: repeat(auto-fill, 40px); }
+  .pet-host .slot-popout .gear-pics, .foe-hero-host .slot-popout .gear-pics { grid-template-columns: repeat(auto-fill, 50px); }
+  .blessing-host .slot-popout { top: auto; }
+}
+/* Rarity names as text: the rarity's colour pulled towards the text colour, or purple Epic can't be read on the panel. */
+.pic-group-name[style] { color: color-mix(in srgb, var(--rc) 65%, var(--text)); }
+.rarity-chips .chip:not(.on) { color: color-mix(in srgb, var(--rc, var(--muted)) 65%, var(--text)); }
+
+/* Blessings from a screenshot: each row's piece of the picture with what was read. */
+.dialog.blessing-shot { width: min(460px, 100%); }
+.blessing-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.blessing-import { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.blessing-slots .blessing-import { margin-top: 4px; }
+.blessing-shot-rows { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dialog .blessing-shot-rows { padding-left: 0; }
+.blessing-shot-strip { width: 100%; background-repeat: no-repeat; border-radius: 4px; }
+.blessing-shot-read { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 3px 8px; border-left: 3px solid var(--rc, var(--warn)); background: var(--panel-2); font-size: calc(13px * var(--fs, 1)); }
+.blessing-shot-name { font-weight: 600; }
+.blessing-shot-rarity { color: var(--muted); }
+/* Wide screens: side by side, so all five and the buttons fit a low window. */
+@media (min-width: 821px) {
+  .dialog.blessing-shot:has(.blessing-shot-rows) { width: min(640px, 100%); }
+  .blessing-shot-rows li { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 10px; align-items: end; }
+  .blessing-shot-read { min-height: 38px; align-items: center; align-content: center; }
+}
+
+/* A wide table scrolls in its own box, never the page (Discord suggestion, 2026-12-27). */
+.x-scroll { overflow-x: auto; max-width: 100%; overscroll-behavior-x: contain; }
+.form-grid > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+
+/* The hero window: Blessings and Skills in boxes of their own. */
+.hero-part { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--panel-2); }
+.hero-part.skills { background: color-mix(in srgb, var(--accent) 7%, var(--panel)); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+.hero-part > h3 { margin: 0 0 8px; }
+.hero-part > .blessings { margin-top: 0 !important; }
+.hero-skills { display: flex; flex-direction: column; gap: 10px; }
+.hero-skill { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: start; }
+.hero-skill-pic { display: block; box-sizing: border-box; width: 44px; height: 44px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; }
+.hero-skill-pic img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+
+@media (max-width: 820px) {
+  .max-all-chip { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; width: 100%; box-sizing: border-box; white-space: normal; padding: 5px 6px 5px 10px; }
+  .max-all-chip > button { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+  .blessing-slots.on-page { margin-top: 10px; }
+  .blessing-slots.on-page .blessing-slot { padding: 9px 10px; font-size: calc(13px * var(--fs, 1)); }
+  .slot-notes { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: calc(13px * var(--fs, 1)); }
+  .slot-popout::after { display: none; }
+  .pet-text { display: block; }
+  .picker-line .picker-label.whose { flex: 0 1 auto; max-width: 40%; }
+  /* Every button on one line under the name, as wide as the box. */
+  .picker-actions { gap: 6px; }
+  .picker-actions > .bar-icon, .picker-actions > .copy-wrap { flex: 1 1 32px; }
+  .picker-actions > .copy-wrap > .bar-icon { width: 100%; }
+  .picker-actions > .picker-save { flex: 2 1 60px; }
+  .shell.mobile .picker-line { scroll-margin-top: 90px; }
+  .mode-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+  .mode-picks button { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; padding: 8px 4px; line-height: 1.15; font-size: calc(11.5px * var(--fs, 1)); }
+  .mode-picks button.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .mode-picks img { flex: none; width: 16px; height: 16px; object-fit: contain; image-rendering: pixelated; }
+  .shell.mobile .storage-slot { display: flex; align-items: flex-end; gap: 6px; }
+  .storage-slot > .bin { flex: none; box-sizing: border-box; width: 52px; align-self: stretch; min-height: 0; flex-direction: column; }
+  .storage-slot > .bin .small { font-size: calc(10px * var(--fs, 1)); }
+}
+
+/* The sidebar's two lists, mode and page, each with one pill that slides to the pick: it starts gently, slows down, goes
+   a hair too far and settles (standard motion for tabs: under a third of a second, only moving, never redrawing). */
+.slide-list { position: relative; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.slide-pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: var(--radius-sm); background: var(--accent); transition: transform 0.28s cubic-bezier(0.4, 0.1, 0.2, 1.12), width 0.28s, height 0.28s; will-change: transform; pointer-events: none; }
+.mode-list .slide-pill { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.slide-list.idle .slide-pill { background: none; box-shadow: inset 0 0 0 1px var(--border-strong); }
+@media (prefers-reduced-motion: reduce) { .slide-pill { transition: none; } }
+.slide-item { position: relative; z-index: 1; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 10px; text-align: left; font-weight: 600; color: var(--text); background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); transition: none; white-space: nowrap; }
+/* A low window: every mode still shows. */
+@media (max-height: 680px) { .slide-item { padding-block: 4px; } }
+.slide-item:hover { background: var(--panel-2); border-color: transparent; }
+.slide-item.on:hover { background: transparent; }
+.mode-list:not(.idle) .slide-item.on { color: var(--accent); }
+.page-list .slide-item.on { color: var(--on-accent); }
+.slide-item .side-icon { margin: -2px 0; }
+.page-list .slide-item.on .side-icon.white, .page-list .slide-item.on .side-icon.dark-on { filter: brightness(0); }
+.side-lists { flex: 0 1 auto; min-height: 60px; overflow-y: auto; }
+.side-lists .mode-list, .rail-nav .mode-list { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.shell.small .side-lists { flex: none; overflow: visible; }
+.slide-list.small .slide-item { width: 34px; height: 32px; padding: 0; justify-content: center; }
+.slide-list.small .slide-item .side-icon { margin: 0; }
+.rail-nav .slide-list { width: 34px; }
+
+/* The border between the bag and the item list: in the gap, seen when the mouse is near. */
+.column-drag { display: none; }
+@media (min-width: 1481px) {
+  .column-drag { display: block; grid-column: 3; grid-row: 1 / -1; justify-self: start; align-self: stretch; position: relative; z-index: 20; width: var(--gap, 12px); margin-left: calc(-1 * var(--gap, 12px)); cursor: col-resize; touch-action: none; }
+  .column-drag::before { content: ''; position: absolute; left: calc(50% - 2px); top: calc(50% - 28px); width: 4px; height: 56px; border-radius: 4px; background: var(--border-strong); }
+  .column-drag:hover::before, .column-drag:active::before, .column-drag:focus-visible::before { top: 0; height: 100%; background: var(--accent); }
+  .column-drag:focus-visible { outline: none; }
+  .main.build.slim-left.sized { grid-template-columns: max(236px, calc(3 * var(--slot) + 44px)) minmax(560px, 1fr) minmax(300px, var(--items-w)); }
+}
+
+/* Compact Gear in the left column: a box like the ones above it. */
+@media (min-width: 1481px) {
+  .main.build.slim-left.gear-in > .build-setup { grid-row: 2 / span 2; }
+  .main.build.slim-left > .build-setup > .build-gear.compact { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .main.build.slim-left > .build-setup > .build-gear.compact > .setup-gear { flex: 1; display: flex; flex-direction: column; }
+  .main.build.slim-left > .build-setup > .build-gear.compact > .setup-gear > .panel { flex: 1; display: flex; flex-direction: column; }
+  .main.build.slim-left > .build-setup > .build-gear.compact > .setup-gear > .panel > .panel-body { flex: 1; }
+}
+@media (min-width: 1481px) and (max-height: 819px) {
+  .main.build.slim-left.gear-in > .build-setup > .build-gear.compact { flex: 1 0 100%; }
+}
+
+/* The Item box has no title bar: the item's name is the first line. */
+.item-panel > .panel-head { display: none; }
+.panel.item-panel.has-item .idr-head { padding-top: 8px; }
+.idr-boost { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; }
+.idr-boost .kw-icon { margin: 0; }
+
+.side-version { padding: 6px 10px 0; font-size: calc(11px * var(--fs, 1)); }
+
+/* The game mode a saved build is for: a small picture before its name, that mode's builds first in the list. */
+.picker-mode { flex: none; width: 18px; height: 18px; object-fit: contain; image-rendering: pixelated; }
+.picker-heading { grid-column: 1 / -1; padding: 8px 6px 2px; font-weight: 600; }
+.build-mode { margin-top: 12px; display: grid; gap: 6px; }
+.build-mode-picks { display: grid; grid-template-columns: auto repeat(3, minmax(0, auto)); gap: 6px; }
+.build-mode-picks button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 4px; white-space: nowrap; }
+.build-mode-picks button:first-child { grid-row: span 2; padding-inline: 12px; }
+.build-mode-picks button.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.build-mode-picks img { width: 18px; height: 18px; object-fit: contain; image-rendering: pixelated; }
+@media (max-width: 820px) {
+  .build-mode-picks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .build-mode-picks button:first-child { grid-row: auto; grid-column: 1 / -1; }
+}
+
+/* Two heroes on a short window: the Hero box is taller, so the Gear pictures give a little. */
+@media (min-width: 1481px) and (max-height: 819px) {
+  .main.build.slim-left.gear-in > .build-setup:has([aria-label="Second hero"]) > :is(.build-gear.compact, .setup-pets) { --slot: 44px; }
+  /* Both heroes picked: the box's own title already says the first one, and the lines sit closer. */
+  .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) { gap: 6px; }
+  .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) .setup-hero .row:first-child > .hero-slot-label:first-child:not(:has(.hero-swap)) { display: none; }
+  .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) .setup-hero .stack { gap: 0; margin-top: 4px !important; }
+  .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) .setup-hero .blessing-line { margin-top: 4px; padding-block: 2px; }
+  .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) > * > .panel { padding-block: 7px; }
+}
+
+/* The coin that shows what shop items cost (owner, 2026-12-28): grey while off, gold while on. */
+.cost-toggle { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border-radius: 50%; }
+.cost-toggle img { width: 18px; height: 18px; image-rendering: pixelated; filter: grayscale(1) brightness(0.75); }
+.cost-toggle.on { border-color: #e2b13c; background: rgba(226, 177, 60, 0.18); }
+.cost-toggle.on img { filter: none; }
+.list-row .cost { flex: none; display: inline-flex; align-items: center; gap: 2px; font-size: calc(11px * var(--fs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
+.list-row .cost img { width: 12px; height: 12px; image-rendering: pixelated; }
+/* Pictures: the cost has its own strip at the bottom right, the picture sits above it. */
+.list.compact .list-row > .cost { align-self: flex-end; box-sizing: border-box; height: 13px; padding-right: 2px; gap: 1px; font-size: calc(11px * var(--fs, 1)); line-height: 13px; }
+.list.compact .list-row > .cost img { width: 10px; height: 10px; }
+.list.compact.costs .list-row { flex-direction: column; justify-content: flex-start; gap: 0; aspect-ratio: auto; }
+.list.compact.costs .list-row .icon { position: relative; width: 66%; height: auto; aspect-ratio: 1; margin: 12% 0 4%; }
+.list.compact.costs .list-row .icon img { position: absolute; inset: 0; }
+.list.compact.costs .list-row .badge.ok { bottom: 1px; right: auto; left: 2px; }
+/* Three tabs and the view switch in a narrow box: "Starting 0/19". */
+.item-tabs { container-type: inline-size; }
+@container (max-width: 350px) { .item-tabs .tab-long { display: none; } }
+@media (max-width: 820px) {
+  /* Clear of the bars at the top and bottom when it's scrolled to. */
+  .item-panel { scroll-margin: 52px 0 60px; }
+}
+
+/* The Stats tab of the Items box: the build's stats, typed over to try things out. */
+.item-tabs button { white-space: nowrap; }
+.item-tabs button.changed:not(.active) { color: var(--warn); }
+.test-stats { display: flex; flex-direction: column; gap: 6px; min-height: 0; flex: 1; }
+.test-stats-head { flex-wrap: nowrap; justify-content: space-between; }
+.test-stats-head button { flex: none; }
+.test-stats-list { flex: 3 1 0; min-height: 140px; overflow: auto; }
+.test-stats-items { flex: 2 1 0; min-height: 90px; overflow: auto; }
+.test-stats-items th { position: sticky; top: 0; background: var(--panel); }
+.test-stat { display: flex; align-items: center; gap: 6px; padding: 2px 6px 2px 4px; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+.test-stat .name { flex: 1; min-width: 0; line-height: 1.2; }
+.test-stat.none:not(:focus-within) .name { color: var(--muted); }
+.test-stat input { flex: none; width: 74px; padding: 2px 6px; text-align: right; }
+.test-stat .unit { flex: none; width: 12px; }
+.test-stat.changed { background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.test-stat.changed input { border-color: var(--warn); }
+.test-stat .icon-btn { flex: none; padding: 0 6px; line-height: 20px; }
+.test-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 8px; border-radius: 6px; border: 1px solid var(--warn); color: var(--warn); white-space: nowrap; }
+.side-info > .test-chip { margin-top: 8px; }
+
+/* Chips that are on / off switches (the Battle page's artifact, pets, …). */
+button.chip-switch { color: var(--text); font-family: inherit; }
+.chip-switch .chip-power { width: 14px; height: 14px; flex: none; display: inline-flex; color: var(--ok); }
+.chip-switch .chip-power svg { width: 100%; height: 100%; }
+.chip-switch.off { border-style: dashed; }
+.chip-switch.off .thumb, .chip-switch.off .chip-name, .chip-switch.off .chip-extra { opacity: 0.6; filter: grayscale(1); }
+.chip-switch.off .chip-power { color: var(--muted); }
+
+/* A page that fits the window: nothing scrolls but a box that is too full for it (tester, 2026-12-28). */
+@media (min-width: 1100px) and (min-height: 600px) {
+  .app:has(.fit-page) { height: 100vh; min-height: 0; overflow: hidden; }
+  .app:has(.fit-page) .shell { min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+  .app:has(.fit-page) .shell > .content { min-height: 0; overflow: hidden; }
+  .app:has(.fit-page) .shell > .content > div:has(> .fit-page) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .app:has(.fit-page) .site-footer { display: none; }
+  .fit-page { flex: 1; min-height: 0; align-items: stretch; }
+
+  /* Battle: both sides above, both sides' stats below in the Fight box's place. */
+  .main.battle-tab.fit-page { grid-template-rows: minmax(0, 11fr) minmax(0, 9fr); }
+  .fit-page.with-stats > *, .fit-page.with-stats > * > .panel { min-height: 0; }
+  .fit-page.with-stats > div:not(.battle-fight-place) { display: flex; flex-direction: column; }
+  .fit-page.with-stats .panel { display: flex; flex-direction: column; flex: 1; box-sizing: border-box; overflow: hidden; }
+  .fit-page.with-stats .panel > .panel-body { flex: 1; min-height: 0; overflow: auto; }
+  .fit-page.with-stats > .panel > .panel-body:has(> .side-bag), .fit-page.with-stats .foe-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; }
+  .fit-page.with-stats .panel > .panel-body:has(> .foe-side) { display: flex; flex-direction: column; overflow: hidden; }
+  .fit-page.with-stats .foe-side { flex: 1; min-height: 0; }
+  .fit-page.with-stats .side-bag, .fit-page.with-stats .side-info { min-width: 0; min-height: 0; overflow: auto; }
+  .fit-page.with-stats .side-info > .side-summary-cards { border-top: none; margin-top: 0 !important; padding-top: 0; }
+  /* The bag takes the size that shows it whole (BagGrid `fit`). */
+  .fit-page.with-stats .side-bag .bag-wrap { padding: 0; }
+  .fit-page.with-stats div.try-out:not(.changed) { display: none; }
+  .fit-page.with-stats .foe-groups { flex-wrap: wrap; gap: 8px 14px; }
+  .fit-page.with-stats .foe-setup { gap: 6px; --slot: 44px; }
+  .fit-page.with-stats .foe-side .stat-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fit-page.with-stats .chip-group { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+}
+.battle-stats { grid-column: 1 / -1; }
+.battle-fight-place { grid-column: 1 / -1; }
+.battle-stats > .panel-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 24px; }
+.whose-stats { margin: 0; color: var(--accent); }
+
+/* Profile on a computer: one row of heroes per class with small pictures, everything else beside each other under them. */
+@media (min-width: 1100px) and (min-height: 600px) {
+  .profile-page.fit-page { --portrait: clamp(34px, calc(6vh + (100vh - 690px) * 0.08), 96px); --owned: clamp(20px, 3.5vh, 40px); --row: clamp(24px, 4.3vh, 50px); grid-template-columns: minmax(0, 12fr) minmax(0, 11fr) minmax(0, 7fr); grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 10px; padding: 10px; }
+  .profile-page.fit-page > .stack { display: contents; }
+  .profile-page.fit-page .panel:not(:where(.dialog, .dialog *)) { padding: 7px 12px; min-height: 0; overflow: auto; box-sizing: border-box; }
+  .profile-page.fit-page .panel h2:not(:where(.dialog *)) { margin: 0 0 4px; }
+  .profile-page.fit-page .panel h3:not(:where(.dialog *)) { margin: 2px 0 0 !important; }
+  .profile-page.fit-page .panel-note:not(:where(.dialog *)) { display: none; }
+  .profile-page.fit-page > .profile-stats { grid-row: 1; }
+  .profile-page.fit-page .profile-heroes { grid-column: 1 / -1; grid-row: 2; }
+  .profile-page.fit-page .profile-pets { grid-column: 1; grid-row: 3 / 5; }
+  .profile-page.fit-page .profile-skins { grid-column: 2; grid-row: 3; }
+  .profile-page.fit-page .profile-auras { grid-column: 2; grid-row: 4; }
+  .profile-page.fit-page .profile-artifacts { grid-column: 3; grid-row: 3 / 5; }
+  /* An opponent's page has no Pets box (they're on the Build page): the others share the room. */
+  .profile-page.fit-page:not(:has(.profile-pets)) .profile-skins { grid-column: 1; grid-row: 3 / 5; }
+  .profile-page.fit-page:not(:has(.profile-pets)) .profile-auras { grid-column: 2; grid-row: 3 / 5; }
+  .profile-page.fit-page .profile-heroes > h2 { display: inline-block; margin-right: 16px; }
+  .profile-page.fit-page .max-all-toggle { display: inline-flex; margin: 0; padding: 2px 8px; vertical-align: middle; }
+  .profile-page.fit-page .hero-class { display: grid; grid-template-columns: 62px minmax(0, 1fr); align-items: center; margin-top: 5px; }
+  .profile-page.fit-page .hero-class h3 { margin: 0 !important; font-size: calc(12px * var(--fs, 1)); }
+  .profile-page.fit-page .hero-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
+  .profile-page.fit-page .hero-tile { flex-direction: row; justify-content: flex-start; padding: 2px 6px 2px 3px; gap: 8px; }
+  .profile-page.fit-page .hero-tile .hero-portrait { width: var(--portrait); flex: none; border-radius: 8px; }
+  .profile-page.fit-page .hero-caption { flex-wrap: wrap; justify-content: flex-start; gap: 0 4px; font-size: calc(12px * var(--fs, 1)); line-height: 1.2; text-align: left; }
+  .profile-page.fit-page .hero-name { white-space: normal; }
+  .profile-page.fit-page .hero-chevron { display: none; }
+  .profile-page.fit-page .owned-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 16px; margin-top: 0; }
+  .profile-page.fit-page .skins-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .profile-page.fit-page .aura-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+  .profile-page.fit-page :is(.profile-pets, .profile-skins, .profile-auras, .profile-artifacts) .row { height: var(--row); flex-wrap: nowrap; margin-top: 0 !important; gap: 6px; line-height: 1.1; overflow: hidden; }
+  .profile-page.fit-page .owned-row .pic-frame { flex: none; width: var(--owned); height: var(--owned); box-sizing: border-box; overflow: hidden; }
+  .profile-page.fit-page :is(.profile-pets, .profile-skins) .pic-frame img { width: 100% !important; height: 100% !important; }
+  .profile-page.fit-page :is(.profile-auras, .profile-artifacts) .row img { width: calc(var(--owned) - 2px) !important; height: calc(var(--owned) - 2px) !important; }
+  .profile-page.fit-page :is(.profile-pets, .profile-skins, .profile-auras, .profile-artifacts) select { width: 50px; padding: 2px 0 2px 4px; }
+  .profile-page.fit-page .aura-equipped-text, .profile-page.fit-page .aura-rarity { display: none; }
+}
+/* The details beside a name (heroes, weapons, stats) only where there's room; they're in its tooltip too. */
+@media (min-width: 1100px) and (max-width: 1799px) and (min-height: 600px) {
+  .profile-page.fit-page .row .muted:not(:has(select)):not(:where(.dialog *)) { display: none; }
+}
+@media (min-width: 1100px) and (max-width: 1499px) and (min-height: 600px) {
+  .profile-page.fit-page { grid-template-columns: minmax(0, 9fr) minmax(0, 11fr) minmax(0, 7fr); }
+  .profile-page.fit-page .profile-pets { --row: 3.8vh; --owned: 3.2vh; }
+  .profile-page.fit-page .profile-pets .owned-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .profile-page.fit-page .hero-tile { gap: 6px; padding-right: 2px; }
+  .profile-page.fit-page .hero-caption { font-size: calc(11px * var(--fs, 1)); }
+}

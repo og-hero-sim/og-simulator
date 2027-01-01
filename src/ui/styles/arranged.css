@@ -1,0 +1,131 @@
+/* The Build page with boxes a player moved (ArrangeLayer.tsx): every box gets its place in px from App.tsx. */
+.arrange-toggle { margin-left: 6px; }
+@media (min-width: 1481px) {
+  .app.locked .main.build.slim-left.arranged { position: relative; display: block; padding: 0; margin: 12px 16px; }
+  .main.build.slim-left.arranged > .build-setup, .main.build.slim-left.arranged .build-gear { display: contents; }
+  .main.build.slim-left.arranged :is(.build-strip, .setup-hero, .setup-pets, .setup-skins, .setup-links, .setup-gear, .build-bag, .build-items, .build-details) { position: absolute; margin: 0; min-width: 0; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; }
+  .main.build.slim-left.arranged :is(.build-strip, .setup-hero, .setup-pets, .setup-skins, .setup-links, .setup-gear, .build-details) > .panel { flex: 1; min-height: 0; margin: 0; box-sizing: border-box; padding-top: 8px; padding-bottom: 8px; }
+  /* Too small for what's in it: it scrolls, except while something opens out of it. */
+  .main.build.slim-left.arranged :is(.build-strip, .setup-hero, .setup-pets, .setup-skins, .setup-links, .setup-gear) > .panel:not(:has([aria-expanded='true']:not(.chevron), .slot-popout, .picker-list)) { overflow: auto; }
+  .main.build.slim-left.arranged :is(.setup-pets, .setup-skins, .setup-links, .setup-gear) > .panel { display: flex; flex-direction: column; }
+  .main.build.slim-left.arranged :is(.setup-pets, .setup-skins, .setup-links, .setup-gear) > .panel > .panel-body { flex: 1; display: flex; flex-direction: column; justify-content: safe center; }
+  .main.build.slim-left.arranged .panel.folded { flex: none !important; }
+  .app.locked .main.build.slim-left.arranged > .build-bag > .bag-box { flex: 1; min-height: 0; }
+  .app.locked .main.build.slim-left.arranged > .build-bag > .bag-box > .panel { width: auto; min-height: 0; overflow: auto; box-sizing: border-box; }
+  .app.locked .main.build.slim-left.arranged .bag-and-storage { min-height: 100px; }
+  .main.build.slim-left.arranged .build-details > .panel { overflow: auto; }
+  .main.build.slim-left.arranged .setup-gear .gear-row { min-width: 0; }
+  .main.build.slim-left.arranged .build-gear.list > .setup-gear.wide-box > .panel > .panel-body { display: grid; align-content: start; }
+  .main.build.slim-left.arranged .slim-box > .panel { padding-left: 10px; padding-right: 10px; }
+  .main.build.slim-left.arranged .slim-box > .panel:not(.folded) .panel-tools { display: none; }
+  .main.build.slim-left.arranged .slim-box h2 { white-space: nowrap; }
+  .main.build.slim-left.arranged .slim-box .slot-tiles { --slot: 44px; }
+  .main.build.slim-left.arranged .slim-box .slot-tile { width: 44px; height: 44px; padding: 3px; }
+  .main.build.slim-left.arranged .setup-gear .gear-row > div[style] { margin-left: 0 !important; }
+  .main.build.slim-left.arranged .setup-gear .artifact-pick { min-width: 0; flex-wrap: wrap; white-space: normal; }
+  .main.build.slim-left.arranged .setup-gear .artifact-pick .muted { white-space: nowrap; }
+  .main.build.slim-left.arranged .item-dock-empty { flex-direction: column; align-items: flex-start; gap: 8px; }
+}
+.arrange-layer { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+.arrange-layer.on { z-index: 46; }
+.arrange-line { position: absolute; pointer-events: auto; touch-action: none; }
+.arrange-line.row { cursor: col-resize; }
+.arrange-line.col { cursor: row-resize; }
+.arrange-line::before { content: ''; position: absolute; border-radius: 4px; background: transparent; }
+.arrange-line.row::before { left: calc(50% - 2px); width: 4px; top: 0; height: 100%; }
+.arrange-line.col::before { top: calc(50% - 2px); height: 4px; left: 0; width: 100%; }
+.arrange-layer.on .arrange-line::before { background: var(--border-strong); }
+.arrange-line:hover::before, .arrange-line:active::before, .arrange-line:focus-visible::before { background: var(--accent) !important; }
+.arrange-line:focus-visible { outline: none; }
+.arrange-box { position: absolute; pointer-events: auto; }
+.arrange-grab { width: 100%; height: 100%; padding: 0; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--accent); border-radius: var(--radius); background: color-mix(in srgb, var(--bg) 62%, transparent); cursor: grab; touch-action: none; }
+.arrange-grab:hover, .arrange-grab:focus-visible { background: color-mix(in srgb, var(--accent) 16%, color-mix(in srgb, var(--bg) 62%, transparent)); }
+.arrange-name, .arrange-held { padding: 4px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--accent); font-weight: 700; color: var(--text); }
+.arrange-box.held { opacity: 0.45; }
+.arrange-layer.holding, .arrange-layer.holding .arrange-grab { cursor: grabbing; }
+.arrange-out { position: absolute; top: 6px; right: 6px; }
+.arrange-drop { position: absolute; border: 2px solid var(--accent); border-radius: var(--radius); background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.arrange-held { position: absolute; translate: -50% -130%; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); white-space: nowrap; }
+.arrange-bar { position: absolute; bottom: 14px; left: 50%; translate: -50% 0; pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--accent); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); white-space: nowrap; }
+.arrange-new { cursor: grab; touch-action: none; border-style: dashed; }
+
+/* Opening and closing that shows (Discord suggestion, 2026-12-29). */
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar { animation: side-in 0.18s ease-out; }
+  .shell.mobile .sidebar, .shell.small .sidebar { animation-name: menu-in; }
+  .side-rail { animation: side-in 0.18s ease-out; }
+  .shell .sidebar.leaving { animation: menu-out 0.17s ease-in forwards; pointer-events: none; }
+  .message-toast { animation: toast-in 0.22s cubic-bezier(0.2, 0.8, 0.3, 1); }
+  .message-toast.at-bottom { animation-name: toast-up; }
+  .message-toast.leaving { animation: toast-out 0.17s ease-in forwards; pointer-events: none; }
+  .shown-here { animation: shown-here 0.6s ease-in-out 3; }
+}
+@keyframes side-in { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes menu-in { from { transform: translateX(-100%); } }
+@keyframes menu-out { to { transform: translateX(-100%); } }
+@keyframes toast-in { from { opacity: 0; transform: translateX(28px); } }
+@keyframes toast-up { from { opacity: 0; transform: translateY(20px); } }
+@keyframes toast-out { to { opacity: 0; transform: scale(0.96); } }
+/* A check's "Show me where": the box it's about. */
+.shown-here { outline: 2px solid var(--accent); outline-offset: 1px; }
+@keyframes shown-here { 50% { outline-color: transparent; } }
+.issue-go { float: right; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 22px; margin: -1px -4px 0 8px; padding: 0; color: inherit; background: transparent; border-color: color-mix(in srgb, currentColor 40%, transparent); }
+.issue-go:hover { background: color-mix(in srgb, currentColor 18%, transparent); }
+
+/* The weapon's artifact in the corner of its tile. */
+.slot-artifact { position: absolute; left: 2px; top: 2px; display: inline-flex; align-items: center; gap: 1px; padding: 0 4px 0 1px; border-radius: 999px; background: rgba(8, 10, 18, 0.78); color: #fff; font-size: calc(10px * var(--fs, 1)); font-weight: 700; line-height: 1.35; z-index: 2; pointer-events: none; }
+.slot-tile .slot-artifact img { width: 14px; height: 14px; object-fit: contain; image-rendering: pixelated; }
+.slot-artifact.off { color: #b9bfcc; }
+.slot-tile .slot-artifact.off img { filter: grayscale(1); opacity: 0.55; }
+
+.share-paste { margin-top: 8px; }
+.share-paste input { flex: 1; min-width: 0; }
+
+@media (max-width: 820px) { .picker-line .picker-button { flex-basis: 110px; } }
+/* How many pictures in a row, in the title of the Items box. */
+.rows-slider { display: inline-flex; align-items: center; gap: 6px; }
+.rows-slider input { width: 92px; margin: 0; }
+.rows-slider .rows-n { min-width: 2ch; font-variant-numeric: tabular-nums; }
+/* Phones: the item box's tabs and its view switch on one line, and its filters on two. */
+@media (max-width: 820px) {
+  .shell.mobile .item-tabs { flex-wrap: nowrap; gap: 5px; }
+  .shell.mobile .item-tabs > button { padding-inline: 9px; font-size: calc(13px * var(--fs, 1)); }
+  .shell.mobile .items-box .filters:not(.three) .search-box { grid-column: auto; }
+  .shell.mobile .items-box .filters:not(.three) select[aria-label='Tag'] { grid-row: 2; grid-column: 1; }
+  .shell.mobile .items-box .filters:not(.three) > div[style] { grid-row: 2; grid-column: 2 !important; }
+}
+@container (max-width: 316px) { .item-tabs .tab-items { display: none; } }
+[data-theme='light'] .bag-tool-pic { filter: invert(0.75); }
+
+/* The name in the sidebar opens the landing page. */
+.side-name { padding: 0; border: none; background: none; font: inherit; letter-spacing: inherit; color: inherit; text-align: left; }
+.side-name:hover { color: var(--accent); background: none; }
+
+/* The landing page: what this is, and where to start. */
+.landing { position: fixed; inset: 0; z-index: 90; overflow-y: auto; display: flex; background: radial-gradient(70% 55% at 50% 0%, var(--accent-soft), transparent 75%), var(--bg); }
+.landing-in { margin: auto; box-sizing: border-box; width: min(980px, 100%); padding: 28px 20px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.landing-heroes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.landing-heroes img { width: 52px; height: 52px; object-fit: contain; image-rendering: pixelated; }
+.landing h1 { margin: 4px 0 0; font-size: calc(34px * var(--fs, 1)); line-height: 1.15; letter-spacing: -0.02em; }
+.landing-what { margin: 0; font-size: calc(17px * var(--fs, 1)); color: var(--muted); }
+.landing-go { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 6px 0 10px; }
+.landing-go button { padding: 10px 20px; font-size: calc(15px * var(--fs, 1)); }
+.landing-parts { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.landing-parts > li { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 14px; }
+.landing-parts img { width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; }
+[data-theme='light'] .landing-parts img.white { filter: invert(0.75); }
+.landing p.landing-saves { margin: 4px 0 0; }
+@media (max-width: 820px) {
+  .landing-in { padding: 20px 14px; }
+  .landing-heroes img { width: 40px; height: 40px; }
+  .landing h1 { font-size: calc(26px * var(--fs, 1)); }
+  .landing-what { font-size: calc(15px * var(--fs, 1)); }
+  .landing-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .landing-parts > li { padding: 12px 10px; }
+  .landing-go button { flex: 1 0 40%; }
+  .landing-go .primary { flex-basis: 100%; }
+}
+
+/* Phones: the menu as tall as what the browser's own bars leave, and it scrolls as one (Discord suggestion, 2026-12-29). */
+.shell.mobile .sidebar { height: 100dvh; overscroll-behavior: contain; }
+.shell.mobile .side-lists { flex: none; overflow: visible; }

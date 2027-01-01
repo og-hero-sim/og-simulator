@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PicSelect } from '../../src/ui/components/PicSelect';
 import { HOVER_CLOSE_MS } from '../../src/ui/hoverClose';
+import { stylesheet } from '../css';
 
 afterEach(() => {
   cleanup();
@@ -32,8 +33,7 @@ describe('dropdowns close when the pointer leaves', () => {
 
 describe('warnings spacing (user, 2026-12-12)', () => {
   it('a warning has room above it and from the next one', async () => {
-    const css = (await import('node:fs')).readFileSync(require('node:path').join(__dirname, '..', '..', 'src/ui/styles.css'), 'utf8');
-    expect(css).toMatch(/:not\(\.issue\) \+ \.issue \{ margin-top: 8px; \}/);
-    expect(css).toMatch(/\.issue \+ \.issue \{ margin-top: 6px; \}/);
+    expect(stylesheet).toMatch(/:not\(\.issue\) \+ \.issue \{ margin-top: 8px; \}/);
+    expect(stylesheet).toMatch(/\.issue \+ \.issue \{ margin-top: 6px; \}/);
   });
 });

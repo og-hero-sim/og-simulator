@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 /** The Optimize page of each mode (user, 2026-12-24): only what that mode needs, and results that stay with their mode. */
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +9,7 @@ import { buildLoadout } from '../../src/engine/loadout';
 import { LayoutSchema } from '../../src/engine/model';
 import type { Section } from '../../src/ui/components/BattleTab';
 import { OptimizePanel } from '../../src/ui/components/OptimizePanel';
+import { stylesheet } from '../css';
 
 const { data } = loadGameDataFromDir(join(__dirname, '../../data'));
 const profile = loadProfile({ path: 'p.yaml', text: 'basic_stats: { hp: 1M, atk: 100K, initial_block: 0 }\nheroes: [{ id: fighter, stars: 9 }]\nactive_hero: fighter\n' }, data).profile!;
@@ -71,8 +71,7 @@ describe('the Optimize page of each mode', () => {
 });
 
 it('phones show the results under the settings, in one column', () => {
-  const css = readFileSync(join(__dirname, '../../src/ui/styles.css'), 'utf8');
-  const wide = css.indexOf('@media (max-width: 1480px) { .main.optimize');
-  const phone = css.indexOf('@media (max-width: 820px) { .main.optimize { grid-template-columns: minmax(0, 1fr); } }');
+  const wide = stylesheet.indexOf('@media (max-width: 1480px) { .main.optimize');
+  const phone = stylesheet.indexOf('@media (max-width: 820px) { .main.optimize { grid-template-columns: minmax(0, 1fr); } }');
   expect(phone).toBeGreaterThan(wide); // the later rule wins
 });

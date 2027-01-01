@@ -18,10 +18,10 @@ import { POPOUT_CLOSE_MS } from '../../src/ui/components/SlotPopout';
 import { shopEntries } from '../../src/ui/state/browser';
 import { logFileName, logLine, logText } from '../../src/ui/state/battleLog';
 import type { BattleEvent } from '../../src/engine/combat/types';
+import { stylesheet } from '../css';
 
 const ROOT = join(__dirname, '..', '..');
 const data = loadGameDataFromDir(join(ROOT, 'data')).data;
-const css = readFileSync(join(ROOT, 'src/ui/styles.css'), 'utf8');
 const prof = (extra = '') => loadProfile({ path: 'p.yaml', text: `basic_stats: { hp: 1M, atk: 100K, initial_block: 0 }\nheroes: [{ id: rose, stars: 8 }]\nactive_hero: rose\n${extra}` }, data).profile!;
 
 afterEach(() => {
@@ -52,8 +52,8 @@ describe('pet picker', () => {
   });
 
   it('has a margin round the box that counts as inside, and bigger pet pictures', () => {
-    expect(css).toMatch(/\.slot-popout::after \{ content: ''; position: absolute; inset: -24px var\(--margin-right, -24px\) -24px -24px; z-index: -1; \}/);
-    expect(css).toMatch(/\.pet-host \.slot-popout \.gear-pic \{ width: 50px; height: 50px; \}/);
+    expect(stylesheet).toMatch(/\.slot-popout::after \{ content: ''; position: absolute; inset: -24px var\(--margin-right, -24px\) -24px -24px; z-index: -1; \}/);
+    expect(stylesheet).toMatch(/\.pet-host \.slot-popout \.gear-pic \{ width: 50px; height: 50px; \}/);
   });
 });
 
@@ -67,14 +67,14 @@ describe('weapon picker', () => {
       expect(tier.previousElementSibling?.className, rarity).toBe('row-break');
       cleanup();
     }
-    expect(css).toMatch(/\.slot-popout \.gear-row > \.row > \.row-break \{ flex-basis: 100%; height: 0; \}/);
+    expect(stylesheet).toMatch(/\.slot-popout \.gear-row > \.row > \.row-break \{ flex-basis: 100%; height: 0; \}/);
   });
 });
 
 describe('bag box', () => {
   it('the status above the bag is always one line, and the bag and storage take no text selection', () => {
-    expect(css).toMatch(/\.bag-panel > \.panel-head > h2 \{ flex: 1; min-width: 0; contain: inline-size; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; \}/);
-    expect(css).toMatch(/\.bag-wrap, \.storage, \.bag-and-storage, \.bag-and-storage \* \{ user-select: none;/);
+    expect(stylesheet).toMatch(/\.bag-panel > \.panel-head > h2 \{ flex: 1; min-width: 0; contain: inline-size; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; \}/);
+    expect(stylesheet).toMatch(/\.bag-wrap, \.storage, \.bag-and-storage, \.bag-and-storage \* \{ user-select: none;/);
     const app = readFileSync(join(ROOT, 'src/ui/App.tsx'), 'utf8');
     expect(app).toMatch(/className="bag-and-storage" onDragStart=\{\(e\) => e\.preventDefault\(\)\} onPointerDownCapture=\{\(\) => window\.getSelection\(\)\?\.removeAllRanges\(\)\}/);
   });
@@ -155,7 +155,7 @@ describe('popout stays on screen and joined to its slots (gear box at the bottom
 
 describe('short screens: the Gear box fits (user, 2026-12-14: nothing cut off, no page scrolling)', () => {
   it('Skins and Skill links go side by side and the bag runs down beside the Gear box', () => {
-    const block = css.slice(css.indexOf('@media (min-width: 1481px) and (max-height: 819px)'));
+    const block = stylesheet.slice(stylesheet.indexOf('@media (min-width: 1481px) and (max-height: 819px)'));
     expect(block.length).toBeGreaterThan(100);
     expect(block).toMatch(/\.gear-in > \.build-bag \{ grid-row: 2 \/ span 2; \}/);
     expect(block).toMatch(/> \.build-setup \{ flex-direction: row; flex-wrap: wrap;/);

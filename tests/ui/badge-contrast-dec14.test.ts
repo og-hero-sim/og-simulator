@@ -1,13 +1,11 @@
 /** Stars and +level on pictures read on any picture (tester Tocorn, 2026-12-14): a dark see-through pill behind the text. */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { stylesheet } from '../css';
 
-const css = readFileSync(join(__dirname, '..', '..', 'src', 'ui', 'styles.css'), 'utf8');
 /** Every declaration that applies to `cls` (rules whose selector list names it exactly), in file order. */
 const decls = (cls: string) => {
   const out: Record<string, string> = {};
-  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+  for (const m of stylesheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const sels = m[1]!.split(',').map((s) => s.trim().split('\n').pop()!.trim());
     if (!sels.includes(cls)) continue;
     for (const d of m[2]!.split(';')) {
