@@ -45,6 +45,8 @@ interface ReadOutcome {
   flags: string[];
   reading: Reading;
   built: BuiltSummary[];
+  /** The ticket's pictures that couldn't be opened through no fault of the player (the download, the disk, the bot itself). */
+  failed: Picture[];
 }
 
 const EMPTY: Reading = { chapter: null, wave: null, wave_total: null, chapter_name: null, monsters: [], items: [], problems: [] };
@@ -88,14 +90,14 @@ export async function readTicket(deps: ReadDeps, t: Ticket, rereadOf?: number): 
   const now = deps.now ?? Date.now;
   const problems: string[] = [];
   const flags: string[] = [];
-  const fail = (stop: string): ReadOutcome => ({ stop, cw: null, missing: [], problems, flags, reading: EMPTY, built: [] });
+  const failed: Picture[] = [];
+  const missing: string[] = [];
+  const fail = (stop: string): ReadOutcome => ({ stop, cw: null, missing: [], problems, flags, reading: EMPTY, built: [], failed });
 
   // 1. Pictures → screens and crops.
   const shots: Shot[] = [];
   /** Enemy screens only, for their trait icons: a decoded screenshot takes about 10 MB, and the server has 1 GB. */
   const images = new Map<number, ReturnType<typeof decodeImage>>();
-  /** Pictures that couldn't be opened through no fault of the player: the download, the disk, the bot itself. */
-  const failed: string[] = [];
   for (const [i, p] of t.pictures.entries()) {
     try {
       let bytes: Uint8Array;
@@ -116,11 +118,12 @@ export async function readTicket(deps: ReadDeps, t: Ticket, rereadOf?: number): 
       shots.push(shot);
     } catch (e) {
       await deps.problem(`opening picture ${i + 1} of submission #${t.id}`, e);
-      failed.push(`Picture ${i + 1} (${p.name}) again: something went wrong on my side while opening it.`);
+      failed.push(p);
+      missing.push(`Picture ${i + 1} (${p.name}) again: something went wrong on my side while opening it.`);
+      problems.push(`Picture ${i + 1} (${p.name}) couldn't be opened: something went wrong on my side.`);
     }
   }
   markTapped(shots);
-  const missing: string[] = [...failed];
   if (!shots.some((s) => s.kind === 'enemy' || s.kind === 'card')) missing.push('The enemy bag (tap the bag icon next to the enemy, before the fight).');
   if (!shots.some((s) => s.kind === 'result')) missing.push('The victory screen (win, tap View Backpack).');
   if (!shots.length && failed.length) return { ...fail('something went wrong on my side while opening your pictures. A moderator has been told. Press a button in the listing channel to send them again.'), missing };
@@ -203,7 +206,7 @@ export async function readTicket(deps: ReadDeps, t: Ticket, rereadOf?: number): 
   // 8. Trait icons (to fill in the trait pictures).
   if (deps.dataDir) saveTraitIcons(deps, reading, shots, images);
 
-  return { cw, missing: [...new Set(missing)].slice(0, 8), problems: [...new Set(problems)], flags: [...new Set(flags)], reading, built: summaries };
+  return { cw, missing: [...new Set(missing)].slice(0, 8), problems: [...new Set(problems)], flags: [...new Set(flags)], reading, built: summaries, failed };
 }
 
 function saveTraitIcons(deps: Deps, reading: Reading, shots: Shot[], images: Map<number, ReturnType<typeof decodeImage>>) {

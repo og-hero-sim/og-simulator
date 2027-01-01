@@ -8,7 +8,7 @@ import { loadConfig } from '../src/config';
 import { buildRequest, costUsd, fromWire, type Reading } from '../src/extract';
 import { prepareShot, decodeImage } from '../src/images';
 import { finishTicket, readTicket, type ReadDeps } from '../src/pipeline';
-import { type Ticket, newTicket } from '../src/session';
+import { type Ticket, afterReading, newTicket } from '../src/session';
 import { Store } from '../src/store';
 import { fakeClaude, toWire } from './helpers';
 
@@ -119,6 +119,13 @@ describe('reading a submission', () => {
     expect(out.problems.join(' ')).not.toMatch(/PNG or JPEG/);
     expect(out.missing).toEqual(['Picture 2 (gone.png) again: something went wrong on my side while opening it.']);
     expect(reported).toEqual([['opening picture 2 of submission #1', 'Download failed (503).']]);
+    expect(out.problems).toEqual(["Picture 2 (gone.png) couldn't be opened: something went wrong on my side."]);
+    // It leaves the submission, so the one sent instead is enough.
+    const t = ticket(['ch66-bag-tooltip.jpg', 'gone.png', 'ch66-power.jpg']);
+    const again = afterReading(t, await readTicket({ ...deps(), ...broken }, t));
+    expect(again.pictures.map((p) => p.name)).toEqual(['ch66-bag-tooltip.jpg', 'ch66-power.jpg']);
+    const resent = await readTicket({ ...deps(), ...broken }, { ...again, pictures: [...again.pictures, { url: 'ch66-card.jpg', name: 'gone.png', from: 'more' }] });
+    expect(resent.missing).toEqual([]);
     // None could be opened: the submission closes, and the player hears that it wasn't their pictures.
     const none = await readTicket({ ...deps(), ...broken }, ticket(['gone.png']));
     expect(none.stop).toMatch(/went wrong on my side.*send them again/);

@@ -309,7 +309,7 @@ export class Tickets {
       if (res.stop) {
         return this.run({ ...t, ...(res.cw ? { cw: res.cw } : {}), step: { kind: 'cancelled', reason: res.stop } }, thread);
       }
-      return this.run(afterReading(t, { cw: res.cw, missing: res.missing, reading: res.reading, built: res.built, problems: res.problems }), thread);
+      return this.run(afterReading(t, { cw: res.cw, missing: res.missing, reading: res.reading, built: res.built, problems: res.problems, failed: res.failed }), thread);
     }
     if (t.step.kind === 'done') {
       finishTicket(this.ctx.store, t);
