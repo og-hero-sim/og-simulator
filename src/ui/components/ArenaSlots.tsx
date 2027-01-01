@@ -5,7 +5,7 @@
 import { type CSSProperties, useMemo, useState } from 'react';
 import { type ArenaEntry, type Limits, SKIN_SLOTS, blessingChoices, blessingOf, blessingText, gearIds, linkChoices, linkInfo, mythicPieces, sideOf, skinChoices, loadoutOf } from '../../engine/arena/league';
 import type { GameData, Gear, Hero } from '../../engine/loader';
-import { activeSkins } from '../../engine/combat/setup';
+import { activeSkins } from '../../engine/combat/skillSources';
 import { CLASSES } from '../../engine/model';
 import { assetUrl, classIcon, dragonGem, petCostIcon } from '../assets';
 import { skinSkillText } from '../state/skinText';

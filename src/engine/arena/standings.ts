@@ -6,7 +6,7 @@
 import { runBattle } from '../combat/battle';
 import type { ArenaDay, GameData } from '../loader';
 import type { ArenaBuild } from '../model';
-import { type Breakdown, addToBreakdown } from '../optimize';
+import { type Breakdown, addToBreakdown } from '../optimizer/score';
 import { opponentOf } from '../placement/score';
 import { ratingsOf } from './groups';
 import { type ArenaEntry, type Limits, arenaRules, bagLines, entryIssues, fromArenaBuild, gearIds, limitsOf, loadoutOf, sameShare, sideOf } from './league';

@@ -132,7 +132,7 @@ describe('later feedback of 2026-10-20', () => {
   });
 
   it("a skin's skill can be forced on whatever the bag holds now, and the optimizer leaves its quest alone", async () => {
-    const { activeSkins } = await import('../../src/engine/combat/setup');
+    const { activeSkins } = await import('../../src/engine/combat/skillSources');
     const { skinQuestGuard } = await import('../../src/engine/optimize');
     const p = loadProfile({ path: 'p.yaml', text: 'basic_stats: { hp: 1M, atk: 100K, initial_block: 0 }\nheroes: [{ id: trixie, stars: 3 }]\nactive_hero: trixie\nskins: [{ id: trixie_dream_eater, stars: 1 }]\nequipped_skins: [trixie_dream_eater]\n' }, data).profile!;
     const empty = buildLoadout(data, p, LayoutSchema.parse({ placements: [] }));

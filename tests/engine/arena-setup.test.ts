@@ -6,7 +6,8 @@ import { type ArenaEntry, blessingChoices, blessingOf, entryIssues, entryOf, fro
 import { realismOf, realismText, sacrificeOf } from '../../src/engine/arena/realism';
 import { describe as describeBuild } from '../../src/engine/arena/standings';
 import { runBattle } from '../../src/engine/combat/battle';
-import { activeSkins, wantedSpawns } from '../../src/engine/combat/setup';
+import { activeSkins } from '../../src/engine/combat/skillSources';
+import { wantedSpawns } from '../../src/engine/combat/spawns';
 import { basicStats, computeAccountStats } from '../../src/engine/accountStats';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { opponentOf } from '../../src/engine/placement/score';

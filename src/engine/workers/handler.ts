@@ -8,11 +8,12 @@
  */
 import type { BattleOptions } from '../combat/battle';
 import { type MonteCarloPart, runMonteCarloPart } from '../combat/montecarlo';
-import type { EnemyInput } from '../combat/setup';
+import type { EnemyInput } from '../combat/enemy';
 import { type GameData, type SourceFile, loadGameData } from '../loader';
 import { buildLoadout } from '../loadout';
 import type { LayoutData, Profile } from '../model';
-import { type BattleRequest, type OptimizeOptions, type ScoredBattle, runRequest } from '../optimize';
+import { type BattleRequest, type OptimizeOptions, runRequest } from '../optimize';
+import type { ScoredBattle } from '../optimizer/score';
 import { type CatalogItem, type FoundMatch, type Grid, type MatchOptions, type RgbaImage, collectMatches } from '../screenshot';
 
 export interface OptimizeContext {

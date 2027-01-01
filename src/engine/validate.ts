@@ -4,7 +4,7 @@
  * has a clear message; rules that the game only warns about are warnings.
  */
 import { roundOf } from './chapters';
-import { lastingSpawns } from './combat/setup';
+import { lastingSpawns } from './combat/spawns';
 import { checkSkinQuest } from './skinQuests';
 import type { Item } from './loader';
 import { type Loadout, type LoadoutIssue, activeLinks, buildClasses, buildHeroes, isDualHero, petActivationPoints, skinAvailable, skinWearers } from './loadout';

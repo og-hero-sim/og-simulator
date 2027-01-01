@@ -5,7 +5,7 @@
  */
 import { pointerCell } from './pointerCell';
 import { type Cell, type Footprint, type Layout, type Rotation, findFirstFit, findNearestFit, footprintOf, isUsable, occupantsAt, orient, placeFootprint } from '../../engine/bag';
-import { isSpawnItem, solidLayout } from '../../engine/combat/setup';
+import { isSpawnItem, solidLayout } from '../../engine/combat/spawns';
 import type { Gear, Item } from '../../engine/loader';
 import { type Loadout, nextGearDef } from '../../engine/loadout';
 import { rarityColor, spriteOf } from '../components/BagGrid';

@@ -6,9 +6,9 @@
  * The seed makes the puzzle again and `check` says whether it came out with the same items and bag (game data
  * changes now and then), so a code from an old page is refused instead of read wrong.
  */
-import { isSpawnItem, wantedSpawns } from '../combat/setup';
+import { isSpawnItem, wantedSpawns } from '../combat/spawns';
 import { type Slot, slotIssue } from '../enhanced';
-import { tryLayout } from '../optimize';
+import { tryLayout } from '../optimizer/arrange';
 import type { GameData } from '../loader';
 import { buildLoadout } from '../loadout';
 import type { LayoutData } from '../model';

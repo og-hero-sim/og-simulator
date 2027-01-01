@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { runBattle } from '../../src/engine/combat/battle';
 import { resolveEnemies } from '../../src/engine/combat/montecarlo';
-import { syncSpawnPlacements, withoutPets } from '../../src/engine/combat/setup';
+import { syncSpawnPlacements, withoutPets } from '../../src/engine/combat/spawns';
 import { loadProfile } from '../../src/engine/loader';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { buildLoadout } from '../../src/engine/loadout';

@@ -3,12 +3,12 @@
  * auras, HP and ATK), so only the build decides. A build is a hero, gear, pets, skill links and a bag; its stars and
  * rarities always come from the league, never from the player.
  */
-import { isSpawnItem, wantedSpawns } from '../combat/setup';
+import { isSpawnItem, wantedSpawns } from '../combat/spawns';
 import { type Slot, slotIssue } from '../enhanced';
 import type { GameData, Gear, Hero } from '../loader';
 import { type Loadout, buildLoadout } from '../loadout';
 import { type ArenaBuild, type LayoutData, type Profile, RARITIES, type Rarity } from '../model';
-import { shopItemsFor } from '../optimize';
+import { shopItemsFor } from '../optimizer/arrange';
 import { parseAbbrev } from '../numbers';
 import { Rng } from '../rng';
 import { petCost, validateLoadout } from '../validate';

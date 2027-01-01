@@ -3,7 +3,7 @@
  * same change can go to the opponent and to a bag arrangement being tried out on it.
  */
 import { footprintOf } from '../../engine/bag';
-import { solidLayout } from '../../engine/combat/setup';
+import { solidLayout } from '../../engine/combat/spawns';
 import type { GameData } from '../../engine/loader';
 import { buildLoadout, nextGearDef } from '../../engine/loadout';
 import type { EnemyBuild, Profile } from '../../engine/model';

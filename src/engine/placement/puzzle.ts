@@ -6,7 +6,7 @@
  * Heroes, gear and items are drawn by rank (each id gets its own random number from the seed, the lowest win), so a
  * new item in the data leaves most puzzles as they were.
  */
-import { distinctRotations, shopItemsFor, tryLayout } from '../optimize';
+import { distinctRotations, shopItemsFor, tryLayout } from '../optimizer/arrange';
 import { sizeMask } from '../bag';
 import type { GameData, Gear, Item } from '../loader';
 import { buildLoadout } from '../loadout';

@@ -28,7 +28,9 @@ import {
 } from '../statuses/runtime';
 import { type BerserkBonus, NO_BERSERK, berserkBonus } from './berserk';
 import { BattleTrace, NoTrace, type RollKind, type TargetRef, effectCategory } from './trace';
-import { type EnemyInput, buildEnemy, buildEnemyFromBuild, buildPlayer, withoutPets, combatItemFromDef, enemyKind, enemyPrefix, hasPlayerItems, withCooldownDelta } from './setup';
+import { type EnemyInput, buildEnemy, buildEnemyFromBuild, enemyKind, enemyPrefix, hasPlayerItems } from './enemy';
+import { buildPlayer, combatItemFromDef, withCooldownDelta } from './setup';
+import { withoutPets } from './spawns';
 import {
   type BagSnapshot,
   type BattleEvent,

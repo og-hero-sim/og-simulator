@@ -9,7 +9,7 @@ import { activeEffects, dotAffects } from '../../engine/effects/resolve';
 import type { ItemEffect } from '../../engine/model';
 import type { Loadout, LoadoutIssue } from '../../engine/loadout';
 import { copyName, copyNumbers } from '../../engine/loadout';
-import { isSpawnItem } from '../../engine/combat/setup';
+import { isSpawnItem } from '../../engine/combat/spawns';
 import { type KeyAction, keyAction } from '../state/layoutOps';
 import { setPointerCell } from '../state/pointerCell';
 import { imageUrl } from '../staticData';

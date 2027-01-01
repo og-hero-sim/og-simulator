@@ -9,7 +9,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { PHONE, useMedia } from '../useMedia';
 import { Chips, PicGrid, PicGroups, SlotHost, StarChips, ToggleChip } from './SlotPopout';
 import { computeAccountStats, weaponBonusValue } from '../../engine/accountStats';
-import { lastingSpawns } from '../../engine/combat/setup';
+import { lastingSpawns } from '../../engine/combat/spawns';
 import type { GameData, Gear, Hero, Skin } from '../../engine/loader';
 import { type Loadout, skinWearers } from '../../engine/loadout';
 import { ABBREV_RE, type BlessingValue, CLASSES, PetRarity, type Profile, type Rarity } from '../../engine/model';

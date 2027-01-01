@@ -17,7 +17,7 @@ import jpeg from 'jpeg-js';
 import { PNG } from 'pngjs';
 import { runBattle } from '../../src/engine/combat/battle';
 import { resolveEnemies, runMonteCarlo } from '../../src/engine/combat/montecarlo';
-import type { EnemyInput } from '../../src/engine/combat/setup';
+import type { EnemyInput } from '../../src/engine/combat/enemy';
 import { applySetup } from '../../src/engine/layoutSetup';
 import type { GameData } from '../../src/engine/loader';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';

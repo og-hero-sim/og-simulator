@@ -8,7 +8,7 @@ import { buildSynergyReport } from '../../engine/effects/synergy';
 import type { GameData } from '../../engine/loader';
 import type { Loadout, PlacedEntry } from '../../engine/loadout';
 import { formatShown } from '../../engine/numbers';
-import { activity } from '../../engine/optimize';
+import { activity } from '../../engine/optimizer/arrange';
 import { assetUrl, statusIcon } from '../assets';
 import { ItemIcon } from './BattleBag';
 import { Thumb } from './Chips';

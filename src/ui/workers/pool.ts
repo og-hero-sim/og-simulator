@@ -8,10 +8,11 @@
  */
 import { type MonteCarloResult, combineMonteCarlo, splitRuns, type MonteCarloPart } from '../../engine/combat/montecarlo';
 import type { BattleOptions } from '../../engine/combat/battle';
-import type { EnemyInput } from '../../engine/combat/setup';
+import type { EnemyInput } from '../../engine/combat/enemy';
 import type { SourceFile } from '../../engine/loader';
 import type { Loadout } from '../../engine/loadout';
-import type { BattleRequest, ScoredBattle } from '../../engine/optimize';
+import type { BattleRequest } from '../../engine/optimize';
+import type { ScoredBattle } from '../../engine/optimizer/score';
 import { type CatalogItem, type Grid, type MatchOptions, type Recognized, type RgbaImage, type FoundMatch, pickMatches, variantCount } from '../../engine/screenshot';
 import { type EngineAnswer, type EngineJob, type EngineMessage, EngineWorkerState, type OptimizeContext } from '../../engine/workers/handler';
 

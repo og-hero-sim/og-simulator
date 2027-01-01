@@ -39,7 +39,8 @@ import { artifactMainStat, artifactStars, artifactStarsOf } from '../engine/arti
 import type { Artifact } from '../engine/model';
 import { battleStartStats } from '../engine/combat/battle';
 import { parseAbbrev } from '../engine/numbers';
-import { solidLayout, syncSpawnPlacements, wantedSpawns, withoutPets, withoutSpawnPlacements, withPetSpawns, withTestStats } from '../engine/combat/setup';
+import { solidLayout, syncSpawnPlacements, wantedSpawns, withoutPets, withoutSpawnPlacements, withPetSpawns } from '../engine/combat/spawns';
+import { withTestStats } from '../engine/combat/setup';
 import { resolveEnemy } from '../engine/combat/montecarlo';
 import { BattleTab } from './components/BattleTab';
 import { playerEnemy } from './components/BattlePanel';
