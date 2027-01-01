@@ -1,1271 +1,161 @@
 /** Overgeared Hero backpack simulator — local web UI (SPEC §8). */
-import { type ComponentProps, type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { parse as parseYaml, stringify } from 'yaml';
-import { findFirstFit, findNearestFit, footprintOf } from '../engine/bag';
-import { buildSynergyReport } from '../engine/effects/synergy';
-import { type GameData, type Gear, type Item, loadGameData, loadProfile } from '../engine/loader';
-import { enginePool } from './workers/pool';
-import { applySetup, setupFromProfile, withHeroSkins, withPetStars } from '../engine/layoutSetup';
+import { type CSSProperties, type ReactNode, useMemo, useRef, useState } from 'react';
+import { footprintOf } from '../engine/bag';
+import { applySetup } from '../engine/layoutSetup';
 import { computeAccountStats } from '../engine/accountStats';
-import { type Loadout, type LoadoutIssue, buildHeroIds, buildLoadout, buildValue, nextGearDef } from '../engine/loadout';
-import type { EnemyBuild, GameMode, LayoutData, Profile } from '../engine/model';
-import { gameModeOf, type SaveNote, accountToProfile, adoptLegacy, profileToAccount, readAccount, readBuild, writeAccount, writeBuild } from '../engine/saves';
-import { aggregateStats } from '../engine/stats';
+import { type LoadoutIssue, buildHeroIds, buildLoadout } from '../engine/loadout';
+import type { LayoutData, Profile } from '../engine/model';
+import { readBuild } from '../engine/saves';
 import { assetUrl, classIcon, copyIcon, petCostIcon, trashIcon } from './assets';
-import { buildContentNames } from './state/buildContents';
-import { bagImageBlob, copyImage, downloadBlob } from './bagImage';
-import { availableSupplies, supplySummary, validateLoadout } from '../engine/validate';
-import { type Snapshot } from './api';
+import { bagImageBlob } from './bagImage';
+import { availableSupplies, supplySummary } from '../engine/validate';
 import { Dialog } from './components/Dialog';
-import { type SaveStore, StoreContext, TEMP_BUILD, fileStore, lastBuild, readDraft, tempBuild, writeDraft } from './saves';
+import { type SaveStore, StoreContext, TEMP_BUILD, fileStore, lastBuild, tempBuild } from './saves';
 import { FitBagPreview } from './components/BagPreview';
-import { type AccountImport, accountArchive, downloadBytes, looksLikeBuild, readAccountArchive } from './state/accountArchive';
-import { unzipFiles } from './state/zip';
-import { type CodeParts, decodeBuildCode, encodeBuildCode, mergeCodeParts } from '../engine/saves/buildCode';
-import { PHONE, useMedia } from './useMedia';
-import { TestStats, TestStatsChip, type StatTotals } from './components/TestStats';
-import { BIG_SIZE, BagGrid, MARGIN, rarityColor, setCellSize, spriteOf, useCellSize } from './components/BagGrid';
-import { RemoveOverlay, useDragOff } from './components/DragOff';
+import { TestStats, TestStatsChip } from './components/TestStats';
+import { BagGrid, MARGIN } from './components/BagGrid';
+import { RemoveOverlay } from './components/DragOff';
 import { getSettings, setSettings, useSettings } from './settings';
-import { comboOf, matches, typing } from './keybinds';
-import { type DragItem, DragLayer, beginDrag, dragJustEnded, useDragLook, useDropTarget } from './drag';
-import { type Landing, dropInBag, dropInBin, firstSpot, gearLanding, groupLanding, keyOnGroup, keyOnSelected, landing, lookOf, missingGear, stashedIds } from './state/bagEdit';
+import { DragLayer, beginDrag } from './drag';
+import { missingGear } from './state/bagEdit';
 import { ColumnDrag } from './components/ColumnDrag';
 import { Bin, Storage, type StoredView, storedView } from './components/Storage';
 import { enhancerOf, toggleEnhancedCell } from '../engine/enhanced';
-import { bagSizesFor, reclassMask, sizeOf } from './state/bagSizes';
-import { type ArtifactInfo, ItemDrawer } from './components/ItemDrawer';
-import { artifactMainStat, artifactStars, artifactStarsOf } from '../engine/artifacts';
-import type { Artifact } from '../engine/model';
-import { battleStartStats } from '../engine/combat/battle';
+import { bagSizesFor, sizeOf } from './state/bagSizes';
+import { ItemDrawer } from './components/ItemDrawer';
 import { parseAbbrev } from '../engine/numbers';
-import { solidLayout, syncSpawnPlacements, wantedSpawns, withoutPets, withoutSpawnPlacements, withPetSpawns, withTestStats } from '../engine/combat/setup';
-import { resolveEnemy } from '../engine/combat/montecarlo';
 import { BattleTab } from './components/BattleTab';
-import { playerEnemy } from './components/BattlePanel';
-import { MODES, type NavSection, type Page, Sidebar, SideRail, type SideTools } from './components/Sidebar';
-import type { Section } from './components/BattleTab';
+import { type NavSection, type Page, Sidebar, SideRail, type SideTools } from './components/Sidebar';
 import { DataPanel } from './components/DataPanel';
 import { EnemyItemEditor } from './components/EnemyItemEditor';
 import { MonsterMaker } from './components/MonsterMaker';
-import { monsterCodeFromHash } from '../engine/saves/monsterCode';
 import { CostToggle, ItemBrowser, RowsSlider, ViewToggle } from './components/ItemBrowser';
 import { type EditTarget, ItemEditor } from './components/ItemEditor';
 import { BuildPicker } from './components/BuildPicker';
 import { ArrangeLayer } from './components/ArrangeLayer';
-import { type BoxId, placeBoxes, usualPlaces } from './arrange';
-import { Panel, useFolded, showBox } from './components/Panel';
-import { maxedProfile, unmaxProfile } from './state/maxAll';
+import { Panel, showBox } from './components/Panel';
 import { ColorEditor } from './colorEdit';
 import { type BoxView, useBoxView } from './components/SlotTiles';
 import { GearEditor, HeroEditor, HeroInfo, LinksEditor, PetsEditor, SkinsEditor, petCost, petPoints } from './components/SetupEditors';
 import { OptimizePanel } from './components/OptimizePanel';
 import { PuzzlePage } from './components/PuzzlePage';
-import { puzzleSeedFromHash } from '../engine/placement/code';
 import { ProfileEditor } from './components/ProfileEditor';
 import { type IssueAction, IssuesPanel } from './components/StatsPanel';
 import { type FixContext, fixAll, fixesFor, placeOfIssue } from './state/issueFixes';
-import { itemLook, itemWorth } from './state/worth';
 import { buildDataRefs, buildFlags } from './state/dataFlags';
 import { LandingPage, guideDone } from './components/Landing';
 import { SiteFooter } from './components/SiteFooter';
-import { useLeaving } from './leaving';
 import { APP_TOUR, Tour } from './components/Tour';
 import {
-  type KeyAction,
   type UiLayout,
-  addPlacement,
-  addStored,
-  moveBy,
-  removePlacement,
-  toStorage,
-  updateStored,
   importedBag,
   equipFromScreenshot,
   petsFromScreenshot,
-  withIds,
 } from './state/layoutOps';
 import { ScreenshotImport } from './components/ScreenshotImport';
-import { pictureIn } from './screenshotImport';
-import { type FloatBox, floatBox, floatBoxBeside, sameBox } from './itemFloat';
-import { STORAGE_CELLS, boxCellSize, fitCellSize, growCellSize } from './app/cellSize';
-import { DEFAULT_PROFILE } from './app/defaultProfile';
+import { buildCodes } from './app/buildCodes';
+import { STORAGE_CELLS } from './app/cellSize';
 import { SettingsDialog } from './app/SettingsDialog';
-import { STEPS, type StepId } from './app/steps';
-
-type Tab = Page;
-/** Sidebar entries that aren't a game mode (Profile, Puzzle, Developer). */
-const isOwnPage = (s: NavSection): s is 'profile' | 'puzzle' | 'dev' => s === 'profile' || s === 'puzzle' || s === 'dev';
-/** Modes where a build can play two heroes. */
-const DUAL_SECTIONS: string[] = ['endless', 'double_up', 'testing'];
-/** How long the pointer rests on a row of the item list before its details show (tester, 2026-12-14: less in the way). */
-const LIST_PEEK_MS = 350;
-
-/** The Build page's boxes that fold. */
-const FOLDABLE = ['build', 'hero', 'pets', 'skins', 'links', 'gear', 'bag', 'items'].map((x) => `battle.${x}`);
-
-const SECTION_KEY = 'og-sim/section';
-type InlineEnemy = Exclude<NonNullable<NonNullable<LayoutData['battle']>['enemy']>, string>;
-
-/** The menu over the page slides out before it goes; the sidebar beside the page makes room at once. */
-function useMenuLeaving(shown: boolean, overPage: boolean): [boolean, boolean] {
-  const [there, leaving] = useLeaving(shown);
-  return overPage ? [!!there, leaving] : [shown, false];
-}
+import { STEPS } from './app/steps';
+import { useAccountFiles } from './app/useAccountFiles';
+import { useArrangement } from './app/useArrangement';
+import { useBagActions } from './app/useBagActions';
+import { useBagCellSize } from './app/useBagCellSize';
+import { useBagPicture } from './app/useBagPicture';
+import { useBuildEdit } from './app/useBuildEdit';
+import { useBuildFiles } from './app/useBuildFiles';
+import { useGameData } from './app/useGameData';
+import { useItemBox } from './app/useItemBox';
+import { useItemDetails } from './app/useItemDetails';
+import { useLoadouts } from './app/useLoadouts';
+import { useMessages } from './app/useMessages';
+import { useNavigation } from './app/useNavigation';
+import { accountOf, useSaves } from './app/useSaves';
+import { useScreenshotImport } from './app/useScreenshotImport';
+import { useSelection } from './app/useSelection';
+import { useShortcuts } from './app/useShortcuts';
+import { useTutorial } from './app/useTutorial';
 
 const FULL_MASK = () => new Array(48).fill(1) as number[];
 
-/** How long a plain message stays. */
-const MESSAGE_MS = 7000;
-/** How long "No room" stays (owner, 2026-12-30: "dismiss the no room warning after like 5s"). */
-const BRIEF_MS = 5000;
-
-type Raw = Record<string, unknown>;
-
-/** The account-wide part of a profile, normalised: HP / ATK / Block, heroes with stars, links and blessings, owned pets and skins with stars, auras. */
-const accountOf = (p: Profile): Profile => accountToProfile(profileToAccount(p));
-
 export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   const store = useMemo(() => givenStore ?? fileStore(), [givenStore]);
-  const [snap, setSnap] = useState<Snapshot | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  /** A monster test link (#monster=…, posted by the Discord bot) opens the Monster builder with it. */
-  const [monsterLink] = useState(() => (typeof window !== 'undefined' ? monsterCodeFromHash(window.location.hash) : null));
-  /** Opened from a puzzle link (the bot's daily post): which puzzle. */
-  const [puzzleLink] = useState(() => (typeof window !== 'undefined' ? puzzleSeedFromHash(window.location.hash) : null));
-  const [tab, setTab] = useState<Tab>(monsterLink ? 'monster' : puzzleLink ? 'puzzle' : 'bag');
-  useEffect(() => {
-    // Read once: a reload shouldn't load the link over the changes made since.
-    if (monsterLink || puzzleLink) window.history.replaceState(null, '', window.location.pathname + window.location.search);
-  }, [monsterLink, puzzleLink]);
-  /** The sidebar's mode (or Profile / Developer) the page belongs to (user, 2026-12-12). Remembered in this browser. */
-  const [section, setSectionState] = useState<NavSection>(() => {
-    try {
-      const v = localStorage.getItem(SECTION_KEY) as NavSection | null;
-      return v && [...MODES.map((m) => m.id), 'profile', 'dev'].includes(v) ? v : 'chapter';
-    } catch {
-      return 'chapter';
-    }
-  });
-  const setSection = (v: NavSection) => {
-    setSectionState(v);
-    try {
-      localStorage.setItem(SECTION_KEY, v);
-    } catch {
-      /* a convenience only */
-    }
-  };
-  /** Phones: the sidebar opens over the page from the ☰ button. */
-  const [menuOpen, setMenuOpen] = useState(false);
-  /** The last game mode chosen, for pages opened without the sidebar (the tour, the Fight button …). */
-  const lastMode = useRef<Section>(!isOwnPage(section) ? section : 'chapter');
-  if (!isOwnPage(section)) lastMode.current = section;
-  // Pages opened some other way (the guide, the tour, Fight) still show where they are in the sidebar.
-  useEffect(() => {
-    const want: NavSection = tab === 'profile' || tab === 'puzzle' ? tab : tab === 'editor' || tab === 'data' || tab === 'monster' ? 'dev' : isOwnPage(section) ? lastMode.current : section;
-    if (want !== section) setSectionState(want);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab]);
-  /** The account: heroes I own with stars and links, auras. Saved automatically. */
-  const [account, setAccount] = useState<Profile | null>(null);
-  /** The version-1 profile the account came from (older builds are completed from it). */
-  const [migratedFromV1, setMigratedFromV1] = useState<Raw | null>(null);
-  const v1Ref = useRef<Raw | null>(null);
-  v1Ref.current = migratedFromV1;
-  /** The account as of now, for loading builds (an older build's own stars and blessings move into it). */
-  const accountRef = useRef<Profile | null>(null);
-  accountRef.current = account ?? accountRef.current;
-  /** The account text last saved (or loaded), so only real changes are written. */
-  const savedAccount = useRef<string | null>(null);
-  const [builds, setBuilds] = useState<string[]>([]);
-  /** The game mode each saved build was made for (builds without one aren't in it). */
-  const [buildModes, setBuildModes] = useState<Record<string, GameMode>>({});
-  /** What loading or importing a file had to change or drop. */
-  const [notice, setNotice] = useState<{ title: string; notes: SaveNote[] } | null>(null);
-  const [importing, setImporting] = useState<(AccountImport & { file: string; replaceAccount: boolean }) | null>(null);
-  const [layout, setLayout] = useState<UiLayout>({ placements: [] });
-  const [layoutName, setLayoutName] = useState('');
-  const [layoutDirty, setLayoutDirty] = useState(false);
-  const [selected, setSelected] = useState<string | null>(null);
-  /** More selected items besides `selected` (Shift+click, Shift+drag a box; user, 2026-10-22). */
-  const [extra, setExtra] = useState<string[]>([]);
-  useEffect(() => {
-    if (!selected) setExtra([]);
-  }, [selected]);
-  /** Pet spawns a delete just moved into storage: flashed there for a moment (user, 2026-12-12). */
-  const [flash, setFlash] = useState<{ ids: string[]; n: number } | null>(null);
-  const flashStashed = (ids: string[]) => {
-    if (!ids.length) return;
-    setFlash((f) => ({ ids, n: (f?.n ?? 0) + 1 }));
-  };
-  /** A chip clicked in the Item box: that item flashes in the bag (or storage); what the box shows stays (user, 2026-12-12). */
-  const flashInBag = (id: string) => setFlash((f) => ({ ids: [id], n: (f?.n ?? 0) + 1 }));
-  useEffect(() => {
-    if (!flash) return;
-    const t = setTimeout(() => setFlash(null), 1800);
-    return () => clearTimeout(t);
-  }, [flash]);
+  const settings = useSettings();
+  const nav = useNavigation(settings);
+  const { tab, setTab, section, setSection, modeSection, setMenuOpen, mobile, small, wideBuild, step, showIf, goStep, openProfile } = nav;
+  const { monsterLink, puzzleLink, dataFocus, setDataFocus, menuOpen, sidebarShown, sidebarLeaving } = nav;
+  const messages = useMessages();
+  const { message: shownMessage, messageLeaving, setMessage, say, notice, setNotice } = messages;
+  const selection = useSelection();
+  const { selected, setSelected, extra, setExtra, hovered, setHovered, flash, flashInBag } = selection;
+  const itemBoxState = useItemBox({ mobile, setSelected });
+  const { pinned, setPinned, peek, setPeek, peekList, hushRow, keepPeek, quiet, setQuiet, shownPick, setShownPick, floatRef, floatAt } = itemBoxState;
   /** Clear all: asking first, right at the button (tester, 2026-12-14). */
   const clearButton = useRef<HTMLButtonElement>(null);
   const [askClear, setAskClear] = useState(false);
   const [clearStorage, setClearStorage] = useState(false);
-  /** Stats typed over to try things out (the Items box's Stats tab): never saved, in every fight until reverted. */
-  const [testStats, setTestStats] = useState<StatTotals>({});
-  /** The screenshot import window: open (false = closed), with a picture already pasted or not. */
-  const [shotImport, setShotImport] = useState<{ blob: Blob | null } | false>(false);
-  /** Gear the screenshot import put in the Gear box whose rarity the picture can't tell: flagged until changed or confirmed. */
-  const [unsureRarity, setUnsureRarity] = useState<ReadonlySet<string>>(new Set());
   /** The Fight button was pressed: the Battle tab runs as soon as it can (0 = nothing asked). */
   const [runRequest, setRunRequest] = useState(0);
-  /** The item whose side panel is open: only set by clicking it. */
-  /** The item pinned in the Item box (an instance id, or item:<id> for a list row), to compare with what's hovered. */
-  const [pinned, setPinned] = useState<string | null>(null);
-  /** What the pointer is over for the Item box: a bag or storage item's id, or item:<id> for a row of the item list. */
-  const [peek, setPeekNow] = useState<string | null>(null);
-  const peekTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  // Leaving an item waits a moment, so moving between two items doesn't flash the selected one in between.
-  // Settings › Item details "on click" (tester, 2026-12-14): hovering shows nothing.
-  const setPeek = (k: string | null) => {
-    clearTimeout(peekTimer.current);
-    if (k && getSettings().itemDetails === 'click') return;
-    if (k && k === quietHover.current) return;
-    if (k !== quietHover.current) quietHover.current = null;
-    if (k) {
-      setPeekNow(k);
-    } else peekTimer.current = setTimeout(() => setPeekNow(null), getSettings().peekLingerMs);
-  };
-  /**
-   * Hovering a row of the item list: after a short wait, so sweeping over the list doesn't flash details. On wide
-   * screens the Item box opens over the left side, so it never covers the list or the bag (user, 2026-12-14).
-   */
-  const peekList = (k: string | null) => {
-    clearTimeout(peekTimer.current);
-    if (k !== quietRow.current) quietRow.current = null;
-    if (k && k === quietRow.current) return;
-    if (!k || getSettings().itemDetails === 'click') return setPeek(null);
-    peekTimer.current = setTimeout(() => setPeekNow(k), peek ? 120 : LIST_PEEK_MS);
-  };
-  /**
-   * An item just put in (from the list, dragged in, a gear pick): it's selected, so arrows and Delete act on it, but
-   * the Item box doesn't open for it (user, 2026-12-14: "dont show item details when im just tryna place an item").
-   * Clicking it in the bag, or hovering it again after the pointer has left it, shows its details as usual.
-   */
-  const [quiet, setQuiet] = useState<string | null>(null);
-  const quietHover = useRef<string | null>(null);
-  /** The list row just clicked to put its item in: its details stay away until the pointer moves to another row. */
-  const quietRow = useRef<string | null>(null);
-  const selectPlaced = (id: string, underPointer = false) => {
-    setSelected(id);
-    // Phones: there's no hover to show them later, so its details open right away (Discord suggestion, 2026-12-28).
-    setQuiet(mobile ? null : id);
-    // Dropped: the pointer is on it, so the hover that follows the drop doesn't open it either.
-    quietHover.current = underPointer ? id : null;
-  };
-  /** Wide screens: where the floating Item box goes, over the sidebar and the left column, up to the bag's edge. */
-  const floatEl = useRef<HTMLDivElement | null>(null);
-  const [floatAt, setFloatAt] = useState<FloatBox | null>(null);
-  const placeFloat = useCallback(() => {
-    const main = floatEl.current?.closest('.main');
-    const setup = main?.querySelector('.build-setup');
-    const bag = main?.querySelector('.build-bag');
-    if (!setup || !bag) return;
-    const side = main!.closest('.shell')?.querySelector(':scope > .sidebar');
-    const items = main!.querySelector('.build-items');
-    const next = main!.classList.contains('arranged') && items
-      ? floatBoxBeside(side?.getBoundingClientRect() ?? null, main!.getBoundingClientRect(), [bag.getBoundingClientRect(), items.getBoundingClientRect()], window.innerHeight)
-      : floatBox(side?.getBoundingClientRect() ?? null, setup.getBoundingClientRect(), bag.getBoundingClientRect(), window.innerHeight);
-    setFloatAt((p) => (sameBox(p, next) ? p : next));
-  }, []);
-  // Measured when the box opens, and again when the window changes size.
-  const floatRef = useCallback(
-    (el: HTMLDivElement | null) => {
-      floatEl.current = el;
-      if (el) placeFloat();
-    },
-    [placeFloat],
-  );
-  useEffect(() => {
-    window.addEventListener('resize', placeFloat);
-    return () => window.removeEventListener('resize', placeFloat);
-  }, [placeFloat]);
-  /** An item clicked in the list with "details only" (Settings › Item list): shown until a click elsewhere. */
-  const [shownPick, setShownPick] = useState<string | null>(null);
-  const [hovered, setHovered] = useState<string | null>(null);
-  const [maskEdit, setMaskEdit] = useState(false);
-  const [enhanceEdit, setEnhanceEdit] = useState(false);
   const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
-  const [message, setMessage] = useState<{ text: string; error?: boolean; brief?: boolean; action?: { label: string; run: () => void } } | null>(null);
-  // A plain message and a brief warning go away by themselves; an error or one with a button stays until it's closed.
-  const [shownMessage, messageLeaving] = useLeaving(message);
-  useEffect(() => {
-    if (!message || (message.error && !message.brief) || message.action) return;
-    const t = setTimeout(() => setMessage(null), message.brief ? BRIEF_MS : MESSAGE_MS);
-    return () => clearTimeout(t);
-  }, [message]);
-  /** Whose build the Build and Profile tabs edit: mine, or the typed-in enemy's (when it has a build). */
-  const [side, setSide] = useState<'me' | 'enemy'>('me');
   /** Item editor tab: the game's data, or monster items for enemies. */
   const [editorMode, setEditorMode] = useState<'game' | 'enemy'>('game');
-  /** The Data tab opened from the Build tab's note: only what this build uses. */
-  const [dataFocus, setDataFocus] = useState(false);
-  const [showGuide, setShowGuide] = useState(() => !guideDone.get());
-  const closeLanding = () => {
-    guideDone.set(true);
-    setShowGuide(false);
-  };
-  /** The tutorial: asking whether to start it, then running. */
-  const [askTour, setAskTour] = useState(false);
-  const [touring, setTouring] = useState(false);
+  const { showGuide, setShowGuide, closeLanding, askTour, setAskTour, touring, setTouring, tourStartAccount, askBackup, setAskBackup } = useTutorial();
   // Compact view of the Gear, Pets and Skins boxes (tester's idea, user 2026-12-13).
   const [gearView, , gearToggle] = useBoxView('gear');
   // Pets, Skins and Skill links are only ever picked (user, 2026-12-13: they never need a list view): slots only.
   const petsView = 'compact' as BoxView;
   const skinsView = 'compact' as BoxView;
   const linksView = 'compact' as BoxView;
-  const settings = useSettings();
   const [showSettings, setShowSettings] = useState(false);
-  const mobile = useMedia(PHONE);
-  // Small windows (a page zoomed in): the sidebar is the thin strip, and ☰ opens it over the page.
-  const small = useMedia('(max-width: 1100px)') && !mobile;
-  // Three columns on the Build page (styles.css: wider than 1480px).
-  const wideBuild = useMedia('(min-width: 1481px)');
-  // The Build page's boxes where the player put them (arrange.ts): each gets its place in px, so the page always fits.
-  const [arranging, setArranging] = useState(false);
-  const arranged = wideBuild && !mobile && tab === 'bag' ? settings.arrangement : null;
-  const buildPage = useRef<HTMLDivElement>(null);
-  const watched = useRef<{ el: HTMLDivElement; stop: () => void } | null>(null);
-  const [pageRoom, setPageRoom] = useState<{ w: number; h: number } | null>(null);
-  const foldedIds = useFolded(FOLDABLE);
-  const foldedBoxes = useMemo(() => new Set(foldedIds.split(',').map((x) => x.replace('battle.', ''))), [foldedIds]);
-  // Looked at after every render: after a reload the page only appears once the data is loaded, and must be measured then.
-  useLayoutEffect(() => {
-    const el = arranged ? buildPage.current : null;
-    if ((watched.current?.el ?? null) === el) return;
-    watched.current?.stop();
-    watched.current = null;
-    if (!el) return;
-    const read = () => setPageRoom((p) => (p && p.w === el.clientWidth && p.h === el.clientHeight ? p : { w: el.clientWidth, h: el.clientHeight }));
-    read();
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
-    ro?.observe(el);
-    watched.current = { el, stop: () => ro?.disconnect() };
-  });
-  useEffect(
-    () => () => {
-      watched.current?.stop();
-      watched.current = null;
-    },
-    [],
-  );
-  const places = useMemo(() => (arranged && pageRoom ? placeBoxes(arranged, pageRoom.w, pageRoom.h, foldedBoxes).boxes : null), [arranged, pageRoom, foldedBoxes]);
-  // Escape and going to another page end the arranging.
-  useEffect(() => {
-    if (!arranging) return;
-    if (!arranged) return setArranging(false);
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && setArranging(false);
-    window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-  }, [arranging, !!arranged]);
-  /** Too narrow for its usual title and pictures. */
-  const slimBox = (id: BoxId) => ((places?.[id]?.w ?? Infinity) < 180 ? ' slim-box' : '');
-  /** Where a box goes, when they're arranged. */
-  const placeOf = (id: BoxId): CSSProperties | undefined => {
-    const b = places?.[id];
-    return b ? { left: b.x, top: b.y, width: b.w, height: b.h } : undefined;
-  };
-  /** The first time, the boxes start where they are on this screen. */
-  const startArranging = () => {
-    if (!settings.arrangement) {
-      const page = buildPage.current;
-      const sel: Record<BoxId, string> = { build: '.build-strip', hero: '.setup-hero', pets: '.setup-pets', skins: '.setup-skins', links: '.setup-links', gear: '.setup-gear', bag: '.build-bag', items: '.build-items', details: '.none' };
-      const rect = (id: BoxId) => page?.querySelector<HTMLElement>(sel[id])?.getBoundingClientRect();
-      const [skins, links] = [rect('skins'), rect('links')];
-      setSettings({
-        arrangement: usualPlaces({
-          gearList: gearView === 'list',
-          sideBySide: !!skins && !!links && links.left > skins.left + 20,
-          size: (id) => {
-            const b = rect(id);
-            return b ? { w: b.width, h: b.height } : null;
-          },
-        }),
-      });
-    }
-    setArranging(true);
-  };
-  const [step, setStep] = useState<StepId>('profile');
-  /** On a phone, only the current step's sections show. */
-  const showIf = (ids: StepId[]) => (!mobile || ids.includes(step) ? undefined : { display: 'none' as const });
-  // The step belongs to the open page: a window that turned into a phone's showed an empty Profile step (2026-12-25).
-  useEffect(() => {
-    const inTab = STEPS.filter((x) => x.tab === tab);
-    if (mobile && inTab.length && !inTab.some((x) => x.id === step)) setStep(inTab[0]!.id);
-  }, [mobile, tab, step]);
-  const goStep = (id: StepId) => {
-    setStep(id);
-    setTab(STEPS.find((x) => x.id === id)!.tab as Tab);
-    document.documentElement.scrollTop = 0;
-  };
-  const openProfile = () => goStep('profile');
-  /** The account as the tour started: if the profile was filled in during it, the end offers a backup. */
-  const tourStartAccount = useRef<string | null>(null);
-  const [askBackup, setAskBackup] = useState(false);
-  /** Export account asks first: it downloads a .zip (user, 2026-12-12). */
-  const [askExport, setAskExport] = useState(false);
   /** Opening a build from the Battle tab while the open one has unsaved changes: asks first. */
   const [askOpen, setAskOpen] = useState<{ name: string | null } | null>(null);
-  /** The build list shows each build's bag (remembered in this browser). */
-  const [previewOn, setPreviewOn] = useState(() => {
-    try {
-      return localStorage.getItem('og-sim/preview-bags') === '1';
-    } catch {
-      return false;
-    }
+  const arrangement = useArrangement({ settings, shown: wideBuild && !mobile && tab === 'bag', gearView });
+  const { arranging, setArranging, arranged, buildPage, pageRoom, foldedBoxes, places, slimBox, placeOf, startArranging } = arrangement;
+  const game = useGameData(store);
+  const { snap, loadError, loaded, data, dataRef, refresh } = game;
+  const saves = useSaves({ store, game, messages, setSelected, setPinned });
+  const { account, setAccount, v1Ref, accountText, builds, buildModes, openLayout, openTemp, layout, setLayout, layoutName, setLayoutName, setLayoutDirty, unsaved } = saves;
+  const loadouts = useLoadouts({ data, saves, settings, modeSection });
+  const { side, setSide, testStats, setTestStats, realProfile, maxAll, profile, enemyBuild, enemyName, editingEnemy, bagLayout, bagProfile } = loadouts;
+  const { dualAllowed, modeLayout, ownLoadout, playerLoadout, noPets, loadout, hasSpawns, issues, spawned, value, stats, supplyIds, profileIssues } = loadouts;
+  const detailsOf = useItemDetails(data, loadouts);
+  const edit = useBuildEdit({ data, saves, loadouts, messages, setSelected, setPinned });
+  const { editLayout, editBag, editMyProfile, setBagProfile, setBuildHero, swapHeroes, myBuild, layoutAsBuild } = edit;
+  const { shotImport, setShotImport, unsureRarity, setUnsureRarity } = useScreenshotImport({ tab, layoutName, editingEnemy });
+  const actions = useBagActions({ data, loadouts, editBag, selection, itemBox: itemBoxState, say, mobile });
+  const { maskEdit, setMaskEdit, enhanceEdit, setEnhanceEdit, bagBoxRef, defOf, placeDef, startPlacing, shiftSelect, boxSelect } = actions;
+  const { swapGear, placeAllGear, withAllGear, reclassBag, dropTarget, onKey, onDrop, onStore, onTrash, lookBuild } = actions;
+  const { copied, copyBagPicture, downloadBagPicture } = useBagPicture({ loadout, layoutName, say });
+  const { previewOn, togglePreview, previewTexts, buildContents, loadPreviews, doSaveEnemyBuild, doDeleteLayout, doSaveLayout, doRename } = useBuildFiles({ store, data, saves, loadouts, setEnemyBuild: edit.setEnemyBuild, say });
+  const { makeMyCode, doImportCode, makeEnemyCode, doImportEnemyCode, doImportOpponent } = buildCodes({ dataRef, saves, loadouts, edit, messages, setSelected, setPinned });
+  const { importing, setImporting, askExport, setAskExport, doExportAccount, doPickAccountFile, doImportAccount } = useAccountFiles({ store, game, saves, messages });
+  useShortcuts({
+    tab,
+    selected,
+    setSelected,
+    setPinned,
+    undo: edit.undo,
+    duplicateSelected: actions.duplicateSelected,
+    onKey,
+    actions: {
+      'app.settings': () => setShowSettings(true),
+      'app.sidebar': () => (mobile || small ? setMenuOpen((v) => !v) : setSettings({ sidebarHidden: !getSettings().sidebarHidden })),
+      ...(tab === 'bag'
+        ? {
+            'build.preview': () => togglePreview(),
+            'shot.import': () => setShotImport({ blob: null }),
+            'shot.copy': () => void copyBagPicture(),
+            'shot.download': () => void downloadBagPicture(),
+          }
+        : {}),
+    },
   });
-  /** Saved builds' files, read when the list opens with previews on. */
-  const [previewTexts, setPreviewTexts] = useState<Record<string, string>>({});
-  /** The names of what's in each saved build, for the build list's search. */
-  const [buildContents, setBuildContents] = useState<Record<string, string[]>>({});
-
-  const togglePreview = () => {
-    const next = !previewOn;
-    setPreviewOn(next);
-    try {
-      localStorage.setItem('og-sim/preview-bags', next ? '1' : '0');
-    } catch {
-      /* a convenience only */
-    }
-  };
-  const copyBagPicture = async () => {
-    if (!loadout || loadout.layout.items.size === 0) return;
-    const ok = await copyImage(bagImageBlob(loadout));
-    // A small "Copied!" under the button that fades out over 5 s (user, 2026-12-12).
-    if (ok) setCopied((c) => (c ?? 0) + 1);
-    else say("Couldn't copy here: use Export → Download PNG.", true);
-  };
-  const downloadBagPicture = async () => {
-    if (!loadout || loadout.layout.items.size === 0) return;
-    downloadBlob(`${(layoutName || 'temp-build').replace(/[^\w-]+/g, '_')}-bag.png`, await bagImageBlob(loadout));
-    say('Downloaded a picture of the bag.');
-  };
-  /** "Copied!" under Bag → screenshot: a counter so each copy restarts the fade; null once it's gone. */
-  const [copied, setCopied] = useState<number | null>(null);
-  useEffect(() => {
-    if (copied === null) return;
-    const t = setTimeout(() => setCopied(null), 5000);
-    return () => clearTimeout(t);
-  }, [copied]);
-  const say = (text: string, error: boolean | 'brief' = false, action?: { label: string; run: () => void }) => setMessage({ text, error: !!error, brief: error === 'brief', ...(action ? { action } : {}) });
-  /** Show what loading a file had to change; info-only notes are shown too (they explain an upgrade). */
-  const showNotes = (title: string, notes: SaveNote[]) => setNotice(notes.length ? { title, notes } : null);
-
-  // ---------------------------------------------------------------- loading
-  const loaded = useMemo(() => (snap ? loadGameData(snap.data) : null), [snap]);
-  // The worker pool (Monte Carlo, optimizer, screenshot import) gets the same data files, item editor edits included.
-  useEffect(() => {
-    if (snap) enginePool().setData(snap.data);
-  }, [snap]);
-  const data: GameData | null = loaded?.data ?? null;
-  const dataRef = useRef<GameData | null>(null);
-  dataRef.current = data;
-
-  /**
-   * A build read from a file, with what an older file saved per build (blessings, pet and skin stars, HP / ATK /
-   * Block) moved into the account where it has none yet (notes say what moved, and what differed).
-   */
-  const adopt = useCallback((layout: LayoutData, what: string): { layout: LayoutData; notes: SaveNote[] } => {
-    const acc = accountRef.current;
-    if (!acc) return { layout, notes: [] };
-    const d = dataRef.current;
-    const a = adoptLegacy(
-      acc,
-      layout,
-      what,
-      (kind, id) => (kind === 'hero' ? d?.heroes.get(id)?.name : kind === 'pet' ? d?.pets.get(id)?.name : d?.skins.get(id)?.name) ?? id,
-      (id) => d?.blessings.get(id)?.name ?? id,
-    );
-    if (a.changed) {
-      accountRef.current = a.account;
-      setAccount(a.account);
-    }
-    return { layout: a.layout, notes: a.notes };
-  }, []);
-
-  const refresh = useCallback(async () => {
-    try {
-      setSnap({ data: await store.readData(), profile: null, layouts: [] });
-      setLoadError(null);
-    } catch (e) {
-      setLoadError((e as Error).message);
-    }
-  }, [store]);
-
-  /** A saved build as the app uses it (any file version). */
-  const loadBuild = useCallback(
-    async (name: string) => {
-      const r = readBuild(await store.readBuild(name), { v1Profile: v1Ref.current, data: dataRef.current }, `"${name}"`);
-      return { layout: withIds(r.layout), notes: r.notes };
-    },
-    [store],
-  );
-  /** A saved build to edit: read, with its older per-build values moved into the account. */
-  const loadMine = useCallback(
-    async (name: string) => {
-      const r = await loadBuild(name);
-      const a = adopt(r.layout, `"${name}"`);
-      return { layout: withIds(a.layout), notes: [...r.notes, ...a.notes] };
-    },
-    [loadBuild, adopt],
-  );
-
-  /** Open a saved build; its notes are shown (or added to `collect`, to show with others). */
-  const openLayout = useCallback(
-    async (name: string, collect?: SaveNote[]) => {
-      try {
-        const r = await loadMine(name);
-        // Loading a build only changes MY build: the enemy (battle settings) already set up stays, so I can
-        // pair any build of mine with any enemy. The first load (nothing set up yet) takes the file's battle too.
-        setLayout((cur) => (cur.battle ? { ...r.layout, battle: cur.battle } : r.layout));
-        setLayoutName(name);
-        setLayoutDirty(false);
-        lastBuild.set(name);
-        setSelected(null);
-        if (collect) collect.push(...r.notes);
-        else showNotes(`Loaded "${name}"`, r.notes);
-      } catch (e) {
-        say(`Couldn't load "${name}": ${(e as Error).message}`, true);
-      }
-    },
-    [loadMine],
-  );
-
-  /** Open the temp build (a scratch build that isn't in the list; empty if there's none yet). */
-  const openTemp = useCallback((collect?: SaveNote[]) => {
-    const t = tempBuild.read();
-    const read = t ? readBuild(t.text, { v1Profile: v1Ref.current, data: dataRef.current }, 'The temp build') : null;
-    const a = read ? adopt(read.layout, 'the temp build') : null;
-    const r = read && a ? { layout: a.layout, notes: [...read.notes, ...a.notes] } : null;
-    setLayout((cur) => {
-      const base: UiLayout = r ? withIds(r.layout) : { placements: [], ...(cur.hero ? { hero: cur.hero } : {}), ...(cur.setup ? { setup: cur.setup } : {}) };
-      return cur.battle ? { ...base, battle: cur.battle } : base;
-    });
-    setLayoutName('');
-    setLayoutDirty(false);
-    lastBuild.set(TEMP_BUILD);
-    setSelected(null);
-    setPinned(null);
-    if (r && collect) collect.push(...r.notes);
-    else if (r) showNotes('Opened the temp build', r.notes);
-  }, [adopt]);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  // First load: the account, then my unsaved changes if I left any, else the last build I had open (or the example).
-  const started = useRef(false);
-  useEffect(() => {
-    if (!snap || !data || started.current) return;
-    started.current = true;
-    void (async () => {
-      const draft = readDraft();
-      let acc = readAccount(null);
-      try {
-        acc = readAccount(await store.readAccount());
-      } catch (e) {
-        say(`Couldn't read ${store.where()}: ${(e as Error).message}`, true);
-      }
-      v1Ref.current = acc.migratedFromV1;
-      accountRef.current = acc.profile;
-      setMigratedFromV1(acc.migratedFromV1);
-      savedAccount.current = writeAccount(acc.profile, acc.migratedFromV1);
-      const names = await store.listBuilds().catch(() => [] as string[]);
-      setBuilds(names);
-      const notes = [...acc.notes];
-      // Unsaved changes to a new build (before the temp build existed) become the temp build.
-      if (draft && !draft.name) {
-        if (!tempBuild.read()) tempBuild.write(draft.text);
-        writeDraft(null);
-        openTemp(notes);
-      } else if (draft) {
-        const r = readBuild(draft.text, { v1Profile: acc.migratedFromV1, data: dataRef.current }, 'Your unsaved changes');
-        const a = adopt(r.layout, `your unsaved changes to "${draft.name}"`);
-        notes.push(...r.notes, ...a.notes);
-        setLayout(withIds(a.layout));
-        setLayoutName(draft.name);
-        setLayoutDirty(true);
-        const when = draft.at ? new Date(draft.at).toLocaleString() : 'earlier';
-        say(`Brought back your unsaved changes${draft.name ? ` to "${draft.name}"` : ''} (${when}).`, false, {
-          label: 'Discard them',
-          run: () => {
-            writeDraft(null);
-            if (draft.name && names.includes(draft.name)) void openLayout(draft.name);
-            else openTemp();
-            setMessage(null);
-          },
-        });
-      } else {
-        const last = lastBuild.get();
-        const pick = last && names.includes(last) ? last : last !== TEMP_BUILD && names.includes('example') ? 'example' : null;
-        // Its notes (what moved into the account) are shown with the account's.
-        if (pick) await openLayout(pick, notes);
-        else openTemp(notes);
-      }
-      showNotes('Your saved files were updated to the new format', notes);
-      setAccount(accountRef.current ?? acc.profile);
-    })();
-  }, [snap, data, store, openLayout, openTemp, adopt]);
-
-  // The account saves itself (it's the same for every build).
-  const accountText = useMemo(() => (account ? writeAccount(account, migratedFromV1) : null), [account, migratedFromV1]);
-  useEffect(() => {
-    if (!accountText || savedAccount.current === null || accountText === savedAccount.current) return;
-    const t = setTimeout(() => {
-      store
-        .writeAccount(accountText)
-        .then(() => void (savedAccount.current = accountText))
-        .catch((e: Error) => say(`Couldn't save the account to ${store.where()}: ${e.message}`, true));
-    }, 400);
-    return () => clearTimeout(t);
-  }, [accountText, store]);
-
-  // Unsaved build changes are kept in this browser, so closing the tab doesn't lose them.
-  // The temp build is kept as it's edited.
-  useEffect(() => {
-    if (!account) return;
-    if (!layoutName) {
-      writeDraft(null);
-      const t = setTimeout(() => tempBuild.write(writeBuild(layout)), 300);
-      return () => clearTimeout(t);
-    }
-    if (!layoutDirty) return writeDraft(null);
-    const t = setTimeout(() => writeDraft({ name: layoutName, text: writeBuild(layout), at: new Date().toISOString() }), 300);
-    return () => clearTimeout(t);
-  }, [account, layout, layoutDirty, layoutName]);
-  /** Unsaved changes to a saved build (the temp build is never "unsaved": it's kept as it's edited). */
-  const unsaved = layoutDirty && !!layoutName;
-
-  // Closing or reloading the tab with unsaved build changes asks first (the browser's own "Leave site?" box).
-  useEffect(() => {
-    if (!unsaved) return;
-    const ask = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = '';
-    };
-    window.addEventListener('beforeunload', ask);
-    return () => window.removeEventListener('beforeunload', ask);
-  }, [unsaved]);
-
-  /** My profile as the engine uses it: the account with this build's setup put in. */
-  const realProfile = useMemo(() => (account ? applySetup(account, layout.setup) : null), [account, layout.setup]);
-  // Max everything (Profile page, user 2026-12-13): builds see every hero, pet and skin owned at max stars.
-  const maxAll = settings.maxEverything && !!data;
-  const profile = useMemo(() => (realProfile && maxAll ? maxedProfile(data!, realProfile) : realProfile), [realProfile, maxAll, data]);
-
-  // ---------------------------------------------------------------- derived
-  // The enemy's build (when the typed-in enemy has one) is edited with the same Build / Profile tabs.
-  const inlineEnemy: InlineEnemy | null = typeof layout.battle?.enemy === 'object' ? layout.battle.enemy : null;
-  const enemyBuild = inlineEnemy?.build ?? null;
-  const editingEnemy = side === 'enemy' && !!enemyBuild;
-  const bagLayout: UiLayout = useMemo(
-    () => (editingEnemy && enemyBuild ? withIds({ placements: enemyBuild.placements, bag: enemyBuild.bag, enhanced_cells: enemyBuild.enhanced_cells, storage: enemyBuild.storage }) : layout),
-    [editingEnemy, enemyBuild, layout],
-  );
-  const bagProfile: Profile | null = editingEnemy && enemyBuild ? enemyBuild.profile : profile;
-  /** Two heroes only play in Endless Tower, Double Up and Testing (user, 2026-12-12); elsewhere a saved second hero is kept but sits out. */
-  const modeSection = isOwnPage(section) ? lastMode.current : section;
-  const dualAllowed = DUAL_SECTIONS.includes(modeSection);
-  const modeLayout = useMemo(() => (dualAllowed || !layout.partner_hero ? layout : { ...layout, partner_hero: undefined }), [layout, dualAllowed]);
-  const ownLoadout = useMemo(() => (data && profile ? buildLoadout(data, profile, modeLayout) : null), [data, profile, modeLayout]);
-  const playerLoadout = useMemo(() => (ownLoadout ? withTestStats(ownLoadout, testStats) : null), [ownLoadout, testStats]);
-  // Raids have no pets (owner, 2026-12-25): the pages show the build without them; the build itself keeps its pets for the other modes.
-  const noPets = modeSection === 'raid' && !editingEnemy && data?.config?.modes.raid?.pets === false;
-  const loadout = useMemo(
-    () => (editingEnemy ? (data && bagProfile ? buildLoadout(data, bagProfile, bagLayout) : null) : playerLoadout && noPets ? withoutPets(playerLoadout) : playerLoadout),
-    [editingEnemy, data, bagProfile, bagLayout, playerLoadout, noPets],
-  );
-  // Pet and skin spawns are real items in my bag while the pet / skin is on, so they can be moved (user, 2026-11-06).
-  // Not an edit of mine: no undo step, and the build isn't marked unsaved.
-  useEffect(() => {
-    if (!playerLoadout) return;
-    // Hidden (user, 2026-12-14): out of the bag; the battle puts them in the first free spots.
-    const next = settings.hideSpawns ? withoutSpawnPlacements(playerLoadout.data, playerLoadout.layoutData) : syncSpawnPlacements(playerLoadout);
-    if (next) setLayout((l) => (l === layout ? withIds({ ...l, placements: next.placements, storage: next.storage }) : l));
-  }, [playerLoadout, settings.hideSpawns]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Whether any pet or skin on this build puts items in the bag (the Pet spawns switch only shows then).
-  const hasSpawns = useMemo(() => (playerLoadout ? wantedSpawns(noPets ? withoutPets(playerLoadout) : playerLoadout).size > 0 : false), [playerLoadout, noPets]);
-  // The chapter's wave counts on the Chapters pages only: the saved battle can still be another mode's until its Battle page opens.
-  const chapter = layout.battle?.chapter;
-  const roundBattle = useMemo(() => (modeSection === 'chapter' && !editingEnemy ? { mode: 'stage', seed: 1, runs: 1, chapter } : null), [modeSection, editingEnemy, chapter]);
-  const issues = useMemo(() => (loadout ? validateLoadout(loadout, roundBattle) : []), [loadout, roundBattle]);
-  // Where pets' (and skins') spawned items land at the start of battle, to show over the bag.
-  const spawned = useMemo(() => {
-    if (!loadout) return [];
-    try {
-      const r = withPetSpawns(loadout);
-      return [...r.loadout.layout.items.entries()]
-        .filter(([id]) => id.startsWith('spawn:'))
-        .map(([id, it]) => ({ id, name: String(it.def.name ?? ''), cells: it.cells, sprite: spriteOf(it.def as Parameters<typeof spriteOf>[0], it.placement.rotation), color: rarityColor('rarity' in it.def ? (it.def.rarity as string) : null) }));
-    } catch {
-      return [];
-    }
-  }, [loadout]);
-  const value = useMemo(() => (loadout ? buildValue(loadout) : null), [loadout]);
-  const stats = useMemo(() => (loadout ? aggregateStats(loadout) : null), [loadout]);
-  const synergy = useMemo(() => (loadout ? buildSynergyReport(loadout) : new Map()), [loadout]);
-  // Battle-start numbers for the side panel (against the layout's enemy, or a dummy).
-  const startStats = useMemo(() => {
-    if (!loadout || !data || editingEnemy) return null;
-    try {
-      return battleStartStats(loadout, resolveEnemy(data, layout.battle?.enemy));
-    } catch {
-      return null;
-    }
-  }, [loadout, data, editingEnemy, layout.battle?.enemy]);
-  const supplyIds = useMemo(() => new Set(loadout ? availableSupplies(loadout).map((s) => s.item.id) : []), [loadout]);
-  // Held items of the Build tab's bag and lists look like this under the pointer.
-  useDragLook('build', (d) => (loadout ? lookOf(loadout, d) : null));
-  // Dropped in another box of the page (or in the gap nearest to one): the item is removed (user, 2026-10-20).
-  // Inside the Bag box (or nearest to it), off the bag and the storage: it goes back.
-  const bagBoxRef = useRef<HTMLDivElement>(null);
-  useDropTarget(bagBoxRef, { accepts: (d) => d.kind !== 'item' && d.scope === 'build', drop: () => {} });
-  useDragOff('build', (d) => onTrashRef.current(d));
-  const onTrashRef = useRef<(d: DragItem) => void>(() => {});
-  /** An item on its own (in the storage box, or a row of the item list): its numbers without neighbours, cached per item and turn. */
-  const statProfile = !editingEnemy && playerLoadout !== ownLoadout ? playerLoadout!.profile : bagProfile;
-  const aloneCache = useMemo(() => new Map<string, { loadout: Loadout; stats: ReturnType<typeof aggregateStats>; synergy: ReturnType<typeof buildSynergyReport> }>(), [data, statProfile]);
-  const alone = (item: string, rotation: 0 | 90 | 180 | 270, supply: boolean) => {
-    const key = `${item}|${rotation}|${supply}`;
-    let a = aloneCache.get(key);
-    if (!a && data && statProfile) {
-      const lo = buildLoadout(data, statProfile, { placements: [{ id: 'preview', item, x: 0, y: 0, rotation, supply }] });
-      a = { loadout: lo, stats: aggregateStats(lo), synergy: buildSynergyReport(lo) };
-      aloneCache.set(key, a);
-    }
-    return a;
-  };
-  /** A weapon's artifact for the Item box (user, 2026-12-12): stars from Profile, main stat, the 0★ and 4★ lines. */
-  const artifactOf = (lo: Loadout, key: string): ArtifactInfo | undefined => {
-    const def = lo.layout.items.get(key)?.def as { id: string; artifact?: Artifact } | undefined;
-    const art = def?.artifact;
-    if (!art || !bagProfile) return undefined;
-    const cfg = lo.data.config!;
-    const own = artifactStarsOf(bagProfile, def.id);
-    const stars = own === null ? null : artifactStars(cfg, own);
-    return { name: art.name, icon: art.icon, stars, maxStars: cfg.gear.artifact.max_stars, mainStat: art.main_stat.text, mainPct: artifactMainStat(cfg, art, stars ?? 0).amount, abilities: art.ability_text };
-  };
-  /** What the Item box shows for a key: a bag item with its neighbours, a stored item or a list row on its own. */
-  const detailsOf = (key: string | null): ComponentProps<typeof ItemDrawer> | null => {
-    if (!key || !loadout) return null;
-    const stored = bagLayout.storage?.find((x) => x.id === key);
-    const item = key.startsWith('item:') ? key.slice(5) : stored?.item;
-    if (item) {
-      const a = alone(item, stored?.rotation ?? 0, !!stored?.supply);
-      const st = a?.stats.items.get('preview');
-      if (!a || !st) return null;
-      return {
-        s: st,
-        syn: a.synergy.get('preview'),
-        start: undefined,
-        names: (id) => a.stats.items.get(id)?.name ?? id,
-        image: (a.loadout.layout.items.get('preview')?.def as { image?: string } | undefined)?.image,
-        worth: itemWorth(a.loadout, 'preview'),
-        look: itemLook(a.loadout, 'preview'),
-        artifact: artifactOf(a.loadout, 'preview'),
-        items: loadout.data.items,
-        note: stored ? 'In the storage: its numbers on its own, without neighbours in the bag.' : 'Not in the bag: its numbers on its own.',
-      };
-    }
-    const st = stats?.items.get(key);
-    if (!st) return null;
-    return {
-      s: st,
-      syn: synergy.get(key),
-      start: startStats?.get(key),
-      names: (id) => stats!.items.get(id)?.name ?? id,
-      image: (loadout.layout.items.get(key)?.def as { image?: string } | undefined)?.image,
-      worth: itemWorth(loadout, key),
-      look: itemLook(loadout, key),
-      artifact: artifactOf(loadout, key),
-      items: loadout.data.items,
-    };
-  };
-  const profileIssues = useMemo(
-    () => (data && bagProfile ? loadProfile({ path: 'profile', text: stringify(bagProfile) }, data).issues : []),
-    [data, bagProfile],
-  );
-
-  const defOf = (id: string): Item | Gear | undefined => data?.items.get(id) ?? data?.gear.get(id);
-
-  // ---------------------------------------------------------------- layout edits
-  /** Earlier versions of the open build, newest last, for Ctrl+Z (user, 2026-10-22). Battle settings aren't kept. */
-  const history = useRef<UiLayout[]>([]);
-  useEffect(() => void (history.current = []), [layoutName]);
-  useEffect(() => setUnsureRarity(new Set()), [layoutName, editingEnemy]);
-  /** markDirty false: not an edit of the build (opening a mode's Battle page switches its battle to that mode). */
-  const editLayout = (fn: (l: UiLayout) => UiLayout, record = true, markDirty = true) => {
-    // A warning about the bag as it was is out of date once it changes (user, 2026-10-22).
-    setMessage((m) => (m?.error ? null : m));
-    setLayout((l) => {
-      const next = fn(l);
-      if (record && next !== l && history.current.at(-1) !== l) {
-        history.current.push(l);
-        if (history.current.length > 100) history.current.shift();
-      }
-      return next;
-    });
-    if (markDirty) setLayoutDirty(true);
-  };
-  /** Back to the build as it was before the last change. */
-  const undo = () => {
-    const prev = history.current.pop();
-    if (!prev) return say('Nothing to undo.');
-    setLayout(prev);
-    setLayoutDirty(true);
-    setSelected(null);
-    setPinned(null);
-  };
-
-  /** Edit the bag being shown: mine, or the enemy build's. */
-  const editBag = (fn: (l: UiLayout) => UiLayout) => {
-    if (!editingEnemy) return editLayout(fn);
-    editLayout((l) => {
-      const en = l.battle?.enemy;
-      if (!en || typeof en !== 'object' || !en.build) return l;
-      const b = en.build;
-      const next = fn(withIds({ placements: b.placements, bag: b.bag, enhanced_cells: b.enhanced_cells, storage: b.storage }));
-      const build: EnemyBuild = { ...b, placements: next.placements, bag: next.bag, enhanced_cells: next.enhanced_cells, storage: next.storage };
-      return { ...l, battle: { ...l.battle!, enemy: { ...en, build } } };
-    });
-  };
-  const setEnemyBuild = (fn: (b: EnemyBuild) => EnemyBuild) =>
-    editLayout((l) => {
-      const en = l.battle?.enemy;
-      if (!en || typeof en !== 'object' || !en.build) return l;
-      return { ...l, battle: { ...l.battle!, enemy: { ...en, build: fn(en.build) } } };
-    });
-  /**
-   * An edit to my profile in the Build tab: the account-wide part (stars, blessings, HP / ATK / Block) goes to
-   * the account (saved automatically), the rest (hero, gear, which pets and skins) to this build.
-   */
-  const editMyProfile = (edited: Profile) => {
-    // Edits made on the maxed profile keep your own stars.
-    const p = maxAll && realProfile ? unmaxProfile(data!, realProfile, edited) : edited;
-    const acc = accountOf(withHeroSkins(withPetStars(p)));
-    setAccount((cur) => (cur && writeAccount(cur, null) === writeAccount(acc, null) ? cur : acc));
-    const heroId = p.active_hero ?? layout.hero ?? null;
-    const setup = setupFromProfile(p, heroId);
-    // A hero I don't own keeps whatever the build saved for it.
-    if (heroId && !setup.hero) setup.hero = layout.setup?.hero?.id === heroId ? layout.setup.hero : { id: heroId, stars: 0, links: [], skin: null };
-    const next: UiLayout = { ...layout, ...(heroId ? { hero: heroId } : {}), setup };
-    if (writeBuild(next) !== writeBuild(layout)) editLayout((l) => ({ ...l, ...(heroId ? { hero: heroId } : {}), setup }));
-  };
-  const setBagProfile = (p: Profile) => {
-    if (editingEnemy) setEnemyBuild((b) => ({ ...b, profile: p }));
-    else editMyProfile(p);
-  };
-  /** Pick this build's hero: its blessings start empty unless the build already had them for that hero. */
-  const setBuildHero = (heroId: string | null) =>
-    editLayout((l) => {
-      const keep = l.setup?.hero?.id === heroId ? l.setup.hero : heroId ? { id: heroId, stars: 0, links: [], skin: null } : undefined;
-      const { hero: _old, ...rest } = l.setup ?? {};
-      // The second hero of a double-up build can't also be the main hero.
-      const second = l.partner_hero && l.partner_hero !== heroId ? l.partner_hero : undefined;
-      // Nor one of the same class (user, 2026-12-29).
-      const partner = second && heroId && data && !data.config?.dual_hero.same_class && data.heroes.get(second)?.class === data.heroes.get(heroId)?.class ? undefined : second;
-      return { ...l, hero: heroId ?? undefined, partner_hero: partner, setup: { ...rest, ...(keep ? { hero: keep } : {}) } };
-    });
-  /** The second hero becomes the first one, whose skill link opens at 4★ instead of 8★ (user, 2026-12-29: "You can pick the order"). */
-  const swapHeroes = () => {
-    const [first, second] = [layout.hero, layout.partner_hero];
-    if (!first || !second || !profile) return;
-    // The skins the build brings stay: they're saved with the first hero.
-    editMyProfile({ ...structuredClone(profile), active_hero: second });
-    editLayout((l) => ({ ...l, partner_hero: first }), false);
-  };
-  /** My current build, as an enemy build (a starting point for the enemy). */
-  const myBuild = (): EnemyBuild => ({
-    profile: structuredClone({ ...(profile ?? DEFAULT_PROFILE), active_hero: layout.hero ?? profile?.active_hero ?? null }),
-    placements: structuredClone(layout.placements),
-    ...(layout.bag ? { bag: structuredClone(layout.bag) } : {}),
-    ...(layout.enhanced_cells ? { enhanced_cells: structuredClone(layout.enhanced_cells) } : {}),
-  });
-  /** A saved build as an enemy build: its bag, and my account with the build's setup put in. */
-  const layoutAsBuild = async (name: string): Promise<EnemyBuild> => {
-    const l = (await loadBuild(name)).layout;
-    return {
-      source_layout: name,
-      profile: applySetup(account ?? DEFAULT_PROFILE, l.setup),
-      placements: l.placements,
-      ...(l.bag ? { bag: l.bag } : {}),
-      ...(l.enhanced_cells ? { enhanced_cells: l.enhanced_cells } : {}),
-    };
-  };
-
-  const focusBag = () => setTimeout(() => document.querySelector<HTMLElement>('.bag')?.focus(), 0);
-
-  /** An item or gear piece as it would be placed now (gear at the rarity it's equipped at). */
-  const placeDef = (itemId: string) => (loadout && data?.gear.has(itemId) ? nextGearDef(loadout, itemId) : defOf(itemId));
-
-  /** Clicked in a list (or Place on a gear piece): it goes straight into the first free spot, turned if it has to be. */
-  const startPlacing = (itemId: string, supply = false) => {
-    const def = placeDef(itemId);
-    const fp = def ? footprintOf(def) : null;
-    if (!fp || !loadout) {
-      say(`${def?.name ?? itemId} has no shape yet. Enter it in the item editor.`, true);
-      return;
-    }
-    setMaskEdit(false);
-    setEnhanceEdit(false);
-    // Pet spawns are shadows: the item goes over them and they move (user, 2026-12-14).
-    const at = firstSpot(solidLayout(loadout.data, loadout.layout), fp);
-    if (!at) {
-      say(`No room for ${def!.name} in the bag, whichever way it's turned. Make room, or drag it in or to the storage.`, 'brief');
-      return;
-    }
-    const { layout: next, id } = addPlacement(bagLayout, { item: itemId, ...at, supply });
-    editBag(() => next);
-    selectPlaced(id);
-    // Phones stay where they are, so the next item can be tapped right away: its details are in the Item box under the list (Discord, 2026-12-29).
-    if (!mobile) focusBag();
-  };
-
-  /**
-   * Ctrl+C / Ctrl+D: another of each selected item, in the free spot nearest the one it copies; with no room, right over the one it
-   * copies (user, 2026-10-22: no warning, they can be moved apart). Gear isn't copied.
-   */
-  const duplicateSelected = () => {
-    if (!data || !bagProfile) return;
-    let l = bagLayout;
-    const made: string[] = [];
-    let gear = 0;
-    for (const id of [selected, ...extra]) {
-      const placedIt = l.placements.find((x) => x.id === id);
-      const it = placedIt ?? l.storage?.find((x) => x.id === id);
-      if (!it) continue;
-      if (data.gear.has(it.item)) {
-        gear++;
-        continue;
-      }
-      const def = placeDef(it.item);
-      const fp = def ? footprintOf(def) : null;
-      if (!fp) continue;
-      // The copy is turned like the one it copies (user, 2026-11-06).
-      const rotation = it.rotation ?? 0;
-      // Next to the one it copies (user, 2026-12-12); a stored item's copy just goes in the first free spot.
-      const lay = solidLayout(data, buildLoadout(data, bagProfile, l).layout);
-      const free = placedIt ? findNearestFit(lay, fp, rotation, placedIt) : findFirstFit(lay, fp, rotation);
-      const at = free ? { ...free, rotation } : placedIt ? { x: placedIt.x, y: placedIt.y, rotation } : { x: 0, y: 0, rotation };
-      const r = addPlacement(l, { item: it.item, x: at.x, y: at.y, rotation: at.rotation, supply: !!it.supply });
-      l = r.layout;
-      made.push(r.id);
-    }
-    if (gear && !made.length) return say("Gear can't be copied: equip another piece in the Gear box.", true);
-    if (!made.length) return;
-    editBag(() => l);
-    setSelected(made[0]!);
-    setExtra(made.slice(1));
-  };
-  /** Ctrl+click: add an item to the selection, or take it out. */
-  const shiftSelect = (id: string) => {
-    const all = [selected, ...extra].filter((x): x is string => !!x);
-    if (all.includes(id)) {
-      const rest = all.filter((x) => x !== id);
-      setSelected(rest[0] ?? null);
-      setExtra(rest.slice(1));
-    } else {
-      setSelected(id);
-      setExtra(all);
-    }
-    setPinned(null);
-    // Ctrl+click doesn't focus the bag on its own: without this, Escape, arrows and Delete went nowhere.
-    focusBag();
-  };
-  /** Shift+drag a box: those items are selected. */
-  const boxSelect = (ids: string[]) => {
-    setSelected(ids[0] ?? null);
-    setExtra(ids.slice(1));
-    setPinned(null);
-    focusBag();
-  };
-  /**
-   * A gear piece picked in the Gear box goes in by itself (user, 2026-12-12): into the old piece's spot when it fits
-   * there, else the nearest free spot, else the storage box (flashed there, like deleted pet items). `from` = the
-   * old piece in the bag (taken out); `to` = the new piece to put in (null: only take the old one out).
-   */
-  const swapGear = (from: string | null, to: string | null) => {
-    if (!data || !loadout) return;
-    const old = from ? bagLayout.placements.find((x) => x.item === from) : undefined;
-    const fp = to && placeDef(to) ? footprintOf(placeDef(to)!) : null;
-    if (!old && !fp) return;
-    // Decided on the bag as it is now (the old piece still in it); applied to the bag as it is by then, since the
-    // Gear box's own change to the build came just before (user, 2026-11-06).
-    const at = fp ? gearLanding(solidLayout(loadout.data, loadout.layout), fp, old && { id: old.id, x: old.x, y: old.y, rotation: old.rotation ?? 0 }) : null;
-    const id = fp ? addPlacement(bagLayout, { item: to!, x: 0, y: 0, rotation: 0, supply: false }).id : null;
-    editBag((l) => {
-      const now = old ? l.placements.find((x) => x.id === old.id) : undefined;
-      const rest = now ? removePlacement(l, now.id) : l;
-      if (!id) return rest;
-      if (at) return addPlacement(rest, { id, item: to!, x: at.x, y: at.y, rotation: at.rotation, supply: false }).layout;
-      return { ...rest, storage: [...(rest.storage ?? []), { id, item: to!, x: 1, y: 1, rotation: 0, supply: false }] };
-    });
-    if (id && at) selectPlaced(id);
-    if (id && !at) flashStashed([id]);
-  };
-  /** These gear pieces put in a bag: each in the first free spot, or in the storage if there's no room (those ids come back as `stashed`). */
-  const withGear = (start: UiLayout, ids: string[]) => {
-    let l = start;
-    const stashed: string[] = [];
-    if (data && bagProfile)
-      for (const item of ids) {
-        const fp = placeDef(item) ? footprintOf(placeDef(item)!) : null;
-        if (!fp) continue;
-        const at = gearLanding(solidLayout(data, buildLoadout(data, bagProfile, l).layout), fp);
-        if (at) l = addPlacement(l, { item, x: at.x, y: at.y, rotation: at.rotation, supply: false }).layout;
-        else {
-          const r = addStored(l, item, 1, 1);
-          l = r.layout;
-          stashed.push(r.id);
-        }
-      }
-    return { layout: l, stashed };
-  };
-  /** "Place all" in the Bag box (user, 2026-12-14): each equipped piece missing from the bag and storage goes in, or to storage if there's no room. */
-  const placeAllGear = (ids: string[]) => {
-    const { layout: l, stashed } = withGear(bagLayout, ids);
-    editBag(() => l);
-    flashStashed(stashed);
-  };
-  /** A new build's bag: the equipped gear is already in it (Discord suggestion, 2026-12-31). */
-  const withAllGear = (l: UiLayout): UiLayout => (data && bagProfile ? withGear(l, missingGear({ data, profile: bagProfile, entries: new Map() })).layout : l);
-  /** A hero of another class: a class bag (x26, x32, x38) becomes that class's bag of the same size. */
-  const reclassBag = (heroId: string | null) => {
-    const mask = data && reclassMask(data, bagLayout.bag?.mask, loadout?.hero?.id, heroId);
-    if (mask) editBag((l) => ({ ...l, bag: { mask } }));
-  };
   /** The Fight button: to the Battle tab, running the battle as set there (or asking for an opponent first). */
   const fightNow = () => {
     setRunRequest((n) => n + 1);
     if (mobile) goStep('fight');
     else setTab('battle');
   };
-
-  /** Where a held item lands in the bag (its held cell over x, y), kept within reach. */
-  const dropTarget = (drag: DragItem, x: number, y: number): Landing | null => {
-    if (!loadout) return null;
-    // One of several selected items held: the whole group moves (and turns) with it.
-    const group = groupDragged(drag);
-    if (group) return groupLanding(bagLayout, loadout, group, drag, x, y);
-    return landing(loadout, drag, x, y);
-  };
-  /** Every selected item when the held one is one of several selected in the bag, else null. */
-  const groupDragged = (drag: DragItem): string[] | null =>
-    drag.kind === 'placed' && extra.length && selected && (drag.id === selected || extra.includes(drag.id)) ? [selected, ...extra] : null;
-  const refuseGroup = (what: string) => say(`Can't ${what} the selected items there: they'd go off the bag or onto another item.`, true);
-
-  const onKey = (action: KeyAction) => {
-    if (!selected || !loadout) return;
-    // Several selected: arrows and space move and turn them as one piece (refused when it wouldn't fit).
-    if (extra.length && (moveBy(action) || action === 'rotate')) {
-      const r = keyOnGroup(bagLayout, loadout, [selected, ...extra], action);
-      if (!r) return;
-      if (!r.valid) return refuseGroup(action === 'rotate' ? 'turn' : 'move');
-      editBag(() => r.layout);
-      return;
-    }
-    // Several selected: Delete removes them all.
-    if (extra.length && action !== 'cancel' && action !== 'place') {
-      let l = bagLayout;
-      for (const id of [selected, ...extra]) {
-        const r = keyOnSelected(l, loadout, id, action);
-        if (r?.layout) l = r.layout;
-      }
-      editBag(() => l);
-      if (action === 'remove') {
-        flashStashed(stashedIds(l, [selected, ...extra]));
-        setSelected(null);
-        setPinned(null);
-      }
-      return;
-    }
-    const r = keyOnSelected(bagLayout, loadout, selected, action);
-    if (!r) return;
-    if (r.layout) {
-      const next = r.layout;
-      editBag(() => next);
-      if (action === 'remove') flashStashed(stashedIds(next, [selected]));
-    }
-    setSelected(r.selected);
-    if (!r.selected) setPinned(null);
-  };
-
-  // Ctrl+C / D copies the selected item, Ctrl+X removes it, Ctrl+Z undoes (user, 2026-10-22): the left hand stays
-  // round Ctrl. Not while typing in a field (those keys are the field's own there).
-  const shortcuts = useRef({ undo, duplicateSelected, onKey });
-  shortcuts.current = { undo, duplicateSelected, onKey };
-  useEffect(() => {
-    if (tab !== 'bag') return;
-    const onDown = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
-      // As set in Settings › Keybinds (user, 2026-12-13).
-      if (matches('bag.undo', e)) {
-        e.preventDefault();
-        shortcuts.current.undo();
-      } else if (matches('bag.copy', e) && selected) {
-        // Copying text on the page stays a copy.
-        if (comboOf(e) === 'Ctrl+C' && window.getSelection?.()?.toString()) return;
-        e.preventDefault();
-        shortcuts.current.duplicateSelected();
-      } else if (matches('bag.cut', e) && selected) {
-        e.preventDefault();
-        shortcuts.current.onKey('remove');
-      }
-    };
-    window.addEventListener('keydown', onDown);
-    return () => window.removeEventListener('keydown', onDown);
-  }, [tab, selected]);
-  // Typing anywhere on the Build tab goes to the item search (user, 2026-10-22), replacing what's there; not
-  // while typing in another field, and not keys that do something in the bag (space, arrows, Delete …).
-  useEffect(() => {
-    if (tab !== 'bag') return;
-    const onType = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.key === ' ') return;
-      const t = e.target as HTMLElement | null;
-      if (t?.closest?.('input, textarea, select, [contenteditable="true"]') || document.querySelector('.dialog-backdrop')) return;
-      const box = document.querySelector<HTMLInputElement>('.main.build .items-box input[placeholder="Search by name…"]');
-      if (!box) return;
-      e.preventDefault();
-      box.focus();
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, e.key);
-      box.dispatchEvent(new Event('input', { bubbles: true }));
-      box.setSelectionRange(1, 1);
-    };
-    window.addEventListener('keydown', onType);
-    return () => window.removeEventListener('keydown', onType);
-  }, [tab]);
-  // App-wide shortcuts (Settings › Keybinds, user 2026-12-13). Not while typing in a field or with a dialog open.
-  const hot = useRef<Record<string, () => void>>({});
-  hot.current = {
-    'app.settings': () => setShowSettings(true),
-    'app.sidebar': () => (mobile || small ? setMenuOpen((v) => !v) : setSettings({ sidebarHidden: !getSettings().sidebarHidden })),
-    ...(tab === 'bag'
-      ? {
-          'build.preview': () => togglePreview(),
-          'shot.import': () => setShotImport({ blob: null }),
-          'shot.copy': () => void copyBagPicture(),
-          'shot.download': () => void downloadBagPicture(),
-        }
-      : {}),
-  };
-  useEffect(() => {
-    const onDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || typing(e) || document.querySelector('.dialog-backdrop')) return;
-      const id = Object.keys(hot.current).find((k) => matches(k, e));
-      if (!id) return;
-      e.preventDefault();
-      hot.current[id]!();
-    };
-    window.addEventListener('keydown', onDown);
-    return () => window.removeEventListener('keydown', onDown);
-  }, []);
-  // Escape lets go of the selection wherever the focus is on the Build tab (user, 2026-12-12: de-selecting felt
-  // unreliable), not only with the bag focused; not in a field or a dialog, and a held item's Escape is its own.
-  useEffect(() => {
-    if (tab !== 'bag' || !selected) return;
-    const onEsc = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
-      const t = e.target as HTMLElement | null;
-      if (t?.closest?.('input, textarea, select, [contenteditable="true"], .bag, .storage') || document.querySelector('.dialog-backdrop')) return;
-      setSelected(null);
-    };
-    window.addEventListener('keydown', onEsc);
-    return () => window.removeEventListener('keydown', onEsc);
-  }, [tab, selected]);
-  // Pasting a picture on the Build tab opens the screenshot import with it (user, 2026-12-12).
-  useEffect(() => {
-    if (tab !== 'bag') return;
-    const onPaste = (e: ClipboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (shotImport || t?.closest?.('input, textarea, [contenteditable="true"]') || document.querySelector('.dialog-backdrop')) return;
-      const blob = pictureIn(e.clipboardData?.items, e.clipboardData?.files);
-      if (!blob) return;
-      e.preventDefault();
-      setShotImport({ blob });
-    };
-    window.addEventListener('paste', onPaste);
-    return () => window.removeEventListener('paste', onPaste);
-  }, [tab, shotImport]);
-  useEffect(() => {
-    if (!shownPick) return;
-    const away = (e: PointerEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (!t?.closest?.('.list-row, .item-dock, .item-float')) setShownPick(null);
-    };
-    window.addEventListener('pointerdown', away);
-    return () => window.removeEventListener('pointerdown', away);
-  }, [shownPick]);
-  // A click anywhere off the selected item lets go of it (user, 2026-10-22): in the bag box or anywhere else,
-  // except on its details, the bag's own controls and dialogs.
-  useEffect(() => {
-    if (tab !== 'bag' || !selected) return;
-    const onClickAway = (e: MouseEvent) => {
-      if (dragJustEnded() || e.shiftKey) return;
-      const t = e.target as HTMLElement | null;
-      if (!t?.closest || t.closest('.item-cell, .stored-item, .bag-actions, .list-row, button, select, input, label, [role="complementary"], .item-dock, .dialog-backdrop, .sidebar, .side-rail, .message-toast')) return;
-      setSelected(null);
-      setPinned(null);
-    };
-    window.addEventListener('click', onClickAway);
-    return () => window.removeEventListener('click', onClickAway);
-  }, [tab, selected]);
-
-  /** Dropped on the bag with its held cell over (x, y). */
-  const onDrop = (drag: DragItem, x: number, y: number) => {
-    // Dragging one of several selected items moves (and turns) them all as one piece, or nothing if it won't fit.
-    const group = groupDragged(drag);
-    if (group && loadout) {
-      const g = groupLanding(bagLayout, loadout, group, drag, x, y);
-      if (g?.valid) editBag(() => g.layout);
-      else if (g) refuseGroup('drop');
-      focusBag();
-      return;
-    }
-    const at = dropTarget(drag, x, y);
-    if (!at) return;
-    const r = dropInBag(bagLayout, drag, at);
-    editBag(() => r.layout);
-    if (drag.kind === 'item' && r.selected) selectPlaced(r.selected, true);
-    else setSelected(r.selected);
-    setExtra([]);
-    focusBag();
-  };
-  /** Dropped in the storage box with its top-left corner at (fx, fy). */
-  const onStore = (drag: DragItem, fx: number, fy: number) => {
-    if (drag.kind === 'placed') editBag((l) => updateStored(toStorage(l, drag.id, fx, fy), drag.id, { rotation: drag.rotation }));
-    else if (drag.kind === 'stored') editBag((l) => updateStored(l, drag.id, { x: fx, y: fy, rotation: drag.rotation }));
-    else {
-      const def = placeDef(drag.id);
-      if (!def || !footprintOf(def)) return;
-      const { layout: next, id } = addStored(bagLayout, drag.id, fx, fy);
-      editBag(() => updateStored(next, id, { rotation: drag.rotation, supply: !!drag.supply }));
-      selectPlaced(id, true);
-      return;
-    }
-    setSelected(drag.id);
-  };
-  /** Dropped outside the Bag box: removed. */
-  const onTrash = (drag: DragItem) => {
-    const next = dropInBin(bagLayout, drag, loadout ?? undefined);
-    editBag(() => next);
-    flashStashed(stashedIds(next, [drag.id]));
-    if (selected === drag.id) {
-      setSelected(null);
-      setPinned(null);
-    }
-  };
-  onTrashRef.current = onTrash;
-  /** How a held item looks (the Build tab's bag and lists; the Battle tab draws its own). */
-  const lookBuild = (d: DragItem) => (loadout ? lookOf(loadout, d) : null);
 
   /** The storage box's items, drawn like the bag's. */
   const storedViews: StoredView[] = (bagLayout.storage ?? []).flatMap((st) => {
@@ -1287,265 +177,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       const next = toggleEnhancedCell(cells, x, y, enhancer?.count ?? 0);
       return next === cells ? l : { ...l, enhanced_cells: next };
     });
-  const setBuildMode = (name: string, mode: GameMode | undefined) =>
-    setBuildModes(({ [name]: _, ...rest }) => (mode ? { ...rest, [name]: mode } : rest));
-  const addBuildName = (name: string) => setBuilds((b) => (b.includes(name) ? b : [...b, name].sort()));
-
-  /** Save the enemy's build as its own build (so it can be loaded for either side later). */
-  const doSaveEnemyBuild = async (name: string, picked?: GameMode | null): Promise<boolean> => {
-    if (!enemyBuild) return false;
-    try {
-      const mode = picked === undefined ? buildModes[name] : (picked ?? undefined);
-      const file: LayoutData = { name, ...(mode ? { game_mode: mode } : {}), placements: enemyBuild.placements, bag: enemyBuild.bag, enhanced_cells: enemyBuild.enhanced_cells, setup: setupFromProfile(enemyBuild.profile) };
-      await store.writeBuild(name, writeBuild(file));
-      setEnemyBuild((b) => ({ ...b, source_layout: name }));
-      addBuildName(name);
-      setBuildMode(name, mode);
-      say(`Saved ${enemyName}'s build to ${store.where(name)}`);
-      return true;
-    } catch (e) {
-      say(`Couldn't save: ${(e as Error).message}`, true);
-      return false;
-    }
-  };
-  const doDeleteLayout = async (name: string) => {
-    try {
-      await store.deleteBuild(name);
-      setBuilds((b) => b.filter((l) => l !== name));
-      // Deleting the open build leaves its bag open as the temp build.
-      if (layoutName === name) {
-        setLayoutName('');
-        setLayoutDirty(false);
-        lastBuild.set(TEMP_BUILD);
-      }
-      say(`Deleted ${store.where(name)}`);
-    } catch (e) {
-      say(`Couldn't delete "${name}": ${(e as Error).message}`, true);
-    }
-  };
-
-  /** `picked`: the game mode chosen while naming it (null = any); left out, the saved build keeps the one it has. */
-  const doSaveLayout = async (name: string, picked?: GameMode | null): Promise<boolean> => {
-    try {
-      const mode = picked === undefined ? buildModes[name] : (picked ?? undefined);
-      const next = { ...layout, name, game_mode: mode };
-      await store.writeBuild(name, writeBuild(next));
-      // Saving the temp build under a name moves it into the list.
-      if (!layoutName) tempBuild.write(null);
-      setLayout(next);
-      setLayoutName(name);
-      setLayoutDirty(false);
-      lastBuild.set(name);
-      addBuildName(name);
-      setBuildMode(name, mode);
-      say(`Saved ${store.where(name)}`);
-      return true;
-    } catch (e) {
-      say(`Couldn't save: ${(e as Error).message}`, true);
-      return false;
-    }
-  };
-
-  /** Rename a saved build (the file is written under the new name, then the old one is deleted), and set its game mode. */
-  const doRename = async (from: string, to: string, mode: GameMode | null) => {
-    try {
-      // The file is copied as it is (an older build keeps its own values until it's opened), with the new name.
-      const raw: unknown = parseYaml(await store.readBuild(from));
-      const obj = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Raw) : {};
-      const { game_mode: _old, ...kept } = obj;
-      await store.writeBuild(to, stringify({ ...kept, name: to, ...(mode ? { game_mode: mode } : {}) }, { lineWidth: 0 }));
-      if (to !== from) await store.deleteBuild(from);
-      if (to !== from) setBuildMode(from, undefined);
-      setBuildMode(to, mode ?? undefined);
-      setBuilds((b) => [...b.filter((x) => x !== from && x !== to), to].sort());
-      if (layoutName === from) {
-        setLayoutName(to);
-        setLayout((l) => ({ ...l, name: to, game_mode: mode ?? undefined }));
-        lastBuild.set(to);
-      }
-      setPreviewTexts((t) => {
-        const { [from]: text, ...rest } = t;
-        return text ? { ...rest, [to]: text } : rest;
-      });
-      say(to === from ? `"${to}" is now for ${mode ? MODES.find((m) => m.id === mode)!.label : 'any game mode'}.` : `Renamed "${from}" to "${to}".`);
-    } catch (e) {
-      say(`Couldn't rename "${from}": ${(e as Error).message}`, true);
-    }
-  };
-  const loadPreviews = async () => {
-    const names = await store.listBuilds().catch(() => [] as string[]);
-    const out: Record<string, string> = {};
-    for (const n of names) {
-      try {
-        out[n] = await store.readBuild(n);
-      } catch {
-        /* no preview for it */
-      }
-    }
-    setPreviewTexts(out); // also for names only: the switch to bag pictures is in the open list
-    if (data) setBuildContents(Object.fromEntries(Object.entries(out).map(([n, text]) => [n, buildContentNames(text, data)])));
-    setBuildModes(Object.fromEntries(Object.entries(out).flatMap(([n, text]) => (gameModeOf(text) ? [[n, gameModeOf(text)!]] : []))));
-  };
-
-  /**
-   * Build codes (user, 2026-11-24): the open build as a short code with the chosen parts (and the full profile),
-   * and a pasted code opened in its place. They replace build files.
-   */
-  const fileOf = (l: LayoutData) => parseYaml(writeBuild(l)) as Record<string, unknown>;
-  const makeMyCode = (parts: CodeParts, withAccount: boolean) =>
-    encodeBuildCode(fileOf({ ...layout, ...(layoutName ? { name: layoutName } : {}) }), parts, withAccount && account ? (parseYaml(writeAccount(account, null)) as Record<string, unknown>) : null);
-  /** A code's build read like a saved file, with the parts it doesn't have taken from `current`. */
-  const readCode = (code: string, current: LayoutData) => {
-    const d = decodeBuildCode(code);
-    const read = readBuild(stringify(d.build), { v1Profile: v1Ref.current, data: dataRef.current }, 'The build code');
-    const merged = mergeCodeParts(fileOf(current), fileOf(read.layout), d.parts);
-    const again = readBuild(stringify(merged), { v1Profile: v1Ref.current, data: dataRef.current }, 'The build code');
-    return { decoded: d, layout: again.layout, notes: [...read.notes, ...again.notes.filter((n) => !read.notes.some((m) => m.message === n.message))] };
-  };
-  const doImportCode = (code: string, useAccount: boolean) => {
-    try {
-      const notes: SaveNote[] = [];
-      const { decoded, layout: l, notes: readNotes } = readCode(code, layout);
-      if (useAccount && decoded.account) {
-        const acc = readAccount(stringify(decoded.account));
-        notes.push(...acc.notes);
-        accountRef.current = acc.profile;
-        setAccount(acc.profile);
-      }
-      const a = adopt(l, 'the build code');
-      notes.push(...readNotes, ...a.notes);
-      // Into the temp build: nothing saved is changed until it's saved under a name.
-      setLayout(withIds(a.layout));
-      setLayoutName('');
-      setLayoutDirty(false);
-      lastBuild.set(TEMP_BUILD);
-      setSelected(null);
-      setPinned(null);
-      const name = typeof decoded.build.name === 'string' ? `"${decoded.build.name}"` : 'the build';
-      showNotes(`Imported ${name}`, notes);
-      say(`Opened ${name} from the code in the temp build${useAccount && decoded.account ? ', with its profile as yours' : ''}. Save it to keep it.`);
-    } catch (e) {
-      say(`Couldn't import the code: ${(e as Error).message}`, true);
-    }
-  };
-
-  /** The enemy's build as a code, and a code as the enemy's build. */
-  const enemyFile = (b: EnemyBuild): LayoutData => ({ name: b.source_layout || enemyName, placements: b.placements, bag: b.bag, enhanced_cells: b.enhanced_cells, setup: setupFromProfile(b.profile) });
-  const makeEnemyCode = (parts: CodeParts) => (enemyBuild ? encodeBuildCode(fileOf(enemyFile(enemyBuild)), parts, null) : '');
-  const doImportEnemyCode = (code: string) => {
-    if (!enemyBuild) return;
-    try {
-      const r = readCode(code, enemyFile(enemyBuild));
-      const l = r.layout;
-      setEnemyBuild((b) => ({
-        ...b,
-        source_layout: undefined,
-        profile: applySetup(b.profile, l.setup),
-        placements: l.placements,
-        bag: l.bag,
-        enhanced_cells: l.enhanced_cells,
-      }));
-      showNotes('Imported the build code', r.notes);
-      say(`Opened the code as ${enemyName}'s build.`);
-    } catch (e) {
-      say(`Couldn't import the code: ${(e as Error).message}`, true);
-    }
-  };
-
-  /** A build code someone shared as my Arena opponent: with the profile in the code if it has one, else my account. */
-  const doImportOpponent = (code: string) => {
-    try {
-      const d = decodeBuildCode(code);
-      const r = readBuild(stringify(d.build), { v1Profile: v1Ref.current, data: dataRef.current }, 'The build code');
-      const l = r.layout;
-      const theirs = d.account ? readAccount(stringify(d.account)) : null;
-      const name = (l.name || 'Imported build').slice(0, 64);
-      const build: EnemyBuild = {
-        profile: applySetup(theirs?.profile ?? account ?? DEFAULT_PROFILE, l.setup),
-        placements: l.placements,
-        ...(l.bag ? { bag: l.bag } : {}),
-        ...(l.enhanced_cells ? { enhanced_cells: l.enhanced_cells } : {}),
-      };
-      editLayout((cur) => ({ ...cur, battle: { ...(cur.battle ?? { mode: 'arena', seed: 1, runs: 1 }), mode: 'arena', enemy: playerEnemy(name, build) } }));
-      showNotes('Imported the build code', [...r.notes, ...(theirs?.notes ?? [])]);
-      say(`${name} is your Arena opponent${theirs ? ', with the profile from the code' : ''}.`);
-    } catch (e) {
-      say(`Couldn't import the code: ${(e as Error).message}`, true);
-    }
-  };
-
-  /** Everything (account and every saved build) as one .zip. */
-  const doExportAccount = async () => {
-    if (!account) return;
-    try {
-      const names = await store.listBuilds();
-      const saved = await Promise.all(names.map(async (name) => ({ name, text: await store.readBuild(name) })));
-      const { filename, bytes } = accountArchive(writeAccount(account, migratedFromV1), saved, new Date(), await store.listEdits());
-      downloadBytes(filename, bytes);
-      say(`Exported your account and ${saved.length} build${saved.length === 1 ? '' : 's'} as ${filename}.${layoutDirty ? ' Unsaved changes to the open build aren\'t in it.' : ''}`);
-    } catch (e) {
-      say(`Couldn't export: ${(e as Error).message}`, true);
-    }
-  };
-  /** Read an account export (or a profile.yaml) and ask what to do with it. */
-  const doPickAccountFile = async (file: File) => {
-    try {
-      let imp: AccountImport;
-      if (/\.zip$/i.test(file.name)) imp = readAccountArchive(await unzipFiles(new Uint8Array(await file.arrayBuffer())));
-      else {
-        const text = await file.text();
-        if (looksLikeBuild(text)) throw new Error('that is a build file: builds are shared as codes now (Import on the Build tab)');
-        imp = { accountText: text, builds: [], edits: [], notes: [] };
-      }
-      if (!imp.accountText && imp.builds.length === 0 && imp.edits.length === 0) throw new Error('it has no profile.yaml, builds/ or edits/ folder');
-      setImporting({ ...imp, file: file.name, replaceAccount: !!imp.accountText });
-    } catch (e) {
-      say(`Couldn't import ${file.name}: ${(e as Error).message}`, true);
-    }
-  };
-  const doImportAccount = async (imp: NonNullable<typeof importing>) => {
-    setImporting(null);
-    const notes: SaveNote[] = imp.notes.map((message) => ({ level: 'info', message }));
-    try {
-      let v1 = v1Ref.current;
-      if (imp.replaceAccount && imp.accountText) {
-        const acc = readAccount(imp.accountText);
-        notes.push(...acc.notes);
-        const text = writeAccount(acc.profile, acc.migratedFromV1);
-        await store.writeAccount(text);
-        savedAccount.current = text;
-        v1 = acc.migratedFromV1;
-        v1Ref.current = v1;
-        setMigratedFromV1(v1);
-        accountRef.current = acc.profile;
-        setAccount(acc.profile);
-      }
-      // Builds are stored in today's format, completed from the account they were exported with.
-      const ctx = imp.accountText ? (readAccount(imp.accountText).migratedFromV1 ?? v1) : v1;
-      for (const b of imp.builds) {
-        const r = readBuild(b.text, { v1Profile: ctx, data: dataRef.current }, `"${b.name}"`);
-        const a = adopt(r.layout, `"${b.name}"`);
-        notes.push(...r.notes, ...a.notes);
-        await store.writeBuild(b.name, writeBuild(a.layout));
-      }
-      // Item editor edits (exported from the hosted site): kept in the browser; a local project keeps them in data/.
-      for (const e of imp.edits) {
-        if (store.writeEdits) await store.writeEdits(e.category, e.text);
-        else notes.push({ level: 'warning', message: `Item edits for ${e.category} weren't applied: in the local project, enter them in data/${e.category}.yaml (or with the item editor) to use them.` });
-      }
-      if (imp.edits.length && store.writeEdits) await refresh();
-      setBuilds(await store.listBuilds());
-      showNotes(`Imported ${imp.file}`, notes);
-      say(`Imported ${imp.replaceAccount && imp.accountText ? 'your account and ' : ''}${imp.builds.length} build${imp.builds.length === 1 ? '' : 's'} from ${imp.file}.`);
-      if (layoutName && imp.builds.some((b) => b.name === layoutName) && !layoutDirty) void openLayout(layoutName);
-    } catch (e) {
-      say(`Import stopped: ${(e as Error).message}`, true);
-    }
-  };
 
   // ---------------------------------------------------------------- render
-  const overPage = mobile || small;
-  const [sidebarShown, sidebarLeaving] = useMenuLeaving(overPage ? menuOpen : !settings.sidebarHidden, overPage);
   if (loadError) {
     return (
       <div className="panel" style={{ margin: 24 }}>
@@ -1555,44 +188,10 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       </div>
     );
   }
-  // Phones and small windows: bag cells shrink so the bag (with its border) fits its box, no sideways scrolling (tester,
-  // 2026-12-12). Wide windows: they grow into the room the window has, so the bag keeps up with the item list instead of
-  // leaving the space under it empty (tester, 2026-12-25). Only the window decides, never what's in the bag.
-  const SIZE_NOW = useCellSize();
-  const bagCellsAcross = loadout ? loadout.bag.width + 2 * MARGIN : 0;
-  const bagCellsDown = loadout ? bagCellsAcross - loadout.bag.width + loadout.bag.height : 0;
-  useLayoutEffect(() => {
-    const el = bagBoxRef.current;
-    if (!el || !bagCellsAcross) {
-      setCellSize(null);
-      return;
-    }
-    const page = el.closest<HTMLElement>('.main.build');
-    let frame: HTMLElement | null = null;
-    const fit = () => {
-      // Folding the Bag box away and opening it again makes a new frame: measuring the old one left the bag tiny
-      // (Discord report, 2026-12-28).
-      const now = el.querySelector<HTMLElement>('.bag-and-storage');
-      if (now !== frame) {
-        if (frame) ro?.unobserve(frame);
-        if (now) ro?.observe(now);
-        frame = now;
-      }
-      if (!wideBuild || mobile || !frame || !page) return setCellSize(fitCellSize(el.clientWidth, bagCellsAcross + (mobile ? 0 : STORAGE_CELLS)));
-      if (settings.arrangement) return setCellSize(boxCellSize(frame.clientWidth, frame.clientHeight, bagCellsAcross, bagCellsDown), undefined, BIG_SIZE);
-      const left = page.querySelector<HTMLElement>('.build-setup')?.offsetWidth ?? 0;
-      setCellSize(growCellSize(page.clientWidth - left, frame.clientHeight, bagCellsDown, settings.itemsWidth ? frame.clientWidth : undefined), undefined, BIG_SIZE);
-    };
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
-    fit();
-    ro?.observe(el);
-    if (page) ro?.observe(page);
-    return () => ro?.disconnect();
-  }, [mobile, wideBuild, bagCellsAcross, bagCellsDown, tab, step, settings.itemsWidth, settings.arrangement]);
+  const cellNow = useBagCellSize({ loadout, bagBoxRef, settings, nav });
   if (!snap || !loaded || !data || !profile || !bagProfile || !loadout || !playerLoadout || !stats) return <div style={{ padding: 24 }}>Loading game data…</div>;
 
   const dataErrors = loaded.errors.length;
-  const enemyName = inlineEnemy?.name ?? 'Enemy';
 
   const supply = supplySummary(loadout);
   /** Stored items that aren't a pet's or skin's: those come back by themselves. */
@@ -1639,7 +238,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                     <div className="small muted item-dock-empty">{detailsDocked && <h2>Item details</h2>}Hover over an item in the bag, the storage or the list to see its details here. Click one to keep it shown; 📌 pins it to compare.</div>
                   ) : (
                     // Moving the pointer onto the box keeps what it shows (to reach the pin).
-                    <div className={`item-dock${pin && shown ? ' compare' : ''}`} onMouseEnter={() => clearTimeout(peekTimer.current)} onMouseLeave={() => setPeek(null)}>
+                    <div className={`item-dock${pin && shown ? ' compare' : ''}`} onMouseEnter={keepPeek} onMouseLeave={() => setPeek(null)}>
                       {pin && <ItemDrawer {...pin} docked pinned onPin={() => togglePin(pinned!)} onFlash={flashInBag} />}
                       {shown && <ItemDrawer {...shown} docked onPin={() => togglePin(shownKey!)} onFlash={flashInBag} />}
                     </div>
@@ -1734,7 +333,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   // As tall as the bag's own cells and level with them (the border around the bag isn't counted); wide enough
   // for items at full size.
   const bagMargin = MARGIN;
-  const cell = SIZE_NOW;
+  const cell = cellNow;
   // Phones: a wide, low strip under the bag instead of a tall box beside it (tester, 2026-12-12).
   const storageH = (mobile ? Math.min(4, loadout.bag.height) : loadout.bag.height) * cell;
   // 3 cells wide beside the bag (user, 2026-12-13: less dead space, so the Items box gets the room).
@@ -1781,9 +380,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
               },
             })}
         onPick={(e) => {
-          clearTimeout(peekTimer.current);
-          quietRow.current = `item:${e.id}`;
-          if (peek === quietRow.current) setPeekNow(null);
+          hushRow(e.id);
           startPlacing(e.id);
         }}
         onHover={(e) => peekList(e && !e.needsShape ? `item:${e.id}` : null)}
@@ -2148,7 +745,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       {touring && (
         <Tour
           steps={APP_TOUR}
-          onTab={(t) => setTab(t as Tab)}
+          onTab={(t) => setTab(t as Page)}
           onStep={(x) => (mobile || small) && setMenuOpen(/^(sidebar|topbar)/.test(x.target ?? ''))}
           onClose={() => {
             setTouring(false);
@@ -2694,7 +1291,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
                     return { ...l, carried_counters: Object.keys(next).length ? next : undefined };
                   }),
               })}
-          section={isOwnPage(section) ? lastMode.current : section}
+          section={modeSection}
           onModeSwitch={(b) => editLayout((l) => ({ ...l, battle: b }), false, false)}
         />
       </div>
