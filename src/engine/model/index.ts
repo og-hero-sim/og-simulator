@@ -1,3 +1,4 @@
+/** Every schema of the game data and the saves, for importing from one place. */
 export * from './common';
 export * from './effects';
 export * from './items';

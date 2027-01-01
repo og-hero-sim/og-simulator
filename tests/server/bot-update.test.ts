@@ -1,6 +1,6 @@
 /** The bot server's updater (bot/deploy/update.sh), run in a temp folder with pretend git, npm, npx and systemctl. */
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -48,10 +48,13 @@ describe.skipIf(process.platform === 'win32')('the bot updater', () => {
     expect(s.run({ main: 'good' })).toMatchObject({ status: 0, head: 'good', installs: 0, restarts: 0 });
   });
 
-  it('tries a commit with failing tests once, then waits for main to move', () => {
+  it('tries a commit with failing tests once, then again after 6 hours or when main moves', () => {
     const s = server();
     expect(s.run({ main: 'bad', broken: 'bad' })).toMatchObject({ status: 1, head: 'old', installs: 2, restarts: 1 });
     expect(s.run({ main: 'bad', broken: 'bad' })).toMatchObject({ status: 0, head: 'old', installs: 0, restarts: 0 });
+    const longAgo = new Date(Date.now() - 7 * 3600_000);
+    utimesSync(join(s.dir, 'data', 'update-failed'), longAgo, longAgo);
+    expect(s.run({ main: 'bad', broken: 'bad' })).toMatchObject({ status: 1, head: 'old', installs: 2 });
     expect(s.run({ main: 'fixed', broken: 'bad' })).toMatchObject({ status: 0, head: 'fixed', restarts: 1 });
   });
 

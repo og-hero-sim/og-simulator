@@ -2,7 +2,7 @@
 # Auto-updater (runs as root from og-bot-update.timer). Git and npm run as the ogbot user.
 # 1. fetch main; nothing new → exit.  2. check out the new commit, install, run the bot's tests.
 # 3. restart the bot; if it isn't alive (fresh heartbeat) within 90 s, go back to the old commit and restart that.
-# A commit that failed is skipped from then on, so the bot isn't restarted every 5 minutes while main is broken.
+# A commit that failed is tried again after 6 hours (npm or Discord may have been down), not every 5 minutes.
 set -euo pipefail
 # Run from a copy: the checkout below may change this very file.
 if [ -z "${OGB_COPY:-}" ]; then
@@ -13,7 +13,7 @@ fi
 trap 'rm -f "$OGB_COPY"' EXIT
 REPO=/opt/og-bot/repo
 DATA=/var/lib/og-bot
-# The last commit that failed: not tried again until main moves (or this file is deleted).
+# The last commit that failed: not tried again until main moves, 6 hours pass, or this file is deleted.
 FAILED=$DATA/update-failed
 BRANCH=main
 as() { runuser -u ogbot -- "$@"; }
@@ -27,7 +27,7 @@ as git fetch --quiet origin "$BRANCH"
 old=$(as git rev-parse HEAD)
 new=$(as git rev-parse "origin/$BRANCH")
 [ "$old" = "$new" ] && exit 0
-[ "$(cat "$FAILED" 2>/dev/null || true)" = "$new" ] && exit 0
+if [ "$(cat "$FAILED" 2>/dev/null || true)" = "$new" ] && [ -n "$(find "$FAILED" -mmin -360)" ]; then exit 0; fi
 
 install() { as npm ci --no-audit --no-fund --loglevel=error && as npm ci --prefix bot --no-audit --no-fund --loglevel=error; }
 back_to_old() {

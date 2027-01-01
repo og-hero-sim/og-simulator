@@ -27,7 +27,7 @@ use only (no ads, no selling), with the credit line below shown on the site.
 
 The full design is in [SPEC.md](SPEC.md), and how a battle runs is in [docs/combat-mechanics.md](docs/combat-mechanics.md).
 **Update both in the same change** as a rule, a mode, the save format or the folders: `npm test` compares them with the code.
- Game data lives in `data/` (see `docs/wiki-data/README.md`).
+Game data lives in `data/` (see `docs/wiki-data/README.md`).
 
 ```bash
 npm install
@@ -37,6 +37,9 @@ npm run dev
 Then open http://127.0.0.1:5173. Locally, saves are files in the project instead of browser storage: the account
 is `profile/profile.yaml`, builds are `layouts/<name>.yaml`, and item editor changes go
 straight into `data/<category>.yaml` (on the hosted site they stay in the browser).
+
+Where things are: `npm run map` lists every file with what it is for, `npm run map -- storage` the ones about a word, and
+`npm run map -- --who runBattle` who uses a function.
 
 | Command | What it does |
 |---|---|

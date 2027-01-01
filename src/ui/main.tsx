@@ -1,3 +1,4 @@
+/** Where the site starts: picks where saves are kept and puts the app on the page. */
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';

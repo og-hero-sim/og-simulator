@@ -214,7 +214,7 @@ What install.sh sets up:
 - `og-bot.service`: the bot, as the `ogbot` user, data in `/var/lib/og-bot` (SQLite, pictures, trait icons).
 - `og-bot-update.timer`: every 5 minutes, checks `main` on GitHub; on a new commit it installs, runs the bot's
   tests, restarts, and goes back to the old commit if the tests fail or the bot doesn't come up within 90 s.
-  It doesn't try that commit again until `main` moves; `sudo rm /var/lib/og-bot/update-failed` makes it try again.
+  It tries that commit again after 6 hours or when `main` moves; `sudo rm /var/lib/og-bot/update-failed` makes it try again.
 - `og-bot-backup.timer`: nightly copy of the database and pictures to `/var/lib/og-bot/backups` (14 days).
   For a copy off the server, turn on Oracle's boot volume backup policy (Bronze is free within the limits).
 
