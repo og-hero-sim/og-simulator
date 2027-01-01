@@ -19,7 +19,7 @@ import type { GitHub } from './github';
 import type { LadderAnswer, LadderFacts, LadderJob } from './ladder-job';
 import { pack } from './mod';
 import type { LadderRunner } from './ladder-runner';
-import type { LadderPair, LadderRow, Store } from './store';
+import type { LadderRow, Store } from './store';
 import { errorText } from './words';
 
 const PUBLISHED = 'ladder:published';
@@ -57,6 +57,8 @@ export const pairSeed = (a: string, b: string) => Math.floor(new Rng(`ladder|${a
 export class Ladder {
   private working = false;
   private publishing = false;
+  /** What the last published results came from. */
+  private publishedFrom = '';
   /** Failed this many times since the bot started: left alone until it starts again. */
   private failed = new Map<string, number>();
   private drawer: ArenaDrawer;
@@ -91,10 +93,6 @@ export class Ladder {
     return { fit: checked.filter(([, ok]) => ok).map(([r]) => r), odd: checked.filter(([, ok]) => !ok).map(([r]) => r) };
   }
 
-  private pairs(): Map<string, LadderPair> {
-    return new Map(this.d.store.ladderPairs().map((p) => [pairKey(p.a, p.b), p]));
-  }
-
   /** What to do next: names and prices, then new builds in the order they came (each against everyone before it), then results from before an update. */
   next(): { job: LadderJob; key: string; done: (a: never) => void } | null {
     const { store, cfg, rules } = this.d;
@@ -110,20 +108,19 @@ export class Ladder {
     });
     const unnamed = fit.find((r) => !r.facts && ok(`facts|${r.id}`));
     if (unnamed) return factsOf(unnamed);
-    const pairs = this.pairs();
     let stale: [LadderRow, LadderRow] | null = null;
     let pick: [LadderRow, LadderRow] | null = null;
     search: for (const b of fit)
       for (const a of fit) {
         if (a.id >= b.id) break;
-        const key = pairKey(a.id, b.id);
-        if (!ok(key)) continue;
-        const p = pairs.get(key);
+        const p = store.ladderPair(a.id, b.id);
+        if (p && (stale || p.rules === rules.fights)) continue;
+        if (!ok(pairKey(a.id, b.id))) continue;
         if (!p) {
           pick = [a, b];
           break search;
         }
-        if (!stale && p.rules !== rules.fights) stale = [a, b];
+        stale = [a, b];
       }
     const [a, b] = pick ?? stale ?? [];
     if (a && b) {
@@ -228,25 +225,25 @@ export class Ladder {
   }
 
   standing(): Standing {
+    const { store } = this.d;
     const { fit } = this.rows();
-    const pairs = this.pairs();
     const ranked: LadderRow[] = [];
     const waiting: LadderRow[] = [];
     // In the order they were added: whoever has fought everyone in before them is in.
-    for (const r of fit) (ranked.every((o) => pairs.has(pairKey(o.id, r.id))) ? ranked : waiting).push(r);
+    for (const r of fit) (ranked.every((o) => store.ladderPair(o.id, r.id)) ? ranked : waiting).push(r);
     const share = (a: LadderRow, b: LadderRow) => {
       if (a === b) return 0.5;
-      const p = pairs.get(pairKey(a.id, b.id))!;
+      const p = store.ladderPair(a.id, b.id)!;
       return (p.a === a.id ? p.won : p.fights - p.won) / p.fights;
     };
     const table = ranked.map((a) => ranked.map((b) => share(a, b)));
     const { order, ratings } = rankTable(table);
-    return { ranked: order.map((i) => ({ row: ranked[i]!, rating: ratings[i]!, wins: order.map((j) => Math.round(1000 * table[i]![j]!) / 10) })), waiting, left: this.left(fit, pairs) };
+    return { ranked: order.map((i) => ({ row: ranked[i]!, rating: ratings[i]!, wins: order.map((j) => Math.round(1000 * table[i]![j]!) / 10) })), waiting, left: this.left(fit) };
   }
 
   /** Matchups without a result by today's rules. */
-  private left(fit = this.rows().fit, pairs = this.pairs()): number {
-    return fit.reduce((n, b, i) => n + fit.slice(0, i).filter((a) => pairs.get(pairKey(a.id, b.id))?.rules !== this.d.rules.fights).length, 0);
+  private left(fit = this.rows().fit): number {
+    return fit.reduce((n, b, i) => n + fit.slice(0, i).filter((a) => this.d.store.ladderPair(a.id, b.id)?.rules !== this.d.rules.fights).length, 0);
   }
 
   /** What the site gets, without the time. Nothing about who added a build. */
@@ -270,13 +267,17 @@ export class Ladder {
   async publish(): Promise<void> {
     const { github, store, cfg, problem } = this.d;
     if (!github || this.publishing) return;
+    // Working out every rating takes a while, so not when nothing happened since the last time.
+    const from = `${store.ladderVersion}|${JSON.stringify(this.drawer.days())}`;
+    if (from === this.publishedFrom) return;
     const now = JSON.stringify(this.results());
-    if (now === (store.get(PUBLISHED) ?? '') || (!store.get(PUBLISHED) && !store.ladderBuilds().length)) return;
+    if (now === (store.get(PUBLISHED) ?? '') || (!store.get(PUBLISHED) && !store.ladderBuilds().length)) return void (this.publishedFrom = from);
     this.publishing = true;
     try {
       const file: LadderFile = { ...(JSON.parse(now) as Omit<LadderFile, 'updated'>), updated: new Date(this.now()).toISOString() };
       await github.publishFile(cfg.branch, cfg.path, JSON.stringify(file), 'Build ladder results', cfg.author);
       store.set(PUBLISHED, now);
+      this.publishedFrom = from;
     } catch (e) {
       await problem('publishing the build ladder', e);
     } finally {
@@ -289,8 +290,7 @@ export class Ladder {
     // Checked after every matchup, so without working out the ratings first.
     const rows = this.d.store.ladderBuilds().filter((r) => this.own(r.code));
     if (rows.length < 2 || rows.every((r) => r.told)) return;
-    const pairs = this.pairs();
-    if (!rows.every((b, i) => b.told || rows.every((a, j) => i === j || pairs.has(pairKey(a.id, b.id))))) return;
+    if (!rows.every((b, i) => b.told || rows.every((a, j) => i === j || this.d.store.ladderPair(a.id, b.id)))) return;
     const { ranked } = this.standing();
     const fresh = ranked.flatMap((x, i) => (x.row.told ? [] : [{ x, place: i + 1 }]));
     if (!fresh.length) return;

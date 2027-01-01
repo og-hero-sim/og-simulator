@@ -89,7 +89,8 @@ const isFinished = (post: ForumPost, doneEmoji: string, botId: string): boolean 
   (post.messages[0]?.reactions ?? []).some((r) => r.emoji === doneEmoji && r.userIds.includes(botId));
 
 interface ExportResult {
-  files: { name: string; data: Buffer }[];
+  /** `data` is put together each time it's read: only one ZIP has to be in memory next to the pictures. */
+  files: { name: string; readonly data: Buffer }[];
   posts: number;
   /** Finished posts left out. */
   finished: number;
@@ -193,7 +194,7 @@ export async function buildExport(forum: Forum, o: ExportOptions): Promise<Expor
     parts.at(-1)!.push(pic);
     used += size(pic);
   }
-  const files = parts.map((entries, i) => ({ name: `suggestions-${day}${parts.length > 1 ? `-part${i + 1}` : ''}.zip`, data: zip(entries) }));
+  const files = parts.map((entries, i) => ({ name: `suggestions-${day}${parts.length > 1 ? `-part${i + 1}` : ''}.zip`, get data() { return zip(entries); } }));
   return { files, posts: posts.length, finished, messages, pictures: pictures.length, ownerMessages, problems };
 }
 

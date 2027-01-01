@@ -87,6 +87,7 @@ export async function readTicket(deps: Deps, t: Ticket, rereadOf?: number): Prom
 
   // 1. Pictures → screens and crops.
   const shots: Shot[] = [];
+  /** Enemy screens only, for their trait icons: a decoded screenshot takes about 10 MB, and the server has 1 GB. */
   const images = new Map<number, ReturnType<typeof decodeImage>>();
   for (const [i, p] of t.pictures.entries()) {
     try {
@@ -97,8 +98,9 @@ export async function readTicket(deps: Deps, t: Ticket, rereadOf?: number): Prom
         if (deps.dataDir) p.file = savePicture(submissionDir(deps.dataDir, t.id), p.name, bytes);
       }
       const img = decodeImage(bytes);
-      images.set(i + 1, img);
-      shots.push(prepareShot(img, i + 1, cfg));
+      const shot = prepareShot(img, i + 1, cfg);
+      if (shot.kind === 'enemy') images.set(shot.n, img);
+      shots.push(shot);
     } catch {
       problems.push(`Picture ${i + 1} (${p.name}) isn't a PNG or JPEG screenshot I can open.`);
     }

@@ -139,7 +139,8 @@ function bySubmission(rows: readonly StoredMonster[]): Suggestion[] {
 function submissions(store: Store): Suggestion[] {
   return store.recentSubmissions().map((s) => {
     const monsters = store.monstersOf(s.id).map((m) => `${m.chapter}-${m.wave} ${m.name || '?'}`);
-    const cw = (JSON.parse(s.state_json) as Ticket).cw;
+    // Without a monster yet, what the player said it is.
+    const cw = monsters.length ? null : (JSON.parse(store.getSubmission(s.id)!.state_json) as Ticket).cw;
     return { name: `#${s.id} ${monsters.join(', ') || (cw ? `${cw.chapter}-${cw.wave}` : '')} (${s.status})`.replace('  ', ' '), value: String(s.id) };
   });
 }

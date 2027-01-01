@@ -78,6 +78,37 @@ describe('store (SQLite)', () => {
   });
 });
 
+describe('the build ladder in the store', () => {
+  it('always shows what was written last, also after a build is gone', () => {
+    const s = new Store();
+    const add = (code: string) => s.addLadderBuild({ league: 'master', code, name: '', player: null, added_by: 'x' })!;
+    const [a, b] = [add('A'), add('B')];
+    expect(add('A')).toBeNull();
+    expect(s.ladderBuilds().map((r) => r.code)).toEqual(['A', 'B']);
+    expect(s.ladderPair(a, b)).toBeUndefined();
+    s.saveLadderPair({ a, b, won: 3, fights: 4, rules: 'r1' });
+    s.saveLadderPair({ a, b, won: 1, fights: 4, rules: 'r2' });
+    expect(s.ladderPair(b, a)).toEqual({ a, b, won: 1, fights: 4, rules: 'r2' });
+    s.saveLadderFacts(a, 'Spike', '{}', 'p1');
+    s.ladderTold([a]);
+    expect(s.ladderBuilds()[0]).toMatchObject({ name: 'Spike', told: 1 });
+    const before = s.ladderVersion;
+    s.removeLadderBuild(b);
+    expect(s.ladderVersion).toBeGreaterThan(before);
+    s.saveLadderPair({ a, b, won: 1, fights: 4, rules: 'r2' });
+    expect(s.ladderPair(a, b)).toBeUndefined();
+    expect(s.ladderPairs()).toEqual([]);
+    expect(s.ladderBuilds().map((r) => r.code)).toEqual(['A']);
+  });
+
+  it('finds entries and monsters by an index', () => {
+    const s = new Store();
+    const plan = (sql: string) => (s.db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all() as { detail: string }[]).map((r) => r.detail).join();
+    expect(plan("SELECT * FROM puzzle_entries WHERE code = 'x' ORDER BY id")).toContain('puzzle_entries_code');
+    expect(plan('SELECT * FROM monsters WHERE submission_id = 1')).toContain('monsters_submission');
+  });
+});
+
 describe('kept after the thread is gone', () => {
   it('keeps the ticket chat in order, and lets a submission be read again', () => {
     let now = 1;
