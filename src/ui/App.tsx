@@ -249,6 +249,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
           nav={nav}
           settings={settings}
           arrangement={arrangement}
+          detailsDocked={detailsDocked}
           loadouts={loadouts}
           gearView={gearView}
           float={itemBox}

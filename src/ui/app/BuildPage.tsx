@@ -21,6 +21,8 @@ interface Props {
   nav: Navigation;
   settings: Settings;
   arrangement: Arrangement;
+  /** The player gave the Item box its own place in their arrangement, so it doesn't float. */
+  detailsDocked: boolean;
   loadouts: Loadouts;
   gearView: BoxView;
   /** Where the Item box floats on wide screens. */
@@ -33,11 +35,11 @@ interface Props {
   setup: ReactNode;
 }
 
-export function BuildPage({ nav: { mobile, wideBuild, showIf }, settings, arrangement, loadouts: { editingEnemy, enemyName, setSide }, gearView, float: { floatRef, floatAt }, strip, items, bag, itemBox, setup }: Props) {
-  const { arranging, setArranging, arranged, buildPage, pageRoom, foldedBoxes, places, placeOf } = arrangement;
-  // The Item box (user, 2026-12-12): on wide screens at the top of the left column, so it's in view with the page
-  // scrolled to the top (user: "i cant even see it when im scrolled up to the top"); otherwise under the bag.
-  const detailsDocked = !!places?.details;
+export function BuildPage({ nav: { mobile, wideBuild, showIf }, settings, arrangement, detailsDocked, loadouts: { editingEnemy, enemyName, setSide }, gearView, float: { floatRef, floatAt }, strip, items, bag, itemBox, setup }: Props) {
+  const { arranging, setArranging, arranged, buildPage, pageRoom, foldedBoxes, placeOf } = arrangement;
+  // The Item box (user, 2026-12-12): on wide screens it floats over the side away from the bag, so it's in view with the
+  // page scrolled to the top (user: "i cant even see it when im scrolled up to the top"), unless the player gave it a
+  // place of its own; otherwise under the bag.
   return (
     <div ref={buildPage} className={`main build${arranged ? ' arranged' : ''}${editingEnemy ? ' editing-enemy' : ''}${wideBuild && !mobile ? ` slim-left${gearView === 'compact' ? ' gear-in' : ''}${settings.itemsWidth && !arranged ? ' sized' : ''}` : ''}`} style={settings.itemsWidth && wideBuild && !mobile ? ({ ['--items-w']: `${settings.itemsWidth}px` } as CSSProperties) : undefined}>
       <div className="build-strip" style={placeOf('build') ?? showIf(['hero', 'gear', 'pets', 'skins', 'items'])}>
