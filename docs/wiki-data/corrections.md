@@ -12,7 +12,7 @@ Fields marked **?** are still unknown (see the end of this file).
 - **Shape:** `#` (1×1, no dots)
 - **Effect:** Start of Battle: Gain 3 Spike.
 - **Rarity:** Uncommon · **Value:** 3
-- **Tags:** Tool · **Class:** Warrior (component of Spiked Club, Plate Helmet, Warrior's Helmet, Spiked Shield; Barbarian supply at 3★)
+- **Tags:** Tool · **Class:** Warrior (component of Spiked Club, Warrior's Helmet, Spiked Shield; Barbarian supply at 3★)
 
 ### Steel Spike
 - **Shape:** `#` (1×1, no dots)
@@ -82,8 +82,9 @@ You've never seen this item. Drop it from the merge lists of Alchemy Magic: Ice 
 | Golden Pig | Effect | When entering Shop: Gain 1 Coin. | Keep that, and add: Start of Battle: gain **0.03x HP** Max HP per [dot] Tool (observed 207.1K at 6.9M HP → 0.0300). Current HP rises by the same amount, so you stay at full HP. |
 | Spider Fang | Shape | `# / # / # / o` | `.o. / o#o / o#o / .o.` (2 tall, 1 wide, dots on every side) |
 | Spider Fang | Effect | Start of Battle: Gain 15 Focus for 15s. Crit Rate +0.25% per Focus stack. | Start of Battle: [dot] items' Poison Inflict +15%. On Poison applied by a [dot] item: refund 20% of Cooldown. (DMG 0.8x / 1.9s / 55% from the wiki, unverified.) |
-| Maestro | Effect | Start of Battle: Increases DMG for Creature and Spell by 60%. On Attack: After hasting Creature by 7%, immediately activate Spell. | Start of Battle: [dot] Creatures and Spells deal **0.6x ATK** additional DMG (observed 417.6K at 696.3K ATK → 0.5997). On Attack: haste [dot] Creatures by 7%, then activate [dot] Spells. Spells only activate if a Creature is under its dots. |
+| Maestro | Effect | Start of Battle: Increases DMG for Creature and Spell by 60%. On Attack: After hasting Creature by 7%, immediately activate Spell. | Start of Battle: [dot] Creatures and Spells deal **0.6x ATK** additional DMG (observed 417.6K at 696.3K ATK → 0.5997). On Attack: haste [dot] Creatures by 7%, then activate [dot] Spells. It activates Spells without a Creature too (seen in game 2026-12-27). |
 | Intermediate Magic: Ignite | Tags | Weapon, Spell, Ice | Tool, Spell, Flame |
+| Intermediate Magic: Ignite | Rarity | Uncommon | Rare (6 coins, Supply Cost 4, from its in-game card) |
 | Transformation Magic: Instant Freeze | Tags | Weapon, Spell, Ice | Tool, Spell, Ice |
 | Transformation Magic: Charm | Tags | Weapon, Spell | Tool, Spell |
 | Transformation Magic: Drizzle | Tags | Weapon, Spell | Tool, Spell |

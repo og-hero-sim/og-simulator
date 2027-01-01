@@ -36,7 +36,7 @@ rules:
     wizard: { without: 85, by_stars: [85, 90, 95, 95, 105, 130] }
   # More than this can't be had: refused by the build ladder and not a valid entry in an arena puzzle (owner, 2026-12-30: "if the coin cost
   # is impossible by your understanding mr claude, block that shit. we just allowed a 211 coin mage build"). [UNVERIFIED] Just over what the
-  # luckiest of 100 trips brings home at that Mimic level, for any build here. A real player got about 167 coins together with a 5★ one.
+  # luckiest of 100 trips brings home at that Mimic level, for any build here. The dearest bag seen in a real fight cost 159.
   coins_most: { without: 130, by_stars: [130, 140, 145, 145, 155, 190] }
   # The realistic score: in how many of 100 trips a good player ends up with at least this much of the build's value (the rest is swapped for
   # what the shop had) [UNVERIFIED]. Below `ask_below_pct` the ladder asks first (owner: "if its below 5% add a confirm before adding").

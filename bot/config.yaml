@@ -8,7 +8,7 @@ chapters:
   normal_waves: 12
   # Chapter 1 is a short intro chapter.
   tutorial: { chapters: [1], waves: 6 }
-  # [UNVERIFIED] Boss rush: every monster is a boss, 5 waves. Chapter 6, then every multiple of 5 from 10
+  # Boss rush (the owner, 2026-12-14): every monster is a boss, 5 waves. Chapter 6, then every multiple of 5 from 10
   # (chapter 5 is a normal chapter).
   boss_rush: { chapters: [6], every: 5, from: 10, waves: 5 }
   # Gauntlet (1-minute stage): 12 waves in bursts of 4, the 4th of each burst is a boss. Which chapters are

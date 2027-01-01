@@ -176,7 +176,7 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Stats_and_Effects
   verified: false
-  notes: Wiki's 0.01x ATK is a typo; 1/10 ATK of the inflicter per stack.
+  notes: "Wiki's 0.01x ATK is a typo; 1/10 ATK of the inflicter per stack. The 50% chance is confirmed by the owner (2026-12-31)."
   corrections:
     - {field: amount_per_stack.ratio, wiki: 0.01, source: observed, verified: true}
     - {field: description, wiki: "On Attacked, 50% chance to take 0.01x ATK DMG per Burn stack.", source: observed, verified: true}
