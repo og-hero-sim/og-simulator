@@ -145,7 +145,7 @@ export function show(answer: Answer, { all = false, ids = false }: Options = {})
   return out.join('\n').trim();
 }
 
-export function openQuestions(k: Knowledge, question: string): string {
+function openQuestions(k: Knowledge, question: string): string {
   const pool: Found[] = question ? k.ask(question).all : k.chunks.map((chunk) => ({ chunk, score: 0 }));
   return bySure(pool.filter((f) => ['fact', 'rule'].includes(f.chunk.kind) && ['guess', 'open'].includes(f.chunk.sure)))[1].join('\n').trim() || 'Nothing open about that.';
 }
