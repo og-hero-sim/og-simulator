@@ -465,7 +465,7 @@ describe('arena puzzles', () => {
     expect(s.w.pulls).toHaveLength(1);
     expect(s.w.pulls[0]).toMatchObject({ number: 1, state: 'open', file: '2026-12-31 Name ben,Name ana,Name eve' });
     expect(s.w.pulls[0]!.body).toMatch(/\*\*Master\*\*: Rose: Burn, by Name ben \(rating 800\)/);
-    expect(s.w.told[0]).toMatch(/3 top arena builds.*pull\/1/);
+    expect(s.w.told[0]).toBe('🏟️ 3 top arena builds by players wait to join the leagues.');
     // Not merged: the next day's come on top, in the same one.
     await s.send('dan', 'd', { day: '2026-12-30' });
     s.w.now += 86_400_000;
