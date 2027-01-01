@@ -139,7 +139,7 @@ async function main() {
     setInterval(puzzleDay, 60_000);
     void ladder.addOwn(ownList(loaded.data), ownCodes()).then(() => ladder.check()).catch((e) => bot.error('checking the build ladder', e));
     setInterval(() => void ladder.work().catch((e) => bot.error('fighting for the build ladder', e)), 5_000);
-    setInterval(() => void ladder.publish(), cfg.ladder.publish_min * 60_000);
+    setInterval(() => void ladder.publish().catch((e) => bot.error('publishing the build ladder', e)), cfg.ladder.publish_min * 60_000);
     setInterval(() => void requests.tick().catch((e) => bot.error('answering a question from the server', e)), 5_000);
     // Approved monsters → a data PR, once a day (config export.every_hours).
     setInterval(() => void bot.exportIfDue().catch((e) => bot.error('making the data PR', e)), 60 * 60_000);
