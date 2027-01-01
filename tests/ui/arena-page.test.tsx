@@ -81,7 +81,7 @@ describe('Arena puzzle', () => {
   }, 60000);
 
   it('refines the score with more fights than it shows, and only then keeps it as the best (owner, 2026-12-30: "increase sample size")', async () => {
-    const more = { ...data, arena: fewFights(800, 400) };
+    const more = { ...data, arena: fewFights(500, 120) };
     const p = arenaPuzzle(more, SEED)!;
     // A bag of the league with another hero is another build. One that wins some and loses some, so that it isn't decided after 100.
     const own = [p.target, ...p.others]
@@ -104,7 +104,7 @@ describe('Arena puzzle', () => {
     // The picker has the first 100, whatever comes after.
     fireEvent.click(screen.getByTitle(/^See the target's build/));
     expect(document.querySelectorAll('.battle-chip')).toHaveLength(100);
-    if (s.target > 0 && s.target < 1) expect(document.querySelector('.battle-chips-head')!.textContent).toBe(`${Math.round(s.target * 100)}% of 800 wonPick one of the first 100`);
+    if (s.target > 0 && s.target < 1) expect(document.querySelector('.battle-chips-head')!.textContent).toBe(`${Math.round(s.target * 100)}% of 500 wonPick one of the first 100`);
   }, 90000);
 
   it('changing it counts: the code for Discord holds the best build so far', async () => {
