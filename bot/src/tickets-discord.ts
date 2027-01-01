@@ -21,6 +21,7 @@ import { explainLine, reviewButtons } from './mod';
 import { finishTicket, keepPictures, readTicket } from './pipeline';
 import { type Input, type Picture, type Ticket, advance, afterReading, handle, newRun, newTicket, runPlan } from './session';
 import { type CheckMode, ID, checkChapter, checkChapterWave, checkModal, closeRow, listingView, modNote, parseTicketButton, redoRow, ticketView } from './ui';
+import { errorText } from './words';
 
 const BUTTON_INPUT: Record<string, Extract<Input, { kind: 'button' }>['id']> = {
   yes: 'yes',
@@ -110,8 +111,8 @@ export class Tickets {
         const msg = await ch.messages.fetch(id);
         await msg.edit({ ...view, allowedMentions: { parse: [] } } as never);
         return;
-      } catch {
-        /* deleted: post a new one */
+      } catch (e) {
+        if ((e as { code?: number }).code !== 10008) throw e; // Unknown Message: deleted, so post a new one
       }
     }
     const msg = await ch.send({ ...view, allowedMentions: { parse: [] } } as never);
@@ -204,12 +205,26 @@ export class Tickets {
     }
   }
 
+  /** Threads that couldn't be looked up, by submission: not asked for again before this time. */
+  private closeAgain = new Map<number, number>();
+
   /** Deletes (or locks) the threads of saved and cancelled submissions once their time is up. */
   async closeDue(now = Date.now()): Promise<void> {
     const d = this.ctx.cfg.discord;
     for (const row of this.ctx.store.closable(now - d.close_after_min * 60_000, now - d.cancel_close_sec * 1000)) {
-      const th = (await this.ctx.client.channels.fetch(row.thread_id!).catch(() => null)) as Room | null;
-      if (th) await this.close(th);
+      if ((this.closeAgain.get(row.id) ?? 0) > now) continue;
+      try {
+        const th = (await this.ctx.client.channels.fetch(row.thread_id!)) as Room | null;
+        if (!th) throw new Error("Discord doesn't say which server it is in");
+        await this.close(th);
+      } catch (e) {
+        // Unknown Channel: somebody deleted it already. After anything else the thread is still there.
+        if ((e as { code?: number }).code !== 10003) {
+          this.closeAgain.set(row.id, now + 10 * 60_000);
+          this.ctx.log(`Can't look up the thread of submission #${row.id} to close it, trying again in 10 minutes: ${errorText(e)}`);
+          continue;
+        }
+      }
       this.ctx.store.update(row.id, { thread_id: null });
     }
   }
