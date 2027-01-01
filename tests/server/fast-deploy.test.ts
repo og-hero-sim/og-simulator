@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { allPassed, alreadyTested, sameFiles } from '../../tools/already-tested';
+import { PARTS, allPassed, alreadyTested, sameFiles } from '../../tools/already-tested';
 import { SCREENS } from '../../tools/ui-check/flows';
 import { SLOW, inParts, secondsOf } from '../by-length';
 
@@ -31,7 +31,7 @@ describe('the tests in parts', () => {
 
 describe('not testing the same files twice', () => {
   const ok = (name: string) => ({ name, conclusion: 'success' });
-  const green = [ok('changes'), ok('tests / part (1)'), ok('tests / part (2)'), ok('tests / rust'), { name: 'ui (wide)', conclusion: 'failure' }];
+  const green = [ok('changes'), ...Array.from({ length: PARTS }, (_, i) => ok(`tests / part (${i + 1})`)), ok('tests / rust'), { name: 'ui (wide)', conclusion: 'failure' }];
   /** GitHub's answers: a run with these jobs for commit "branch". */
   const github = (jobs: object[]) => async (path: string) =>
     path.includes('/jobs') ? { jobs } : { workflow_runs: path.includes('head_sha=branch') ? [{ id: 7 }] : [] };
@@ -47,12 +47,13 @@ describe('not testing the same files twice', () => {
     expect(allPassed(green)).toBe(true);
     expect(allPassed([])).toBe(false);
     expect(allPassed([ok('changes'), ok('bot'), { name: 'tests', conclusion: 'skipped' }])).toBe(false); // a bot-only branch
-    for (const conclusion of ['failure', 'cancelled', 'skipped', null]) expect(allPassed([...green, { name: 'tests / part (3)', conclusion }]), String(conclusion)).toBe(false);
-    expect(allPassed(green.filter((j) => j.name !== 'tests / rust'))).toBe(false);
+    for (const conclusion of ['failure', 'cancelled', 'skipped', null]) expect(allPassed(green.map((j) => (j.name === 'tests / part (3)' ? { ...j, conclusion } : j))), String(conclusion)).toBe(false);
+    for (const missing of ['tests / rust', 'tests / part (8)']) expect(allPassed(green.filter((j) => j.name !== missing)), missing).toBe(false);
   });
 
   it('looks for the names the workflows really use', () => {
     expect(Object.keys(workflow('tests').jobs)).toEqual(['part', 'rust']);
+    expect(workflow('tests').jobs.part.strategy.matrix.part).toHaveLength(PARTS);
     for (const name of ['check', 'deploy']) expect(workflow(name).jobs.tests.uses).toBe('./.github/workflows/tests.yml');
   });
 
@@ -60,6 +61,8 @@ describe('not testing the same files twice', () => {
     const { deploy, tests } = workflow('deploy').jobs;
     expect(deploy.needs).toEqual(['tested', 'tests', 'build']);
     expect(deploy.if).toBe("!cancelled() && needs.build.result == 'success' && (needs.tests.result == 'success' || (needs.tests.result == 'skipped' && needs.tested.outputs.already == 'true'))");
+    // A newer push that fails must not have cancelled an older one that passed.
+    expect(workflow('deploy').concurrency['cancel-in-progress']).toBe(false);
     expect(tests.if).toBe("needs.tested.outputs.already != 'true'");
   });
 });

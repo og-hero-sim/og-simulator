@@ -30,7 +30,7 @@ jobs:
           cache: npm
           cache-dependency-path: '**/package-lock.json'
       # The Discord bot (bot/) has its own packages; its tests run with the others.
-      - run: npm ci & npm ci --prefix bot & wait -n && wait -n
+      - run: npm ci & site=$!; npm ci --prefix bot & bot=$!; wait $site && wait $bot
       - run: npx vitest run --shard=${{ matrix.part }}/${{ strategy.job-total }}
 
   # The Rust screenshot reader (rust/screenshot), and that the committed .wasm, which the site uses, is built from it.

@@ -15,15 +15,15 @@ beforeEach(() => {
 afterEach(cleanup);
 
 it('refines the score with more fights than it shows, and only then keeps it as the best (owner, 2026-12-30: "increase sample size")', async () => {
-  // More than the 100 that are shown at first, and than the 400 of the step after that.
-  const more = { ...data, arena: fewFights(420, 110) };
+  // More than the 100 that are shown at first. The target is done a step before the others, who mustn't be forgotten.
+  const more = { ...data, arena: fewFights(150, 220) };
   const p = arenaPuzzle(more, SEED)!;
   // A bag of the league with another hero is another build. One that wins some and loses some, so that it isn't decided after 100.
   const own = [p.target, ...p.others]
     .flatMap((r) => [...more.heroes.keys()].map((hero) => ({ ...r.entry, hero, links: [], blessings: [], skins: [], slots: undefined })))
     .filter((e) => !entryIssues(more, p.limits, e).length && ![p.target, ...p.others].some((o) => isSameBuild(more, o.entry, e)))
     .find((e) => {
-      const { target, others } = arenaScore(more, p, e, 1000, 10);
+      const { target, others } = arenaScore(more, p, e, 1000, 30);
       return [target, ...others].some((w) => w > 0.2 && w < 0.8);
     })!;
   expect(own).toBeTruthy();
@@ -39,5 +39,5 @@ it('refines the score with more fights than it shows, and only then keeps it as 
   // The picker has the first 100, whatever comes after.
   fireEvent.click(screen.getByTitle(/^See the target's build/));
   expect(document.querySelectorAll('.battle-chip')).toHaveLength(100);
-  if (s.target > 0 && s.target < 1) expect(document.querySelector('.battle-chips-head')!.textContent).toBe(`${Math.round(s.target * 100)}% of 420 wonPick one of the first 100`);
+  if (s.target > 0 && s.target < 1) expect(document.querySelector('.battle-chips-head')!.textContent).toBe(`${Math.round(s.target * 100)}% of 150 wonPick one of the first 100`);
 }, 90000);

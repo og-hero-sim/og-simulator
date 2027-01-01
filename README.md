@@ -52,6 +52,8 @@ Every push to `main` runs `.github/workflows/deploy.yml`: it runs the tests, bui
 GitHub Pages (repository **Settings → Pages → Source: GitHub Actions**). A failing test stops the publish.
 The tests run in parts on several machines (`.github/workflows/tests.yml`; slow files are listed in `tests/by-length.ts`),
 and not at all when exactly the same files already passed when their branch was pushed (`tools/already-tested.ts`).
+A change in `rust/` needs its built file committed too: `npm run build:wasm` on Linux or in a cloud session, or take the file
+the failed check saved.
 So the fastest deploy is a branch that is up to date with `main` and whose Check is green before it's merged.
 A first visit starts with an empty account and one example build (`src/ui/starter/example.yaml`).
 

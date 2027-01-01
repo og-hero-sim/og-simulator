@@ -18,11 +18,14 @@ type Get = (path: string) => Promise<any>;
 /** Of the commits, those with the same files as the first one (itself included). */
 export const sameFiles = (commits: readonly Commit[]): string[] => commits.filter((c) => c.tree === commits[0]!.tree).map((c) => c.sha);
 
+/** The machines the tests are split over (matrix.part in .github/workflows/tests.yml). */
+export const PARTS = 8;
+
 /** Whether the jobs of a check.yml run say that all tests passed: both kinds ran, and each of them succeeded. */
 export function allPassed(jobs: readonly Job[]): boolean {
   const tests = jobs.filter((j) => j.name.startsWith('tests / '));
-  const ran = (kind: string) => tests.some((j) => j.name.startsWith(`tests / ${kind}`));
-  return ran('part') && ran('rust') && tests.every((j) => j.conclusion === 'success');
+  const ran = (kind: string) => tests.filter((j) => j.name.startsWith(`tests / ${kind}`)).length;
+  return ran('part') === PARTS && ran('rust') === 1 && tests.every((j) => j.conclusion === 'success');
 }
 
 /** Only runs of pushes count: a fork can't make those. */

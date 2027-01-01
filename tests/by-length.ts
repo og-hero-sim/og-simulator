@@ -10,7 +10,7 @@ import { BaseSequencer, type TestSpecification } from 'vitest/node';
  * A new slow file works without a line here, its part just takes longer.
  */
 export const SLOW: Record<string, number> = {
-  'tests/ui/arena-page-refine.test.tsx': 50,
+  'tests/ui/arena-page-refine.test.tsx': 60,
   'tests/ui/arena-page.test.tsx': 40,
   'tests/engine/placement.test.ts': 40,
   'tests/engine/placement-optimize.test.ts': 40,
@@ -20,7 +20,7 @@ export const SLOW: Record<string, number> = {
   'tests/engine/arena-class-coins-2.test.ts': 37,
   'tests/engine/screenshot-import.test.ts': 36,
   'tests/engine/blessing-screenshot.test.ts': 35,
-  'bot/tests/puzzles.test.ts': 34,
+  'bot/tests/puzzles.test.ts': 45,
   'tests/engine/arena-class-coins.test.ts': 28,
   'tests/ui/build-tab.test.tsx': 27,
   'tests/engine/arena-puzzles.test.ts': 20,

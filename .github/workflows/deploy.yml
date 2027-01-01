@@ -12,10 +12,11 @@ on:
 permissions:
   contents: read
 
-# A newer push has everything the older one had, so it takes over instead of waiting.
+# One deploy at a time, in the order of the pushes; a newer push waits. Not cancelling: when the newer one fails its tests,
+# the older one must still go live.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   # Did these files already pass on their branch?
