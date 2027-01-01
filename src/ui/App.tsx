@@ -119,6 +119,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
         : {}),
     },
   });
+  const cellNow = useBagCellSize({ loadout, bagBoxRef: actions.bagBoxRef, settings, nav });
   /** The Fight button: to the Battle tab, running the battle as set there (or asking for an opponent first). */
   const fightNow = () => {
     setRunRequest((n) => n + 1);
@@ -136,7 +137,6 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       </div>
     );
   }
-  const cellNow = useBagCellSize({ loadout, bagBoxRef: actions.bagBoxRef, settings, nav });
   if (!snap || !loaded || !data || !profile || !bagProfile || !loadout || !playerLoadout || !stats) return <div style={{ padding: 24 }}>Loading game data…</div>;
 
   /** Edit the profile being shown (mine or the enemy's) with a mutating function. */
