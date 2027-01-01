@@ -85,8 +85,8 @@ describe('default starting equipment in the game data', () => {
     archer: { 2: ['Adrenaline', 'Monocle', 'Poison Powder', 'Target', 'Training Bow'], 3: ['Baby Hawk', 'Bear Trap', 'Crossbow', 'Fairy Dust', 'Glowstone', "Hunter's Bow", 'Leather Boots', 'Telescope'] },
     mage: {
       2: ['Beginner Magic: Energy Bolt', 'Beginner Magic: Fire Bolt', 'Beginner Magic: Ice Beat', 'Training Staff', 'Wyrd Branch'],
-      // Ignite isn't visible on the screen; it's Fire Mage's 5★ unlock on the wiki and the owner's hero screen.
-      3: ['Intermediate Magic: Fireball', 'Intermediate Magic: Icicle Summon', 'Intermediate Magic: Ignite', 'Intermediate Magic: Magic Missile', 'Intermediate Magic: Spark', 'Transformation Magic: Instant Freeze', 'Wyrdwood Staff'],
+      // Ignite isn't among them: its card says Rare, Supply Cost 4 (the owner's screenshot, 2026-12-13).
+      3: ['Intermediate Magic: Fireball', 'Intermediate Magic: Icicle Summon', 'Intermediate Magic: Magic Missile', 'Intermediate Magic: Spark', 'Transformation Magic: Instant Freeze', 'Wyrdwood Staff'],
     },
   };
   it.each(Object.keys(SCREENS))('with every hero, a %s gets the same cost 2 and cost 3 items as in game', (hero) => {

@@ -218,7 +218,7 @@ Looked at `https://roguebag.com/en/placement/new` (a similar fan site) for how i
 - Not on the screens, so not defaults: Rock, Snow Powder, Junk, Shop VIP Card.
 - Costs: Common 2 and Uncommon 3 as shown. Rare 4 from the totals: the Ranger's Arbalest, Pile of Gold, Fairy Dust, Target and HP Potion make 15.
 - Rule: class-free items unlocked by a hero of another class can be brought (Golden Pig and Leather Helmet from Fighter, Spear from Spearman, on the Ranger and Wizard screens). The wiki's Heroes page says same class only; the screens win.
-- Unclear: Intermediate Magic: Ignite (Fire Mage 5★, Uncommon on the wiki) isn't visible in the Wizard's cost 3 group.
+- Unclear: Intermediate Magic: Ignite (Fire Mage 5★, Uncommon on the wiki) isn't visible in the Wizard's cost 3 group. (Solved 2027-01-01: it's Rare, cost 4.)
 - Web pages opened the same day: https://overgearedhero.fandom.com/wiki/Items, /Heroes, /Gameplay_Overview, /Gear, /Shop, /Inventory, /Quests, /Contribution_Tasks, /Warrior, /Ranger, /Wizard; https://overgeared-hero-hub.com; https://minimetaguides.com; https://loadoutgg.com (refused); https://overgearedhero.wasuku.jp. Nothing was taken from them. The last one is a translation, and the owner doesn't want its names used.
 - Files changed: data/items.yaml (`default_supply` on those ten items), data/config.yaml (comments).
 
@@ -389,3 +389,8 @@ No website was opened. Read from the pictures in the posts:
 - Staff of Vitality's "On skill activation, increase healing by 25%" stacks: a second recording shows Healing Power at -30, -5, 19 and 44% in one fight. The simulator already did this.
 - Broom gives 0.05x Block, as on the wiki: the owner's card reads 2.69M at 53.87M HP, and two arena recordings show 97.95M and 75.42M at 1.96B and 1.51B max HP. The 0.20x of 2026-12-28 (a player's 0.2018) is dropped; the 3 s cooldown stays.
 - Files changed: data/config.yaml (`pvp.block_dmg_pct_divisor`), data/items.yaml (Broom), data/gear.yaml (a note).
+
+## 2027-01-01: Intermediate Magic: Ignite is Rare, and notes brought up to date (no web fetch)
+- Ignite's card in the owner's screenshot of 2026-12-13 reads Rare, 6 coins, Supply Cost 4. The wiki (Uncommon) was wrong, which is why it was missing from the Wizard's cost 3 group on 2026-12-24.
+- Notes that were out of date, no number changed: Ring of Chaotic Spikes Mythic, Flora's Debuff Resist, Burn's 50% chance, the claws' bursts, Maestro, Plate Helmet's recipe, the dearest real arena bag.
+- Files changed: data/items.yaml (Ignite), data/gear.yaml, data/pets.yaml, data/arena_leagues.yaml, data/enemies.yaml, data/statuses.yaml, bot/config.yaml, docs/wiki-data/corrections.md (notes).

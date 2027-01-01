@@ -4945,7 +4945,7 @@
 - id: intermediate_magic_ignite
   name: "Intermediate Magic: Ignite"
   kind: item
-  rarity: uncommon
+  rarity: rare
   tags: [tool, spell, flame]
   class_restriction: [wizard]
   footprint: "##"
@@ -4962,8 +4962,9 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
-  notes: corrections.md §2 — wiki tags were Weapon, Spell, Ice.
+  notes: "corrections.md §2: wiki tags were Weapon, Spell, Ice. Rarity, 6 coins and Supply Cost 4 from the owner's in-game card (2026-12-13)."
   corrections:
+    - {field: rarity, wiki: uncommon, source: observed, verified: true}
     - {field: tags, wiki: [weapon, spell, ice], source: observed, verified: true}
 
 - id: transformation_magic_charm
