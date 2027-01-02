@@ -11,6 +11,7 @@ import { readBuildCode } from '../../src/ui/state/puzzleCodes';
 import type { CommandCall, Suggestion } from './commands';
 import { type Ladder, plain, timeText } from './ladder';
 import { pack } from './mod';
+import { cut } from './words';
 
 const priceOf = (data: GameData, code: string) => {
   const b = decodeOwnBuild(data, code)!;
@@ -77,9 +78,16 @@ export function ladderCommand({ sub, opts }: CommandCall, d: { ladder: Ladder; d
     return [`Added ${added.length} puzzle builds.${all.length > fine.length ? ` Left out ${all.length - fine.length} that cost more coins than a run can ever bring in.` : ''}${there.length ? ` ${there.length} were there already.` : ''}${full ? ` No room for ${full} more.` : ''}${wait()}`];
   }
   if (sub === 'remove') {
-    const gone = /^\d+$/.test(opts.build ?? '') ? ladder.remove(Number(opts.build)) : null;
-    if (!gone) return ['Pick a build from the list.'];
-    return [`Took out ${ladder.title(gone)}. To put it back:\n\`\`\`\n/ladder add codes:${gone.code}\n\`\`\``];
+    const typed = opts.build ?? '';
+    const gone = typed.startsWith(PICKED) ? ladder.remove(Number(typed.slice(PICKED.length))) : null;
+    if (gone) return [`Took out ${ladder.title(gone)}. To put it back:\n\`\`\`\n/ladder add codes:${gone.code}\n\`\`\``];
+    // Only a build picked from the list goes: typed words or a number could mean another one.
+    const all = everyBuild(ladder);
+    const found = typed.startsWith(PICKED) || typed === WHOLE_LIST ? [] : matching(all, typed);
+    return pack([
+      `Nothing was taken out. ${found.length ? `These fit "${plain(typed).slice(0, 100)}"` : `All ${all.length} builds`}. Type \`/ladder remove\`, then a place such as #12 or part of a name, and pick the build from the list:`,
+      ...(found.length ? found : all).map((b) => `- ${b.text}`),
+    ]);
   }
   const s = ladder.standing();
   if (!ladder.list().length) return ['The build ladder is empty. Add builds with `/ladder add`, or the puzzles\' own with `/ladder puzzle-builds`.'];
@@ -91,12 +99,37 @@ export function ladderCommand({ sub, opts }: CommandCall, d: { ladder: Ladder; d
   ].filter(Boolean));
 }
 
-/** Builds to take out, while typing. */
-export function suggestLadder(ladder: Ladder, typed: string): Suggestion[] {
+/** What picking a build in the list sends: its id, which can't be mistaken for a place somebody typed. */
+const PICKED = 'build:';
+/** What picking "… more" sends: the answer is every build. */
+const WHOLE_LIST = 'whole list';
+/** Discord shows at most this many. */
+const MAX = 25;
+
+/** Every build on the ladder with its place, best first; then those without one (new, or not fitting today's rules). */
+function everyBuild(ladder: Ladder): { id: number; text: string }[] {
+  const { ranked, waiting } = ladder.standing();
+  const placed = new Set([...ranked.map((x) => x.row), ...waiting].map((r) => r.id));
+  return [
+    ...ranked.map(({ row, rating }, i) => ({ id: row.id, text: `#${i + 1} ${ladder.title(row)}${rating === null ? '' : `, Elo ${rating}`}` })),
+    ...waiting.map((r) => ({ id: r.id, text: `New: ${ladder.title(r)}` })),
+    ...ladder.list().filter((r) => !placed.has(r.id)).map((r) => ({ id: r.id, text: `Off the site: ${ladder.title(r)}` })),
+  ];
+}
+
+/** The ones with every typed word in them. "#1" is number 1 only. */
+function matching<T extends { text: string }>(builds: readonly T[], typed: string): T[] {
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
-  return ladder
-    .list()
-    .map((r) => ({ name: ladder.title(r).slice(0, 100), value: String(r.id) }))
-    .filter((s) => words.every((w) => s.name.toLowerCase().includes(w)))
-    .slice(0, 25);
+  return builds.filter(({ text }) => words.every((w) => (/^#\d+$/.test(w) ? text.startsWith(`${w} `) : text.toLowerCase().includes(w))));
+}
+
+/** Builds to take out, while typing. When not all fit, the last line says how many more there are (owner, 2027-01-02: "Make sure admins can see and autofill all the builds"). */
+export function suggestLadder(ladder: Ladder, typed: string): Suggestion[] {
+  const found = matching(everyBuild(ladder), typed);
+  const shown = found.length > MAX ? found.slice(0, MAX - 1) : found;
+  const more = found.length - shown.length;
+  return [
+    ...shown.map((b) => ({ name: cut(b.text), value: `${PICKED}${b.id}` })),
+    ...(more ? [{ name: `… ${more} more: type a place (#${MAX}), hero or name. Pick this to see every build`, value: WHOLE_LIST }] : []),
+  ];
 }
