@@ -204,11 +204,11 @@ button.idr-stat.on { border-color: var(--rc); background: color-mix(in srgb, var
 .bag .sprite.spawn-shadow img { opacity: 0.5; filter: grayscale(0.4); }
 /* Stars and gear's +x like in the game (Discord suggestion and the owner's yes, 2027-01-02; before, all marks sat on the pill below): a
    yellow star with its number on the top edge, the +x inside the bottom edge, both outlined in black so they read on any picture. */
-.pic-stars, .pic-plus, .slot-artifact { color: #fff; font-size: calc(11px * var(--fs, 1)); font-weight: 800; line-height: 1; white-space: nowrap; pointer-events: none; text-shadow: -1px -1px 0 #000, 0 -1px 0 #000, 1px -1px 0 #000, -1px 0 0 #000, 1px 0 0 #000, -1px 1px 0 #000, 0 1px 0 #000, 1px 1px 0 #000, 0 0 3px #000; }
+.pic-stars, .pic-plus { color: #fff; font-size: calc(11px * var(--fs, 1)); font-weight: 800; line-height: 1; white-space: nowrap; pointer-events: none; text-shadow: -1px -1px 0 #000, 0 -1px 0 #000, 1px -1px 0 #000, -1px 0 0 #000, 1px 0 0 #000, -1px 1px 0 #000, 0 1px 0 #000, 1px 1px 0 #000, 0 0 3px #000; }
 .pic-stars, .pic-plus { position: absolute; left: 50%; transform: translateX(-50%); z-index: 2; }
 .pic-stars { top: -5px; }
 .pic-plus { bottom: 2px; }
-.pic-stars b, .slot-artifact b { color: #ffd34d; font-weight: inherit; }
+.pic-stars b { color: #ffd34d; font-weight: inherit; }
 /* Other marks on pictures (tester Tocorn, 2026-12-14): one dark see-through pill behind the text so it reads on any picture. */
 .slot-badge, .gear-pic-s { padding: 0 4px; border-radius: 999px; background: rgba(8, 10, 18, 0.78); color: #fff; font-weight: 700; line-height: 1.35; white-space: nowrap; text-shadow: none; pointer-events: none; z-index: 2; }
 .gear-pic-s { color: #ffd34d; font-weight: 800; }

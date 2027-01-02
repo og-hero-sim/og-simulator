@@ -99,15 +99,9 @@ export function SlotTiles({ tiles, open, onOpen, label, className = '' }: { tile
                 <Lock className="slot-lock" />
               )}
               {t.owner && <img className="slot-owner" src={t.owner} alt="" draggable={false} />}
-              {t.artifact && (
-                <span className={`slot-artifact${t.artifact.stars === null ? ' off' : ''}`} aria-hidden="true">
-                  <img src={t.artifact.src} alt="" draggable={false} />
-                  <b>★</b>
-                  {t.artifact.stars ?? '-'}
-                </span>
-              )}
+              {t.artifact && <img className={`slot-artifact${t.artifact.stars === null ? ' off' : ''}`} src={t.artifact.src} alt="" draggable={false} />}
               {t.cost ? <span className="slot-cost" aria-hidden="true">{Array.from({ length: t.cost }, (_, k) => <img key={k} src={petCostIcon()} alt="" />)}</span> : null}
-              <PicMarks {...t} />
+              <PicMarks {...t} stars={t.artifact ? t.artifact.stars : t.stars} />
             </button>
         );
         if (!t.toggle) return tile;
