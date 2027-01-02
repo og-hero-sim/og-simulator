@@ -71,6 +71,7 @@ shop:
   other_sale_pct: 8                              # how often the others are on sale: 19 of 236 in the owner's two videos of 74 shops (2026-12-30), so somewhere from 5 to 12
   sell_pct: 50                                   # selling gives half the value, rounded up (owner)
   sells_for: { pile_of_gold: 4 }                 # seen in the owner's video, 2026-12-30
+  gear_sells_for: 1                              # any equipped piece, also Mythic (owner, 2027-01-01: "you can sell gear for 1 coin each in the shop")
   # Not used up by a merge: the Anvil only in Massive Hammer (owner, 2026-12-24); a hammer turns Golden Pigs into Piles of Gold (owner, 2026-12-29) and isn't used up by it (owner's video, 2026-12-30).
   kept_in_merges: { anvil: { used_up_by: [massive_hammer] }, combat_hammer: { used_up_by: [stone_hammer, pulverizing_hammer, lightning_rod_wand] } }
   needs_also: { pile_of_gold: [combat_hammer] }  # tools a recipe needs that its components don't list

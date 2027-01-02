@@ -169,7 +169,8 @@ Arena builds that all fight each other on this server, round the clock; the site
 - **The server**: `bot/src/ladder-job.ts` is a program of its own at the lowest priority. It rests between fights to stay at
   `cpu_pct` of the one core, and is gone while there's nothing to fight. Every result is saved in the bot's database at once.
 - **After an update** that changes the engine or the data behind fights, everything is fought again, new builds first; the site
-  keeps the old results until then. A build that doesn't fit the rules any more goes off the site, and #mod-channel is told.
+  keeps each old result until the new one is in, and says at the top that it's calculating, from the moment the bot has started again (GitHub
+  can hold the file back for 5 minutes). #mod-channel gets a message when it starts and one with the new top 10 when it's done. A build that doesn't fit the rules any more goes off the site, and #mod-channel is told.
 - **Publishing**: at most every `publish_min` minutes, and only when something changed, the bot replaces the branch
   `ladder-data` of the repository with one commit holding `ladder.json`. That needs `GITHUB_TOKEN` (Contents: read and write)
   and never starts a deploy. Who added a build isn't in it.

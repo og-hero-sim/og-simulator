@@ -1012,11 +1012,34 @@ export async function buildLadder(page: Page, screen: Screen, take: Take) {
   await page.reload();
   const cards = page.locator('.ladder-card');
   await cards.nth(5).waitFor();
+  await page.getByText('Calculating…').waitFor();
   // The owner, 2026-12-31: "I need the +4 to be visible on the page along with the same for all other builds".
   const levels = await page.locator('.ladder-card .gear-level').evaluateAll((els) => els.filter((e) => e.getClientRects().length && /^\+\d$/.test(e.textContent!)).length);
-  await take('ladder', { locked, extra: levels === (await cards.count()) ? [] : [{ rule: 'puzzle', what: "the weapons' +x", detail: `shows on ${levels} of ${await cards.count()} cards` }] });
-  await cards.nth(1).locator('.ladder-head').click();
-  await take('ladder-picked', { locked, extra: (await page.locator('.ladder-won').count()) === (await cards.count()) - 1 ? [] : [{ rule: 'puzzle', what: "the picked build's wins", detail: "aren't on every other card" }] });
+  // The owner, 2027-01-01: "Skill link, pet, and skin stars are all missing", "You also hide some of the blessings when theres too many".
+  const hidden = await page.locator('.ladder-card').evaluateAll((els) => {
+    const seen = (e: Element | null) => !!e?.getClientRects().length;
+    const starless = els.flatMap((c) => [...c.querySelectorAll('.ladder-pics .best-row:not(:first-child) .slot-tile')]).filter((t) => !seen(t.querySelector('.slot-badge')) || !/^\d★$/.test(t.querySelector('.slot-badge')!.textContent!)).length;
+    const cut = els.flatMap((c) => [...c.querySelectorAll('.best-blessings')]).filter((b) => b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1).length;
+    return { starless, cut };
+  });
+  await take('ladder', {
+    locked,
+    extra: [
+      ...(levels === (await cards.count()) ? [] : [{ rule: 'puzzle', what: "the weapons' +x", detail: `shows on ${levels} of ${await cards.count()} cards` } as const]),
+      ...(hidden.starless ? [{ rule: 'puzzle', what: 'stars of pets, skins and links', detail: `missing on ${hidden.starless} pictures` } as const] : []),
+      ...(hidden.cut ? [{ rule: 'puzzle', what: 'blessings', detail: `cut off on ${hidden.cut} cards` } as const] : []),
+    ],
+  });
+  // A click anywhere on a card opens the build: every matchup, its exact stats, gear and the rest. One of them opens from there.
+  await cards.nth(1).locator('.bag-preview').click();
+  const look = page.locator('.ladder-look');
+  await take('ladder-build', { locked, extra: (await look.locator('.ladder-foes button').count()) === (await cards.count()) - 1 ? [] : [{ rule: 'puzzle', what: 'the matchups', detail: "aren't all in the build's window" }] });
+  await look.locator('table').last().scrollIntoViewIfNeeded();
+  await take('ladder-build-stats', { locked });
+  await look.locator('.ladder-foes button').first().click();
+  await page.mouse.move(2, 2);
+  await take('ladder-build-foe', { locked });
+  await page.keyboard.press('Escape');
   await cards.last().scrollIntoViewIfNeeded();
   await take('ladder-end', { locked });
   // Its search: my Mythics, a filter, another order, and nothing left.
@@ -1057,6 +1080,12 @@ export async function buildLadder(page: Page, screen: Screen, take: Take) {
   await cards.getByRole('button', { name: 'Try it' }).first().click();
   await page.locator('.arena-room .bag').waitFor();
   await take('ladder-tried', { locked });
+  // Every fight is done: nothing says it's calculating.
+  answer = { status: 200, body: JSON.stringify({ ...JSON.parse(answer.body), waiting: 0, left: 0, again: undefined, minutes: undefined }) };
+  await page.evaluate(() => (location.hash = '#puzzle=ladder'));
+  await page.reload();
+  await cards.nth(5).waitFor();
+  await take('ladder-done', { locked, extra: (await page.locator('.ladder-busy').count()) ? [{ rule: 'puzzle', what: 'the build ladder', detail: "says it's calculating when every fight is done" }] : [] });
   answer = { status: 404, body: '' };
   await page.evaluate(() => (location.hash = '#puzzle=ladder'));
   await page.reload();

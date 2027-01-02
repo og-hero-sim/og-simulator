@@ -29,6 +29,23 @@ export function DetailedStats({ loadout, label, shown, onShown }: { loadout: Loa
 
 /** One side's stats and items. */
 export function StatsBody({ loadout, label }: { loadout: Loadout; label: string }) {
+  return (
+    <>
+      <AccountStats loadout={loadout} />
+      <ItemStats loadout={loadout} label={label} />
+    </>
+  );
+}
+
+export const AccountStats = ({ loadout }: { loadout: Loadout }) => (
+  <>
+    <h3>Stats</h3>
+    <BuildStats data={loadout.data} profile={loadout.profile} update={() => {}} readOnly open />
+  </>
+);
+
+/** Every item's final numbers; a click on one shows where they come from. */
+export function ItemStats({ loadout, label }: { loadout: Loadout; label: string }) {
   const stats = useMemo(() => aggregateStats(loadout), [loadout]);
   const synergy = useMemo(() => buildSynergyReport(loadout), [loadout]);
   const [open, setOpen] = useState<string | null>(null);
@@ -36,8 +53,6 @@ export function StatsBody({ loadout, label }: { loadout: Loadout; label: string 
   const sel = open ? stats.items.get(open) : undefined;
   return (
     <>
-      <h3>Stats</h3>
-      <BuildStats data={loadout.data} profile={loadout.profile} update={() => {}} readOnly open />
       <h3>Items</h3>
       {items.length === 0 ? (
         <div className="small muted">The bag is empty.</div>
