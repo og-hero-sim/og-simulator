@@ -379,6 +379,42 @@ describe('/ladder', () => {
     expect(suggestLadder(s.ladder, '').length).toBeLessThanOrEqual(25);
   });
 
+  it('finds every build to take out, also past the 25 Discord shows (owner, 2027-01-02)', async () => {
+    const s = setup();
+    const many = data.arena_builds.filter((b) => !b.gone).slice(0, 40).map((b) => (readBuildCode(data, encodeLeagueBuild(b.league, fromArenaBuild(b))) as { code: string }).code);
+    const { added } = s.ladder.add([...new Set(many)].map((code) => ({ league: 'master', code })), 'boss');
+    expect(added.length).toBeGreaterThan(30);
+    await s.ladder.work();
+    // One that hasn't fought yet, and one whose code doesn't fit the rules any more.
+    s.ladder.add([{ league: 'master', code: FROST, name: 'Fresh one' }], 'boss');
+    s.store.addLadderBuild({ league: 'master', code: 'OGC1.x', name: 'Old one', player: null, added_by: 'boss' }, 1);
+    const all = s.ladder.list();
+    const first = suggestLadder(s.ladder, '');
+    expect(first).toHaveLength(25);
+    expect(first.every((x) => x.name.length <= 100 && x.value.length <= 100)).toBe(true);
+    expect(first[24]!.name).toContain(`${all.length - 24} more`);
+    // Each place finds its one build, and those without a place are found by name.
+    const ranked = s.ladder.standing().ranked.map((x) => x.row.id);
+    const only = (typed: string) => {
+      const hits = suggestLadder(s.ladder, typed);
+      expect(hits, typed).toHaveLength(1);
+      return hits[0]!;
+    };
+    ranked.forEach((id, i) => expect(only(`#${i + 1}`).value).toBe(`build:${id}`));
+    expect(only('fresh one').name).toMatch(/^New: /);
+    const old = only('old one');
+    expect(old.name).toMatch(/^Off the site: /);
+    expect(ranked).toHaveLength(all.length - 2);
+    // The last line, and text that wasn't picked, take nothing out and show the builds.
+    const list = run(s, 'remove', { build: first[24]!.value });
+    expect(list.match(/^- /gm)).toHaveLength(all.length);
+    expect(run(s, 'remove', { build: '#3' })).toMatch(/Nothing was taken out[^]*\n- #3 [^\n]*$/);
+    expect(run(s, 'remove', { build: String(all[0]!.id) })).toContain('Nothing was taken out');
+    expect(s.ladder.list()).toHaveLength(all.length);
+    expect(run(s, 'remove', { build: old.value })).toContain('Took out');
+    expect(s.ladder.list()).toHaveLength(all.length - 1);
+  });
+
   it('gets the builds that come with the bot once each: one that was taken out stays out', async () => {
     const own = ownList(data);
     // Every one can still be built, under its own name, and none is written in two ways.

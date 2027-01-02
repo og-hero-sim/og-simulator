@@ -82,7 +82,7 @@ export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
         { type: Type.String, name: 'sure', description: 'Add builds with a realistic score below 5% too', choices: [{ name: 'Yes', value: 'yes' }] },
       ]),
       sub('puzzle-builds', "Add the arena puzzles' builds", [league('Every league if you leave this out'), plus('Their weapons at this +. Left out: +0')]),
-      sub('remove', 'Take a build out', [text('build', 'Pick a build')]),
+      sub('remove', 'Take a build out', [text('build', 'Type a place (#12), hero, name or player, then pick the build')]),
       sub('status', 'The ranking so far'),
     ]),
     default_member_permissions: String(PermissionFlagsBits.Administrator),
