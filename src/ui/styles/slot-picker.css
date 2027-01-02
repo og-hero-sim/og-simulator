@@ -80,7 +80,6 @@
 .slot-popout .gear-row > .row > .row-break { flex-basis: 100%; height: 0; }
 .slot-popout .gear-row > .row:has(> .row-break) { row-gap: 3px; }
 .slot-popout .gear-row > div[style] { margin: 0 !important; }
-.slot-popout .artifact-pick { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .chip { border-width: 1px; box-shadow: none; outline: none; }
 .chip.on { background: var(--rc, var(--accent)); border-color: var(--rc, var(--accent)); color: #14161c; }
 .rarity-chips .chip.on { background: color-mix(in srgb, var(--rc, var(--accent)) 85%, #000); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6); }

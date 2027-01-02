@@ -22,8 +22,6 @@
   .main.build.slim-left.arranged .slim-box .slot-tiles { --slot: 44px; }
   .main.build.slim-left.arranged .slim-box .slot-tile { width: 44px; height: 44px; padding: 3px; }
   .main.build.slim-left.arranged .setup-gear .gear-row > div[style] { margin-left: 0 !important; }
-  .main.build.slim-left.arranged .setup-gear .artifact-pick { min-width: 0; flex-wrap: wrap; white-space: normal; }
-  .main.build.slim-left.arranged .setup-gear .artifact-pick .muted { white-space: nowrap; }
   .main.build.slim-left.arranged .item-dock-empty { flex-direction: column; align-items: flex-start; gap: 8px; }
 }
 .arrange-layer { position: absolute; inset: 0; pointer-events: none; z-index: 20; }

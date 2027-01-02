@@ -1138,9 +1138,19 @@ export async function firstVisit(page: Page, screen: Screen, take: Take) {
 
 /** The Gear box as a list, the way new players get it. (Phones always have the list: the tour has it.) */
 export async function gearList(page: Page, screen: Screen, take: Take) {
-  if (screen.phone) return;
-  await page.waitForSelector('.bag .item-cell');
+  await page.waitForSelector('.bag .item-cell', { state: 'attached' });
+  if (screen.phone) await page.locator('nav.steps button', { hasText: 'Gear' }).click();
   await take('build-gear-list', { locked: screen.locked, extra: screen.locked ? await fillsWindow(page) : [] });
+  // An artifact that's owned says what it gives (Discord suggestion, 2027-01-02: the words left the box on a phone).
+  const gear = page.locator('.setup-gear');
+  for (const weapon of ['Meteor Hammer', 'Deathrattle', 'Staff of Vitality']) {
+    await gear.locator('.ps-button').first().click();
+    await page.getByRole('option', { name: weapon }).first().click();
+    await gear.locator('.artifact-pick select').first().selectOption('0');
+    // On a short window the list scrolls: from its top, as a player finds it.
+    if (screen.locked) await page.locator('.build-gear').evaluate((el) => (el.scrollTop = 0));
+    await take(`gear-list-artifact-${weapon.split(' ')[0]!.toLowerCase().replace(/\W/g, '')}`, { locked: screen.locked });
+  }
 }
 
 /** A 1920 × 935 window at other browser zoom levels (tester, 2026-12-25): balanced zoomed out, never the phone page zoomed in. */
