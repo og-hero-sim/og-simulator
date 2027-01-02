@@ -43,6 +43,8 @@ import { ExportCodeDialog, ImportCodeDialog, copyText } from './CodeDialogs';
 import { Dialog } from './Dialog';
 import { ItemBrowser, CostToggle } from './ItemBrowser';
 import { ItemDrawer } from './ItemDrawer';
+import type { PuzzleBoxes } from '../app/useArrangement';
+import { PuzzleFrame } from './PuzzleFrame';
 import { Panel } from './Panel';
 import { PuzzleBreakdown } from './PuzzleBreakdown';
 import { versionText } from './Sidebar';
@@ -73,7 +75,7 @@ export function LeagueTabs({ data, league, onPick }: { data: GameData; league: s
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-export function ArenaPlay({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: ArenaPuzzle; shown?: ArenaEntry; onSeed: (seed: string) => void; say: Say }) {
+export function ArenaPlay({ boxes, data, puzzle, shown, onSeed, say }: { boxes: PuzzleBoxes; data: GameData; puzzle: ArenaPuzzle; shown?: ArenaEntry; onSeed: (seed: string) => void; say: Say }) {
   const { limits, target, others } = puzzle;
   const { league, day } = arenaSeedParts(puzzle.seed)!;
   const rivals = useMemo(() => [target, ...others], [target, others]);
@@ -325,7 +327,9 @@ export function ArenaPlay({ data, puzzle, shown, onSeed, say }: { data: GameData
     };
   }, [phone, across, tall]);
   const left = useRef<HTMLDivElement>(null);
-  const room = useRoomUnder(left);
+  const under = useRoomUnder(left);
+  const infoAt = boxes.placeOf('info');
+  const room = boxes.places?.info ? boxes.places.info.h - 70 : under;
 
   // ---------------------------------------------------------------- item details
   const LOOSE = 'listed';
@@ -394,182 +398,184 @@ export function ArenaPlay({ data, puzzle, shown, onSeed, say }: { data: GameData
       )}
       {importing && <ImportCodeDialog title="Import a build code" allowAccount={false} note={`It gets ${limits.name}'s stars and rarities. Undo brings this build back.`} onImport={importCode} onClose={() => setImporting(false)} />}
       <RemoveOverlay scope="arena" />
-      <div className="puzzle-side" ref={left}>
-        <section className="panel" aria-label="Arena puzzle">
-          <LeagueTabs data={data} league={league} onPick={(l) => onSeed(day ? arenaDailySeed(l, today()) : practiceSeed(l))} />
-          <div className="puzzle-hero">
-            <div className="tabs" role="tablist" aria-label="Which puzzle">
-              <button role="tab" aria-selected={day === today()} className={day === today() ? 'active' : ''} title={versionText(today())} onClick={() => onSeed(arenaDailySeed(league, today()))}>
-                Today's
-              </button>
-              <button role="tab" aria-selected={!day} className={day ? '' : 'active'} title="Another target, to practice" onClick={() => onSeed(practiceSeed(league))}>
-                <img src={navIcon('puzzle')} alt="" /> Practice
-              </button>
-            </div>
-            <div className={`puzzle-score${score && !final ? ' part' : ''}${final && score.score >= 90 ? ' beat' : ''}`} aria-label="My score" title={score ? `${rules.target_weight}% the target, ${100 - rules.target_weight}% the average of the others. Strong builds count more.${final ? '' : ' Still fighting: it can move a little'}` : undefined}>
-              {score ? score.score.toFixed(1) : checking ? '…' : <span className="small">-</span>}
-            </div>
-          </div>
-          <div className="puzzle-test">
-            <div className="puzzle-bar now" aria-hidden="true">
-              <div style={{ width: `${score?.score ?? 0}%` }} />
-            </div>
-            <CheckButton can={legal} asked={checking} part={share} title={`Fights every build: at least ${LOOK_FIGHTS} battles each before there's a score, then up to ${rules.target_fights} against the target and ${rules.other_fights} against each other build`} onCheck={() => setAsked(key)} />
-          </div>
-          <div className="puzzle-goal">
-            <button className="puzzle-foe" title="See the target's build and my battles against it" onClick={() => setSeeing(target)}>
-              <BagPreview loadout={targetLoadout} cell={11} />
-              <span>
-                <span className="small muted">Beat</span>
-                <b>{target.name}</b>
-                <span className={`small ${mine.length ? winTone(mine[0]!) : 'muted'}`}>{mine.length ? `Wins ${pct(mine[0]!)}` : checking ? '…' : '-'}</span>
-              </span>
-            </button>
-          </div>
-          <div className="arena-others-head small muted" title="The average. Beating a strong build counts more than beating a weak one, and builds that lose to the same thing share their weight.">
-            <span>Without losing to these</span>
-            <b>{score && others.length ? pct(score.field) : ''}</b>
-          </div>
-          <div className="arena-others" style={twoRows(others.length)} role="list" aria-label="The league's other builds">
-            {others.map((r, i) => {
-              const w = mine[i + 1];
-              const hero = data.heroes.get(r.entry.hero)!;
-              return (
-                <button key={i} role="listitem" className={`arena-other ${w === undefined ? '' : winTone(w)}`} title={`${names.get(r)}, rating ${shownRating(r.rating)}${w === undefined ? '' : `: wins ${pct(w)}`}`} onClick={() => setSeeing(r)}>
-                  <img src={heroPic(hero)} alt={r.name} />
-                  <span>{w === undefined ? '-' : pct(w)}</span>
+      <PuzzleFrame boxes={boxes}>
+        <div className="puzzle-side" ref={left}>
+          <section className="panel" aria-label="Arena puzzle" style={boxes.placeOf('score')}>
+            <LeagueTabs data={data} league={league} onPick={(l) => onSeed(day ? arenaDailySeed(l, today()) : practiceSeed(l))} />
+            <div className="puzzle-hero">
+              <div className="tabs" role="tablist" aria-label="Which puzzle">
+                <button role="tab" aria-selected={day === today()} className={day === today() ? 'active' : ''} title={versionText(today())} onClick={() => onSeed(arenaDailySeed(league, today()))}>
+                  Today's
                 </button>
-              );
-            })}
-          </div>
-          <div className="puzzle-actions">
-            <button className="primary" disabled={!best} onClick={() => void shareBest()} title={best ? 'Copies a code to send on Discord with /submit' : 'Make a build of your own first: one that is in the league already is no discovery'}>
-              <img src={copyIcon()} alt="" /> Copy my best for Discord{best ? ` (${best.score.toFixed(1)})` : ''}
-            </button>
-          </div>
-        </section>
-        {legal && fought?.work && (phone || !cardStats) && (
-          <Panel title="Against the target" className={`puzzle-breakdown${fought.key === key ? '' : ' old'}`} tools={<button className="small" title="Any of the battles in full: hits, crits, statuses, targets and luck. The builds above have theirs too: click one" onClick={() => setSeeing(target)}>Details</button>}>
-            <PuzzleBreakdown data={data} loadout={loadout} work={fought.work} room={phone ? Infinity : room} onPoint={setPointed} />
-          </Panel>
-        )}
-        {/* Always there on phones, at one size: picking an item moves nothing (owner, 2027-01-01). */}
-        {phone && !(cardStats && card) && (
-          <Panel title="Item" className="item-panel">
-            <div className="small muted item-dock-empty">Tap an item to see its details here.</div>
-          </Panel>
-        )}
-        {cardStats && card && (
-          <Panel title="Item" className="item-panel has-item" style={{ ['--rc' as string]: itemLook(shownIn, card)?.color } as CSSProperties}>
-            <div className="item-dock">
-              <ItemDrawer s={cardStats} syn={synergy.get(card)} start={startStats?.get(card)} names={(id) => stats.items.get(id)?.name ?? id} image={(shownIn.entries.get(card)?.def as { image?: string } | undefined)?.image} worth={itemWorth(shownIn, card)} look={itemLook(shownIn, card)} items={data.items} docked />
+                <button role="tab" aria-selected={!day} className={day ? '' : 'active'} title="Another target, to practice" onClick={() => onSeed(practiceSeed(league))}>
+                  <img src={navIcon('puzzle')} alt="" /> Practice
+                </button>
+              </div>
+              <div className={`puzzle-score${score && !final ? ' part' : ''}${final && score.score >= 90 ? ' beat' : ''}`} aria-label="My score" title={score ? `${rules.target_weight}% the target, ${100 - rules.target_weight}% the average of the others. Strong builds count more.${final ? '' : ' Still fighting: it can move a little'}` : undefined}>
+                {score ? score.score.toFixed(1) : checking ? '…' : <span className="small">-</span>}
+              </div>
             </div>
-          </Panel>
-        )}
-      </div>
-      <div className="panel puzzle-bag arena-bag">
-        <ArenaSlots
-          data={data}
-          limits={limits}
-          entry={entry}
-          edit={{
-            onHero: changeHero,
-            onGear: setGear,
-            onMythic: (id, on) => change({ ...entry, mythic: on ? [...entry.mythic, id] : entry.mythic.filter((g) => g !== id) }),
-            onPets: (pets) => change({ ...entry, pets }),
-            onLinks: (links) => change({ ...entry, links }),
-            onBlessings: (blessings) => change({ ...entry, blessings }),
-            onSkins: (skins) => change({ ...entry, skins }),
-          }}
-        />
-        <div className="arena-line">
-          <AchievableButton data={data} r={realism} suggested={legal ? null : suggestedCoins(data, limits, entry)} />
-          <span className="arena-brought">
-            {brought.map((b) => (
-              <span key={b.id} title={`${b.name} ${b.stars}★: the same for everyone in ${limits.name}`}>
-                {b.icon && <img src={assetUrl(b.icon)} alt={b.name} />} {b.stars}★
-              </span>
-            ))}
-          </span>
-          <span className={`arena-problem small${problem ? ' bad' : ' muted'}`} title={issues.join('\n') || (known && `Already in the league: ${known.name}`) || undefined}>
-            {outside.length > 0 && (
-              <button onClick={() => change({ ...entry, placements: placeAllGear(data, build).placements as ArenaEntry['placements'] }, stored.filter((s) => !outside.includes(s.item)))} title={`Not in the bag: ${outside.map((g) => data.gear.get(g)?.name).join(', ')}`}>
-                Place all gear
+            <div className="puzzle-test">
+              <div className="puzzle-bar now" aria-hidden="true">
+                <div style={{ width: `${score?.score ?? 0}%` }} />
+              </div>
+              <CheckButton can={legal} asked={checking} part={share} title={`Fights every build: at least ${LOOK_FIGHTS} battles each before there's a score, then up to ${rules.target_fights} against the target and ${rules.other_fights} against each other build`} onCheck={() => setAsked(key)} />
+            </div>
+            <div className="puzzle-goal">
+              <button className="puzzle-foe" title="See the target's build and my battles against it" onClick={() => setSeeing(target)}>
+                <BagPreview loadout={targetLoadout} cell={11} />
+                <span>
+                  <span className="small muted">Beat</span>
+                  <b>{target.name}</b>
+                  <span className={`small ${mine.length ? winTone(mine[0]!) : 'muted'}`}>{mine.length ? `Wins ${pct(mine[0]!)}` : checking ? '…' : '-'}</span>
+                </span>
               </button>
-            )}
-            <span>{problem ?? (known ? `Already in the league: ${known.name}` : outside.length ? `${outside.map((g) => data.gear.get(g)?.name).join(', ')} not in the bag` : '')}</span>
-          </span>
-          <span className="arena-tools">
-            {enhancer && <SlotsButton enhancer={enhancer} marked={entry.slots?.length ?? 0} on={marking} onToggle={() => (pick(null), setMarking(!marking))} />}
-            <button disabled={!past.length} onClick={undo} title="Undo the last change (Ctrl+Z)">
-              Undo
-            </button>
-            <button onClick={() => setImporting(true)} title="Open a build code from the Build page here">
-              Import
-            </button>
-            <button disabled={!filled} onClick={() => setExporting({ name: `${limits.name} ${data.heroes.get(entry.hero)!.name}`, side: { ...side, layout: { ...side.layout, ...(stored.length ? { storage: stored } : {}) } } })} title="This build as a code for the Build and Battle pages">
-              Export
-            </button>
-            <button onClick={() => change(structuredClone(target.entry), [])} title="Start from the target's own build">
-              Copy target
-            </button>
-            <button disabled={!selected} onClick={() => onKey('rotate')} title="Turn the selected item (Space)">
-              Rotate
-            </button>
-            <button disabled={!selected} onClick={() => onKey('remove')} title="Take the selected item out (Delete), or drag it off the bag to another box">
-              Remove
-            </button>
-            <button aria-label="Empty the bag" disabled={!entry.placements.some(loose)} onClick={() => (setSelected(null), change({ ...entry, placements: entry.placements.filter((p) => !loose(p)) }))} title="Take every item out; the gear and the pets' items stay">
-              Empty
-            </button>
-          </span>
+            </div>
+            <div className="arena-others-head small muted" title="The average. Beating a strong build counts more than beating a weak one, and builds that lose to the same thing share their weight.">
+              <span>Without losing to these</span>
+              <b>{score && others.length ? pct(score.field) : ''}</b>
+            </div>
+            <div className="arena-others" style={twoRows(others.length)} role="list" aria-label="The league's other builds">
+              {others.map((r, i) => {
+                const w = mine[i + 1];
+                const hero = data.heroes.get(r.entry.hero)!;
+                return (
+                  <button key={i} role="listitem" className={`arena-other ${w === undefined ? '' : winTone(w)}`} title={`${names.get(r)}, rating ${shownRating(r.rating)}${w === undefined ? '' : `: wins ${pct(w)}`}`} onClick={() => setSeeing(r)}>
+                    <img src={heroPic(hero)} alt={r.name} />
+                    <span>{w === undefined ? '-' : pct(w)}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="puzzle-actions">
+              <button className="primary" disabled={!best} onClick={() => void shareBest()} title={best ? 'Copies a code to send on Discord with /submit' : 'Make a build of your own first: one that is in the league already is no discovery'}>
+                <img src={copyIcon()} alt="" /> Copy my best for Discord{best ? ` (${best.score.toFixed(1)})` : ''}
+              </button>
+            </div>
+          </section>
+          {legal && fought?.work && (phone || !cardStats) && (
+            <Panel title="Against the target" style={infoAt} className={`puzzle-breakdown${fought.key === key ? '' : ' old'}`} tools={<button className="small" title="Any of the battles in full: hits, crits, statuses, targets and luck. The builds above have theirs too: click one" onClick={() => setSeeing(target)}>Details</button>}>
+              <PuzzleBreakdown data={data} loadout={loadout} work={fought.work} room={phone ? Infinity : room} onPoint={setPointed} />
+            </Panel>
+          )}
+          {/* Always there on phones and in a box of its own, at one size: picking an item moves nothing (owner, 2027-01-01). */}
+          {(phone || (infoAt && !(legal && fought?.work))) && !(cardStats && card) && (
+            <Panel title="Item" className="item-panel" style={infoAt}>
+              <div className="small muted item-dock-empty">{phone ? 'Tap' : 'Point at'} an item to see its details here.</div>
+            </Panel>
+          )}
+          {cardStats && card && (
+            <Panel title="Item" className="item-panel has-item" style={{ ...infoAt, ['--rc' as string]: itemLook(shownIn, card)?.color } as CSSProperties}>
+              <div className="item-dock">
+                <ItemDrawer s={cardStats} syn={synergy.get(card)} start={startStats?.get(card)} names={(id) => stats.items.get(id)?.name ?? id} image={(shownIn.entries.get(card)?.def as { image?: string } | undefined)?.image} worth={itemWorth(shownIn, card)} look={itemLook(shownIn, card)} items={data.items} docked />
+              </div>
+            </Panel>
+          )}
         </div>
-        <div className={`puzzle-bag-room arena-room${store.below || phone ? ' below' : ''}`} ref={box} style={{ ['--half' as string]: `${cell / 2}px` }} onDragStart={(e) => e.preventDefault()}>
-          <BagGrid
-            sized={!phone}
-            loadout={loadout}
-            issues={bagIssues}
-            selected={selected}
-            hovered={hovered ?? pointed}
-            maskEdit={false}
-            enhanced={entry.slots ?? []}
-            enhancedLook={enhancer}
-            enhanceEdit={marking && !!enhancer}
-            onToggleEnhanced={(x, y) => {
-              const slots = toggleEnhancedCell(entry.slots ?? [], x, y, enhancer?.count ?? 0);
-              if (slots !== entry.slots) change({ ...entry, slots });
+        <div style={boxes.placeOf('play')} className="panel puzzle-bag arena-bag">
+          <ArenaSlots
+            data={data}
+            limits={limits}
+            entry={entry}
+            edit={{
+              onHero: changeHero,
+              onGear: setGear,
+              onMythic: (id, on) => change({ ...entry, mythic: on ? [...entry.mythic, id] : entry.mythic.filter((g) => g !== id) }),
+              onPets: (pets) => change({ ...entry, pets }),
+              onLinks: (links) => change({ ...entry, links }),
+              onBlessings: (blessings) => change({ ...entry, blessings }),
+              onSkins: (skins) => change({ ...entry, skins }),
             }}
-            scope="arena"
-            onSelect={pick}
-            onRotate={() => onKey('rotate')}
-            onHover={hover}
-            onToggleMask={() => {}}
-            onDrop={onDrop}
-            acceptsNew
-            dropTarget={(d, x, y) => landing(loadout, d, x, y)}
-            onKey={onKey}
           />
-          <Storage
-            scope="arena"
-            items={stored.flatMap((s) => storedView(loadout, s) ?? [])}
-            width={(store.below || phone ? loadout.bag.width : store.cells) * cell}
-            height={(phone ? 3 : store.below ? store.cells : loadout.bag.height) * cell}
-            selected={selected}
-            look={(d) => lookOf(loadout, d)}
-            onSelect={pick}
-            onHover={hover}
-            onRotate={() => onKey('rotate')}
-            onKey={onKey}
-            onDrop={onStore}
-            top={store.below || phone ? 0 : cell / 2}
-          />
+          <div className="arena-line">
+            <AchievableButton data={data} r={realism} suggested={legal ? null : suggestedCoins(data, limits, entry)} />
+            <span className="arena-brought">
+              {brought.map((b) => (
+                <span key={b.id} title={`${b.name} ${b.stars}★: the same for everyone in ${limits.name}`}>
+                  {b.icon && <img src={assetUrl(b.icon)} alt={b.name} />} {b.stars}★
+                </span>
+              ))}
+            </span>
+            <span className={`arena-problem small${problem ? ' bad' : ' muted'}`} title={issues.join('\n') || (known && `Already in the league: ${known.name}`) || undefined}>
+              {outside.length > 0 && (
+                <button onClick={() => change({ ...entry, placements: placeAllGear(data, build).placements as ArenaEntry['placements'] }, stored.filter((s) => !outside.includes(s.item)))} title={`Not in the bag: ${outside.map((g) => data.gear.get(g)?.name).join(', ')}`}>
+                  Place all gear
+                </button>
+              )}
+              <span>{problem ?? (known ? `Already in the league: ${known.name}` : outside.length ? `${outside.map((g) => data.gear.get(g)?.name).join(', ')} not in the bag` : '')}</span>
+            </span>
+            <span className="arena-tools">
+              {enhancer && <SlotsButton enhancer={enhancer} marked={entry.slots?.length ?? 0} on={marking} onToggle={() => (pick(null), setMarking(!marking))} />}
+              <button disabled={!past.length} onClick={undo} title="Undo the last change (Ctrl+Z)">
+                Undo
+              </button>
+              <button onClick={() => setImporting(true)} title="Open a build code from the Build page here">
+                Import
+              </button>
+              <button disabled={!filled} onClick={() => setExporting({ name: `${limits.name} ${data.heroes.get(entry.hero)!.name}`, side: { ...side, layout: { ...side.layout, ...(stored.length ? { storage: stored } : {}) } } })} title="This build as a code for the Build and Battle pages">
+                Export
+              </button>
+              <button onClick={() => change(structuredClone(target.entry), [])} title="Start from the target's own build">
+                Copy target
+              </button>
+              <button disabled={!selected} onClick={() => onKey('rotate')} title="Turn the selected item (Space)">
+                Rotate
+              </button>
+              <button disabled={!selected} onClick={() => onKey('remove')} title="Take the selected item out (Delete), or drag it off the bag to another box">
+                Remove
+              </button>
+              <button aria-label="Empty the bag" disabled={!entry.placements.some(loose)} onClick={() => (setSelected(null), change({ ...entry, placements: entry.placements.filter((p) => !loose(p)) }))} title="Take every item out; the gear and the pets' items stay">
+                Empty
+              </button>
+            </span>
+          </div>
+          <div className={`puzzle-bag-room arena-room${store.below || phone ? ' below' : ''}`} ref={box} style={{ ['--half' as string]: `${cell / 2}px` }} onDragStart={(e) => e.preventDefault()}>
+            <BagGrid
+              sized={!phone}
+              loadout={loadout}
+              issues={bagIssues}
+              selected={selected}
+              hovered={hovered ?? pointed}
+              maskEdit={false}
+              enhanced={entry.slots ?? []}
+              enhancedLook={enhancer}
+              enhanceEdit={marking && !!enhancer}
+              onToggleEnhanced={(x, y) => {
+                const slots = toggleEnhancedCell(entry.slots ?? [], x, y, enhancer?.count ?? 0);
+                if (slots !== entry.slots) change({ ...entry, slots });
+              }}
+              scope="arena"
+              onSelect={pick}
+              onRotate={() => onKey('rotate')}
+              onHover={hover}
+              onToggleMask={() => {}}
+              onDrop={onDrop}
+              acceptsNew
+              dropTarget={(d, x, y) => landing(loadout, d, x, y)}
+              onKey={onKey}
+            />
+            <Storage
+              scope="arena"
+              items={stored.flatMap((s) => storedView(loadout, s) ?? [])}
+              width={(store.below || phone ? loadout.bag.width : store.cells) * cell}
+              height={(phone ? 3 : store.below ? store.cells : loadout.bag.height) * cell}
+              selected={selected}
+              look={(d) => lookOf(loadout, d)}
+              onSelect={pick}
+              onHover={hover}
+              onRotate={() => onKey('rotate')}
+              onKey={onKey}
+              onDrop={onStore}
+              top={store.below || phone ? 0 : cell / 2}
+            />
+          </div>
         </div>
-      </div>
-      <div className="arena-shop items-box">
-        <Panel title="Items" tools={<CostToggle />}>
-          <ItemBrowser key={entry.hero} data={shopData} supplyIds={NO_IDS} heroClass={heroClass} classLocked alwaysFit onPick={(e) => buy(e.id)} onEdit={() => {}} onHover={(e) => !phone && setListed(e?.id ?? null)} onShow={(id) => setListed(id)} />
-        </Panel>
-      </div>
+        <div style={boxes.placeOf('items')} className="arena-shop items-box">
+          <Panel title="Items" tools={<CostToggle />}>
+            <ItemBrowser key={entry.hero} data={shopData} supplyIds={NO_IDS} heroClass={heroClass} classLocked alwaysFit onPick={(e) => buy(e.id)} onEdit={() => {}} onHover={(e) => !phone && setListed(e?.id ?? null)} onShow={(id) => setListed(id)} />
+          </Panel>
+        </div>
+      </PuzzleFrame>
     </>
   );
 }

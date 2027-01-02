@@ -346,6 +346,54 @@ export async function arranged(page: Page, screen: Screen, take: Take) {
   await take('arrange-reset', { locked: true });
 }
 
+/** The puzzles' boxes, moved the same way (Discord suggestion, 2027-01-02): the shop to the left, the item's details to the right of the bag. */
+export async function arrangedPuzzles(page: Page, screen: Screen, take: Take) {
+  const button = page.getByRole('button', { name: 'Arrange the boxes' });
+  await page.route(LADDER_URL, (r) => r.fulfill({ status: 404, body: '' }));
+  for (const [name, seed, moved] of [['random', 'r-2', 'score'], ['arena', 'arena-diamond-2026-12-31', 'items']] as const) {
+    const open = async () => {
+      await page.evaluate((h) => (location.hash = h), `#puzzle=${seed}`);
+      await page.reload();
+      await page.locator('.puzzle-bag .bag').waitFor();
+      await page.waitForTimeout(400);
+    };
+    await open();
+    if (!screen.locked || screen.width < 1481) {
+      if (await button.count()) throw new Error('the puzzle can be arranged in a window too narrow for it');
+      continue;
+    }
+    const before = await box(page, '.puzzle-bag');
+    await button.click();
+    const same = await box(page, '.puzzle-bag');
+    const jumped = Math.max(Math.abs(same.x - before.x), Math.abs(same.y - before.y), Math.abs(same.width - before.width));
+    await take(`arrange-${name}`, { locked: true, extra: jumped > 3 ? [{ rule: 'bag-moves', what: 'starting to arrange', detail: `the bag's box moved ${Math.round(jumped)}px` }] : [] });
+    const grab = async (label: string, to: (b: { x: number; y: number; width: number; height: number }) => [number, number], over: string) => {
+      const from = (await page.getByRole('button', { name: label, exact: true }).boundingBox())!;
+      const [x, y] = to(await box(page, over));
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(x, y, { steps: 6 });
+      await page.mouse.up();
+      await page.waitForTimeout(250);
+    };
+    if (moved === 'items') await grab('Move Items', (f) => [f.x + 4, f.y + f.height / 2], '.puzzle-frame');
+    // Four columns only where there's room for them: in a smaller window the shop's pictures would get too small to see.
+    if (moved !== 'items' || screen.width >= 1700) await grab('Move Breakdown and item', (b) => [b.x + b.width - 12, b.y + b.height / 2], '.puzzle-bag');
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await take(`arranged-${name}`, { locked: true });
+    await page.locator('.puzzle-bag').locator('.item-cell, .stored-item').first().click();
+    await take(`arranged-${name}-item`, { locked: true });
+    const at = await box(page, '.puzzle-bag');
+    await open();
+    const back = await box(page, '.puzzle-bag');
+    await take(`arranged-${name}-reloaded`, { locked: true, extra: Math.abs(back.x - at.x) > 2 || Math.abs(back.width - at.width) > 2 ? [{ rule: 'puzzle', what: 'arranged boxes', detail: "aren't where they were before the reload" }] : [] });
+    await button.click();
+    await page.getByRole('button', { name: 'Reset', exact: true }).click();
+    await page.mouse.move(2, 2);
+    await take(`arrange-${name}-reset`, { locked: true });
+  }
+}
+
 /** Go to a page through the sidebar's two lists (or, on phones, its menu, which closes after each pick). */
 async function goTo(page: Page, mode: string, label?: string) {
   const nav = page.getByRole('navigation', { name: 'Sections' });
@@ -903,11 +951,12 @@ export async function puzzle(page: Page, screen: Screen, take: Take) {
   await page.getByRole('button', { name: "Today's" }).or(page.getByRole('tab', { name: "Today's" })).click();
   await page.locator('.puzzle-bag .stored-item').first().waitFor();
   await take('puzzle-today');
+  // The opponent's build, before any fight and with the fights against it beside it.
+  await page.evaluate(() => (location.hash = '#puzzle=r-2'));
+  await page.reload();
   const foe = page.locator('button.puzzle-foe');
-  if (await foe.count()) {
-    await foe.click();
-    await take('puzzle-opponent');
-  }
+  await foe.click();
+  await take('puzzle-opponent');
 }
 
 /** The arena puzzles and the best builds: every popout of the build, the item's details, a target's build, the Random league. */

@@ -15,6 +15,7 @@ import { PuzzlePage } from '../../src/ui/components/PuzzlePage';
 import { enginePool } from '../../src/ui/workers/pool';
 import { STORAGE_COLS, allStored, freeSpot } from '../../src/ui/state/puzzleStorage';
 import { readPuzzle, savePuzzle } from '../../src/ui/state/puzzles';
+import { getSettings } from '../../src/ui/settings';
 import { dealUntil } from '../puzzles';
 
 const { data } = loadGameDataFromDir(join(__dirname, '../../data'));
@@ -143,14 +144,42 @@ describe('Puzzle page', () => {
     expect(tile('My best').disabled).toBe(true);
   }, 40000);
 
-  it("shows the opponent's build", async () => {
+  it("shows the opponent's build as an arena puzzle does, and my fights against it beside it (Discord suggestion, 2027-01-02)", async () => {
     open(WIN, WIN.seed, 0);
     const foe = screen.getByRole('button', { name: new RegExp(WIN.opponent!.name) });
+    fireEvent.click(foe);
+    const look = within(screen.getByRole('dialog', { name: WIN.opponent!.name }));
+    const weapon = data.gear.get(WIN.opponent!.profile.gear.weapon!.id)!.name;
+    expect(look.getByTitle(new RegExp(`^${weapon}, `)).className).toContain('slot-tile');
+    expect(look.queryByText('none')).toBeNull();
+    expect(look.queryByText(/battles|fights/i)).toBeNull();
+    expect(look.getByRole('button', { name: 'Export' })).toBeTruthy();
+    fireEvent.click(look.getByRole('button', { name: 'Close' }));
     // Not only wins: with a few items in the bag that's always 0%.
     check();
     await waitFor(() => expect(foe.textContent).toMatch(/Wins \d+% · [\d.]+[KMB]? damage/), { timeout: 20000 });
     fireEvent.click(foe);
-    expect(await screen.findByRole('dialog', { name: WIN.opponent!.name })).toBeTruthy();
+    expect((await screen.findByRole('dialog', { name: WIN.opponent!.name })).querySelector('.battle-chips')).toBeTruthy();
+  });
+
+  it('its boxes can be arranged in a wide window, and Reset puts them back (Discord suggestion, 2027-01-02)', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('min-width: 1481px'), addEventListener: () => {}, removeEventListener: () => {} }));
+    try {
+      open(DAMAGE);
+      fireEvent.click(screen.getByRole('button', { name: 'Arrange the boxes' }));
+      expect(document.querySelector('.puzzle-frame.arranged')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Move Breakdown and item' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Move Items' })).toBeNull();
+      expect(getSettings().puzzleArrangement).toBeTruthy();
+      expect(getSettings().arrangement).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+      expect(getSettings().puzzleArrangement).toBeNull();
+      expect(document.querySelector('.puzzle-frame.arranged')).toBeNull();
+      fireEvent.click(screen.getByRole('tab', { name: 'Build ladder' }));
+      expect(screen.queryByRole('button', { name: 'Arrange the boxes' })).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("a code from other game data opens today's puzzle and says why", () => {

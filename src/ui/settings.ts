@@ -1,4 +1,4 @@
-import { type Node as Arrangement, readArrangement } from './arrange';
+import { type Node as Arrangement, readArrangement, readPuzzleArrangement } from './arrange';
 import { cleanKeybinds } from './keybindsCore';
 /**
  * App settings (Settings in the sidebar, user 2026-10-20), kept in this browser: whether items visibly turn
@@ -80,6 +80,9 @@ export interface Settings {
   itemsWidth: number | null;
   /** Wide screens: the Build page's boxes where you put them (arrange.ts); null = their usual places (tester, 2026-12-27). */
   arrangement: Arrangement | null;
+  /** The same for the random puzzle and for the arena puzzle, which has a shop (Discord suggestion, 2027-01-02). */
+  puzzleArrangement: Arrangement | null;
+  arenaArrangement: Arrangement | null;
   /** What a click on an item in the item list does (tester, 2026-12-14); Ctrl+click and Shift+click do the other two (clickAction). */
   itemClick: ItemClick;
   /** When an item's details show in the Item box: on hover, or only on click (tester, 2026-12-14). */
@@ -175,6 +178,8 @@ export const DEFAULT_SETTINGS: Settings = { animateRotation: false, rotationMs: 
   sidebarHidden: false,
   itemsWidth: null,
   arrangement: null,
+  puzzleArrangement: null,
+  arenaArrangement: null,
   itemClick: 'place',
   itemDetails: 'hover',
   showSelectedName: true,
@@ -274,6 +279,8 @@ function fromStored(stored: Stored | null): Settings {
       sidebarHidden: raw.sidebarHidden === true,
       itemsWidth: typeof raw.itemsWidth === 'number' && Number.isFinite(raw.itemsWidth) ? Math.max(MIN_ITEMS, Math.round(raw.itemsWidth)) : null,
       arrangement: readArrangement(raw.arrangement),
+      puzzleArrangement: readPuzzleArrangement(raw.puzzleArrangement, false),
+      arenaArrangement: readPuzzleArrangement(raw.arenaArrangement, true),
       itemClick: ITEM_CLICKS.includes(raw.itemClick as ItemClick) ? (raw.itemClick as ItemClick) : 'place',
       itemDetails: raw.itemDetails === 'click' ? 'click' : 'hover',
       showSelectedName: raw.showSelectedName !== false,

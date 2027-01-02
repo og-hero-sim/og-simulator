@@ -36,12 +36,12 @@ interface Props {
 }
 
 export function BuildPage({ nav: { mobile, wideBuild, showIf }, settings, arrangement, detailsDocked, loadouts: { editingEnemy, enemyName, setSide }, gearView, float: { floatRef, floatAt }, strip, items, bag, itemBox, setup }: Props) {
-  const { arranging, setArranging, arranged, buildPage, pageRoom, foldedBoxes, placeOf } = arrangement;
+  const { arranging, setArranging, arranged, page, pageRoom, folded, placeOf } = arrangement;
   // The Item box (user, 2026-12-12): on wide screens it floats over the side away from the bag, so it's in view with the
   // page scrolled to the top (user: "i cant even see it when im scrolled up to the top"), unless the player gave it a
   // place of its own; otherwise under the bag.
   return (
-    <div ref={buildPage} className={`main build${arranged ? ' arranged' : ''}${editingEnemy ? ' editing-enemy' : ''}${wideBuild && !mobile ? ` slim-left${gearView === 'compact' ? ' gear-in' : ''}${settings.itemsWidth && !arranged ? ' sized' : ''}` : ''}`} style={settings.itemsWidth && wideBuild && !mobile ? ({ ['--items-w']: `${settings.itemsWidth}px` } as CSSProperties) : undefined}>
+    <div ref={page} className={`main build${arranged ? ' arranged' : ''}${editingEnemy ? ' editing-enemy' : ''}${wideBuild && !mobile ? ` slim-left${gearView === 'compact' ? ' gear-in' : ''}${settings.itemsWidth && !arranged ? ' sized' : ''}` : ''}`} style={settings.itemsWidth && wideBuild && !mobile ? ({ ['--items-w']: `${settings.itemsWidth}px` } as CSSProperties) : undefined}>
       <div className="build-strip" style={placeOf('build') ?? showIf(['hero', 'gear', 'pets', 'skins', 'items'])}>
         {strip}
       </div>
@@ -80,7 +80,7 @@ export function BuildPage({ nav: { mobile, wideBuild, showIf }, settings, arrang
           tree={arranged}
           width={pageRoom.w}
           height={pageRoom.h}
-          folded={foldedBoxes}
+          folded={folded}
           arranging={arranging}
           onChange={(arrangement) => setSettings({ arrangement })}
           onReset={() => {

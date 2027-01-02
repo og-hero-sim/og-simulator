@@ -11,6 +11,7 @@ import { arenaDailySeed, arenaPuzzle, arenaSeedParts } from '../../engine/arena/
 import type { GameData } from '../../engine/loader';
 import { drawsFor } from '../state/ladder';
 import { today } from '../state/puzzles';
+import type { PuzzleBoxes } from '../app/useArrangement';
 import { Panel } from './Panel';
 import { type Say, LeagueTabs, practiceSeed, ArenaPlay } from './ArenaPlay';
 
@@ -62,7 +63,7 @@ function useDraws(day: string | null): { draws: ArenaDraws | undefined; failed: 
 }
 
 /** `tryOut`: a build from the Best builds page, to change and test in its league. */
-export function ArenaPage({ data, say, link = null, tryOut = null }: { data: GameData; say: Say; link?: string | null; tryOut?: { league: string; entry: ArenaEntry } | null }) {
+export function ArenaPage({ boxes, data, say, link = null, tryOut = null }: { boxes: PuzzleBoxes; data: GameData; say: Say; link?: string | null; tryOut?: { league: string; entry: ArenaEntry } | null }) {
   /** `opening`: what the page was opened with isn't in yet. */
   const [{ seed, opening, shown }, setAt] = useState<{ seed: string; opening: boolean; shown?: ArenaEntry }>(() =>
     tryOut ? { seed: arenaDailySeed(tryOut.league, today()), opening: false, shown: tryOut.entry } : { seed: seedIn(link) ?? arenaOpened(data, null).seed, opening: true });
@@ -100,5 +101,5 @@ export function ArenaPage({ data, say, link = null, tryOut = null }: { data: Gam
         )}
       </Panel>
     );
-  return <ArenaPlay key={seed} data={data} puzzle={puzzle} shown={shown} onSeed={go} say={say} />;
+  return <ArenaPlay key={seed} boxes={boxes} data={data} puzzle={puzzle} shown={shown} onSeed={go} say={say} />;
 }

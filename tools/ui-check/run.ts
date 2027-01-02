@@ -18,7 +18,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, preview } from 'vite';
 import { openBrowser } from './browser';
-import { animations, arenaPuzzles, arranged, buildLadder, checksAndShare, itemDetails, ladderResults, buildWindows, fightResult, firstVisit, gearList, look, columnBorder, buildList, manyBuilds, puzzle, raidResult, touchBuild, tryOuts, returning, type Screen, SCREENS, tour, zoomed } from './flows';
+import { animations, arenaPuzzles, arranged, arrangedPuzzles, buildLadder, checksAndShare, itemDetails, ladderResults, buildWindows, fightResult, firstVisit, gearList, look, columnBorder, buildList, manyBuilds, puzzle, raidResult, touchBuild, tryOuts, returning, type Screen, SCREENS, tour, zoomed } from './flows';
 import { FIX, type Problem } from './rules';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -132,6 +132,7 @@ const jobs = screens.flatMap((screen) => {
     ['ladder', returning('compact'), buildLadder],
     ['ladderResults', returning('compact'), ladderResults],
     ['arranged', returning('compact'), arranged],
+    ['arrangedPuzzles', returning('compact'), arrangedPuzzles],
   ];
   return flows.filter(([name]) => !flowOnly || flowOnly.split(',').includes(name)).map(([name, storage, flow]) => ({ name, run: () => visit(screen, storage, flow) }));
 });
