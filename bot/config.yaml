@@ -115,6 +115,19 @@ suggestions:
     # How often the forum and the audit log are checked for changes.
     every_min: 60
 
+# The ask-claude channel (owner, 2027-01-02): every message gets a "thinking" note at once, then Claude's answer (README, "Ask Claude").
+ask_claude:
+  channel_id: "1588778127994130516"
+  # Starts every note; tools/ask-claude finds the notes by it.
+  mark: "💭"
+  thinking: Thinking… I'll reply here when I have the answer.
+  # Said when CLAUDE_WAKE_URL isn't set, so Claude only comes by every two hours.
+  thinking_slow: Thinking… I'll reply here within about two hours.
+  # Claude can be woken 30 times an hour at most, so not below 120. One visit answers every message that's waiting.
+  wake_every_s: 120
+  # After a restart, messages up to this old without an answer get their note.
+  catch_up_hours: 24
+
 # Video submissions (owner, 2026-12-28): the bot makes the videos of each new forum post smaller, sends them with the
 # pictures as one ZIP to #mod-channel (pinging SUGGESTIONS_REVIEWER_IDS), and reacts to the post. No Claude tokens.
 videos:
