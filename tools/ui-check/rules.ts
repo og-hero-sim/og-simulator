@@ -240,7 +240,7 @@ export function measure({ locked }: MeasureOptions): Problem[] {
   }
 
   // --- a dialog with parts of the page lying on it: it was put in a box that stays under them (2027-01-02, the bag on the box about a build's cost)
-  for (const d of document.querySelectorAll('[role=dialog][aria-modal=true]')) {
+  for (const d of document.querySelectorAll('.dialog[aria-modal=true]')) {
     if (!visible(d)) continue;
     const r = d.getBoundingClientRect();
     for (let i = 1; i < 100; i++) {
