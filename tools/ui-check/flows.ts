@@ -703,7 +703,9 @@ export async function checksAndShare(page: Page, screen: Screen, take: Take) {
       await pop.waitFor({ state: 'hidden' });
     }
     await page.mouse.move(2, 2);
-    await take('two-heroes-blessings');
+    // As much room beside the tiles as over them: once a button's own padding took the width their numbers need (2027-01-02).
+    const [over, beside] = await page.locator('.setup-hero .blessing-line').first().evaluate((el) => [getComputedStyle(el).paddingTop, getComputedStyle(el).paddingLeft].map(parseFloat) as [number, number]);
+    await take('two-heroes-blessings', { extra: beside > over + 1 ? [{ rule: 'uneven', what: 'the blessing tiles', detail: `${beside}px beside them, ${over}px over them` }] : [] });
   }
   if (phone) await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();

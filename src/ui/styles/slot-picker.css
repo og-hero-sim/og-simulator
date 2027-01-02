@@ -68,7 +68,7 @@
 .second-hero { margin-top: 8px; }
 
 /* Blessings popout (user, 2026-12-13): the 5 slots on the left, the picked slot's blessing, rarity and value on the right. */
-.blessing-line { display: block; width: 100%; margin-top: 6px; padding: 3px; container-type: inline-size; background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
+button.blessing-line { display: block; width: 100%; margin-top: 6px; padding: 3px; container-type: inline-size; background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
 /* One row of five: the picture over its value, or beside it where the box is wide. Very big text goes to a second row (3 and 2) instead of being cut. */
 .blessing-chips { display: flex; flex-wrap: wrap; gap: 3px; font-size: calc(10.5px * var(--fs, 1)); }
 .blessing-half { flex: var(--n) 1 calc(var(--n) * 3.3em + (var(--n) - 1) * 3px); min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; }
