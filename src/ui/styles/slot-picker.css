@@ -145,7 +145,7 @@
   .item-dock.compare { display: flex; flex-direction: column; }
   .panel.item-panel.compare .item-dock > .item-drawer { flex: 0 1 auto; min-height: 0; }
   .panel.item-panel.compare .item-dock > .item-drawer:first-child { flex: none; max-height: calc(50vh - 90px); }
-  .panel.item-panel.compare .item-dock > .item-drawer + .item-drawer { border-left: none; }
+  .panel.item-panel.compare .item-dock > .item-drawer + .item-drawer { border-left: none; border-top: 1px solid var(--border-strong); }
 }
 /* The stats on one line (user, 2026-12-14): icon + value each; a click opens where it comes from under the line. */
 .idr-stats { display: flex; flex-wrap: wrap; gap: 4px; }
