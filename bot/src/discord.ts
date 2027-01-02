@@ -72,6 +72,7 @@ export class Bot {
     if (finished) return finished;
     if (m.author.bot) return;
     if (this.ctx.videos?.onMessage(m)) return;
+    if (!m.system && this.ctx.suggestionsForum?.has(m.channel as { parentId?: string | null })) return this.ctx.waker?.soon('suggestions');
     if (await this.ctx.ask?.onMessage(m)) return;
     return this.tickets.onMessage(m);
   }

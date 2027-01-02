@@ -123,10 +123,13 @@ ask_claude:
   thinking: Thinking… I'll reply here when I have the answer.
   # Said when CLAUDE_WAKE_URL isn't set, so Claude only comes by every two hours.
   thinking_slow: Thinking… I'll reply here within about two hours.
-  # Claude can be woken 30 times an hour at most, so not below 120. One visit answers every message that's waiting.
-  wake_every_s: 120
   # After a restart, messages up to this old without an answer get their note.
   catch_up_hours: 24
+
+# Waking Claude for #ask-claude and for new posts and replies in the suggestions forum (owner, 2027-01-02). It can be woken 30
+# times an hour at most, both places together, so a bit over two minutes. One visit covers everything that's waiting.
+claude_wake:
+  every_s: 130
 
 # Video submissions (owner, 2026-12-28): the bot makes the videos of each new forum post smaller, sends them with the
 # pictures as one ZIP to #mod-channel (pinging SUGGESTIONS_REVIEWER_IDS), and reacts to the post. No Claude tokens.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Saves the address and token that wake Claude for the ask-claude channel, then restarts the bot. Run on the server:
+# Saves the address and token that wake Claude for the ask-claude channel and the suggestions forum (one for both), then restarts the bot. Run on the server:
 #   sudo bash /opt/og-bot/repo/bot/deploy/set-claude-wake.sh
 # It asks for both; the token isn't shown while you paste it.
 set -euo pipefail

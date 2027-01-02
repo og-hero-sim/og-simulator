@@ -21,31 +21,14 @@ export interface Asked {
 
 interface AskDeps {
   cfg: AskConfig;
-  /** Where to knock to wake Claude. null: not set up, so Claude only comes by on its schedule. */
-  wake: (() => Promise<void>) | null;
+  /** Wakes Claude (wake.ts). null: not set up, so Claude only comes by on its schedule. */
+  wake: (() => void) | null;
   /** The newest messages of the channel. */
   latest: () => Promise<Asked[]>;
-  problem: (e: unknown) => Promise<unknown>;
   now?: () => number;
 }
 
-/**
- * Starts the scheduled task Claude answers from. The players' words are never in the request: Claude reads them from Discord,
- * marked as what players wrote.
- */
-export const wakeBy = (url: string, token: string, fetchFn: typeof fetch = fetch) => async (): Promise<void> => {
-  const res = await fetchFn(url, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'anthropic-version': '2026-10-21', 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: 'There are new messages in the ask-claude channel.' }),
-  });
-  if (!res.ok) throw new Error(`Waking Claude failed (${res.status}).`);
-};
-
 export class AskClaude {
-  private lastWake = -Infinity;
-  private timer: NodeJS.Timeout | null = null;
-
   constructor(private d: AskDeps) {}
 
   private now = () => (this.d.now ?? Date.now)();
@@ -54,7 +37,7 @@ export class AskClaude {
   async onMessage(m: Asked): Promise<boolean> {
     if (m.channelId !== this.d.cfg.channel_id) return false;
     if (m.author.bot || m.system) return true;
-    this.wakeSoon();
+    this.d.wake?.();
     await this.think(m);
     return true;
   }
@@ -67,27 +50,7 @@ export class AskClaude {
     const answered = new Set(all.filter((m) => m.author.bot).map((m) => m.reference?.messageId));
     const missed = all.filter((m) => !m.author.bot && !m.system && !answered.has(m.id) && this.now() - m.createdTimestamp < this.d.cfg.catch_up_hours * 3_600_000);
     if (!missed.length) return;
-    this.wakeSoon();
+    this.d.wake?.();
     for (const m of missed.sort((a, b) => a.createdTimestamp - b.createdTimestamp)) await this.think(m);
-  }
-
-  /** Wakes Claude now, or as soon as it's allowed again: one visit answers everything that's waiting. */
-  private wakeSoon(): void {
-    if (!this.d.wake || this.timer) return;
-    const wait = this.lastWake + this.d.cfg.wake_every_s * 1000 - this.now();
-    if (wait <= 0) return void this.wakeNow();
-    this.timer = setTimeout(() => {
-      this.timer = null;
-      void this.wakeNow();
-    }, wait);
-  }
-
-  private async wakeNow(): Promise<void> {
-    this.lastWake = this.now();
-    try {
-      await this.d.wake!();
-    } catch (e) {
-      await this.d.problem(e);
-    }
   }
 }
