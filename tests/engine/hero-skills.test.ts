@@ -246,7 +246,7 @@ describe('mechanics for hero skills', () => {
   it('min_event_amount: On Over Heal only fires with overheal (Fairy Wisdom)', () => {
     const data = withSkill(['{ trigger: on_heal, watch: any, min_event_amount: 0, target: player, action: apply_status, status: focus, stacks: 3 }']);
     expect(fightWith(data, ['potion'], {}, 2.05).player.statuses.focus).toBe(6); // full HP: every heal overheals
-    expect(fightWith(data, ['bloodstone', 'potion'], {}, 2.05, '').player.statuses.focus ?? 0).toBe(0);
+    expect(fightWith(data, ['halfstone', 'potion'], {}, 2.05, '').player.statuses.focus ?? 0).toBe(0);
   });
 
   it('stun rate raises the chance to Stun itself, it adds no points (Electrostatic Force)', () => {

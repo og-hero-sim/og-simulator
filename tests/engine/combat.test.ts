@@ -284,9 +284,8 @@ describe('item effects in battle', () => {
     close(r.enemy.block, 1_000_000 - 100_000 - 100_000);
   });
 
-  it('heals up to max HP and never lets my own HP loss kill me', () => {
+  it('heals up to max HP', () => {
     expect(fight(['potion'], {}, { durationS: 3 }).items.potion0!.healing).toBe(0);
-    expect(fight(['bloodstone'], {}, { durationS: 1 }).player.hp).toBe(DATA_.config!.combat.self_hp_loss_floor);
     expect(fight(['halfstone', 'potion'], {}, { durationS: 3 }).items.potion1!.healing).toBeCloseTo(300_000);
   });
 

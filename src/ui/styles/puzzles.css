@@ -165,7 +165,8 @@
 .arena-look.fought { width: min(1240px, calc(100vw - 24px)); }
 .arena-look.fought .arena-look-in { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 18px; }
 .arena-look.fought .best-bag { height: min(290px, 45vh); }
-.battle-chips-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.battle-chips-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 6px; }
+.battle-chips-head > :last-child { margin-left: auto; }
 .battle-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 3px; max-height: 118px; overflow: auto; margin-bottom: 12px; }
 .battle-chip { padding: 3px 0; border-radius: 6px; border: 1px solid var(--border); background: var(--panel-2); font-size: calc(12px * var(--fs, 1)); font-variant-numeric: tabular-nums; line-height: 18px; }
 .battle-chip.good { color: var(--ok); }

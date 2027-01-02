@@ -214,6 +214,8 @@ class Battle implements EffectApi {
   private readonly readyAt = new Map<string, number>();
   private readonly bumps = new Map<string, number>();
   private readonly rateCounts = new Map<string, number>();
+  /** Items whose "Lose HP" couldn't be paid the last time its trigger went off: what the HP buys doesn't happen either. */
+  private readonly unpaid = new Set<string>();
   private readonly hpArmed = new Map<string, boolean>();
   /** Recasts ("activate again") per item this tick (weapon spells' recasts wait in the hit queue, weaponSlot). */
   private recastCounts = { tick: -1, counts: new Map<string, number>() };
@@ -1561,9 +1563,12 @@ class Battle implements EffectApi {
     this.logOn && this.emitLog({ type: 'block_removed', side: owner.side, source: owner.id, amount: removed, detail: `${owner.name} removes ${Math.round(removed)} block` });
   }
 
-  loseHp(target: Combatant, amount: number, owner: CombatItem) {
-    if (this.fightOver) return;
-    const all = Math.max(0, Math.min(amount, target.hp - this.cfg.combat.self_hp_loss_floor));
+  /** False when the HP isn't there to pay (config self_hp_loss_short: skip): nothing is lost then. */
+  loseHp(target: Combatant, amount: number, owner: CombatItem): boolean {
+    if (this.fightOver) return true;
+    const most = target.hp - this.cfg.combat.self_hp_loss_floor;
+    if (amount > most && owner.side === target.side && this.cfg.combat.self_hp_loss_short === 'skip') return false;
+    const all = Math.max(0, Math.min(amount, most));
     const later = this.delayedPart(target, all);
     const lost = all - later;
     target.hp -= lost;
@@ -1573,6 +1578,7 @@ class Battle implements EffectApi {
     this.checkHp(target);
     if (lost > 0 && owner.side === target.side) this.emit('on_self_hp_loss', target.side, owner, 0, undefined, lost);
     if (lost > 0) this.emit('on_hp_lost', target.side, undefined, 0, undefined, lost);
+    return true;
   }
 
   effectDamage(owner: CombatItem, target: Combatant, amount: number, type: 'effect' | 'weapon' = 'effect', canCrit?: { bonusPct: number }, flat = false) {
@@ -2156,6 +2162,7 @@ class Battle implements EffectApi {
     const scale = effect.per_dot ? this.perDot(owner, effect) : 1;
     if (scale === 0) return;
     if (this.sealed(owner) && !(ev === owner && OWN_SKILL_TRIGGERS.has(effect.trigger) && !this.skillSealed(owner))) return;
+    if (this.unpaid.size && effect.action !== 'lose_hp' && this.unpaid.has(`${owner.id}:${effect.trigger}`)) return;
     const key = `${owner.id}#${index}`;
     const limitKey = effect.limit?.shared ? this.limitKey(owner, effect, index) : key;
     if (effect.limit && (this.limitCounts.get(limitKey) ?? 0) >= effect.limit.per_battle) return;
@@ -2567,6 +2574,16 @@ class Battle implements EffectApi {
       if (b.item !== it) continue;
       it.dynamic[b.stat] -= b.amount;
       this.untilHit.splice(i, 1);
+    }
+  }
+
+  /** Whether an item's "Lose HP" was paid this time; one that wasn't doesn't count as an activation that raises the cost. */
+  paid(owner: CombatItem, effect: ItemEffect, index: number, paid: boolean) {
+    const key = `${owner.id}:${effect.trigger}`;
+    if (paid) this.unpaid.delete(key);
+    else {
+      this.unpaid.add(key);
+      if (effect.value_growth !== undefined) this.bumps.set(`growth:${owner.id}#${index}`, this.bumps.get(`growth:${owner.id}#${index}`)! - 1);
     }
   }
 

@@ -14,6 +14,7 @@ import { buildSynergyReport } from '../../engine/effects/synergy';
 import type { GameData } from '../../engine/loader';
 import type { EnemyBuild } from '../../engine/model';
 import { shopItemsFor } from '../../engine/optimizer/arrange';
+import { buildHeroIds } from '../../engine/loadout';
 import { opponentOf } from '../../engine/placement/score';
 import { freshSeed } from '../../engine/rng';
 import { aggregateStats } from '../../engine/stats';
@@ -375,7 +376,7 @@ export function ArenaPlay({ data, puzzle, shown, onSeed, say }: { data: GameData
             </div>
             {battles && fought && (
               <div>
-                <BattlePicker key={rivals.indexOf(seeing)} data={data} battles={battles.map((f) => ({ won: f.won, text: `${f.duration.toFixed(1)}s` }))} run={(i) => arenaFight(data, fought.side, seeing, battles[i]!)} enemy={seeing.name} all={{ share: mine[rivals.indexOf(seeing)]!, of: fought.of[rivals.indexOf(seeing)]! }} />
+                <BattlePicker key={rivals.indexOf(seeing)} data={data} battles={battles.map((f) => ({ won: f.won, text: `${f.duration.toFixed(1)}s` }))} run={(i, watch) => arenaFight(data, fought.side, seeing, battles[i]!, watch)} heroes={buildHeroIds(loadoutOf(data, fought.side))} enemies={[opponentOf(seeing.profile, seeing.layout, seeing.name)]} all={{ share: mine[rivals.indexOf(seeing)]!, of: fought.of[rivals.indexOf(seeing)]! }} />
               </div>
             )}
           </div>

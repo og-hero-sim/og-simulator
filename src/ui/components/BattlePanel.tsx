@@ -16,8 +16,9 @@ import { formatShown } from '../../engine/numbers';
 import { type EnemyInput, enemyKind, hasPlayerItems } from '../../engine/combat/enemy';
 import { BattleBreakdown } from './BattleBreakdown';
 import { BattleReplay } from './BattleReplay';
-import { Chip, StatTile, StatusChip, StatusIcon, Thumb } from './Chips';
-import { replayIcon, statusIcon } from '../assets';
+import { StatTile, StatusChip, StatusIcon, Thumb } from './Chips';
+import { statusIcon } from '../assets';
+import { AnimationsSwitch } from './AnimationsSwitch';
 import type { GameData } from '../../engine/loader';
 import { Panel } from './Panel';
 import { NumInput } from './NumInput';
@@ -405,12 +406,7 @@ export function BattlePanel({
         <button className="primary" onClick={run} disabled={!!blocked || running || (fights === 1 ? !b.enemy : (b.enemies?.length ?? 0) !== fights)}>
           {running ? 'Running…' : b.runs > 1 ? `Run ${b.runs} battles` : 'Run battle'}
         </button>
-        <Chip
-          src={replayIcon()}
-          name="Animations"
-          title="Watch the fight after it has run"
-          toggle={{ on: settings.battleAnimations, label: 'Battle animations', onChange: (battleAnimations) => setSettings({ battleAnimations }) }}
-        />
+        <AnimationsSwitch />
         <span className="small muted">{blocked ?? (fights === 1 && !b.enemy ? 'Pick an opponent first.' : 'Saved with the build.')}</span>
       </div>
       )}

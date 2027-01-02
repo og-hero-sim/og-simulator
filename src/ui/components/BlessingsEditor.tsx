@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { PHONE, useMedia } from '../useMedia';
 import { Chips, SlotHost } from './SlotPopout';
 import type { GameData, Hero } from '../../engine/loader';
-import { type BlessingValue, PetRarity, type Profile, type Rarity } from '../../engine/model';
+import { type BlessingValue, PetRarity, type Profile, RARITIES, type Rarity } from '../../engine/model';
 import { blessingText } from '../state/blessingText';
 import { rarityColor } from './BagGrid';
 import { TrashIcon } from './BuildPicker';
@@ -33,6 +33,37 @@ const MaxBlessing = ({ def, now, onMax }: { def: { name: string; values: Partial
   );
 };
 const inRange = (v: BlessingValue, x: number) => ('value' in v ? Math.abs(v.value - x) < 1e-9 : x >= Math.min(v.min, v.max) - 1e-9 && x <= Math.max(v.min, v.max) + 1e-9);
+/** What a blessing gets when its rarity is picked: the middle of that rarity's range, or its one value (Discord suggestion, 2027-01-02). */
+const middle = (v: BlessingValue) => ('value' in v ? v.value : Math.round(((v.min + v.max) / 2) * 100) / 100);
+/**
+ * The rarity a typed value belongs to (Discord suggestion, 2027-01-02). Two rarities share the number between them (10% is
+ * the best Legendary and the worst Mythic): `was` keeps it, otherwise it's the higher one.
+ */
+function rarityOf(def: Blessing, value: number, was: Rarity): Rarity {
+  if (def.values[was] && inRange(def.values[was], value)) return was;
+  const all = RARITIES.filter((r) => def.values[r]);
+  const lowest = (v: BlessingValue) => ('value' in v ? v.value : Math.min(v.min, v.max));
+  return all.filter((r) => value >= lowest(def.values[r]!) - 1e-9).at(-1) ?? all[0] ?? was;
+}
+
+/** The box for a blessing's value: its rarity follows what's typed. */
+function ValueInput({ def, now, width, onChange }: { def: Blessing | undefined; now: { rarity: Rarity; value: number }; width: number; onChange: (b: { rarity: Rarity; value: number }) => void }) {
+  // The rarity when typing began: on the way to 10 the box says 1, which is Common.
+  const was = useRef(now.rarity);
+  return (
+    <NumInput
+      step="any"
+      value={now.value}
+      aria-label="Blessing value"
+      style={{ width }}
+      onFocus={() => (was.current = now.rarity)}
+      onChange={(e) => {
+        const value = Number(e.target.value);
+        onChange({ value, rarity: def ? rarityOf(def, value, was.current) : now.rarity });
+      }}
+    />
+  );
+}
 
 /** What a blessing does: its own words, and for a hero's own (unique) one the skill it changes with that skill's text (Discord suggestion, 2026-12-30). */
 function BlessingText({ def, value, data }: { def: Blessing; value: number; data: GameData }) {
@@ -120,8 +151,7 @@ export function BlessingsEditor({ hero, owned, data, update, account = false, op
                 const d = data.blessings.get(v)!;
                 const r = (Object.keys(d.values)[0] ?? 'common') as Rarity;
                 const val = d.values[r];
-                // Fixed values (unique blessings) are the only possible value (user, 2026-11-06).
-                setB({ id: d.id, rarity: r, ...(val && 'value' in val ? { value: val.value } : {}) });
+                setB({ id: d.id, rarity: r, ...(val ? { value: middle(val) } : {}) });
               }}
             />
             <PicSelect
@@ -132,7 +162,7 @@ export function BlessingsEditor({ hero, owned, data, update, account = false, op
               options={Object.keys(def?.values ?? {}).map((r) => ({ value: r, label: cap(r), color: rarityColor(r) }))}
               onChange={(r) => {
                 const val = def?.values[r as Rarity];
-                setB({ rarity: r as Rarity, ...(val && 'value' in val ? { value: val.value } : {}) });
+                setB({ rarity: r as Rarity, ...(val ? { value: middle(val) } : {}) });
               }}
             />
             {range && 'value' in range ? (
@@ -146,7 +176,7 @@ export function BlessingsEditor({ hero, owned, data, update, account = false, op
                 )}
               </>
             ) : (
-              <NumInput step="any" value={b.value} aria-label="Blessing value" style={{ width: 64 }} onChange={(e) => setB({ value: Number(e.target.value) })} />
+              <ValueInput def={def} now={b} width={64} onChange={setB} />
             )}
             <span className={`blessing-unit ${range && !inRange(range, b.value) ? 'field-warn' : 'muted'}`} title={`${def ? blessingHow(def, data) : ''}${range ? `\nPossible: ${showRange(range)}` : ''}`}>
               {def?.unit === 'pct' ? '%' : def?.unit === 'seconds' ? 's' : ''}
@@ -173,7 +203,7 @@ export function BlessingsEditor({ hero, owned, data, update, account = false, op
               if (!free) return;
               const r = (Object.keys(free.values)[0] ?? 'common') as Rarity;
               const v = free.values[r]!;
-              h.blessings = { level, equipped: [...(h.blessings?.equipped ?? []), { id: free.id, rarity: r, value: 'value' in v ? v.value : v.min }] };
+              h.blessings = { level, equipped: [...(h.blessings?.equipped ?? []), { id: free.id, rarity: r, value: middle(v) }] };
             })
           }
         >
@@ -207,7 +237,7 @@ function BlessingsPopout({ hero, owned, profile, data, update, account, choices,
     const d = data.blessings.get(id)!;
     const keep = b && d.values[b.rarity] ? b.rarity : ((Object.keys(d.values)[0] ?? 'common') as Rarity);
     const val = d.values[keep]!;
-    const value = 'value' in val ? val.value : b && b.id === id ? b.value : val.min;
+    const value = b && b.id === id && !('value' in val) ? b.value : middle(val);
     if (sel !== null) setB({ id, rarity: keep, value });
     else {
       edit((h) => void (h.blessings = { level, equipped: [...(h.blessings?.equipped ?? []), { id, rarity: keep, value }] }));
@@ -342,7 +372,7 @@ function BlessingsPopout({ hero, owned, profile, data, update, account, choices,
                     value={b.rarity}
                     onPick={(r) => {
                       const val = def.values[r as Rarity];
-                      setB({ rarity: r as Rarity, ...(val && 'value' in val ? { value: val.value } : {}) });
+                      setB({ rarity: r as Rarity, ...(val ? { value: middle(val) } : {}) });
                     }}
                   />
                 </div>
@@ -362,7 +392,7 @@ function BlessingsPopout({ hero, owned, profile, data, update, account, choices,
                     </span>
                   ) : (
                     <label className={range && !inRange(range, b.value) ? 'field-warn' : undefined}>
-                      <NumInput step="any" value={b.value} aria-label="Blessing value" style={{ width: 70 }} onChange={(e) => setB({ value: Number(e.target.value) })} />
+                      <ValueInput key={`${sel} ${b.id}`} def={def} now={b} width={70} onChange={setB} />
                       {unit(def)}
                       {range && <span className="muted blessing-range"> {showRange(range)}</span>}
                     </label>
