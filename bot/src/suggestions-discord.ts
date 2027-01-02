@@ -4,6 +4,7 @@
  */
 import type { Client, ForumChannel, Message, MessageSnapshot, ThreadChannel } from 'discord.js';
 import type { LivePost } from './leaderboard';
+import { suggestedBy } from './suggested-by';
 import { type FinishedPost, isDoneReply } from './suggestions-done';
 import { type Forum, type ForumFile, type ForumMessage, type ForumPost, type SuggestionsConfig, buildExport, exportMessage } from './suggestions';
 import { errorText } from './words';
@@ -218,15 +219,19 @@ export function discordForum(client: Client, forumId: string, doneEmoji: string,
       const out: LivePost[] = [];
       for (const t of (await posts()).threads.values()) {
         let approved: boolean | null = null;
+        // A post the bot made in #ask-claude counts for the player it's from; the first name saved stays, so never save the bot's.
+        const ours = t.ownerId === client.user?.id;
+        let authorId = ours ? null : t.ownerId;
         try {
           const first = await firstMessage(t);
           const thumb = first?.reactions.cache.find((r) => r.emoji.name === doneEmoji);
+          if (ours && first) authorId = suggestedBy(first.content);
           // Without its first message there's nothing to look at: what was known before stays.
           if (first) approved = isMarked(first) || (!!thumb && thumbsFrom.length > 0 && [...(await thumb.users.fetch()).keys()].some((id) => thumbsFrom.includes(id)));
         } catch {
           /* couldn't be read this time: keep what was known */
         }
-        out.push({ id: t.id, title: t.name, authorId: t.ownerId, approved });
+        out.push({ id: t.id, title: t.name, authorId, approved });
       }
       return out;
     },
