@@ -10,6 +10,10 @@ import { makePuzzle } from '../../engine/placement/puzzle';
 import type { ArenaEntry } from '../../engine/arena/league';
 import { today } from '../state/puzzles';
 import { canAnimate } from '../leaving';
+import { type PuzzleBoxes, usePuzzleBoxes } from '../app/useArrangement';
+import { useMedia } from '../useMedia';
+import { useSettings } from '../settings';
+import { ArrangeButton } from './ArrangeLayer';
 import { ArenaPage } from './ArenaPage';
 import { BestBuilds } from './BestBuilds';
 import { BuildLadder } from './BuildLadder';
@@ -44,7 +48,12 @@ export function PuzzlePage({ data, say, link = null }: { data: GameData; say: (t
   const [kind, setKind] = useState<Kind>(() => firstKind(link));
   /** A build opened from Best builds or the ladder, and how many were (each opens fresh). */
   const [tryOut, setTryOut] = useState<{ league: string; entry: ArenaEntry; n: number } | null>(null);
+  const settings = useSettings();
+  const wide = useMedia('(min-width: 1481px)');
+  const isPuzzle = kind === 'placement' || kind === 'arena';
+  const boxes = usePuzzleBoxes({ settings, shown: wide && isPuzzle, shop: kind === 'arena' });
   const show = (k: Kind) => {
+    boxes.setArranging(false);
     setKind(k);
     remember(KIND_KEY, k);
   };
@@ -60,22 +69,25 @@ export function PuzzlePage({ data, say, link = null }: { data: GameData; say: (t
   }, [ready]);
   return (
     <div className="main puzzle fit-page">
-      <div className="tabs puzzle-kinds" role="tablist" aria-label="Puzzles">
-        {KINDS.map((k) => (
-          <button key={k.id} role="tab" aria-selected={k.id === kind} className={k.id === kind ? 'active' : ''} title={k.title} onClick={() => (setTryOut(null), show(k.id))}>
-            {k.name}
-          </button>
-        ))}
+      <div className="puzzle-top">
+        <div className="tabs puzzle-kinds" role="tablist" aria-label="Puzzles">
+          {KINDS.map((k) => (
+            <button key={k.id} role="tab" aria-selected={k.id === kind} className={k.id === kind ? 'active' : ''} title={k.title} onClick={() => (setTryOut(null), show(k.id))}>
+              {k.name}
+            </button>
+          ))}
+        </div>
+        {wide && isPuzzle && <ArrangeButton arranging={boxes.arranging} onToggle={() => (boxes.arranging ? boxes.setArranging(false) : boxes.startArranging())} />}
       </div>
-      {ready && kind === 'placement' && <PlacementPuzzle data={data} say={say} link={forThis} />}
-      {ready && kind === 'arena' && <ArenaPage key={tryOut?.n ?? 0} data={data} say={say} link={tryOut ? null : forThis} tryOut={tryOut} />}
+      {ready && kind === 'placement' && <PlacementPuzzle boxes={boxes} data={data} say={say} link={forThis} />}
+      {ready && kind === 'arena' && <ArenaPage key={tryOut?.n ?? 0} boxes={boxes} data={data} say={say} link={tryOut ? null : forThis} tryOut={tryOut} />}
       {ready && kind === 'best' && <BestBuilds data={data} onTry={tryIt} />}
       {ready && kind === 'ladder' && <BuildLadder data={data} onTry={tryIt} />}
     </div>
   );
 }
 
-function PlacementPuzzle({ data, say, link = null }: { data: GameData; say: (text: string, error?: boolean | 'brief') => void; link?: string | null }) {
+function PlacementPuzzle({ boxes, data, say, link = null }: { boxes: PuzzleBoxes; data: GameData; say: (text: string, error?: boolean | 'brief') => void; link?: string | null }) {
   const [first] = useState(() => opened(data, link));
   const [seed, setSeed] = useState(first.seed);
   useEffect(() => {
@@ -83,5 +95,5 @@ function PlacementPuzzle({ data, say, link = null }: { data: GameData; say: (tex
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const puzzle = useMemo(() => makePuzzle(data, seed), [data, seed]);
-  return <PuzzlePlay key={seed} data={data} puzzle={puzzle} shown={seed === first.seed ? first.shown : undefined} onSeed={setSeed} say={say} />;
+  return <PuzzlePlay key={seed} boxes={boxes} data={data} puzzle={puzzle} shown={seed === first.seed ? first.shown : undefined} onSeed={setSeed} say={say} />;
 }

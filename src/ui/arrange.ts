@@ -1,11 +1,15 @@
 /**
- * The Build page's boxes where a player put them (Discord suggestion, 2026-12-27; owner: "Customization is the move").
+ * The Build page's and the puzzles' boxes where a player put them (Discord suggestions, 2026-12-27 and 2027-01-02; owner:
+ * "Customization is the move").
  * The page is a set of nested rows and columns, so the boxes always fill it: none overlaps another, none leaves the
  * window. Moving a box takes it out of its row or column and puts it beside another one; the others make room.
  */
 export const BOXES = ['build', 'hero', 'pets', 'skins', 'links', 'gear', 'bag', 'items', 'details'] as const;
-export type BoxId = (typeof BOXES)[number];
-export const BOX_NAMES: Record<BoxId, string> = { build: 'Build', hero: 'Hero', pets: 'Pets', skins: 'Skins', links: 'Skill links', gear: 'Gear', bag: 'Bag', items: 'Items', details: 'Item details' };
+/** A puzzle's own boxes: the scores, the breakdown or the picked item under them, the bag with what's over it, and an arena puzzle's shop. */
+const PUZZLE_BOXES = ['score', 'info', 'play'] as const;
+const ARENA_BOXES = [...PUZZLE_BOXES, 'items'] as const;
+export type BoxId = (typeof BOXES)[number] | (typeof PUZZLE_BOXES)[number];
+export const BOX_NAMES: Record<BoxId, string> = { score: 'Score', info: 'Breakdown and item', play: 'Bag', build: 'Build', hero: 'Hero', pets: 'Pets', skins: 'Skins', links: 'Skill links', gear: 'Gear', bag: 'Bag', items: 'Items', details: 'Item details' };
 /** Item details can stay out: they open over the left side then, as always. */
 export const OPTIONAL: BoxId[] = ['details'];
 
@@ -30,7 +34,7 @@ export const GAP = 12;
 /** A folded box keeps its title bar. */
 const FOLDED_H = 46;
 /** Less than this and a box can't be used. Pets, Skins, Skill links and Gear have the same room round their slots at their smallest (Discord suggestion, 2027-01-02). */
-const MIN: Record<BoxId, [number, number]> = { build: [300, 92], hero: [170, 92], pets: [180, 120], skins: [112, 120], links: [112, 120], gear: [190, 178], bag: [360, 250], items: [250, 220], details: [220, 140] };
+const MIN: Record<BoxId, [number, number]> = { build: [300, 92], hero: [170, 92], pets: [180, 120], skins: [112, 120], links: [112, 120], gear: [190, 178], bag: [360, 250], items: [250, 220], details: [220, 140], score: [290, 200], info: [290, 150], play: [400, 340] };
 
 const isBox = (n: Node): n is { box: BoxId; size: number } => 'box' in n;
 const share = (n: Node) => Math.max(0.0001, n.size);
@@ -41,12 +45,12 @@ export function boxesIn(n: Node): BoxId[] {
 
 /** The boxes as they are before anyone moves one, from sizes in px. */
 export function usualPlaces(opts: { gearList?: boolean; sideBySide?: boolean; size?: (id: BoxId) => { w: number; h: number } | null } = {}): Node {
-  const usual: Record<BoxId, [number, number]> = { build: [1000, 96], hero: [240, 110], pets: [240, 150], skins: [240, 140], links: [240, 140], gear: [240, 180], bag: [740, 640], items: [600, 800], details: [240, 300] };
-  const px = (id: BoxId) => {
+  const usual: Record<(typeof BOXES)[number], [number, number]> = { build: [1000, 96], hero: [240, 110], pets: [240, 150], skins: [240, 140], links: [240, 140], gear: [240, 180], bag: [740, 640], items: [600, 800], details: [240, 300] };
+  const px = (id: (typeof BOXES)[number]) => {
     const s = opts.size?.(id);
     return s && s.w > 0 && s.h > 0 ? s : { w: usual[id][0], h: usual[id][1] };
   };
-  const b = (id: BoxId, dir: Dir): Node => ({ box: id, size: dir === 'row' ? px(id).w : px(id).h });
+  const b = (id: (typeof BOXES)[number], dir: Dir): Node => ({ box: id, size: dir === 'row' ? px(id).w : px(id).h });
   const pair: Node[] = opts.sideBySide ? [{ dir: 'row', size: px('skins').h, of: [b('skins', 'row'), b('links', 'row')] }] : [b('skins', 'col'), b('links', 'col')];
   const left: Node = { dir: 'col', size: px('hero').w, of: [b('hero', 'col'), b('pets', 'col'), ...pair, ...(opts.gearList ? [] : [b('gear', 'col')])] };
   const middle: Node = { dir: 'row', size: px('bag').h, of: [left, b('bag', 'row')] };
@@ -55,6 +59,14 @@ export function usualPlaces(opts: { gearList?: boolean; sideBySide?: boolean; si
     size: 1,
     of: [{ dir: 'col', size: px('hero').w + px('bag').w + GAP, of: [b('build', 'col'), middle, ...(opts.gearList ? [b('gear', 'col')] : [])] }, b('items', 'row')],
   });
+}
+
+/** A puzzle's boxes before anyone moves one: the scores over the breakdown, the bag, and the shop if there is one. */
+export function usualPuzzlePlaces(shop: boolean, size?: (id: BoxId) => { w: number; h: number } | null): Node {
+  const px = (id: BoxId, w: number, h: number) => size?.(id) ?? { w, h };
+  const [score, play, items, page] = [px('score', 320, 420), px('play', 700, 800), px('items', 800, 800), 800];
+  const left: Node = { dir: 'col', size: score.w, of: [{ box: 'score', size: score.h }, { box: 'info', size: Math.max(1, Math.max(page, play.h) - score.h - GAP) }] };
+  return { dir: 'row', size: 1, of: [left, { box: 'play', size: play.w }, ...(shop ? [{ box: 'items' as const, size: items.w }] : [])] };
 }
 
 /** Rows in rows and columns in columns become one; a row or column of one is just that one. */
@@ -254,8 +266,10 @@ export function neighbour(boxes: Partial<Record<BoxId, Rect>>, id: BoxId, side: 
   return best;
 }
 
-/** A saved arrangement, checked: every box once, sizes that are numbers. Anything else is no arrangement. */
-export function readArrangement(raw: unknown): Node | null {
+/** A saved arrangement, checked: every box of its page once, sizes that are numbers. Anything else is no arrangement. */
+export const readArrangement = (raw: unknown) => readBoxes(raw, BOXES);
+export const readPuzzleArrangement = (raw: unknown, shop: boolean) => readBoxes(raw, shop ? ARENA_BOXES : PUZZLE_BOXES);
+function readBoxes(raw: unknown, boxes: readonly BoxId[]): Node | null {
   const seen = new Set<BoxId>();
   const go = (n: unknown, depth: number): Node | null => {
     if (!n || typeof n !== 'object' || depth > 12) return null;
@@ -264,7 +278,7 @@ export function readArrangement(raw: unknown): Node | null {
     if (size === null) return null;
     if ('box' in o) {
       const box = o.box as BoxId;
-      if (!BOXES.includes(box) || seen.has(box)) return null;
+      if (!boxes.includes(box) || seen.has(box)) return null;
       seen.add(box);
       return { box, size };
     }
@@ -273,5 +287,5 @@ export function readArrangement(raw: unknown): Node | null {
     return of.every((c): c is Node => !!c) ? { dir: o.dir, size, of } : null;
   };
   const tree = go(raw, 0);
-  return tree && BOXES.every((b) => seen.has(b) || OPTIONAL.includes(b)) ? tidy(tree) : null;
+  return tree && boxes.every((b) => seen.has(b) || OPTIONAL.includes(b)) ? tidy(tree) : null;
 }

@@ -95,7 +95,7 @@
 .lock-pic .pic-lock { width: 60%; height: 60%; min-width: 10px; min-height: 10px; opacity: 0.75; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8)); }
 .chip.chip-none { color: var(--muted); min-width: 26px; }
 .chips .chip.chip-none.on { --rc: color-mix(in srgb, var(--muted) 55%, var(--panel-2)); color: var(--text); outline: none; }
-.row.not-owned > span, .artifact-pick.not-owned .artifact-name, .bp-chip.not-owned { opacity: 0.65; }
+.row.not-owned > span, .artifact-pick.not-owned .artifact-name { opacity: 0.65; }
 .idr-artifact.not-owned .idr-art-name, .idr-artifact.not-owned .idr-art-stars { color: var(--muted); }
 
 /* The Item box over a narrow left side (sidebar hidden, user 2026-12-14): stat rows on two columns (the battle-start

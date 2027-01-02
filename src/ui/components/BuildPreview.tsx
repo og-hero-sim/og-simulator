@@ -1,136 +1,45 @@
 /**
- * A saved build at a glance (user, 2026-12-12: the eye beside each Optimize opponent): its bag, and everything
- * else that decides how it plays: heroes and stars, Dragon's Blessings, gear with the weapon's artifact, pets,
- * skins, auras and relics.
+ * A build at a glance, in pictures (user, 2026-12-12: the eye beside each Optimize opponent; a random puzzle's opponent): its bag, and
+ * everything else that decides how it plays. The same look as an arena puzzle's builds (Discord suggestion, 2027-01-02: "follow arena
+ * puzzle ui, it's much more clear"), read from any build's own profile. What it doesn't have isn't listed.
  */
-import type { ReactNode } from 'react';
 import { artifactStars, artifactStarsOf } from '../../engine/artifacts';
-import { buildBlessings, buildHeroes, type Loadout } from '../../engine/loadout';
+import { tallyText } from '../../engine/arena/league';
+import { buildBlessings, buildHeroes, buildHeroIds, type Loadout } from '../../engine/loadout';
+import { assetUrl } from '../assets';
 import { blessingValue } from '../state/blessingText';
-import { BagPreview } from './BagPreview';
-import { LockPic, Pic } from './Pic';
-import { cap } from '../words';
-
-const icon = (x: unknown) => (x as { icon?: string } | undefined)?.icon;
-const nameOf = (x: unknown, id: string) => (x as { name?: string } | undefined)?.name ?? id;
-
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="bp-row">
-      <span className="bp-label muted">{label}</span>
-      <span className="bp-items">{children}</span>
-    </div>
-  );
-}
-
-function Chip({ pic, children, title }: { pic?: string; children: ReactNode; title?: string }) {
-  return (
-    <span className="bp-chip" title={title}>
-      <Pic icon={pic} size={20} />
-      {children}
-    </span>
-  );
-}
-
-const none = <span className="muted">none</span>;
+import { Bag, BlessingRow, gearTile, heroTile, linkTile, petTile, PicRow, type Shown, skinTile } from './ArenaPics';
 
 export function BuildPreview({ loadout }: { loadout: Loadout }) {
   const { data, profile } = loadout;
+  const own = (id: string) => profile.heroes.find((h) => h.id === id);
   const heroes = buildHeroes(loadout);
-  const stars = (id: string) => profile.heroes.find((h) => h.id === id)?.stars;
-  const blessings = buildBlessings(loadout);
   const g = profile.gear;
-  const gear = [g.weapon, g.shield, ...g.rings, ...g.gloves].filter((x): x is NonNullable<typeof x> => !!x);
-  const weapon = g.weapon ? data.gear.get(g.weapon.id) : undefined;
-  const art = weapon?.artifact;
-  const pets = profile.pets.filter((p) => p.active !== false);
-  const skinStars = (id: string) => profile.skins.find((s) => s.id === id)?.stars ?? 0;
-  const auraIds = profile.aura ? [profile.aura] : [];
+  const gear = [g.weapon, g.shield, ...g.rings, ...g.gloves].flatMap((x, i) => {
+    const def = x && data.gear.get(x.id);
+    return def ? [gearTile(def, { rarity: x.rarity, tier: x.tier }, { key: `${x.id}${i}` })] : [];
+  });
+  const pets = profile.pets.filter((p) => p.active !== false).flatMap((p) => (data.pets.has(p.id) ? [petTile(data.pets.get(p.id)!, p.stars)] : []));
+  const skins = profile.equipped_skins.flatMap((id) => (data.skins.has(id) ? [skinTile(data.skins.get(id)!, profile.skins.find((s) => s.id === id)?.stars ?? 0)] : []));
+  const links = [...new Set(buildHeroIds(loadout).flatMap((id) => own(id)?.links ?? []))].map((l) => linkTile(data, l));
+  const named = (x: { name: string; icon?: string | null } | undefined, stars: number | undefined): Shown[] => (x?.icon ? [{ key: x.name, label: `${x.name}${stars === undefined ? '' : ` ${stars}★`}`, src: assetUrl(x.icon), badge: stars === undefined ? undefined : `${stars}★`, text: x.name }] : []);
+  const art = g.weapon ? data.gear.get(g.weapon.id)?.artifact : undefined;
+  const artStars = art ? artifactStarsOf(profile, g.weapon!.id) : null;
+  const artifact = named(art, artStars === null ? undefined : artifactStars(data.config!, artStars)).map((t) => (artStars === null ? { ...t, label: `${t.label}: not owned, it does nothing`, dim: true } : t));
+  const auras = profile.aura ? named(data.auras.get(profile.aura), profile.auras.find((a) => a.id === profile.aura)?.stars) : [];
+  const relics = profile.relics.flatMap((r) => named(data.relics.get(r.id), r.stars));
+  const blessings = buildBlessings(loadout);
   return (
-    <div className="build-preview">
-      <BagPreview loadout={loadout} cell={22} />
-      <div className="bp-rows small">
-        <Row label="Hero">
-          {heroes.length
-            ? heroes.map((h) => (
-                <Chip key={h.id} pic={icon(h)}>
-                  {h.name} {stars(h.id) !== undefined && <span className="bp-stars">{stars(h.id)}★</span>}
-                </Chip>
-              ))
-            : none}
-        </Row>
-        <Row label="Blessings">
-          {blessings.length
-            ? blessings.map((b, i) => (
-                <span key={i} className={`bp-chip r-${b.rarity}`} title={`${cap(b.rarity)}`}>
-                  {nameOf(data.blessings.get(b.id), b.id)} {blessingValue(data, b)}
-                </span>
-              ))
-            : none}
-        </Row>
-        <Row label="Gear">
-          {gear.length
-            ? gear.map((x, i) => (
-                <Chip key={i} pic={icon(data.gear.get(x.id))} title={cap(x.rarity)}>
-                  {nameOf(data.gear.get(x.id), x.id)}
-                </Chip>
-              ))
-            : none}
-        </Row>
-        <Row label="Artifact">
-          {art && weapon ? (
-            artifactStarsOf(profile, weapon.id) === null ? (
-              <span className="bp-chip not-owned" title="Not owned: it does nothing">
-                <LockPic locked icon={art.icon} size={20} alt={art.name} />
-                {art.name} <span className="bp-stars">-</span>
-              </span>
-            ) : (
-              <span className="bp-chip">
-                <Pic icon={art.icon} size={20} />
-                {art.name} <span className="bp-stars">{artifactStars(data.config!, artifactStarsOf(profile, weapon.id) ?? 0)}★</span>
-              </span>
-            )
-          ) : (
-            none
-          )}
-        </Row>
-        <Row label="Pets">
-          {pets.length
-            ? pets.map((p) => (
-                <Chip key={p.id} pic={icon(data.pets.get(p.id))}>
-                  {nameOf(data.pets.get(p.id), p.id)} <span className="bp-stars">{p.stars}★</span>
-                </Chip>
-              ))
-            : none}
-        </Row>
-        <Row label="Skins">
-          {profile.equipped_skins.length
-            ? profile.equipped_skins.map((id) => (
-                <Chip key={id} pic={icon(data.skins.get(id))}>
-                  {nameOf(data.skins.get(id), id)} <span className="bp-stars">{skinStars(id)}★</span>
-                </Chip>
-              ))
-            : none}
-        </Row>
-        <Row label="Aura">
-          {auraIds.length
-            ? auraIds.map((id) => (
-                <Chip key={id} pic={icon(data.auras.get(id))}>
-                  {nameOf(data.auras.get(id), id)} {profile.auras.find((a) => a.id === id) && <span className="bp-stars">{profile.auras.find((a) => a.id === id)!.stars}★</span>}
-                </Chip>
-              ))
-            : none}
-        </Row>
-        <Row label="Relics">
-          {profile.relics.length
-            ? profile.relics.map((r) => (
-                <Chip key={r.id} pic={icon(data.relics.get(r.id))}>
-                  {nameOf(data.relics.get(r.id), r.id)} <span className="bp-stars">{r.stars}★</span>
-                </Chip>
-              ))
-            : none}
-        </Row>
-      </div>
+    <div>
+      <Bag loadout={loadout} />
+      <PicRow label={heroes.length > 1 ? 'Heroes' : 'Hero'} pics={heroes.map((h) => ({ ...heroTile(h, own(h.id)?.stars), text: h.name }))} />
+      <PicRow label="Gear" pics={gear} />
+      <PicRow label={skins.length ? 'Pets, skins' : 'Pets'} pics={[...pets, ...skins]} />
+      <PicRow label="Links" pics={links} />
+      <PicRow label="Artifact" pics={artifact} />
+      <PicRow label="Aura" pics={auras} />
+      <PicRow label="Relics" pics={relics} />
+      {blessings.length > 0 && heroes[0] && <BlessingRow heroClass={heroes[0].class} title={blessings.map((b) => `${data.blessings.get(b.id)?.name ?? b.id} ${blessingValue(data, b)}`).join(', ')} text={tallyText(blessings.map((b) => data.blessings.get(b.id)?.name ?? b.id))} />}
     </div>
   );
 }

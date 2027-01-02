@@ -410,7 +410,7 @@ export function OptimizePanel({ data, profile: myProfile, layout, layoutName, lo
             </label>
           ))}
           {previewing && oppLoadouts[previewing] && (
-            <Dialog title={labelOf(previewing)} onCancel={() => setPreviewing(null)} actions={[]} cancelLabel="Close" className="build-preview-dialog">
+            <Dialog title={labelOf(previewing)} onCancel={() => setPreviewing(null)} actions={[]} cancelLabel="Close" className="arena-look">
               <BuildPreview loadout={oppLoadouts[previewing]} />
             </Dialog>
           )}

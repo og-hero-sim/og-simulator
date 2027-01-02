@@ -2,7 +2,8 @@
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { type ArenaEntry, type Limits, blessingOf, blessingText, gearIds, linkInfo, soldGear, tallyText } from '../../engine/arena/league';
 import { pieceOf } from '../../engine/arena/account';
-import type { GameData } from '../../engine/loader';
+import type { GameData, Gear, Hero, Pet, Skin } from '../../engine/loader';
+import type { Rarity } from '../../engine/model/common';
 import type { Loadout } from '../../engine/loadout';
 import { assetUrl, dragonGem } from '../assets';
 import { gearPic, heroPic } from './ArenaSlots';
@@ -64,6 +65,32 @@ export function PicRow({ label, pics, children }: { label: string; pics: Shown[]
   );
 }
 
+/** One tile each, for a league's build and for any other build alike. `level`: the weapon's +x shows at +0 too. */
+export const heroTile = (h: Hero, stars: number | undefined): Shown => ({ key: h.id, label: `${h.name}${stars === undefined ? '' : ` ${stars}★`}`, src: heroPic(h), color: rarityColor(h.rarity), badge: stars === undefined ? undefined : `${stars}★` });
+export function gearTile(g: Gear, { rarity, tier }: { rarity: Rarity; tier: number }, { key, level, sold }: { key: string; level?: boolean; sold?: boolean }): Shown {
+  const plus = tier || level ? `+${tier}` : undefined;
+  return { key, label: `${g.name}, ${cap(rarity)}${plus ? ` ${plus}` : ''}${sold ? ': not in the bag, sold' : ''}`, src: gearPic(g), dim: sold, color: rarityColor(rarity), badge: plus, level };
+}
+export const petTile = (p: Pet, stars: number): Shown => ({ key: p.id, label: `${p.name} ${stars}★`, src: assetUrl(p.icon), color: rarityColor(p.rarity), badge: `${stars}★` });
+export const skinTile = (s: Skin, stars: number): Shown => ({ key: s.id, label: `${s.skill?.name} (${s.name}) ${stars}★`, src: assetUrl(s.icon), color: rarityColor(s.rarity ?? 'legendary'), badge: `${stars}★` });
+export function linkTile(data: GameData, link: string): Shown {
+  const { name, hero, stars } = linkInfo(data, link);
+  return { key: link, label: `${name}, linked from ${hero?.name} (${stars}★)`, src: hero && heroPic(hero), badge: `${stars}★`, text: name };
+}
+
+/** The blessings in one line, with the class's gem. */
+export function BlessingRow({ heroClass, title, text }: { heroClass: string; title: string; text: string }) {
+  return (
+    <div className="best-row">
+      <span className="small muted">Blessings</span>
+      <span className="best-blessings small" title={title}>
+        <img src={dragonGem(heroClass)} alt="" />
+        {text}
+      </span>
+    </div>
+  );
+}
+
 /**
  * `levels`: the weapon's +x is always on its picture, +0 as well (the build ladder: the builds there have different ones).
  * `full`: everything by name, with rarities, the artifact, the PvP auras and what each blessing gives.
@@ -75,19 +102,16 @@ export function BuildPics({ data, limits, entry, levels, full }: { data: GameDat
     const g = data.gear.get(id)!;
     const { rarity, tier } = pieceOf(limits, entry, id, i);
     const level = !!levels && i === 0 && !!entry.gear.weapon;
-    return { key: `${id}${i}`, label: `${g.name}, ${cap(rarity)}${tier || level ? ` +${tier}` : ''}${gone ? ': not in the bag, sold' : ''}`, src: gearPic(g), dim: gone, color: rarityColor(rarity), badge: tier || level ? `+${tier}` : undefined, level, ...(full ? { text: g.name, sub: `${cap(rarity)}${gone ? ', sold' : ''}` } : {}) };
+    return { ...gearTile(g, { rarity, tier }, { key: `${id}${i}`, level, sold: gone }), ...(full ? { text: g.name, sub: `${cap(rarity)}${gone ? ', sold' : ''}` } : {}) };
   });
   const pets = entry.pets.map((id): Shown => {
     const p = data.pets.get(id)!;
-    return { key: id, label: `${p.name} ${limits.pet(id)}★`, src: assetUrl(p.icon), color: rarityColor(p.rarity), badge: `${limits.pet(id)}★`, ...(full ? { text: p.name } : {}) };
+    return { ...petTile(p, limits.pet(id)), ...(full ? { text: p.name } : {}) };
   });
-  const links = entry.links.map((l): Shown => {
-    const { name, hero, stars } = linkInfo(data, l);
-    return { key: l, label: `${name}, linked from ${hero?.name} (${stars}★)`, src: hero && heroPic(hero), badge: `${stars}★`, text: name };
-  });
+  const links = entry.links.map((l) => linkTile(data, l));
   const skins = (entry.skins ?? []).map((id): Shown => {
     const s = data.skins.get(id)!;
-    return { key: id, label: `${s.skill?.name} (${s.name}) ${limits.skin(id)}★`, src: assetUrl(s.icon), color: rarityColor(s.rarity ?? 'legendary'), badge: `${limits.skin(id)}★`, ...(full ? { text: s.name } : {}) };
+    return { ...skinTile(s, limits.skin(id)), ...(full ? { text: s.name } : {}) };
   });
   const weapon = entry.gear.weapon ? data.gear.get(entry.gear.weapon) : undefined;
   const art = weapon?.artifact && !limits.noArtifact && { name: weapon.artifact.name, icon: weapon.artifact.icon, stars: limits.artifact(weapon.id) };
@@ -109,13 +133,11 @@ export function BuildPics({ data, limits, entry, levels, full }: { data: GameDat
         </div>
       )}
       {!full && !!entry.blessings?.length && (
-        <div className="best-row">
-          <span className="small muted">Blessings</span>
-          <span className="best-blessings small" title={entry.blessings.map((b) => blessingText(data, limits, b)).join(', ')}>
-            <img src={dragonGem(data.heroes.get(entry.hero)!.class)} alt="" />
-            {tallyText(entry.blessings.map((b) => `${data.blessings.get(b)?.kind === 'unique' ? '★ ' : ''}${data.blessings.get(b)?.name ?? b}`))}
-          </span>
-        </div>
+        <BlessingRow
+          heroClass={data.heroes.get(entry.hero)!.class}
+          title={entry.blessings.map((b) => blessingText(data, limits, b)).join(', ')}
+          text={tallyText(entry.blessings.map((b) => `${data.blessings.get(b)?.kind === 'unique' ? '★ ' : ''}${data.blessings.get(b)?.name ?? b}`))}
+        />
       )}
     </>
   );

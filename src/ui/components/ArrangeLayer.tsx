@@ -1,5 +1,5 @@
 /**
- * The Build page with boxes a player moved (arrange.ts): the lines between them are always there to drag. While arranging,
+ * A page with boxes a player moved (the Build page, the puzzles; arrange.ts): the lines between them are always there to drag. While arranging,
  * a cover with its name lies over every box: drag it beside another box, or onto its middle to trade places.
  */
 import { type PointerEvent as ReactPointerEvent, useRef, useState } from 'react';
@@ -17,11 +17,13 @@ interface Props {
   folded: ReadonlySet<string>;
   arranging: boolean;
   onChange: (tree: Node) => void;
+  /** Its boxes that can stay out. */
+  optional?: readonly BoxId[];
   onReset: () => void;
   onDone: () => void;
 }
 
-export function ArrangeLayer({ tree, width, height, folded, arranging, onChange, onReset, onDone }: Props) {
+export function ArrangeLayer({ tree, width, height, folded, arranging, optional = OPTIONAL, onChange, onReset, onDone }: Props) {
   const layer = useRef<HTMLDivElement>(null);
   const { boxes, borders } = placeBoxes(tree, width, height, folded);
   const line = useRef<{ x: number; y: number; tree: Node; border: Border } | null>(null);
@@ -80,7 +82,7 @@ export function ArrangeLayer({ tree, width, height, folded, arranging, onChange,
             >
               <span className="arrange-name">{BOX_NAMES[id]}</span>
             </button>
-            {OPTIONAL.includes(id) && (
+            {optional.includes(id) && (
               <button className="arrange-out small" aria-label={`No box for ${BOX_NAMES[id]}`} title="No box of its own: it opens over the left side again" onClick={() => onChange(takeOut(tree, id))}>
                 ✕
               </button>
@@ -127,7 +129,7 @@ export function ArrangeLayer({ tree, width, height, folded, arranging, onChange,
       {arranging && (
         <div className="arrange-bar" role="toolbar" aria-label="Arrange the boxes">
           <span>Drag a box to move it, a line to resize.</span>
-          {OPTIONAL.filter((id) => !boxes[id]).map((id) => (
+          {optional.filter((id) => !boxes[id]).map((id) => (
             <button key={id} className="small arrange-new" title="It opens over the left side now. Drag it onto the page to give it a box of its own." aria-label={`Give ${BOX_NAMES[id]} a box`} onPointerDown={(e) => grab(e, id)} {...drag} onKeyDown={(e) => e.key === 'Enter' && onChange(moveBox(tree, id, 'gear', 'bottom', NEW_PART))}>
               + {BOX_NAMES[id]}
             </button>
@@ -141,5 +143,18 @@ export function ArrangeLayer({ tree, width, height, folded, arranging, onChange,
         </div>
       )}
     </div>
+  );
+}
+
+/** The button that turns arranging on and off. */
+export function ArrangeButton({ arranging, onToggle }: { arranging: boolean; onToggle: () => void }) {
+  return (
+    <span className="view-toggle arrange-toggle">
+      <button className={arranging ? 'active' : ''} aria-pressed={arranging} aria-label="Arrange the boxes" title="Arrange the boxes: move and resize them" onClick={onToggle}>
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
+          <path d="M2 2.5h5v11H2zM9.5 2.5H14v4H9.5zM9.5 9H14v4.5H9.5z" />
+        </svg>
+      </button>
+    </span>
   );
 }

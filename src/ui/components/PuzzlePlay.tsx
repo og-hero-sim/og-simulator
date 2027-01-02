@@ -35,6 +35,8 @@ import { ExportCodeDialog, ImportCodeDialog, copyText } from './CodeDialogs';
 import { BattlePicker } from './BattlePicker';
 import { Dialog } from './Dialog';
 import { ItemDrawer } from './ItemDrawer';
+import type { PuzzleBoxes } from '../app/useArrangement';
+import { PuzzleFrame } from './PuzzleFrame';
 import { Panel } from './Panel';
 import { CheckButton } from './CheckButton';
 import { PuzzleBreakdown } from './PuzzleBreakdown';
@@ -63,7 +65,7 @@ export type Arranged = Pick<Result, 'placements' | 'slots'>;
 const shape = ({ placements, slots }: Arranged) => [...placements.map((p) => `${p.id}:${p.x},${p.y},${p.rotation}`), ...(slots ?? []).map((c) => `+${c.x},${c.y}`)].join(' ');
 const randomSeed = () => `r-${freshSeed().toString(36)}`;
 
-export function PuzzlePlay({ data, puzzle, shown, onSeed, say }: { data: GameData; puzzle: Puzzle; shown?: Arranged; onSeed: (seed: string) => void; say: (text: string, error?: boolean | 'brief') => void }) {
+export function PuzzlePlay({ boxes, data, puzzle, shown, onSeed, say }: { boxes: PuzzleBoxes; data: GameData; puzzle: Puzzle; shown?: Arranged; onSeed: (seed: string) => void; say: (text: string, error?: boolean | 'brief') => void }) {
   const dealt = puzzle.layout.placements;
   const day = dayOf(puzzle.seed);
   const check = useMemo(() => puzzleCheck(data, puzzle), [data, puzzle]);
@@ -283,7 +285,9 @@ export function PuzzlePlay({ data, puzzle, shown, onSeed, say }: { data: GameDat
   }, [phone, across, down, start.rows]);
 
   const side = useRef<HTMLDivElement>(null);
-  const room = useRoomUnder(side);
+  const under = useRoomUnder(side);
+  const infoAt = boxes.placeOf('info');
+  const room = boxes.places?.info ? boxes.places.info.h - 70 : under;
 
   // An item in the storage shows its details as it is on its own.
   const card = selected && selected !== putDown?.id ? selected : hovered && !(putDown?.over && hovered === putDown.id) ? hovered : null;
@@ -320,22 +324,35 @@ export function PuzzlePlay({ data, puzzle, shown, onSeed, say }: { data: GameDat
     say(ok ? 'Copied your best arrangement. Send it on Discord with /submit.' : "Couldn't copy: the browser doesn't allow it here.", !ok);
   };
 
+  /** The last check's fights, each to be watched: beside the opponent's build, like an arena puzzle's. */
+  const fights = seen && (
+    <BattlePicker
+      data={data}
+      battles={seen.r.perRun.map((f) => (won ? { won: f.winner === 'player', text: `${f.duration.toFixed(1)}s` } : { text: formatShown(f.damage) }))}
+      run={(i, watch) => runBattle(seen.loadout, enemy, { mode: puzzleMode(puzzle), seed: seen.r.perRun[i]!.seed, ...watch })}
+      heroes={buildHeroIds(seen.loadout)}
+      enemies={enemy}
+    />
+  );
+
   return (
     <>
       {showOpponent && opponent && puzzle.opponent && (
-        <Dialog title={puzzle.opponent.name} onCancel={() => setShowOpponent(false)} actions={[{ label: 'Export', onClick: () => (setExporting(puzzle.opponent!), setShowOpponent(false)) }]} cancelLabel="Close" className="build-preview-dialog">
-          <BuildPreview loadout={opponent} />
+        <Dialog title={puzzle.opponent.name} onCancel={() => setShowOpponent(false)} actions={[]} cancelLabel="Close" className={`arena-look${fights ? ' fought' : ''}`}>
+          <div className="arena-look-in">
+            <div>
+              <BuildPreview loadout={opponent} />
+              <button className="small" onClick={() => (setExporting(puzzle.opponent!), setShowOpponent(false))} title="This build as a code for the Build and Battle pages">
+                Export
+              </button>
+            </div>
+            {fights && <div>{fights}</div>}
+          </div>
         </Dialog>
       )}
-      {showFights && seen && (
-        <Dialog title={puzzle.opponent?.name ?? 'Target dummy'} onCancel={() => setShowFights(false)} actions={[]} cancelLabel="Close" className="puzzle-fights-dialog">
-          <BattlePicker
-            data={data}
-            battles={seen.r.perRun.map((f) => (won ? { won: f.winner === 'player', text: `${f.duration.toFixed(1)}s` } : { text: formatShown(f.damage) }))}
-            run={(i, watch) => runBattle(seen.loadout, enemy, { mode: puzzleMode(puzzle), seed: seen.r.perRun[i]!.seed, ...watch })}
-            heroes={buildHeroIds(seen.loadout)}
-            enemies={enemy}
-          />
+      {showFights && fights && (
+        <Dialog title="Target dummy" onCancel={() => setShowFights(false)} actions={[]} cancelLabel="Close" className="puzzle-fights-dialog">
+          {fights}
         </Dialog>
       )}
       {exporting && (
@@ -343,176 +360,178 @@ export function PuzzlePlay({ data, puzzle, shown, onSeed, say }: { data: GameDat
       )}
       {importing && <ImportCodeDialog title="Import a build code" allowAccount={false} note="This puzzle's items go where the code has them. Undo brings your bag back." onImport={importCode} onClose={() => setImporting(false)} />}
       <RemoveOverlay scope="puzzle" text="Back to the storage" />
-      <div className="puzzle-side" ref={side}>
-        <Panel title="Random puzzle">
-          <div className="tabs" role="tablist" aria-label="Which puzzle">
-            <button role="tab" aria-selected={day === today()} className={day === today() ? 'active' : ''} onClick={() => onSeed(dailySeed(today()))}>
-              Today's
-            </button>
-            <button role="tab" aria-selected={!day} className={day ? '' : 'active'} title="Another one, to practice" onClick={() => onSeed(randomSeed())}>
-              <img src={navIcon('puzzle')} alt="" /> Practice
-            </button>
-          </div>
-          <div className="puzzle-hero">
-            <img src={hero.icon ? assetUrl(hero.icon) : classIcon(hero.class)} alt="" />
-            <div>
-              <b>{hero.name}</b>
-              <div className="small muted">{day ? versionText(day) : 'Random'} · {bagSlots} slots</div>
+      <PuzzleFrame boxes={boxes}>
+        <div className="puzzle-side" ref={side}>
+          <Panel title="Random puzzle" style={boxes.placeOf('score')}>
+            <div className="tabs" role="tablist" aria-label="Which puzzle">
+              <button role="tab" aria-selected={day === today()} className={day === today() ? 'active' : ''} onClick={() => onSeed(dailySeed(today()))}>
+                Today's
+              </button>
+              <button role="tab" aria-selected={!day} className={day ? '' : 'active'} title="Another one, to practice" onClick={() => onSeed(randomSeed())}>
+                <img src={navIcon('puzzle')} alt="" /> Practice
+              </button>
             </div>
-            {brought.length > 0 && (
-              <div className="puzzle-brought">
-                {brought.map((b) => (
-                  <img key={b.name} src={assetUrl(b.icon)} alt={b.name} title={b.title} />
-                ))}
+            <div className="puzzle-hero">
+              <img src={hero.icon ? assetUrl(hero.icon) : classIcon(hero.class)} alt="" />
+              <div>
+                <b>{hero.name}</b>
+                <div className="small muted">{day ? versionText(day) : 'Random'} · {bagSlots} slots</div>
               </div>
-            )}
-            <div className="puzzle-result">
-              <div className={`puzzle-score${missing ? ' part' : points !== null && points >= 100 ? ' beat' : ''}`} aria-label="My score" title={mine && legal ? inWords(mine) : undefined}>
-                {!placements.length ? '-' : !legal ? <span className="small">Doesn't fit</span> : points === null ? (checking ? '…' : <span className="small">-</span>) : points.toFixed(1)}
+              {brought.length > 0 && (
+                <div className="puzzle-brought">
+                  {brought.map((b) => (
+                    <img key={b.name} src={assetUrl(b.icon)} alt={b.name} title={b.title} />
+                  ))}
+                </div>
+              )}
+              <div className="puzzle-result">
+                <div className={`puzzle-score${missing ? ' part' : points !== null && points >= 100 ? ' beat' : ''}`} aria-label="My score" title={mine && legal ? inWords(mine) : undefined}>
+                  {!placements.length ? '-' : !legal ? <span className="small">Doesn't fit</span> : points === null ? (checking ? '…' : <span className="small">-</span>) : points.toFixed(1)}
+                </div>
+                {missing > 0 && (
+                  <div className="small muted puzzle-left" title="Only a full bag counts as my best">
+                    {missing} left
+                  </div>
+                )}
               </div>
-              {missing > 0 && (
-                <div className="small muted puzzle-left" title="Only a full bag counts as my best">
-                  {missing} left
+            </div>
+            <div className="puzzle-test">
+              <div className={`puzzle-bar now${missing ? ' part' : ''}`} aria-hidden="true">
+                <div style={bar(points)} />
+              </div>
+              <CheckButton can={legal} asked={legal && (checking || seen?.key === key)} part={seen?.key === key ? 1 : 0} title={`Fights with the bag as it is now, ${PUZZLE_FIGHTS} times`} onCheck={() => setAsked(key)} />
+            </div>
+            <div className="puzzle-goal">
+              {opponent && puzzle.opponent ? (
+                <button className="puzzle-foe" title="See the opponent's build and my fights against it" onClick={() => setShowOpponent(true)}>
+                  <BagPreview loadout={opponent} cell={11} />
+                  <span>
+                    <span className="small muted">Beat</span>
+                    <b>{puzzle.opponent.name}</b>
+                    <span className="small muted">{mine && legal ? `Wins ${Math.round(mine.wins * 100)}%${seen?.key === key ? ` · ${formatShown(seen.r.damage.mean)} damage` : ''}` : checking ? '…' : '-'}</span>
+                  </span>
+                </button>
+              ) : (
+                <div className="puzzle-foe">
+                  <img src={navIcon('testing')} alt="" />
+                  <span>
+                    <span className="small muted">Most damage to the</span>
+                    <b>Target dummy</b>
+                    <span className="small muted">{mine && legal ? `${formatShown(mine.result)} in 30 s` : checking ? '…' : '-'}</span>
+                  </span>
                 </div>
               )}
             </div>
-          </div>
-          <div className="puzzle-test">
-            <div className={`puzzle-bar now${missing ? ' part' : ''}`} aria-hidden="true">
-              <div style={bar(points)} />
-            </div>
-            <CheckButton can={legal} asked={legal && (checking || seen?.key === key)} part={seen?.key === key ? 1 : 0} title={`Fights with the bag as it is now, ${PUZZLE_FIGHTS} times`} onCheck={() => setAsked(key)} />
-          </div>
-          <div className="puzzle-goal">
-            {opponent && puzzle.opponent ? (
-              <button className="puzzle-foe" title="See the opponent's build" onClick={() => setShowOpponent(true)}>
-                <BagPreview loadout={opponent} cell={11} />
-                <span>
-                  <span className="small muted">Beat</span>
-                  <b>{puzzle.opponent.name}</b>
-                  <span className="small muted">{mine && legal ? `Wins ${Math.round(mine.wins * 100)}%${seen?.key === key ? ` · ${formatShown(seen.r.damage.mean)} damage` : ''}` : checking ? '…' : '-'}</span>
-                </span>
+            <ul className="puzzle-rows" aria-label="Scores">
+              {rows.map((r) => {
+                const v = score(r.at);
+                return (
+                  <li key={r.label}>
+                    <button className="puzzle-row" disabled={!r.go} title={r.title} onClick={r.go}>
+                      <span className="small muted">{r.label}</span>
+                      <b>{v === null ? (r.label === 'My best' ? '-' : '…') : v.toFixed(1)}</b>
+                      <span className={`puzzle-bar ${r.tone}`} aria-hidden="true">
+                        <span style={r.label === 'Optimize' && !par ? { width: `${progress * 100}%`, opacity: 0.4 } : bar(v)} />
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="puzzle-actions">
+              <button disabled={!past.length} onClick={undo} title="Undo the last change (Ctrl+Z)">
+                Undo
               </button>
-            ) : (
-              <div className="puzzle-foe">
-                <img src={navIcon('testing')} alt="" />
-                <span>
-                  <span className="small muted">Most damage to the</span>
-                  <b>Target dummy</b>
-                  <span className="small muted">{mine && legal ? `${formatShown(mine.result)} in 30 s` : checking ? '…' : '-'}</span>
-                </span>
-              </div>
-            )}
-          </div>
-          <ul className="puzzle-rows" aria-label="Scores">
-            {rows.map((r) => {
-              const v = score(r.at);
-              return (
-                <li key={r.label}>
-                  <button className="puzzle-row" disabled={!r.go} title={r.title} onClick={r.go}>
-                    <span className="small muted">{r.label}</span>
-                    <b>{v === null ? (r.label === 'My best' ? '-' : '…') : v.toFixed(1)}</b>
-                    <span className={`puzzle-bar ${r.tone}`} aria-hidden="true">
-                      <span style={r.label === 'Optimize' && !par ? { width: `${progress * 100}%`, opacity: 0.4 } : bar(v)} />
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="puzzle-actions">
-            <button disabled={!past.length} onClick={undo} title="Undo the last change (Ctrl+Z)">
-              Undo
-            </button>
-            <button disabled={!placed} onClick={() => change(layoutOf({ placements: [], slots }, start.stored))} title="Put every item back in the storage">
-              Empty the bag
-            </button>
-            <button onClick={() => setImporting(true)} title="Put the items where a code from the Build page has them">
-              Import
-            </button>
-            <button disabled={!placed} onClick={() => setExporting({ name: `Puzzle ${hero.name}`, profile: puzzle.profile, layout: { ...puzzle.layout, ...layout } })} title="This build as a code for the Build and Battle pages">
-              Export
-            </button>
-            {enhancer && <SlotsButton enhancer={enhancer} marked={slots?.length ?? 0} on={marking} onToggle={() => (pick(null), setMarking(!marking))} />}
-            <button className="primary" disabled={!entry} onClick={() => void copyEntry()} title={entry ? 'Copies a code to send on Discord with /submit' : 'Put every item in the bag first'}>
-              <img src={copyIcon()} alt="" /> Copy my best for Discord
-            </button>
-          </div>
-        </Panel>
-        {placed > 0 && seen && (phone || !(cardStats && card)) && (
-          <Panel title="Breakdown" className={`puzzle-breakdown${seen.key === key ? '' : ' old'}`} tools={<button className="small" title="Any of the fights in full: hits, crits, statuses, targets and luck" onClick={() => setShowFights(true)}>Details</button>}>
-            <PuzzleBreakdown data={data} loadout={loadout} work={seen.r.work} room={phone ? Infinity : room} onPoint={setPointed} />
-          </Panel>
-        )}
-        {/* Always there on phones, at one size: picking an item moves nothing (owner, 2027-01-01). */}
-        {phone && !(cardStats && card) && (
-          <Panel title="Item" className="item-panel">
-            <div className="small muted item-dock-empty">Tap an item to see its details here.</div>
-          </Panel>
-        )}
-        {cardStats && card && (
-          <Panel title="Item" className="item-panel has-item" style={{ ['--rc' as string]: itemLook(shownIn, card)?.color } as CSSProperties}>
-            <div className="item-dock">
-              <ItemDrawer
-                s={cardStats}
-                syn={synergy.get(card)}
-                start={startStats?.get(card)}
-                names={(id) => stats.items.get(id)?.name ?? id}
-                image={(shownIn.layout.items.get(card)?.def as { image?: string } | undefined)?.image}
-                worth={itemWorth(shownIn, card)}
-                look={itemLook(shownIn, card)}
-                items={data.items}
-                docked
-              />
+              <button disabled={!placed} onClick={() => change(layoutOf({ placements: [], slots }, start.stored))} title="Put every item back in the storage">
+                Empty the bag
+              </button>
+              <button onClick={() => setImporting(true)} title="Put the items where a code from the Build page has them">
+                Import
+              </button>
+              <button disabled={!placed} onClick={() => setExporting({ name: `Puzzle ${hero.name}`, profile: puzzle.profile, layout: { ...puzzle.layout, ...layout } })} title="This build as a code for the Build and Battle pages">
+                Export
+              </button>
+              {enhancer && <SlotsButton enhancer={enhancer} marked={slots?.length ?? 0} on={marking} onToggle={() => (pick(null), setMarking(!marking))} />}
+              <button className="primary" disabled={!entry} onClick={() => void copyEntry()} title={entry ? 'Copies a code to send on Discord with /submit' : 'Put every item in the bag first'}>
+                <img src={copyIcon()} alt="" /> Copy my best for Discord
+              </button>
             </div>
           </Panel>
-        )}
-      </div>
-      <div className="panel puzzle-bag">
-        <div className={`puzzle-bag-room${below || phone ? ' below' : ''}`} ref={box} style={{ ['--half' as string]: `${cell / 2}px` }} onDragStart={(e) => e.preventDefault()}>
-          <BagGrid
-            sized={!phone}
-            loadout={loadout}
-            issues={issues}
-            selected={selected}
-            hovered={hovered ?? pointed}
-            maskEdit={false}
-            enhanced={slots ?? []}
-            enhancedLook={enhancer}
-            enhanceEdit={marking}
-            onToggleEnhanced={(x, y) => change({ ...layout, enhanced_cells: toggleEnhancedCell(slots ?? [], x, y, enhancer?.count ?? 0) })}
-            scope="puzzle"
-            onSelect={pick}
-            onRotate={() => onKey('rotate')}
-            onHover={hover}
-            onToggleMask={() => {}}
-            onDrop={onDrop}
-            acceptsNew
-            dropTarget={(d, x, y) => landing(loadout, d, x, y)}
-            onKey={onKey}
-          />
-          <Storage
-            scope="puzzle"
-            items={stored.flatMap((st) => storedView(loadout, st) ?? [])}
-            width={STORAGE_COLS * cell}
-            height={start.rows * cell}
-            selected={selected}
-            look={(d) => lookOf(loadout, d)}
-            onSelect={pick}
-            onHover={hover}
-            onRotate={() => onKey('rotate')}
-            onKey={onKey}
-            onDrop={onStore}
-            top={below || phone ? 0 : cell / 2}
-          />
+          {placed > 0 && seen && (phone || !(cardStats && card)) && (
+            <Panel title="Breakdown" style={infoAt} className={`puzzle-breakdown${seen.key === key ? '' : ' old'}`} tools={<button className="small" title="Any of the fights in full: hits, crits, statuses, targets and luck" onClick={() => (puzzle.opponent ? setShowOpponent(true) : setShowFights(true))}>Details</button>}>
+              <PuzzleBreakdown data={data} loadout={loadout} work={seen.r.work} room={phone ? Infinity : room} onPoint={setPointed} />
+            </Panel>
+          )}
+          {/* Always there on phones and in a box of its own, at one size: picking an item moves nothing (owner, 2027-01-01). */}
+          {(phone || (infoAt && !(placed > 0 && seen))) && !(cardStats && card) && (
+            <Panel title="Item" className="item-panel" style={infoAt}>
+              <div className="small muted item-dock-empty">{phone ? 'Tap' : 'Point at'} an item to see its details here.</div>
+            </Panel>
+          )}
+          {cardStats && card && (
+            <Panel title="Item" className="item-panel has-item" style={{ ...infoAt, ['--rc' as string]: itemLook(shownIn, card)?.color } as CSSProperties}>
+              <div className="item-dock">
+                <ItemDrawer
+                  s={cardStats}
+                  syn={synergy.get(card)}
+                  start={startStats?.get(card)}
+                  names={(id) => stats.items.get(id)?.name ?? id}
+                  image={(shownIn.layout.items.get(card)?.def as { image?: string } | undefined)?.image}
+                  worth={itemWorth(shownIn, card)}
+                  look={itemLook(shownIn, card)}
+                  items={data.items}
+                  docked
+                />
+              </div>
+            </Panel>
+          )}
         </div>
-        {phone && (
-          // Always there, so picking an item moves nothing (owner, 2027-01-01).
-          <div className="row puzzle-turn">
-            <button disabled={!selected} onClick={() => onKey('rotate')}>Rotate</button>
+        <div style={boxes.placeOf('play')} className="panel puzzle-bag">
+          <div className={`puzzle-bag-room${below || phone ? ' below' : ''}`} ref={box} style={{ ['--half' as string]: `${cell / 2}px` }} onDragStart={(e) => e.preventDefault()}>
+            <BagGrid
+              sized={!phone}
+              loadout={loadout}
+              issues={issues}
+              selected={selected}
+              hovered={hovered ?? pointed}
+              maskEdit={false}
+              enhanced={slots ?? []}
+              enhancedLook={enhancer}
+              enhanceEdit={marking}
+              onToggleEnhanced={(x, y) => change({ ...layout, enhanced_cells: toggleEnhancedCell(slots ?? [], x, y, enhancer?.count ?? 0) })}
+              scope="puzzle"
+              onSelect={pick}
+              onRotate={() => onKey('rotate')}
+              onHover={hover}
+              onToggleMask={() => {}}
+              onDrop={onDrop}
+              acceptsNew
+              dropTarget={(d, x, y) => landing(loadout, d, x, y)}
+              onKey={onKey}
+            />
+            <Storage
+              scope="puzzle"
+              items={stored.flatMap((st) => storedView(loadout, st) ?? [])}
+              width={STORAGE_COLS * cell}
+              height={start.rows * cell}
+              selected={selected}
+              look={(d) => lookOf(loadout, d)}
+              onSelect={pick}
+              onHover={hover}
+              onRotate={() => onKey('rotate')}
+              onKey={onKey}
+              onDrop={onStore}
+              top={below || phone ? 0 : cell / 2}
+            />
           </div>
-        )}
-      </div>
+          {phone && (
+            // Always there, so picking an item moves nothing (owner, 2027-01-01).
+            <div className="row puzzle-turn">
+              <button disabled={!selected} onClick={() => onKey('rotate')}>Rotate</button>
+            </div>
+          )}
+        </div>
+      </PuzzleFrame>
     </>
   );
 }

@@ -2,7 +2,7 @@
 /** The Build page's boxes where a player puts them (Discord suggestion, 2026-12-27). */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BOXES, type BoxId, boxesIn, dragBorder, dropAt, GAP, moveBox, neighbour, type Node, placeBoxes, readArrangement, type Rect, swapBoxes, takeOut, usualPlaces } from '../../src/ui/arrange';
+import { BOXES, type BoxId, boxesIn, dragBorder, dropAt, GAP, moveBox, neighbour, type Node, placeBoxes, readArrangement, readPuzzleArrangement, type Rect, swapBoxes, takeOut, usualPlaces, usualPuzzlePlaces } from '../../src/ui/arrange';
 import { ArrangeLayer } from '../../src/ui/components/ArrangeLayer';
 import { floatBoxBeside } from '../../src/ui/itemFloat';
 
@@ -96,6 +96,30 @@ describe('the places', () => {
     const f = floatBoxBeside(side, page, [bag, items], 925);
     expect(f.left).toBeGreaterThanOrEqual(items.right);
     expect(f.left + f.width).toBeLessThanOrEqual(bag.left);
+  });
+});
+
+describe("a puzzle's boxes (Discord suggestion, 2027-01-02)", () => {
+  it('start as they are; any can go beside any other, and only an arena puzzle has a shop', () => {
+    for (const shop of [false, true]) {
+      const usual = usualPuzzlePlaces(shop, (id) => ({ score: { w: 320, h: 400 }, play: { w: 700, h: H }, items: { w: 630, h: H } })[id as 'score'] ?? null);
+      const { boxes } = placeBoxes(usual, W, H);
+      expect(Object.keys(boxes).sort()).toEqual(['info', ...(shop ? ['items'] : []), 'play', 'score']);
+      expect(boxes.score!.h).toBeCloseTo(400, 0);
+      expect(boxes.info!.y).toBeCloseTo(400 + GAP, 0);
+      const ids = Object.keys(boxes) as BoxId[];
+      for (const id of ids)
+        for (const target of [...ids, null])
+          for (const side of ['left', 'right', 'top', 'bottom'] as const) {
+            if (id === target) continue;
+            const t = moveBox(usual, id, target, side);
+            expect(boxesIn(t).sort()).toEqual([...ids].sort());
+            tidyPage(t);
+            expect(readPuzzleArrangement(JSON.parse(JSON.stringify(t)), shop)).toBeTruthy();
+          }
+      expect(readPuzzleArrangement(usual, !shop)).toBeNull();
+    }
+    expect(readPuzzleArrangement(usualPlaces(), true)).toBeNull();
   });
 });
 

@@ -14,6 +14,7 @@ import { TEMP_BUILD, lastBuild, tempBuild } from '../saves';
 import { type Settings, setSettings } from '../settings';
 import type { BuildCodes } from './buildCodes';
 import type { ShownBuild } from './shownBuild';
+import { ArrangeButton } from '../components/ArrangeLayer';
 import type { Arrangement } from './useArrangement';
 import type { BagActions } from './useBagActions';
 import type { BagPicture } from './useBagPicture';
@@ -106,13 +107,7 @@ export function BuildStrip({ build, dataRef, saves, loadouts, edit, files, codes
         }
         headButtons={<>
           {tab === 'bag' && wideBuild && !mobile && (
-            <span className="view-toggle arrange-toggle">
-            <button className={arranging ? 'active' : ''} aria-pressed={arranging} aria-label="Arrange the boxes" title="Arrange the boxes: move and resize them" onClick={() => (arranging ? setArranging(false) : startArranging())}>
-              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
-                <path d="M2 2.5h5v11H2zM9.5 2.5H14v4H9.5zM9.5 9H14v4.5H9.5z" />
-              </svg>
-            </button>
-            </span>
+            <ArrangeButton arranging={arranging} onToggle={() => (arranging ? setArranging(false) : startArranging())} />
           )}
         </>}
         shareButtons={
