@@ -128,7 +128,7 @@ export function buildEnemy(enemy: EnemyInput, defaultCritDmg: number, boss = ene
           activations: 0,
         }
       : null,
-    inflictMultiplier: {},
+    inflictMultiplier: [],
     temporary: false,
     origin: null,
     progress: 0,

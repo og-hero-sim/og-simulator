@@ -5,10 +5,17 @@ import { type Loadout, buildLoadout, shapesOf } from '../loadout';
 import type { LayoutData } from '../model';
 import { activeSkins } from './skillSources';
 
+/** What a pet's star makes its spawns inflict more of; with `by`, only these items do. */
+export interface InflictFactor {
+  status: string;
+  factor: number;
+  by?: string[];
+}
+
 interface SpawnResult {
   loadout: Loadout;
   /** Instance id → status factors for what it inflicts. */
-  multipliers: Map<string, Record<string, number>>;
+  multipliers: Map<string, InflictFactor[]>;
   /** Instance id → seconds added to its Base Cooldown (and to what it hatches into). */
   cooldownDeltas: Map<string, number>;
   warnings: string[];
@@ -22,16 +29,16 @@ interface SpawnResult {
 export function withPetSpawns(loadout: Loadout): SpawnResult {
   const { data, profile } = loadout;
   const warnings: string[] = [];
-  const multipliers = new Map<string, Record<string, number>>();
+  const multipliers = new Map<string, InflictFactor[]>();
   const cooldownDeltas = new Map<string, number>();
   const deltas: { items: Set<string>; seconds: number }[] = [];
-  const factors: { items: Set<string>; status: string; factor: number }[] = [];
+  const factors: { items: Set<string>; factor: InflictFactor }[] = [];
   for (const p of profile.pets) {
     const pet = data.pets.get(p.id);
     // Switched off, its hatched spiders from earlier rounds are still there, with its star bonuses.
     if (!pet || pet.ignored || (!p.active && !p.kept)) continue;
     const items = new Set(pet.spawns.flatMap((s) => (s.stays_as ? [s.item, s.stays_as] : [s.item])));
-    for (const m of pet.spawn_inflict_multiplier) if (p.stars >= m.stars) factors.push({ items, status: m.status, factor: m.factor });
+    for (const m of pet.spawn_inflict_multiplier) if (p.stars >= m.stars) factors.push({ items, factor: m });
     for (const d of pet.spawn_cooldown_delta) if (p.stars >= d.stars) deltas.push({ items, seconds: d.seconds });
   }
   const want = wantedSpawns(loadout);
@@ -60,12 +67,8 @@ export function withPetSpawns(loadout: Loadout): SpawnResult {
   }
   const next = buildLoadout(data, profile, { ...loadout.layoutData, placements });
   for (const e of next.entries.values()) {
-    for (const f of factors) {
-      if (!f.items.has(e.def.id)) continue;
-      const m = multipliers.get(e.instanceId) ?? {};
-      m[f.status] = (m[f.status] ?? 1) * f.factor;
-      multipliers.set(e.instanceId, m);
-    }
+    const own = factors.filter((f) => f.items.has(e.def.id)).map((f) => f.factor);
+    if (own.length) multipliers.set(e.instanceId, own);
     for (const d of deltas) if (d.items.has(e.def.id)) cooldownDeltas.set(e.instanceId, (cooldownDeltas.get(e.instanceId) ?? 0) + d.seconds);
   }
   return { loadout: next, multipliers, cooldownDeltas, warnings };

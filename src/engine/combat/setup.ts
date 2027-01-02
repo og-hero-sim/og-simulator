@@ -123,7 +123,7 @@ export function buildPlayer(input: Loadout): { player: Combatant; loadout: Loado
         entry.kind === 'gear' || (entry.def as Item).skill
           ? buildSkill(entry.def as Gear, loadout, stats.atk, stats.detailed.attack_dmg_increase ?? 0, s.accuracy?.total ?? null, s.critChance?.total ?? 0, cfg.timing.tick_seconds, stats.detailed.crit_rate ?? 0)
           : null,
-      inflictMultiplier: spawn.multipliers.get(id) ?? {},
+      inflictMultiplier: spawn.multipliers.get(id) ?? [],
       cooldownDeltaS: spawn.cooldownDeltas.get(id),
       temporary: entry.kind === 'item' && (entry.def as Item).temporary,
       enhanced: placed.cells.some((c) => enhancedCells.has(`${c.x},${c.y}`)),
@@ -202,7 +202,7 @@ export function combatItemFromDef(loadout: Loadout, player: Combatant, def: Item
     effectValues: def.effect_values,
     dotTargets,
     skill: null,
-    inflictMultiplier: {},
+    inflictMultiplier: [],
     temporary: def.temporary,
     origin,
     progress: 0,

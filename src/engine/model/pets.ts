@@ -47,9 +47,9 @@ export const PetSchema = z
       .default([]),
     /** The skill in battle (entered by hand); `min_stars` on an effect = from that star. Pets ignore Haste / Freeze. */
     effects: ItemEffects,
-    /** From a star level, spawned items inflict `factor` times a status ("Summoned Spiders inflict x2 Poison"). */
+    /** From a star level, spawned items inflict `factor` times a status ("Summoned Spiders inflict x2 Poison"); with `by`, only these of them. */
     spawn_inflict_multiplier: z
-      .array(z.object({ stars: z.number().int().min(0), status: Id, factor: z.number().positive() }).strict())
+      .array(z.object({ stars: z.number().int().min(0), status: Id, factor: z.number().positive(), by: z.array(Id).min(1).optional() }).strict())
       .default([]),
     /**
      * From a star level, the Base Cooldown of everything this pet spawns, and of what it hatches into, changes by
