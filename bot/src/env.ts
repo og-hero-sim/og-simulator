@@ -11,6 +11,8 @@ interface Env {
   modChannelId: string | null;
   dataDir: string;
   gameDataDir: string;
+  /** Optional: the address and token that wake Claude for the ask-claude channel (deploy/set-claude-wake.sh). */
+  claudeWake: { url: string; token: string } | null;
   /** Optional: a GitHub token that can push branches and open PRs (approved monsters → data PRs). */
   githubToken: string | null;
   /** Optional: the suggestions forum channel, for `/suggestions`. */
@@ -25,7 +27,9 @@ export function readEnv(env: NodeJS.ProcessEnv = process.env): Env {
     if (!v) throw new Error(`Missing ${k} (set it in /etc/og-bot/env).`);
     return v;
   };
+  const [wakeUrl, wakeToken] = [env.CLAUDE_WAKE_URL?.trim(), env.CLAUDE_WAKE_TOKEN?.trim()];
   return {
+    claudeWake: wakeUrl && wakeToken ? { url: wakeUrl, token: wakeToken } : null,
     discordToken: need('DISCORD_TOKEN'),
     anthropicKey: need('ANTHROPIC_API_KEY'),
     listingChannelId: need('LISTING_CHANNEL_ID'),

@@ -70,6 +70,14 @@ export const ConfigSchema = z.object({
     done_emoji: z.string().min(1),
     leaderboard: z.object({ show: z.number().int().positive(), count_owner_thumb: z.boolean(), include_owner: z.boolean(), every_min: z.number().positive() }),
   }),
+  ask_claude: z.object({
+    channel_id: z.string().regex(/^\d{5,25}$/),
+    mark: z.string().min(1),
+    thinking: z.string().min(1),
+    thinking_slow: z.string().min(1),
+    wake_every_s: z.number().min(120),
+    catch_up_hours: z.number().positive(),
+  }),
   videos: z.object({
     forum_name: z.string().min(1),
     wait_min: z.number().nonnegative(),

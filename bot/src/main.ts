@@ -7,6 +7,7 @@ import type { ReadableStream } from 'node:stream/web';
 import Anthropic from '@anthropic-ai/sdk';
 import { Client, Events, GatewayIntentBits, Partials, type TextChannel } from 'discord.js';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
+import { AskClaude, type Asked, wakeBy } from './ask-claude';
 import { loadConfig } from './config';
 import { Bot } from './discord';
 import { readEnv } from './env';
@@ -85,7 +86,14 @@ async function main() {
     tell: (text, ping) => bot.mod(text, [], ping),
     problem: (where, e) => bot.error(where, e),
   });
+  const ask: AskClaude = new AskClaude({
+    cfg: cfg.ask_claude,
+    wake: env.claudeWake && wakeBy(env.claudeWake.url, env.claudeWake.token),
+    latest: async (): Promise<Asked[]> => [...(await ((await client.channels.fetch(cfg.ask_claude.channel_id)) as TextChannel).messages.fetch({ limit: 100 })).values()],
+    problem: (e) => bot.error('waking Claude for the ask-claude channel', e),
+  });
   const bot: Bot = new Bot({
+    ask,
     ladder,
     ladderPublished: !!github,
     videos,
@@ -134,6 +142,7 @@ async function main() {
     const videoCatchUp = () => void videos?.catchUp().catch((e) => bot.error('looking for video submissions', e));
     videoCatchUp();
     setInterval(videoCatchUp, 60 * 60_000);
+    void ask.catchUp().catch((e) => bot.error('reading the ask-claude channel', e));
     const puzzleDay = () => void puzzles.tick().catch((e) => bot.error('posting the daily puzzle', e));
     puzzleDay();
     setInterval(puzzleDay, 60_000);

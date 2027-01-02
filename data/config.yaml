@@ -166,6 +166,7 @@ combat:
   damage_taken_floor_pct: 25
   max_hp_hits_ignore_reduction: true             # [UNVERIFIED] an enemy hit worked out from my max HP (the raid boss) isn't lowered by DMG Reduction: two raid recordings, 2026-12-25, show exact 1 / 1.5 / 2 / 4 / 5.5% hits with 40% All DMG Reduction
   all_dmg_mode: additive                         # in game, 2026-12-26 (damage numbers in two raid recordings, Burn and weapon hits, All DMG +36% to +56%): 1 + type% + all%. separate = (1+type%)×(1+all%), the old guess. Berserk's DMG% is added the same way [UNVERIFIED]
+  dmg_reduction_mode: additive                   # in game, 2027-01-01 (damage numbers in three arena recordings): DMG Reduction comes off the attacker's DMG % bonuses, 1 + type% + all% - reduction%. Mithril Shield's 40% and the 25% floor are shares of the blow before those bonuses. final = reduction multiplies the finished blow (the rule before)
   attack_vulnerability_mode: additive            # [UNVERIFIED] "Increase DMG taken from Weapon by 100%" adds to my DMG % bonuses (one fight, 2026-12-27: three damage numbers fit). final = multiplies the damage taken (the rule before)
   spell_chain_returns: false                     # Heavy Rain's card, 2026-12-27: "Even when linked to other "Chain Magic" spells, it cannot activate itself"
   refund_carries_over: true                      # [UNVERIFIED] what a cooldown refund gives past a full cooldown counts for the next one: four raid recordings, 2026-12-28 (Dagger landed 19 / 20 / 20 / 20 hits on 56 / 58 / 58 / 60 Shadow Hunter hits; losing it gives 17 to 18). false = lost (the rule before)
@@ -185,9 +186,9 @@ combat:
   stun_resistance_mode: multiply                 # confirmed: 80% Stun Resistance = only 20% of stun attempts stun
   stun_reapply: longest                          # confirmed: stunned while stunned refreshes to the longer duration
   stun_pauses_gear_skills: false                 # confirmed: Stun doesn't pause gear skill timers
-  seal_stops_gear_skills: false                  # the owner, 2026-12-31: "a sealed [Primal Flame] can still use its ability": a Sealed weapon doesn't attack, but its skill still charges and goes off (false) | the Seal stops the skill too (true)
+  seal_gear_skill: pauses                        # in game, 2027-01-01 (the charge bar in two arena recordings): while a weapon is Sealed its skill doesn't charge; one that is under way still goes off (the owner, 2026-12-31: "a sealed [Primal Flame] can still use its ability"). keeps = it charges on (the rule before) | stops = it doesn't go off at all
   hp_below_waits_for_unseal: true                # confirmed (user, 2026-12-12): a Sealed item's "When HP <= x%" (Black Feather) isn't used up while Sealed: it fires once the Seal ends if HP is still that low (true) | the chance is lost until HP goes back above x% (false). User, 2026-12-12: fully Sealed feathers never fire; an unsealed one counts every feather, Sealed ones too
-  refill_rounding: ceil                          # [UNVERIFIED] Waterdrop Cushion: missing 2.3% HP uses 3 stacks (ceil) | 2.3 (exact)
+  refill_rounding: exact                         # in game, 2027-01-01 (an arena recording: 300 stacks, 253 after 46.8% of max HP in six hits): missing 2.3% HP uses 2.3 stacks | 3 (ceil, the rule before)
   heal_clears_delayed: full_amount               # the owner 2026-12-24: every attempted heal removes Bleed, also the part that is wasted (full_amount) | only HP really recovered counts (healed)
   removal_unit: stacks                           # confirmed: "Cleanse 5 debuffs" = 5 random stacks over all my removable debuffs
   invincible_counts_as_full_hp: true             # the owner, 2026-12-30: "Parting rose can only kill before invincibility ends or before cs pops if you have above the 100% spike ratio aka 600 spikes with mythic blessing"

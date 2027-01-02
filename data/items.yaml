@@ -4667,13 +4667,13 @@
   class_restriction: [wizard]
   footprint: ".## / ### / ##."
   stats: {damage: {ratio: 4.2, scales_with: atk}, accuracy: 75, max_attacks: 1}
-  effect_text: "On Activation: Inflict 15 Burn. DMG increases by 0.1x ATK for every Burn inflicted. (Activates once per battle)."
+  effect_text: "On Activation: Inflict 10 Burn. DMG increases by 0.1x ATK for every Burn inflicted. (Activates once per battle)."
   value: 18
   value_unknown: false
   merges_into: [ultimate_magic_apocalypse]
   components: [advanced_magic_meteor, transformation_magic_spell_amplification]
   effects:
-    - {text: "On Activation: Inflict 15 Burn.", trigger: on_activation, target: enemy, action: apply_status, status: burn, stacks: 15}
+    - {text: "On Activation: Inflict 10 Burn.", trigger: on_activation, target: enemy, action: apply_status, status: burn, stacks: 10}
     - text: DMG increases by 0.1x ATK for every Burn inflicted.
       trigger: passive
       target: self_item
@@ -4687,9 +4687,9 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
-  notes: 'In game (2026-10-17): 15 Burn (the wiki said 10), "DMG increases by 161.5K (0.1x ATK) for every Burn inflicted", activates once per battle. Confirmed again: +165.4K per Burn at 1.65M ATK.'
+  notes: 'In game (2026-10-17): its card said 15 Burn, read with Primal Flame''s +50% Burn Inflict on it, like Ignite''s: an arena recording (2027-01-01) shows +8 on a hero with 70% Debuff Resist, 10 x (1 + 0.5 - 0.7), so the base is the wiki''s 10. "DMG increases by 161.5K (0.1x ATK) for every Burn inflicted", activates once per battle. Confirmed again: +165.4K per Burn at 1.65M ATK.'
   corrections:
-    - {field: effect_text, wiki: "On Activation: Inflict 10 Burn. DMG increases for every 10 Burn inflicted.", source: observed, verified: true}
+    - {field: effect_text, wiki: "DMG increases for every 10 Burn inflicted.", source: observed, verified: true}
 
 - id: ultimate_magic_apocalypse
   name: "Ultimate Magic: Apocalypse"
@@ -6494,14 +6494,14 @@
   value_unknown: false
   temporary: true
   effects:
-    - {text: After start of battle within 3s hatches into Poison Bug., trigger: timer, at_s: 3, target: self_item, action: transform_item, item: poison_bug}
+    - {text: After start of battle within 3s hatches into Poison Bug., trigger: timer, at_s: 0.3, at_s_max: 2.3, target: self_item, action: transform_item, item: poison_bug}
   effects_status: complete
   image: items/poison_bug_egg.png
   image_size: {w: 9, h: 10}
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
-  notes: Effects batch 3 (awaiting review). Hatches at 3 s.
+  notes: Effects batch 3 (awaiting review). Hatches at a random moment like the Venomous Spider Egg Sack (the same words on the card; only that one is measured).
   corrections:
     - {field: value_unknown, wiki: true, source: observed, verified: true}
 
@@ -6541,15 +6541,15 @@
   value_unknown: false
   temporary: true
   effects:
-    - {text: After start of battle within 3s hatches into Mini Venomous Spider, trigger: timer, at_s: 3, target: self_item, action: transform_item, item: mini_venomous_spider}
-    - {text: and inflicts 5 Poison., trigger: timer, at_s: 3, target: enemy, action: apply_status, status: poison, stacks: 5}
+    - {text: After start of battle within 3s hatches into Mini Venomous Spider, trigger: timer, at_s: 0.3, at_s_max: 2.3, target: self_item, action: transform_item, item: mini_venomous_spider}
+    - {text: and inflicts 5 Poison., trigger: timer, at_s: 0.3, at_s_max: 2.3, target: enemy, action: apply_status, status: poison, stacks: 5}
   effects_status: complete
   image: items/venomous_spider_egg_sack.png
   image_size: {w: 18, h: 11}
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
-  notes: Effects batch 3 (awaiting review). At 3 s it hatches and the 5 Poison is inflicted (same tick).
+  notes: Effects batch 3 (awaiting review). Each one hatches on its own at a random moment, 26 in two arena recordings of 2027-01-01 came 0.38 to 2.2 s into the fight, spread evenly. At 3 s it hatches and the 5 Poison is inflicted (same tick).
   corrections:
     - {field: value_unknown, wiki: true, source: observed, verified: true}
 
@@ -6590,18 +6590,19 @@
   effects:
     - text: After start of battle within 3s hatches into Large Venomous Spider
       trigger: timer
-      at_s: 3
+      at_s: 0.3
+      at_s_max: 2.3
       target: self_item
       action: transform_item
       item: large_venomous_spider
-    - {text: and inflicts 10 Poison., trigger: timer, at_s: 3, target: enemy, action: apply_status, status: poison, stacks: 10}
+    - {text: and inflicts 10 Poison., trigger: timer, at_s: 0.3, at_s_max: 2.3, target: enemy, action: apply_status, status: poison, stacks: 10}
   effects_status: complete
   image: items/hefty_egg_sack.png
   image_size: {w: 29, h: 29}
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Items
   verified: false
-  notes: Effects batch 3 (awaiting review).
+  notes: Effects batch 3 (awaiting review). Hatches at a random moment like the Venomous Spider Egg Sack (the same words on the card; only that one is measured).
   corrections:
     - {field: value_unknown, wiki: true, source: observed, verified: true}
 

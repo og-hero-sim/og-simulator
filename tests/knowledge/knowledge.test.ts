@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { add, problems, show } from '../../tools/knowledge/ask';
-import { reminder } from '../../tools/knowledge/hook';
+import { remind } from '../../tools/knowledge/hook';
 import { Knowledge, loadKnowledge } from '../../tools/knowledge/search';
 import { chunksOf, isFact, privateFolders } from '../../tools/knowledge/sources';
 
@@ -129,15 +129,21 @@ describe.skipIf(!questions)('the real questions', () => {
 describe('the facts shown before an answer (hook.ts)', () => {
   const notes = new Knowledge([
     ...open.sources.filter((s) => s.file === 'data/items.yaml'),
-    { file: 'docs/handoff/knowledge/gear.md', private: true, text: '# Gear\n- [replaced 2026-12-12] No longer true: Broom gives 0.20x Block.\n- [measured 2026-12-31] Broom gives 0.05x Block. (cmsg_abc123)\n' },
+    { file: 'docs/handoff/knowledge/gear.md', private: true, text: '# Gear\n- [replaced 2026-12-12] No longer true: Broom gives 0.20x Block.\n- [measured 2026-12-31] Broom gives 0.05x Block. (cmsg_abc123)\n- [yara 2026-12-30] Mithril Shield starts the fight with added text before any message is loaded.\n' },
   ]);
-  const said = (prompt: string) => reminder(notes.ask(prompt), notes.thingsIn(prompt).map((t) => t.name));
+  const said = (prompt: string) => remind(notes, prompt);
 
   it('gives the facts about what a message names, without old ones or message ids', () => {
     const text = said('how much block does my broom give');
     expect(text).toContain('Game notes on Broom');
     expect(text).toContain('2026-12-31: Broom gives 0.05x Block.');
     expect(text).not.toMatch(/0\.20x|cmsg_/);
+  });
+
+  it('keeps to what a long message names, whatever else it says', () => {
+    const text = said('Start with the text that was added before the message loaded.\nHow much block does broom give? Then say when the fight starts.');
+    expect(text).toContain('Broom gives 0.05x Block.');
+    expect(text).not.toContain('Mithril');
   });
 
   it('says nothing about a message that names nothing of the game', () => {
