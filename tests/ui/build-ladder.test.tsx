@@ -159,6 +159,27 @@ describe('Build ladder', () => {
     expect(loadLadderSearch().mine).toEqual({ on: false, have: mythicNeeds(want), copies: 4 });
   });
 
+  // The owner, 2027-01-02, to "pick a build and see everything it beats": "Yeah".
+  it('shows only the builds that lose to a picked one, and forgets one that left the ladder', async () => {
+    open();
+    await waitFor(() => cards());
+    const all = ladderBuilds(data, sampleLadder(data));
+    const foe = all[3]!;
+    const beaten = all.filter((b) => b !== foe && foe.wins[b.at]! > 50);
+    expect(beaten.length).toBeGreaterThan(3);
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    fireEvent.change(screen.getByLabelText('Loses to', { selector: 'select' }), { target: { value: foe.code } });
+    expect(cards().map((c) => c.getAttribute('aria-label'))).toEqual(beaten.map((b) => nameOf(data, b)));
+    expect(loadLadderSearch().losesTo).toBe(foe.code);
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    expect(cards()).toHaveLength(all.length);
+    cleanup();
+    localStorage.setItem('og-sim/ladder-search', JSON.stringify({ ...NO_SEARCH, losesTo: 'gone' }));
+    open();
+    await waitFor(() => expect(cards()).toHaveLength(all.length));
+    expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull();
+  });
+
   it('sorts and filters by every number, both ways, and keeps the place by rating', async () => {
     const all = ladderBuilds(data, sampleLadder(data));
     for (const m of METRICS) {

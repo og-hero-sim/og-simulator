@@ -232,6 +232,9 @@ export function measure({ locked }: MeasureOptions): Problem[] {
     if (!top || el.contains(top) || top.contains(el) || el.closest('label')?.contains(top)) continue;
     // Things that are meant to lie over the page.
     if (top.closest('.message-toast, .arrange-layer, [role=dialog], .menu, .item-float, .checks-pop, .tooltip, .landing, .ps-pop, .picker-list, .dialog-backdrop') && !el.closest('[role=dialog], .menu, .item-float, .checks-pop, .ps-pop, .picker-list')) continue;
+    // A list open from a picker in this same window hangs over the rest of it, like in the hero window.
+    const list = top.closest('.ps-pop');
+    if (list && list.closest('[role=dialog]') === el.closest('[role=dialog]')) continue;
     // A bar that stays put while the page scrolls under it.
     let bar: Element | null = locked ? null : top;
     while (bar && !['fixed', 'sticky'].includes(getComputedStyle(bar).position)) bar = bar.parentElement;

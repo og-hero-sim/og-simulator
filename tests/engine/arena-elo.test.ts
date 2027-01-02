@@ -48,6 +48,28 @@ describe('Elo', () => {
     expect(Math.abs(more[0]! - more[1]! - (got[0]! - got[1]!))).toBeLessThan(25);
   });
 
+  // The owner, 2027-01-02: "I don't need 10 trixie builds in the ladder to make it seem like the final boss. Elo needs to be calculated in a way to mitigate that".
+  it('counts ten builds of one kind as about one opponent, whatever they beat', () => {
+    // 12 builds as good as each other or a bit worse, each with its own easy and hard matchups.
+    const n = 12;
+    const edge = (i: number, j: number) => 300 * Math.sin(1 + 7.3 * i * (j + 1) + 2.1 * j);
+    const ahead = (i: number, j: number) => 25 * (j - i) + (i < j ? edge(i, j) : -edge(j, i));
+    const t = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 0.5 : winChance(ahead(i, j)))));
+    /** With 9 more like build x, each a little different. */
+    const crowd = (x: number) => {
+      const who = [...t.keys(), ...Array<number>(9).fill(x)];
+      const luck = (a: number, b: number) => 0.04 * Math.sin(3 + 5.7 * a + 11.9 * b);
+      return who.map((i, a) => who.map((j, b) => (a === b || (i === x && j === x) ? 0.5 : a < n && b < n ? t[i]![j]! : Math.min(1, Math.max(0, t[i]![j]! + (a < b ? luck(a, b) : -luck(b, a)))))));
+    };
+    const alone = eloOf(t);
+    for (const x of t.keys()) {
+      const moved = eloOf(crowd(x)).slice(0, n).map((e, i) => e - alone[i]!).filter((_, i) => i !== x);
+      const all = avg(moved);
+      // It was 47 for the first when builds only shared the square root of their weight.
+      expect(Math.sqrt(avg(moved.map((m) => (m - all) ** 2))), `9 more of build ${x}`).toBeLessThan(25);
+    }
+  });
+
   it('works 200 builds out in a moment', () => {
     const from = performance.now();
     eloOf(tableOf(Array.from({ length: 200 }, (_, i) => 2500 - 7 * i)));

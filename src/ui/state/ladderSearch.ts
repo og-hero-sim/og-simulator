@@ -54,9 +54,11 @@ export interface LadderSearch {
   ranges: Record<string, { min?: number; max?: number }>;
   /** My Mythics: how many of each piece, and the extra copies there are for any weapon. `on`: only builds these can make. */
   mine: { on: boolean; have: Record<string, number>; copies: number };
+  /** Only builds that lose more than half their fights against this one, by its code; '' = all (the owner, 2027-01-02). */
+  losesTo: string;
 }
 
-export const NO_SEARCH: LadderSearch = { text: '', sort: 'rating', up: false, ranges: {}, mine: { on: false, have: {}, copies: 0 } };
+export const NO_SEARCH: LadderSearch = { text: '', sort: 'rating', up: false, ranges: {}, mine: { on: false, have: {}, copies: 0 }, losesTo: '' };
 
 const KEY = 'og-sim/ladder-search';
 const count = (x: unknown): number => (typeof x === 'number' && Number.isInteger(x) && x > 0 ? x : 0);
@@ -75,6 +77,7 @@ export function loadLadderSearch(): LadderSearch {
     up: v.up === true,
     ranges: Object.fromEntries(ranges),
     mine: { on: v.mine?.on === true, have: Object.fromEntries(Object.entries(v.mine?.have ?? {}).filter(([, n]) => count(n))), copies: count(v.mine?.copies) },
+    losesTo: typeof v.losesTo === 'string' ? v.losesTo : '',
   };
 }
 
@@ -106,12 +109,19 @@ function textMatches(names: readonly string[], text: string): boolean {
   return text.split(',').map((x) => x.trim()).filter(Boolean).every((q) => some(q) || q.split(/\s+/).every(some));
 }
 
+/** How many are on in the Filters box. */
+export const boxFiltersOn = (s: LadderSearch): number => Object.keys(s.ranges).length + Number(!!s.losesTo);
 /** How many filters are on, the text and my Mythics included. */
-export const filtersOn = (s: LadderSearch): number => Object.keys(s.ranges).length + Number(s.mine.on) + Number(!!s.text.trim());
+export const filtersOn = (s: LadderSearch): number => boxFiltersOn(s) + Number(s.mine.on) + Number(!!s.text.trim());
+
+/** The search as it works on these builds: one that has left the ladder can't be lost to any more. */
+export const searchOn = (builds: readonly ShownBuild[], s: LadderSearch): LadderSearch => (!s.losesTo || builds.some((b) => b.code === s.losesTo) ? s : { ...s, losesTo: '' });
 
 /** The builds that fit, sorted; what isn't known goes last, and ties stay in the rating's order. */
 export function searchLadder(data: GameData, builds: readonly ShownBuild[], s: LadderSearch): ShownBuild[] {
+  const foe = builds.find((b) => b.code === s.losesTo);
   const fits = (b: ShownBuild) =>
+    (!foe || b.wins[foe.at]! < 50) &&
     Object.entries(s.ranges).every(([id, { min, max }]) => {
       const v = metricOf(id).of(b);
       return v !== null && v >= (min ?? -Infinity) && v <= (max ?? Infinity);
