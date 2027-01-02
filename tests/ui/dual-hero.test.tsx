@@ -32,7 +32,7 @@ describe('Double up in the Hero box', () => {
     const onPartner = vi.fn();
     render(<HeroEditor data={data} profile={profile} heroId="alpha" onHero={vi.fn()} update={vi.fn()} partnerId="gamma" onPartner={onPartner} partnerOptional />);
     expect(document.body.textContent).not.toMatch(/Supply/);
-    expect(screen.getAllByText('Blessings')).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Blessings' })).toHaveLength(2);
     pickHero('Second hero', null);
     expect(onPartner).toHaveBeenCalledWith(null);
   });

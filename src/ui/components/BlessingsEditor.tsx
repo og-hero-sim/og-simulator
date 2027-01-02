@@ -66,10 +66,32 @@ function ValueInput({ def, now, width, onChange }: { def: Blessing | undefined; 
   );
 }
 
+/** The value by mouse or finger: a slider over what the picked rarity can be (Discord suggestion, 2027-01-02). */
+function ValueSlider({ range, value, onChange }: { range: BlessingValue | undefined; value: number; onChange: (value: number) => void }) {
+  if (!range || 'value' in range) return null;
+  const low = Math.min(range.min, range.max);
+  const high = Math.max(range.min, range.max);
+  return (
+    <input
+      type="range"
+      className="blessing-slider"
+      aria-label="Blessing value slider"
+      min={low}
+      max={high}
+      step={0.1}
+      value={value}
+      style={{ ['--at' as string]: `${(Math.min(1, Math.max(0, (value - low) / (high - low || 1))) * 100).toFixed(1)}%` }}
+      onChange={(e) => onChange(Number(e.target.value))}
+    />
+  );
+}
+
 /** What a blessing does: its own words, and for a hero's own (unique) one the skill it changes with that skill's text (Discord suggestion, 2026-12-30). */
 function BlessingText({ def, value, data }: { def: Blessing; value: number; data: GameData }) {
   const skill = def.buffs_skill ? data.skills.get(def.buffs_skill) : undefined;
-  const does = blessingText(def, value);
+  // "Item Haste +30%" only says the name and the value again (Discord suggestion, 2027-01-02).
+  const does = def.effect_text.replace('…', '').trim() === def.name ? '' : blessingText(def, value);
+  if (!does && !skill) return null;
   return (
     <div className="small blessing-text">
       {does && (
@@ -77,12 +99,10 @@ function BlessingText({ def, value, data }: { def: Blessing; value: number; data
           <IconText text={does} />
         </div>
       )}
-      {skill ? (
+      {skill && (
         <div className="muted">
           <b>{skill.name}</b>: <IconText text={skill.text} />
         </div>
-      ) : (
-        !does && <div className="muted">{blessingHow(def, data)}</div>
       )}
     </div>
   );
@@ -184,6 +204,7 @@ export function BlessingsEditor({ hero, owned, data, update, account = false, op
               {range && !('value' in range) && <span className="blessing-range">{showRange(range)}</span>}
             </span>
             {def && <MaxBlessing def={def} now={b} onMax={setB} />}
+            <ValueSlider range={range} value={b.value} onChange={(value) => setB({ value })} />
             {def && !blessingSimulated(def) && <span className="badge warn">not simulated</span>}
             {def?.manual_note && <span className="badge" title={def.manual_note}>see note</span>}
             <button className="icon-btn" onClick={() => removeRow(i)} aria-label="Remove blessing">
@@ -333,7 +354,7 @@ function BlessingsPopout({ hero, owned, profile, data, update, account, choices,
             title={account ? `${hero.name}'s blessings are your account's: the same in every build with ${hero.name} (also in the Profile tab)` : undefined}
             onClick={() => setOpenAt(openAt === null ? 0 : null)}
           >
-            {equipped.length ? <BlessingChips data={data} hero={hero} equipped={equipped} slots={slots} /> : <><b>Blessings</b> 0 / {slots}</>}
+            <BlessingChips data={data} hero={hero} equipped={equipped} slots={slots} />
           </button>
         }
         open={openAt !== null}
@@ -375,7 +396,7 @@ function BlessingsPopout({ hero, owned, profile, data, update, account, choices,
                     }}
                   />
                 </div>
-                <div className="row small">
+                <div className="row small blessing-value">
                   {range && 'value' in range ? (
                     <span>
                       <b>
@@ -396,6 +417,7 @@ function BlessingsPopout({ hero, owned, profile, data, update, account, choices,
                       {range && <span className="muted blessing-range"> {showRange(range)}</span>}
                     </label>
                   )}
+                  <ValueSlider range={range} value={b.value} onChange={(value) => setB({ value })} />
                   <MaxBlessing def={def} now={b} onMax={setB} />
                   {!blessingSimulated(def) && <span className="badge warn">not simulated</span>}
                   {def.manual_note && (
@@ -403,15 +425,6 @@ function BlessingsPopout({ hero, owned, profile, data, update, account, choices,
                       see note
                     </span>
                   )}
-                  <button
-                    className="small"
-                    onClick={() => {
-                      edit((h) => void h.blessings!.equipped.splice(sel!, 1));
-                      setOpenAt(Math.max(0, sel! - 1));
-                    }}
-                  >
-                    Remove
-                  </button>
                 </div>
                 <BlessingText def={def} value={b.value} data={data} />
               </div>

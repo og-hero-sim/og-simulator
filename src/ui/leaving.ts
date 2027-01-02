@@ -7,8 +7,8 @@ const LEAVE_MS = 170;
 export const canAnimate = (): boolean =>
   typeof document !== 'undefined' && typeof document.getAnimations === 'function' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/** `value` while it's there, then its last one a moment longer with `leaving` true. */
-export function useLeaving<T>(value: T | null | false | undefined): [T | null, boolean] {
+/** `value` while it's there, then its last one `ms` longer with `leaving` true. */
+export function useLeaving<T>(value: T | null | false | undefined, ms = LEAVE_MS): [T | null, boolean] {
   const last = useRef<T | null>(null);
   const [, redraw] = useState(0);
   const there = value !== null && value !== undefined && value !== false;
@@ -19,8 +19,8 @@ export function useLeaving<T>(value: T | null | false | undefined): [T | null, b
     const t = setTimeout(() => {
       last.current = null;
       redraw((n) => n + 1);
-    }, LEAVE_MS);
+    }, ms);
     return () => clearTimeout(t);
-  }, [there]);
+  }, [there, ms]);
   return there ? [value, false] : [last.current, last.current !== null];
 }

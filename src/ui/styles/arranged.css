@@ -51,12 +51,16 @@
 .arrange-bar { position: absolute; bottom: 14px; left: 50%; translate: -50% 0; pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--accent); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); white-space: nowrap; }
 .arrange-new { cursor: grab; touch-action: none; border-style: dashed; }
 
+.sidebar.leaving { pointer-events: none; }
+.shell:not(.mobile, .small) > .sidebar { width: 200px; justify-self: end; }
 /* Opening and closing that shows (Discord suggestion, 2026-12-29). */
 @media (prefers-reduced-motion: no-preference) {
-  .sidebar { animation: side-in 0.18s ease-out; }
-  .shell.mobile .sidebar, .shell.small .sidebar { animation-name: menu-in; }
+  /* Beside the page, the sidebar and the page move together: its column gets wider or narrower and it slides with the
+     edge, so no box of the page jumps (Discord suggestion, 2027-01-02). As long as SIDEBAR_MS in useNavigation.ts. */
+  .shell:not(.mobile, .small) { transition: grid-template-columns 0.28s ease-in-out; }
+  .shell.mobile .sidebar, .shell.small .sidebar { animation: menu-in 0.18s ease-out; }
   .side-rail { animation: side-in 0.18s ease-out; }
-  .shell .sidebar.leaving { animation: menu-out 0.17s ease-in forwards; pointer-events: none; }
+  .shell:is(.mobile, .small) .sidebar.leaving { animation: menu-out 0.17s ease-in forwards; }
   .message-toast { animation: toast-in 0.22s cubic-bezier(0.2, 0.8, 0.3, 1); }
   .message-toast.at-bottom { animation-name: toast-up; }
   .message-toast.leaving { animation: toast-out 0.17s ease-in forwards; pointer-events: none; }

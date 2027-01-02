@@ -68,12 +68,13 @@
 .second-hero { margin-top: 8px; }
 
 /* Blessings popout (user, 2026-12-13): the 5 slots on the left, the picked slot's blessing, rarity and value on the right. */
-.blessing-line { display: block; width: 100%; margin-top: 6px; padding: 4px 8px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
-/* One row of five: the picture over its value, or beside it where the box is wide. Very big text goes to a second row instead of being cut. */
-.blessing-line:has(.blessing-chips) { padding: 3px; overflow: visible; container-type: inline-size; }
-.blessing-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(3.3em, 1fr)); gap: 3px; font-size: calc(10.5px * var(--fs, 1)); }
-.blessing-chip { min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px 0 1px; border: 1px solid var(--rc); border-radius: 4px; background: var(--input-bg); font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; }
-@container (min-width: 290px) { .blessing-chip { flex-direction: row; gap: 4px; } }
+.blessing-line { display: block; width: 100%; margin-top: 6px; padding: 3px; container-type: inline-size; background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
+/* One row of five: the picture over its value, or beside it where the box is wide. Very big text goes to a second row (3 and 2) instead of being cut. */
+.blessing-chips { display: flex; flex-wrap: wrap; gap: 3px; font-size: calc(10.5px * var(--fs, 1)); }
+.blessing-half { flex: var(--n) 1 calc(var(--n) * 3.3em + (var(--n) - 1) * 3px); min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; }
+/* As tall empty as with a picture and a value in it. */
+.blessing-chip { min-height: calc(15px + 1.25em + 6px); min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px 0 1px; border: 1px solid var(--rc); border-radius: 4px; background: var(--input-bg); font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; }
+@container (min-width: 290px) { .blessing-chip { flex-direction: row; gap: 4px; min-height: 20px; } }
 .blessing-chip.empty { border: 1px dashed var(--border-strong); color: var(--muted); }
 .blessing-chip img { flex: none; width: 15px; height: 15px; object-fit: contain; image-rendering: pixelated; }
 .blessing-line:hover, .blessing-line.open { border-color: var(--accent); }
@@ -90,6 +91,13 @@
 .blessing-slot-row > .icon-button { flex: none; opacity: 0.75; }
 .blessing-slot-row > .icon-button:hover { opacity: 1; }
 .blessing-slot-val { flex: none; font-weight: 700; }
+/* The slider takes what's left of the line; where that's too little, a line of its own. */
+.blessing-slider { appearance: none; box-sizing: border-box; flex: 1 1 110px; min-width: 0; width: 100%; height: 20px; margin: 0; padding: 0; border: none; background: none; cursor: pointer; }
+.blessing-slider::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--accent) var(--at), var(--border-strong) var(--at)); }
+.blessing-slider::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--accent) var(--at), var(--border-strong) var(--at)); }
+.blessing-slider::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -5px; border: none; border-radius: 50%; background: var(--accent); }
+.blessing-slider::-moz-range-thumb { width: 16px; height: 16px; border: none; border-radius: 50%; background: var(--accent); }
+.blessing-row > .blessing-slider { grid-column: 1 / -1; }
 .blessing-edit { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 @media (max-width: 820px) { .blessing-pop { grid-template-columns: 1fr; width: auto; } }
 /* The popout is as wide as its pictures; text and chips wrap inside that width. */
@@ -134,7 +142,6 @@
    a box). The card has no frame of its own: the box's border has the rarity colour (no thicker line on top: Discord suggestion,
    2027-01-02) and its tint goes behind both the "Item" title and the card's header, so they read as one header. Padding trimmed. */
 .panel.item-panel.has-item { padding: 0; overflow: hidden; }
-.panel.item-panel.has-item:not(.compare) { border-color: var(--rc); }
 .panel.item-panel.has-item > .panel-head { margin: 0; padding: 5px 10px 0; }
 .panel.item-panel.has-item:not(.compare) > .panel-head,
 .panel.item-panel.has-item:not(.compare) .idr-head { background: linear-gradient(90deg, color-mix(in srgb, var(--rc) 22%, var(--panel)), var(--panel) 75%); }

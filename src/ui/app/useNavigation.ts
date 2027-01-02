@@ -20,11 +20,8 @@ const PAGES: readonly Page[] = ['bag', 'battle', 'optimize', 'profile', 'puzzle'
 /** A reload opens the page you were on (Discord suggestion, 2027-01-02); the first visit, the Build page. */
 const lastPage = (): Page => PAGES.find((p) => p === remembered(PAGE_KEY)) ?? 'bag';
 
-/** The menu over the page slides out before it goes; the sidebar beside the page makes room at once. */
-function useMenuLeaving(shown: boolean, overPage: boolean): [boolean, boolean] {
-  const [there, leaving] = useLeaving(shown);
-  return overPage ? [!!there, leaving] : [shown, false];
-}
+/** How long the sidebar beside the page takes to go: as long as the page takes to get wider (`.shell`, styles/arranged.css). */
+const SIDEBAR_MS = 280;
 
 export function useNavigation(settings: Settings) {
   /** A monster test link (#monster=…, posted by the Discord bot) opens the Monster builder with it. */
@@ -81,10 +78,10 @@ export function useNavigation(settings: Settings) {
   /** The open game mode; on Profile, Puzzle and Developer pages, the last one that was. */
   const modeSection = isOwnPage(section) ? lastMode.current : section;
   const overPage = mobile || small;
-  const [sidebarShown, sidebarLeaving] = useMenuLeaving(overPage ? menuOpen : !settings.sidebarHidden, overPage);
+  const [sidebarThere, sidebarLeaving] = useLeaving(overPage ? menuOpen : !settings.sidebarHidden, overPage ? undefined : SIDEBAR_MS);
   return {
     monsterLink, puzzleLink, tab, setTab, section, setSection, modeSection, dataFocus, setDataFocus,
-    menuOpen, setMenuOpen, sidebarShown, sidebarLeaving, mobile, small, wideBuild, step, showIf, goStep, openProfile,
+    menuOpen, setMenuOpen, sidebarShown: !!sidebarThere, sidebarLeaving, mobile, small, wideBuild, step, showIf, goStep, openProfile,
   };
 }
 export type Navigation = ReturnType<typeof useNavigation>;

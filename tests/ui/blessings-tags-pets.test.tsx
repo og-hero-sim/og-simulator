@@ -123,7 +123,7 @@ describe('blessings', () => {
     cleanup();
     render(<HeroEditor data={data} profile={{ ...next, active_hero: 'erwen' }} heroId="erwen" onHero={vi.fn()} update={vi.fn()} />);
     expect(screen.queryByLabelText('Blessing level')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Blessings' }).textContent).toMatch(/0 \/ 5/);
+    expect(screen.getByRole('button', { name: 'Blessings' }).textContent).toBe('+++++');
     expect(document.body.textContent).not.toMatch(/Dragon's Blessing level/);
   });
 });

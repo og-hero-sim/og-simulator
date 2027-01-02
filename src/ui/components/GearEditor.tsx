@@ -256,13 +256,26 @@ export function GearEditor({
 }
 
 /**
- * A weapon's bonus stat as shown in game. It grows with rarity and tier and only some values are known
- * (config gear.bonus_stat_known), so any other one has to be typed in: red until it is.
+ * A weapon's bonus stat. It grows with rarity and tier, the same for every weapon (config gear.bonus_stat_known): a known
+ * value is only shown, like the artifact's (Discord suggestion, 2027-01-02). The others have to be typed in: red until they are.
  */
 function BonusInput({ ref_, text, known, onChange }: { ref_: GearRef; text?: string; known?: number; onChange: (v: number | undefined) => void }) {
   if (!text) return null;
   const stat = text.replace(/\s*\+.*$/, '');
-  const missing = ref_.bonus_value === undefined && known === undefined;
+  if (known !== undefined) {
+    const now = ref_.bonus_value ?? known;
+    return (
+      <span className="small artifact-stat">
+        {stat} +{now}%{' '}
+        {now !== known && (
+          <button type="button" className="small" title={`Typed in earlier. At this rarity and tier it is +${known}%.`} onClick={() => onChange(undefined)}>
+            Use {known}
+          </button>
+        )}
+      </span>
+    );
+  }
+  const missing = ref_.bonus_value === undefined;
   return (
     <label className={`small ${missing ? 'field-error' : 'muted'}`} title={`Wiki: ${text} (base). The value grows with rarity and tier.`}>
       {stat} +
@@ -270,9 +283,8 @@ function BonusInput({ ref_, text, known, onChange }: { ref_: GearRef; text?: str
         min={0}
         step="0.01"
         aria-label={`${stat} bonus as shown in game`}
-        placeholder={known !== undefined ? String(known) : 'in game?'}
-        // A known value shows as the value itself, with no "known for …" note (user, 2026-12-12); it's only saved once typed.
-        value={ref_.bonus_value ?? known ?? ''}
+        placeholder="in game?"
+        value={ref_.bonus_value ?? ''}
         onChange={(e) => onChange(e.target.value === '' ? undefined : Math.max(0, Number(e.target.value)))}
         style={{ width: 64, ...(missing ? { borderColor: 'var(--error)', background: 'var(--error-bg)' } : {}) }}
       />

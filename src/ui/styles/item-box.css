@@ -6,7 +6,15 @@
 .idr-pin { flex: none; align-self: flex-start; padding: 2px 6px; font-size: calc(13px * var(--fs, 1)); opacity: 0.45; background: transparent; border: 1px solid transparent; }
 .idr-pin:hover { opacity: 0.85; border-color: var(--border); }
 .idr-pin.on { opacity: 1; border-color: var(--accent); background: var(--accent-soft); }
-.item-dock-empty { min-height: 60px; display: flex; align-items: center; }
+.item-dock-empty { min-height: 60px; display: flex; align-items: center; justify-content: center; }
+.waiting-dots { margin: auto; display: inline-flex; gap: 7px; padding: 10px; }
+.waiting-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .waiting-dots i { animation: waiting-dot 1.5s ease-in-out infinite; }
+  .waiting-dots i:nth-child(2) { animation-delay: 0.18s; }
+  .waiting-dots i:nth-child(3) { animation-delay: 0.36s; }
+}
+@keyframes waiting-dot { 0%, 50%, 100% { transform: none; opacity: 0.5; } 25% { transform: translateY(-8px); opacity: 1; } }
 
 /* Blessings and skill links (user, 2026-12-12): one tidy row each, rarity colour on the left. */
 .blessing-row { display: grid; grid-template-columns: minmax(0, 1fr) 122px 60px 76px auto auto; align-items: center; gap: 6px; margin-top: 4px; padding: 3px 4px 3px 8px; border-left: 3px solid var(--rc); border-radius: 6px; background: var(--panel-2); }
