@@ -74,10 +74,11 @@ describe('the Item box is one connected box', () => {
     expect(box.style.getPropertyValue('--rc')).not.toBe('var(--border)');
   }, 45000);
 
-  it('styles: no frame or inset on the card, the rarity colour along the top, title and card header share one tint', () => {
+  it('styles: no frame or inset on the card, the rarity colour on the whole border (no thicker line on top: Discord suggestion, 2027-01-02), title and card header share one tint', () => {
     const rule = (sel: string) => stylesheet.split('\n').filter((l) => l.startsWith(sel + ' {')).join('\n');
     expect(rule('.panel.item-panel.has-item')).toMatch(/padding: 0/);
-    expect(rule('.panel.item-panel.has-item:not(.compare)')).toMatch(/border-top: 3px solid var\(--rc\)/);
+    expect(rule('.panel.item-panel.has-item:not(.compare)')).toMatch(/border-color: var\(--rc\)/);
+    expect(stylesheet).not.toMatch(/\.item-panel[^{]*\{[^}]*border-top: \dpx solid var\(--rc\)/);
     expect(rule('.panel.item-panel.has-item .item-drawer.docked')).toMatch(/border: none/);
     expect(stylesheet).toMatch(/\.panel\.item-panel\.has-item:not\(\.compare\) > \.panel-head,\n\.panel\.item-panel\.has-item:not\(\.compare\) \.idr-head \{ background/);
   });
