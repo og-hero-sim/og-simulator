@@ -96,7 +96,7 @@ async function tryPopouts(page: Page, screen: Screen, take: Take) {
     const slot = page.locator(SLOTS).nth(i);
     const s = await slot.boundingBox();
     if (!s || (await slot.isDisabled())) continue;
-    const group = (await slot.evaluate((el) => el.closest('[aria-label$="slots"]')?.getAttribute('aria-label'))) ?? 'Slots';
+    const group = (await slot.evaluate((el) => el.closest('.slot-tiles')?.getAttribute('aria-label'))) ?? 'Slots';
     const what = `${group} ${i + 1}`;
     const from: [number, number] = [s.x + s.width / 2, s.y + s.height / 2];
     await page.mouse.move(...from);
@@ -227,6 +227,13 @@ async function tryBag(page: Page, screen: Screen, take: Take) {
     if (wide > 1 && tall > 1) extra.push({ rule: 'covers-bag', what: 'item details', detail: `${Math.round(wide)}×${Math.round(tall)}px of the bag` });
   }
   await take('build-item-selected', { extra });
+  // The other dots at their biggest (Discord suggestion, 2027-01-02).
+  const dots = (shape: string, size: string) => page.evaluate(([s, z]) => ((document.documentElement.dataset.dots = s), document.documentElement.style.setProperty('--dot', z!)), [shape, size]);
+  for (const shape of ['square', 'diamond']) {
+    await dots(shape, '1.6');
+    await take(`build-dots-${shape}`);
+  }
+  await dots('circle', '1');
   await page.keyboard.press('Escape');
 }
 
@@ -638,9 +645,10 @@ export async function checksAndShare(page: Page, screen: Screen, take: Take) {
   await goTo(page, 'Testing', 'Build');
   await step('Hero');
   // Open the second hero's list and take the first one that may play.
-  await page.locator('.ps-button[title="Second hero"]').click();
+  await page.getByLabel('Second hero').getByRole('listitem').click();
   await take('two-heroes-list');
-  await page.getByRole('listbox', { name: 'Second hero choices' }).getByRole('option', { name: /Rebecca/ }).click();
+  await page.getByRole('dialog', { name: 'Pick the second hero' }).getByRole('option', { name: 'Rebecca' }).click();
+  await page.keyboard.press('Escape');
   await page.mouse.move(2, 2);
   await take('two-heroes');
   // With all their blessings, as small tiles in the Hero box (Discord suggestion, 2027-01-02). Phones list them in full.
@@ -1158,6 +1166,16 @@ export async function buildLadder(page: Page, screen: Screen, take: Take) {
   await cards.nth(1).locator('.bag-preview').click();
   const look = page.locator('.ladder-look');
   await take('ladder-build', { locked, extra: (await look.locator('.ladder-foes button').count()) === (await cards.count()) - 1 ? [] : [{ rule: 'puzzle', what: 'the matchups', detail: "aren't all in the build's window" }] });
+  // Its pictures have no names: each one tapped says its name on a line that's always there, so nothing moves.
+  const pics = look.locator('.best-pics button');
+  const tall = () => look.locator('.arena-look-in').evaluate((el) => el.getBoundingClientRect().height);
+  const before = await tall();
+  const grown: string[] = [];
+  for (const pic of await pics.all()) {
+    await pic.click();
+    if (Math.abs((await tall()) - before) > 1) grown.push((await pic.getAttribute('title'))!);
+  }
+  await take('ladder-build-name', { locked, extra: grown.length ? [{ rule: 'bag-moves', what: "the build's window", detail: `its height changes with the name of ${grown.join(', ')}` }] : [] });
   await look.locator('table').last().scrollIntoViewIfNeeded();
   await take('ladder-build-stats', { locked });
   await look.locator('.ladder-foes button').first().click();
@@ -1254,7 +1272,7 @@ export async function firstVisit(page: Page, screen: Screen, take: Take) {
   await page.keyboard.press('Escape');
   await tour.getByRole('button', { name: 'Skip tour' }).click();
   if (screen.phone) await page.locator('nav.steps button', { hasText: 'Hero' }).click();
-  await page.locator('.setup-hero .hero-select .ps-button').first().click();
+  await page.locator('.setup-hero .hero-pick .slot-tile').first().click();
   await take('no-heroes', { locked: screen.locked });
 }
 

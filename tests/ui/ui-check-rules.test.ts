@@ -54,6 +54,11 @@ describe.skipIf(!browser)('ui-check rules (in a real browser)', () => {
     // The see-through layer behind a question at its button (Clear all) lies over the whole page.
     expect(await rules(`${name(120)}<div class="dialog-backdrop" style="position:fixed;inset:0"></div>`)).toEqual([]);
   });
+  it('a name scrolled to right behind the line along the bottom of its list is out of sight, not squeezed', async () => {
+    const name = '<span style="display:block;height:20px;width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Celestial Shield</span>';
+    // Its middle, 50px down, is on the 2px line that starts at 49.
+    expect(await rules(`<div style="height:51px;border-bottom:2px solid #555;overflow:auto"><div style="height:40px"></div>${name}<div style="height:40px"></div></div>`)).toEqual([]);
+  });
   it('boxes in one column whose edges miss by a few pixels; far apart is a layout, not a mistake', async () => {
     const pair = (left: number) => `<div class="main">${panel('left:10px;top:0;width:200px;height:50px')}${panel(`left:${left}px;top:60px;width:200px;height:50px`)}</div>`;
     expect(await rules(pair(14))).toEqual(['uneven']);

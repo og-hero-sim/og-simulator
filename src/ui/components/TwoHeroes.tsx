@@ -3,12 +3,11 @@ import type { GameData } from '../../engine/loader';
 import type { Profile } from '../../engine/model';
 import { Pic } from './Pic';
 import { classIcon } from '../assets';
-import { HeroSelect } from './HeroEditor';
+import { HeroSlot } from './HeroSlot';
 
 /** Two heroes come with Double Up builds (being built separately). */
 /** Endless Tower and Double Up play two heroes: the build's hero and its second hero (a double-up build). */
 export function TwoHeroes({ data, profile, heroId, partnerId, onPartner, onProfile }: { onProfile?: () => void; data: GameData; profile: Profile; heroId: string | null; partnerId: string | null; onPartner?: (id: string | null) => void }) {
-  const owned = new Map(profile.heroes.map((h) => [h.id, h]));
   const hero = heroId ? data.heroes.get(heroId) : undefined;
   const partner = partnerId ? data.heroes.get(partnerId) : undefined;
   return (
@@ -27,7 +26,7 @@ export function TwoHeroes({ data, profile, heroId, partnerId, onPartner, onProfi
       <div className="row small">
         <span className="muted" style={{ width: 90 }}>Second hero</span>
         {onPartner ? (
-          <HeroSelect data={data} owned={owned} value={partnerId} onChange={onPartner} label="Second hero" placeholder="— pick a second hero —" exclude={heroId} {...(hero ? { noClass: hero.class } : {})} onProfile={onProfile} />
+          <HeroSlot data={data} profile={profile} value={partnerId} onPick={onPartner} label="Second hero" placeholder="Pick a second hero" {...(hero ? { noClass: hero.class } : {})} onProfile={onProfile} />
         ) : partner ? (
           <b>{partner.name}</b>
         ) : (

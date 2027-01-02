@@ -72,8 +72,7 @@ async function start() {
 describe('Build tab pickers and Export account', () => {
   it('hero, pet and gear pickers show pictures and rarity colours', async () => {
     await start();
-    const hero = screen.getByLabelText('Hero for this build').closest('.pic-select')!;
-    expect(hero.querySelector('.ps-button img')).toBeTruthy();
+    expect(screen.getByLabelText('Hero for this build').querySelector('.slot-tile img')).toBeTruthy();
     // Pets are slots only (user, 2026-12-13): a pet's slot opens its picker.
     // A slot opens the picture picker (user, 2026-12-13), pets grouped by rarity, each with its picture and rarity colour.
     fireEvent.click(screen.getByRole('listitem', { name: /^Pet 1:/ }));

@@ -2,7 +2,7 @@
 import type { CSSProperties } from 'react';
 import type { GameData, Hero } from '../../engine/loader';
 import type { OwnedHero } from './setupTypes';
-import { assetUrl, heroPic } from '../assets';
+import { assetUrl, heroPic, skillPic } from '../assets';
 import { imageUrl } from '../staticData';
 import { blessingValue } from '../state/blessingText';
 import { rarityColor } from './BagGrid';
@@ -16,7 +16,7 @@ export function BlessingChips({ data, hero, equipped, slots }: { data: GameData;
         const def = data.blessings.get(b.id);
         return (
           <span key={i} className="blessing-chip" style={{ ['--rc' as string]: rarityColor(b.rarity) } as CSSProperties} title={`${def?.name ?? b.id} ${blessingValue(data, b)}`}>
-            <img src={def?.icon ? (def.icon.startsWith('items/') ? imageUrl(def.icon) : assetUrl(`images/${def.icon}`)) : heroPic(hero)} alt={def?.name ?? b.id} />
+            <img src={def?.icon ? (def.icon.startsWith('items/') ? imageUrl(def.icon) : assetUrl(`images/${def.icon}`)) : def?.buffs_skill ? skillPic(hero, def.buffs_skill) : heroPic(hero)} alt={def?.name ?? b.id} />
             {blessingValue(data, b)}
           </span>
         );

@@ -69,7 +69,7 @@ export function LadderBuild({ data, b, builds, action, onPick, onClose }: { data
                 <img src={coinIcon()} alt="Coins" /> Sells {tallyText(sold.map((i) => data.gear.get(gearIds(entry.gear)[i]!)!.name))}: +{sold.length * shopOf(data).gear_sells_for} to spend
               </p>
             )}
-            <BuildPics data={data} limits={limits} entry={entry} levels full />
+            <BuildPics key={b.code} data={data} limits={limits} entry={entry} levels full />
           </div>
           <div>
             <h3>Matchups, hardest first</h3>

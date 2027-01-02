@@ -10,7 +10,7 @@ export function BuildStats({ data, profile, update, account: mine = false, readO
   const account = computeAccountStats(data, profile, profile.active_hero);
   const fmtStat = (n: number) => String(Math.round(n * 100) / 100);
   const stats = [...data.stats.values()];
-  const shown = stats.filter((s) => s.group === 'detailed' && s.id !== 'hp_pct' && s.id !== 'atk_pct').filter((s) => (account.detailed[s.id] ?? 0) !== 0);
+  const shown = stats.filter((s) => s.group !== 'basic' && s.id !== 'hp_pct' && s.id !== 'atk_pct').filter((s) => (account.detailed[s.id] ?? 0) !== 0);
   return (
     <>
       {mine && <div className="small muted">HP, ATK and Block are your account's (type them on the Battle page), as the game's Stat Details screen shows them: the same in every build.</div>}

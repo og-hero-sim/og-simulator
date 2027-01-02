@@ -27,7 +27,7 @@
 @container (max-width: 340px) { .rp-note { font-size: calc(10px * var(--fs, 1)); gap: 1px; padding: 0 1px; } }
 @media (max-width: 400px) {
   .chip-group { grid-template-columns: minmax(0, 1fr); gap: 3px; }
-  .hero-stars .ps-button .ps-name, .blessings .ps-button .ps-name { min-width: 0; }
+  .blessings .ps-button .ps-name { min-width: 0; }
   .stat-tiles.small-tiles .stat-tile { padding: 5px 6px; }
   .stat-tiles.small-tiles .stat-tile-head { gap: 4px; letter-spacing: 0.02em; }
 }

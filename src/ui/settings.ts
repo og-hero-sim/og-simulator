@@ -17,6 +17,12 @@ export const ANCHORS: Anchor[] = ['center', 'top-left', 'top-right', 'bottom-lef
 export type RarityLook = 'full' | 'ring' | 'none';
 export const RARITY_LOOKS: RarityLook[] = ['full', 'ring', 'none'];
 
+/** The item dots' shape: a circle (as it always was here), a square, or a square on its corner. */
+export type DotShape = 'circle' | 'square' | 'diamond';
+export const DOT_SHAPES: DotShape[] = ['circle', 'square', 'diamond'];
+export const DOT_MIN = 60;
+export const DOT_MAX = 160;
+
 export interface Settings {
   /** Items turn smoothly instead of jumping. */
   animateRotation: boolean;
@@ -38,6 +44,9 @@ export interface Settings {
   itemLook: RarityLook;
   itemOpacity: number;
   itemSelectedOpacity: number;
+  /** The item dots (sockets) on the bag: their shape, and their size in % (Discord suggestion, 2027-01-02). */
+  dotShape: DotShape;
+  dotSize: number;
   /** Gear: the same. */
   gearLook: RarityLook;
   gearOpacity: number;
@@ -164,6 +173,8 @@ export const DEFAULT_THEME_COLORS: ThemeColors = { base: '#0d1017', accent: '#e3
 export const DEFAULT_SETTINGS: Settings = { animateRotation: false, rotationMs: 150, animatePlacing: true, placeMs: 120, squarePivot: 'cursor', otherPivot: 'cursor', placedSquarePivot: 'top-left', placedOtherPivot: 'top-left',
   // Pictures have always sat on a 55% background, full when selected.
   itemLook: 'full', itemOpacity: 55, itemSelectedOpacity: 100, gearLook: 'full', gearOpacity: 55, gearSelectedOpacity: 100,
+  dotShape: 'circle',
+  dotSize: 100,
   showSpawns: false,
   hideSpawns: false,
   autoSeed: false,
@@ -262,6 +273,8 @@ function fromStored(stored: Stored | null): Settings {
       gearLook: look(raw.gearLook),
       gearOpacity: pct(raw.gearOpacity, DEFAULT_SETTINGS.gearOpacity),
       gearSelectedOpacity: pct(raw.gearSelectedOpacity, DEFAULT_SETTINGS.gearSelectedOpacity),
+      dotShape: DOT_SHAPES.includes(raw.dotShape as DotShape) ? (raw.dotShape as DotShape) : 'circle',
+      dotSize: typeof raw.dotSize === 'number' && Number.isFinite(raw.dotSize) ? Math.max(DOT_MIN, Math.min(DOT_MAX, Math.round(raw.dotSize))) : DEFAULT_SETTINGS.dotSize,
       showSpawns: raw.showSpawns === true,
       hideSpawns: raw.hideSpawns === true,
       autoSeed: raw.autoSeed === true,
@@ -317,6 +330,8 @@ function applyTheme(s: Settings = current) {
   root.style.setProperty('--fs-side', String(s.fontScale.sidebar / 100));
   root.style.setProperty('--fs-item', String(s.fontScale.item / 100));
   root.style.setProperty('--fs-battle', String(s.fontScale.battle / 100));
+  root.dataset.dots = s.dotShape;
+  root.style.setProperty('--dot', `${s.dotSize / 100}`);
   if (s.compactCols === COMPACT_FIT) root.style.removeProperty('--compact-cols');
   else root.style.setProperty('--compact-cols', String(s.compactCols));
   if (s.linkColor) root.style.setProperty('--link-slot', s.linkColor);

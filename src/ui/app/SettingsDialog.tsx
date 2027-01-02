@@ -2,12 +2,13 @@
 import { Fragment } from 'react';
 import { Dialog } from '../components/Dialog';
 import { NumInput } from '../components/NumInput';
-import { ANCHORS, DEFAULT_LINK_COLOR, DEFAULT_SETTINGS, DEFAULT_THEME_COLORS, DEFAULT_WARN_COLORS, FONT_AREAS, FONT_MAX, FONT_MIN, type FontScale, ITEM_CLICKS, type ItemClick, MESSAGE_PLACES, RARITY_LOOKS, type RarityLook, type Settings, luminance, otherClicks, setSettings } from '../settings';
+import { ANCHORS, DEFAULT_LINK_COLOR, DEFAULT_SETTINGS, DEFAULT_THEME_COLORS, DEFAULT_WARN_COLORS, DOT_MAX, DOT_MIN, DOT_SHAPES, type DotShape, FONT_AREAS, FONT_MAX, FONT_MIN, type FontScale, ITEM_CLICKS, type ItemClick, MESSAGE_PLACES, RARITY_LOOKS, type RarityLook, type Settings, luminance, otherClicks, setSettings } from '../settings';
 import { ColorField } from './ColorField';
 import { KeybindsCard } from './KeybindsCard';
 import { ShareSettingsCard } from './ShareSettingsCard';
 
 const ITEM_CLICK_LABEL: Record<ItemClick, string> = { place: 'Into the bag', hold: 'On the cursor', none: 'Show only' };
+export const DOT_LABEL: Record<DotShape, string> = { circle: 'Circle', square: 'Square', diamond: 'Diamond' };
 /** The Text size sliders' names (user, 2026-12-12). */
 const FONT_LABEL: Record<keyof FontScale, string> = { app: 'Everything', sidebar: 'Sidebar', item: 'Item details', battle: 'Battle page' };
 
@@ -280,6 +281,24 @@ export function SettingsDialog({ settings, onTour, onClose }: { settings: Settin
           <h3 title="For items with a picture; one without a picture always has its full colour.">Rarity colour behind items</h3>
           {rarity('item', 'Items')}
           {rarity('gear', 'Gear')}
+        </section>
+        <section className="settings-card" aria-label="Item dots">
+          <h3>Item dots (sockets)</h3>
+          <div className="seg dot-shapes" role="radiogroup" aria-label="Dot shape">
+            {DOT_SHAPES.map((shape) => (
+              <button key={shape} role="radio" aria-checked={settings.dotShape === shape} className={settings.dotShape === shape ? 'active' : ''} onClick={() => setSettings({ dotShape: shape })}>
+                <span className="dot-sample" data-dots={shape}>
+                  <i className="dot empty" />
+                </span>
+                {DOT_LABEL[shape]}
+              </button>
+            ))}
+          </div>
+          <label className="row small linger-slider" style={{ marginTop: 8 }}>
+            <span className="muted">Size</span>
+            <input type="range" min={DOT_MIN} max={DOT_MAX} step={5} aria-label="Dot size (%)" value={settings.dotSize} onChange={(e) => setSettings({ dotSize: Number(e.target.value) })} />
+            <span>{settings.dotSize}%</span>
+          </label>
         </section>
         <section className="settings-card" aria-label="Turning items">
           <h3>Turning items</h3>

@@ -21,6 +21,7 @@ vi.mock('../../src/ui/api', () => ({
 }));
 import { App } from '../../src/ui/App';
 import { browserStore, lastBuild } from '../../src/ui/saves';
+import { heroIn, pickHero } from '../hero-slot';
 
 const V1 = join(ROOT, 'tests', 'fixtures', 'saves', 'v1');
 const store = browserStore(localStorage);
@@ -33,12 +34,13 @@ beforeEach(async () => {
 });
 afterEach(cleanup);
 
-const heroPicker = () => screen.findByLabelText('Hero for this build', {}, { timeout: 10000 }) as Promise<HTMLSelectElement>;
+const heroPicker = () => screen.findByLabelText('Hero for this build', {}, { timeout: 10000 });
 
 describe('the app and my saved files', () => {
   it('opens the last build from version-1 files and says they were updated', async () => {
     render(<App store={store} />);
-    expect((await heroPicker()).value).toBe('trixie');
+    await heroPicker();
+    expect(heroIn('Hero for this build')).toBe('Trixie');
     const notice = screen.getByRole('status');
     expect(within(notice).getByText('Your saved files were updated to the new format')).toBeTruthy();
     expect(notice.textContent).toMatch(/version 3: Dragon's Blessings, pet and skin stars, and HP \/ ATK \/ Block are account-wide now \(Profile tab\), taken from your old profile/);
@@ -56,7 +58,8 @@ describe('the app and my saved files', () => {
     await store.writeBuild('raven', readFileSync(join(V2, 'builds', 'raven.yaml'), 'utf8'));
     lastBuild.set('raven');
     render(<App store={store} />);
-    expect((await heroPicker()).value).toBe('raven');
+    await heroPicker();
+    expect(heroIn('Hero for this build')).toBe('Raven');
     const notice = screen.getByRole('status');
     expect(notice.textContent).toMatch(/Moved into your Profile from "raven".*HP 5\.29M \/ ATK 1\.61M \/ Block 1\.85M/);
     await waitFor(() => expect(parse(localStorage.getItem('og-sim/account')!).stats).toEqual({ hp: '5.29M', atk: '1.61M', initial_block: '1.85M' }), { timeout: 3000 });
@@ -85,20 +88,20 @@ describe('the app and my saved files', () => {
 
   it('asks before the tab closes, only while the build has unsaved changes', async () => {
     render(<App store={store} />);
-    const picker = await heroPicker();
+    await heroPicker();
     const leave = () => {
       const e = new Event('beforeunload', { cancelable: true });
       window.dispatchEvent(e);
       return e.defaultPrevented;
     };
     expect(leave()).toBe(false);
-    fireEvent.change(picker, { target: { value: 'raven' } });
+    pickHero('Hero for this build', 'Raven');
     await waitFor(() => expect(leave()).toBe(true));
   }, 30000);
 
   it("saves a build in today's format (pet stars go to the account), and brings back unsaved changes after closing the tab", async () => {
     const first = render(<App store={store} />);
-    const picker = await heroPicker();
+    await heroPicker();
     // Save is off until something changes; then it asks before replacing the saved build.
     expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
     // A pet's stars are the account's: the build itself doesn't change.
@@ -123,15 +126,16 @@ describe('the app and my saved files', () => {
       'trixie_consider_this_yours',
     ]);
 
-    fireEvent.change(picker, { target: { value: 'raven' } });
+    pickHero('Hero for this build', 'Raven');
     await waitFor(() => expect(localStorage.getItem('og-sim/draft')).toMatch(/"name":"trixie anti-raven"/), { timeout: 3000 });
     first.unmount();
 
     render(<App store={store} />);
-    expect((await heroPicker()).value).toBe('raven');
+    await heroPicker();
+    expect(heroIn('Hero for this build')).toBe('Raven');
     expect(screen.getByText(/Brought back your unsaved changes to "trixie anti-raven"/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Discard them' }));
-    await waitFor(async () => expect((await heroPicker()).value).toBe('trixie'));
+    await waitFor(async () => (await heroPicker(), expect(heroIn('Hero for this build')).toBe('Trixie')));
     expect(localStorage.getItem('og-sim/draft')).toBeNull();
   }, 30000);
 });

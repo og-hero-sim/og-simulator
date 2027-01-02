@@ -5,14 +5,15 @@
  */
 import { artifactStarsOf, setArtifactStars } from '../../engine/artifacts';
 import { type FightFlags, statApplies } from '../../engine/combat/relevance';
-import type { GameData, Hero } from '../../engine/loader';
+import type { GameData } from '../../engine/loader';
 import type { Loadout } from '../../engine/loadout';
-import { CLASSES, type EnemyBuild } from '../../engine/model';
-import { assetUrl, classIcon, petCostIcon } from '../assets';
+import type { EnemyBuild } from '../../engine/model';
+import { assetUrl, classIcon, heroPic, petCostIcon } from '../assets';
 import { editProfile, gearOutside, pickHero, placeAllGear, swapGear } from '../state/opponentEdit';
 import { rarityColor } from './BagGrid';
 import { BlessingsEditor } from './BlessingsEditor';
 import { GearEditor } from './GearEditor';
+import { heroGroups } from './HeroSlot';
 import { LinksEditor } from './LinksEditor';
 import { petPoints, PetsEditor } from './PetsEditor';
 import { SkinsEditor } from './SkinsEditor';
@@ -21,9 +22,7 @@ import { Thumb } from './Chips';
 import { Chips, PicGroups, SlotHost, StarChips } from './SlotPopout';
 import { type SlotTile, SlotTiles, useOpenSlot } from './SlotTiles';
 import type { ReactNode } from 'react';
-import { cap } from '../words';
 
-const heroPic = (h: Hero) => (h.icon ? assetUrl(h.icon) : classIcon(h.class));
 
 function Group({ label, aside, children }: { label: string; aside?: ReactNode; children: ReactNode }) {
   return (
@@ -92,10 +91,7 @@ function HeroSlot({ data, build, onEdit }: { data: GameData; build: EnemyBuild; 
       <PicGroups
         label="Heroes"
         value={hero?.id ?? null}
-        groups={CLASSES.map((c) => ({
-          name: cap(c),
-          options: [...data.heroes.values()].filter((h) => h.class === c).map((h) => ({ value: h.id, label: h.name, src: heroPic(h), color: rarityColor(h.rarity) })),
-        }))}
+        groups={heroGroups(data)}
         onPick={(id) => onEdit((b) => pickHero(data, b, id))}
       />
       {hero && (

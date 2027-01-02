@@ -7,7 +7,7 @@ interface SlotNote {
   name: string;
   from: string;
   text?: string;
-  /** The hero's (or skin's) picture beside it. */
+  /** The skill's (or skin's) picture beside it. */
   src?: string;
   /** In the pill beside the name: the stars a link's hero needs, or the skin's stars. */
   stars?: number;

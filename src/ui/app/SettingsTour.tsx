@@ -1,7 +1,8 @@
 /** The tour of the settings: one choice at a time, each shown as a small moving picture (Discord suggestion, 2027-01-01). A click sets it at once. */
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { Dialog } from '../components/Dialog';
-import { RARITY_LOOKS, type Settings, setSettings } from '../settings';
+import { DOT_SHAPES, type DotShape, RARITY_LOOKS, type Settings, setSettings } from '../settings';
+import { DOT_LABEL } from './SettingsDialog';
 import { imageUrl } from '../staticData';
 
 /** Real pictures for the examples: an Epic item of one tile, a long one to see it turn, and gear. */
@@ -96,6 +97,26 @@ function stepsOf(s: Settings, heroes: readonly string[], phone: boolean): Step[]
     ),
   });
   const LOOK = { full: 'Full background', ring: 'Ring', none: 'Nothing' };
+  /** An item between an empty slot and another item, with a dot on each. */
+  const dots = (label: string, shape: DotShape, percent: number, set: Partial<Settings>, on: boolean): Choice => ({
+    label,
+    set,
+    on,
+    demo: (
+      <div className="st-demo st-dots" data-dots={shape} style={{ ['--dot' as string]: percent / 100 } as CSSProperties}>
+        <span>
+          <i className="dot empty" />
+        </span>
+        <span>
+          <img src={PICS.gear} alt="" />
+        </span>
+        <span>
+          <img src={PICS.item} alt="" />
+          <i className="dot touches" />
+        </span>
+      </div>
+    ),
+  });
   const turn = (animateRotation: boolean): Choice => ({
     label: animateRotation ? 'Smoothly' : 'At once',
     set: { animateRotation },
@@ -178,6 +199,8 @@ function stepsOf(s: Settings, heroes: readonly string[], phone: boolean): Step[]
         ),
       })),
     },
+    { title: 'Dot shape', text: 'The dots (sockets) show what an item reaches.', choices: DOT_SHAPES.map((shape) => dots(DOT_LABEL[shape], shape, s.dotSize, { dotShape: shape }, s.dotShape === shape)) },
+    { title: 'Dot size', text: 'Any size from 60% to 160% is in the settings.', choices: ([['Small', 75], ['Normal', 100], ['Large', 140]] as const).map(([label, size]) => dots(label, s.dotShape, size, { dotSize: size }, s.dotSize === size)) },
     { title: 'Turning items', text: 'How an item in the bag turns.', choices: [turn(false), turn(true)] },
     { title: 'What stays in place', text: 'When an item turns. More in the settings.', choices: [pivot('Top-left corner', 'top-left'), pivot('Its centre', 'center'), pivot(phone ? 'The tile you tap' : 'The tile you click', 'cursor')] },
     { title: 'Dropped items', text: 'When you let go of an item over the bag.', choices: [slide(false), slide(true)] },

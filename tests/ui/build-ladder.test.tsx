@@ -93,9 +93,16 @@ describe('Build ladder', () => {
     expect(shares).toEqual(b.wins.filter((_, i) => i !== 1).map(Math.round).sort((x, y) => x - y));
     const words = screen.getByRole('dialog').textContent!;
     const { pet, skin } = b.limits;
-    for (const id of b.entry.pets) expect(words).toContain(`${pet(id)}★${data.pets.get(id)!.name}`);
-    for (const id of b.entry.skins ?? []) expect(words).toContain(`${skin(id)}★${data.skins.get(id)!.name}`);
-    for (const id of gearIds(b.entry.gear)) expect(words).toContain(data.gear.get(id)!.name);
+    // Pictures only; the one pointed at or tapped says its name on a line of its own (Discord suggestion, 2027-01-02).
+    const pics = [...screen.getByRole('dialog').querySelectorAll<HTMLElement>('.best-pics button.slot-tile')];
+    const names = pics.map((p) => p.title);
+    for (const id of b.entry.pets) expect(names).toContain(`${data.pets.get(id)!.name} ${pet(id)}★`);
+    for (const id of b.entry.skins ?? []) expect(names.some((n) => n.includes(data.skins.get(id)!.name) && n.endsWith(`${skin(id)}★`))).toBe(true);
+    for (const id of gearIds(b.entry.gear)) expect(names.some((n) => n.startsWith(data.gear.get(id)!.name))).toBe(true);
+    expect(screen.getByRole('dialog').querySelector('.best-named')).toBeNull();
+    const line = screen.getByRole('dialog').querySelector('.best-name-line')!;
+    fireEvent.click(pics[1]!);
+    expect(line.textContent).toBe(pics[1]!.title);
     for (const id of b.entry.blessings ?? []) expect(words).toContain(blessingText(data, b.limits, id));
     expect(words).toContain(`Coins${priceOf(data, b.limits, b.entry).cost}aim for`);
     expect(box.getByRole('table', { name: `${nameOf(data, b)} items` }).querySelectorAll('tbody tr').length).toBeGreaterThan(gearIds(b.entry.gear).length);
@@ -122,7 +129,7 @@ describe('Build ladder', () => {
   it('names an artifact only when the build has it', () => {
     const b = ladderBuilds(data, sampleLadder(data)).find((x) => data.gear.get(x.entry.gear.weapon!)?.artifact)!;
     const name = data.gear.get(b.entry.gear.weapon!)!.artifact!.name;
-    const shown = (noArtifact: boolean) => (cleanup(), render(<BuildPics data={data} limits={{ ...b.limits, noArtifact }} entry={b.entry} full />).container.textContent);
+    const shown = (noArtifact: boolean) => (cleanup(), render(<BuildPics data={data} limits={{ ...b.limits, noArtifact }} entry={b.entry} full />).container.innerHTML);
     expect(shown(false)).toContain(name);
     expect(shown(true)).not.toContain(name);
   });

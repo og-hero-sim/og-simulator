@@ -29,10 +29,16 @@
 .item-cell.ghost { opacity: 0.85; z-index: 5; cursor: grab; box-shadow: 0 0 10px rgba(250, 204, 21, 0.55); }
 .item-cell.ghost.bad { background: var(--error) !important; }
 .red-cell { position: absolute; width: var(--cell-size); height: var(--cell-size); background: rgba(220, 38, 38, 0.45); border: 2px solid var(--error); border-radius: 4px; pointer-events: none; z-index: 2; }
-.dot { position: absolute; width: 14px; height: 14px; border-radius: 50%; pointer-events: none; z-index: 6; transform: translate(-50%, -50%); }
+/* Their shape and size are in the settings (Discord suggestion, 2027-01-02); the nearest data-dots wins, so the settings can show all three. */
+[data-dots='circle'] { --dot-round: 50%; --dot-turn: 0deg; --dot-fit: 1; }
+[data-dots='square'] { --dot-round: 2px; --dot-turn: 0deg; --dot-fit: 0.9; }
+[data-dots='diamond'] { --dot-round: 2px; --dot-turn: 45deg; --dot-fit: 0.85; }
+.dot { position: absolute; width: calc(14px * var(--dot, 1)); height: calc(14px * var(--dot, 1)); border-radius: var(--dot-round, 50%); pointer-events: none; z-index: 6; transform: translate(-50%, -50%) rotate(var(--dot-turn, 0deg)) scale(var(--dot-fit, 1)); }
 .dot.touches { background: #facc15; border: 2px solid #854d0e; }
 .dot.touches-other { background: rgba(148, 163, 184, 0.35); border: 2px solid #94a3b8; }
 .dot.empty, .dot.repeat { background: transparent; border: 2px solid #facc15; }
+/* Over an empty slot: a little darker inside than the slot, so it looks like a hole. */
+.dot.empty { background: color-mix(in srgb, var(--cell) 62%, #000); }
 .dot.outside, .dot.masked { background: transparent; border: 2px dashed var(--muted); opacity: 0.45; }
 .legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; font-size: calc(12px * var(--fs, 1)); color: var(--muted); }
 

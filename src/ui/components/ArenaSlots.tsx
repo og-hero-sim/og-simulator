@@ -6,14 +6,14 @@ import { type CSSProperties, useMemo, useState } from 'react';
 import { type ArenaEntry, type Limits, SKIN_SLOTS, blessingChoices, blessingOf, blessingText, gearIds, linkChoices, linkInfo, mythicPieces, sideOf, skinChoices, loadoutOf } from '../../engine/arena/league';
 import type { GameData, Gear } from '../../engine/loader';
 import { activeSkins } from '../../engine/combat/skillSources';
-import { CLASSES } from '../../engine/model';
-import { assetUrl, dragonGem, heroPic, petCostIcon } from '../assets';
+import { assetUrl, dragonGem, heroPic, petCostIcon, skillPic } from '../assets';
 import { skinSkillText } from '../state/skinText';
 import { imageUrl } from '../staticData';
 import { TrashIcon } from './BuildPicker';
 import { IconText } from '../keywordIcons';
 import { rarityColor } from './BagGrid';
 import { blessingHow, blessingSimulated } from './BlessingsEditor';
+import { heroGroups } from './HeroSlot';
 import { petCost, sortPets } from './PetsEditor';
 import { Chips, PicGrid, PicGroups, SlotHost } from './SlotPopout';
 import { type SlotTile, SlotTiles, useOpenSlot } from './SlotTiles';
@@ -67,10 +67,7 @@ function HeroSlot({ data, limits, entry, onHero }: { data: GameData; limits: Lim
       <PicGroups
         label="Heroes"
         value={hero.id}
-        groups={CLASSES.map((c) => ({
-          name: cap(c),
-          options: [...data.heroes.values()].filter((h) => h.class === c).map((h) => ({ value: h.id, label: h.name, title: `${h.name} ${limits.hero(h.id)}★`, src: heroPic(h), color: rarityColor(h.rarity), badge: `${limits.hero(h.id)}★` })),
-        }))}
+        groups={heroGroups(data, (h) => ({ title: `${h.name} ${limits.hero(h.id)}★`, badge: `${limits.hero(h.id)}★` }))}
         onPick={onHero}
       />
     </SlotHost>
@@ -193,13 +190,13 @@ function LinkSlots({ data, limits, entry, onLinks }: { data: GameData; limits: L
     if (i >= count) return { key, label: `Link slot ${i + 1}: opens at ${stars}★`, empty: true, glyph: 'link', dim: true, locked: true, disabled: true, badge: `${stars}★` };
     const l = entry.links[i];
     const link = l ? linkInfo(data, l) : undefined;
-    return link?.hero ? { key, label: `Link slot ${i + 1}: ${link.name}, from ${link.hero.name} (${link.stars}★)`, src: heroPic(link.hero), glyph: 'link', badge: `${link.stars}★` } : { key, label: `Link slot ${i + 1}: empty`, empty: true, glyph: 'link', disabled: i > entry.links.length };
+    return link?.hero ? { key, label: `Link slot ${i + 1}: ${link.name}, from ${link.hero.name} (${link.stars}★)`, src: skillPic(link.hero, l!), glyph: 'link', badge: `${link.stars}★` } : { key, label: `Link slot ${i + 1}: empty`, empty: true, glyph: 'link', disabled: i > entry.links.length };
   });
   const i = open ? Number(open.slice(4)) : -1;
   const now = entry.links[i] ?? null;
   const options = [...data.heroes.values()]
     .filter((h) => h.class === me.class && h.id !== me.id)
-    .flatMap((h) => h.skill_links.map((l) => ({ value: l.skill, label: `${data.skills.get(l.skill)?.name ?? l.skill} (${h.name})`, src: heroPic(h), badge: `${l.stars}★`, locked: !skills.includes(l.skill), disabled: l.skill !== now && entry.links.includes(l.skill), title: `${data.skills.get(l.skill)?.name ?? l.skill}, from ${h.name}${skills.includes(l.skill) ? '' : `: needs ${l.stars}★, ${h.name} has ${limits.hero(h.id)}★ here`}` })));
+    .flatMap((h) => h.skill_links.map((l) => ({ value: l.skill, label: `${data.skills.get(l.skill)?.name ?? l.skill} (${h.name})`, src: skillPic(h, l.skill), badge: `${l.stars}★`, locked: !skills.includes(l.skill), disabled: l.skill !== now && entry.links.includes(l.skill), title: `${data.skills.get(l.skill)?.name ?? l.skill}, from ${h.name}${skills.includes(l.skill) ? '' : `: needs ${l.stars}★, ${h.name} has ${limits.hero(h.id)}★ here`}` })));
   const text = now ? linkInfo(data, now).hero?.skills.find((s) => s.id === now)?.text : undefined;
   return (
     <SlotHost className="link-host" tiles={<SlotTiles label="Link slots" tiles={tiles} open={open} onOpen={setOpen} />} open={!!open} title="Skill link" onClose={() => setOpen(null)}>

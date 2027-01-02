@@ -40,6 +40,11 @@
 .st-rarity.full span { background: color-mix(in srgb, var(--rc) 55%, transparent); }
 .st-rarity.ring span { box-shadow: inset 0 0 0 2px var(--rc); }
 
+.st-dots { gap: 2px; }
+.st-dots span { position: relative; flex: 0 1 40px; min-width: 0; height: 40px; border-radius: 3px; background: var(--cell); display: grid; place-items: center; }
+.st-dots img { width: 80%; height: 80%; }
+.st-dots .dot { left: 50%; top: 50%; }
+
 .st-turn img { width: 60px; height: 60px; transform: rotate(90deg); }
 .st-pivot { --x: calc(50% - 10px); }
 /* These two turn to one side: the whole move sits in the middle. */
@@ -104,3 +109,8 @@
 @keyframes st-jump { 0% { right: 66%; top: 62%; } 25% { right: calc(6% + 29px); top: calc(50% - 27px); } }
 @keyframes st-hit { 0%, 30%, 70%, 100% { transform: none; } 45% { transform: translateX(14px); } }
 @keyframes st-hp { from { transform: scaleX(1); } to { transform: scaleX(0.1); } }
+
+/* The settings' own dots: each button shows its shape. */
+.dot-shapes button { display: inline-flex; align-items: center; gap: 6px; }
+.dot-sample { position: relative; flex: none; width: 24px; height: 24px; border-radius: 3px; background: var(--cell); --dot: 1; }
+.dot-sample .dot { left: 50%; top: 50%; }

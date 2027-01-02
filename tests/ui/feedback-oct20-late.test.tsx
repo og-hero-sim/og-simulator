@@ -75,7 +75,7 @@ describe('the rarity colour behind items and gear', () => {
     render(<App store={store} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Settings' }, { timeout: 10000 }));
     const dialog = screen.getByRole('dialog', { name: 'Settings' });
-    expect([...dialog.querySelectorAll('.settings-card h3')].map((h) => h.textContent?.trim())).toEqual(['Look', 'Text size', 'Item list', 'Animations', 'Rarity colour behind items', 'Turning items', 'Selecting items', 'Share settings and layout', 'Keybinds']);
+    expect([...dialog.querySelectorAll('.settings-card h3')].map((h) => h.textContent?.trim())).toEqual(['Look', 'Text size', 'Item list', 'Animations', 'Rarity colour behind items', 'Item dots (sockets)', 'Turning items', 'Selecting items', 'Share settings and layout', 'Keybinds']);
     const root = document.documentElement;
     fireEvent.click(within(dialog).getByRole('radio', { name: 'My colours' }));
     fireEvent.change(within(dialog).getByLabelText('Highlight'), { target: { value: '#33aaff' } });
