@@ -45,7 +45,7 @@ function StarSlots({ label, items }: { label: string; items: { id: string; name:
       tiles={
         <SlotTiles
           label={`${label} slots`}
-          tiles={items.map((x): SlotTile => ({ key: x.id, label: `${x.name} ${x.stars === null ? '(not owned)' : `${x.stars}★`}`, src: assetUrl(x.icon), color: x.stars === null ? undefined : x.color, badge: x.stars === null ? '-' : `${x.stars}★`, dim: x.stars === null, locked: x.stars === null }))}
+          tiles={items.map((x): SlotTile => ({ key: x.id, label: `${x.name} ${x.stars === null ? '(not owned)' : `${x.stars}★`}`, src: assetUrl(x.icon), color: x.stars === null ? undefined : x.color, stars: x.stars, dim: x.stars === null, locked: x.stars === null }))}
           open={open}
           onOpen={setOpen}
         />
@@ -79,7 +79,7 @@ function HeroSlot({ data, build, onEdit }: { data: GameData; build: EnemyBuild; 
       tiles={
         <SlotTiles
           label="Opponent hero slot"
-          tiles={[hero ? { key: 'hero', label: `Opponent hero: ${hero.name} ${owned ? `${owned.stars}★` : '(not owned)'}`, src: heroPic(hero), color: rarityColor(hero.rarity), badge: owned ? `${owned.stars}★` : '-' } : { key: 'hero', label: 'Opponent hero: none', empty: true, glyph: 'skin' }]}
+          tiles={[hero ? { key: 'hero', label: `Opponent hero: ${hero.name} ${owned ? `${owned.stars}★` : '(not owned)'}`, src: heroPic(hero), color: rarityColor(hero.rarity), stars: owned?.stars ?? null } : { key: 'hero', label: 'Opponent hero: none', empty: true, glyph: 'skin' }]}
           open={open}
           onOpen={setOpen}
         />

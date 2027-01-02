@@ -3,6 +3,7 @@
  * pictures (Discord suggestion, 2027-01-02: not in a notification, "add more visual", "make it fancy and understandable, explain the
  * routing"). What it shows is worked out in engine/arena/realism.ts and shop-run.ts.
  */
+import { PicMarks } from './PicMarks';
 import { type CSSProperties, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { type Realism, priceText, realismText } from '../../engine/arena/realism';
@@ -63,7 +64,7 @@ function Pics({ pics }: { pics: Shown[] }) {
       {pics.map((p) => (
         <span key={p.key} className="slot-tile" title={p.label} style={{ ['--rc' as string]: p.color } as CSSProperties}>
           <img src={p.src} alt={p.label} />
-          {p.badge && <span className="slot-badge">{p.badge}</span>}
+          <PicMarks {...p} />
         </span>
       ))}
     </span>

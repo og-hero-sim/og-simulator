@@ -66,7 +66,7 @@ describe('Build ladder', () => {
     open();
     await waitFor(() => cards());
     const all = ladderBuilds(data, sampleLadder(data));
-    expect(cards().map((c) => c.querySelector('.ladder-pics .gear-level')?.textContent)).toEqual(all.map((b) => `+${b.account.gear[0]!.tier}`));
+    expect(cards().map((c) => c.querySelector('.ladder-pics .pic-plus')?.textContent)).toEqual(all.map((b) => `+${b.account.gear[0]!.tier}`));
     expect(new Set(all.map((b) => b.account.gear[0]!.tier)).size).toBeGreaterThan(1);
   });
 
@@ -74,8 +74,8 @@ describe('Build ladder', () => {
     open();
     await waitFor(() => cards());
     ladderBuilds(data, sampleLadder(data)).forEach((b, i) => {
-      const stars = [...cards()[i]!.querySelectorAll('.ladder-pics .slot-badge:not(.gear-level)')].map((x) => x.textContent);
-      expect(stars).toEqual([...b.entry.pets.map(b.limits.pet), ...(b.entry.skins ?? []).map(b.limits.skin), ...b.entry.links.map((l) => linkInfo(data, l).stars)].map((n) => `${n}★`));
+      const stars = [...cards()[i]!.querySelectorAll('.ladder-pics .pic-stars')].map((x) => x.textContent);
+      expect(stars).toEqual([...b.entry.pets.map(b.limits.pet), ...(b.entry.skins ?? []).map(b.limits.skin), ...b.entry.links.map((l) => linkInfo(data, l).stars)].map((n) => `★${n}`));
       const words = cards()[i]!.querySelector('.best-blessings')?.textContent ?? '';
       for (const id of b.entry.blessings ?? []) expect(words).toContain(data.blessings.get(id)!.name);
     });

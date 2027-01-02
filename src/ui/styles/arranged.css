@@ -79,10 +79,10 @@
 .issue-go:hover { background: color-mix(in srgb, currentColor 18%, transparent); }
 
 /* The weapon's artifact in the corner of its tile. */
-.slot-artifact { position: absolute; left: 2px; top: 2px; display: inline-flex; align-items: center; gap: 1px; padding: 0 4px 0 1px; border-radius: 999px; background: rgba(8, 10, 18, 0.78); color: #fff; font-size: calc(10px * var(--fs, 1)); font-weight: 700; line-height: 1.35; z-index: 2; pointer-events: none; }
-.slot-tile .slot-artifact img { width: 14px; height: 14px; object-fit: contain; image-rendering: pixelated; }
+.slot-artifact { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 1px; z-index: 2; }
+.slot-tile .slot-artifact img { width: 14px; height: 14px; object-fit: contain; image-rendering: pixelated; filter: var(--outlined); --outlined: drop-shadow(1px 0 #000) drop-shadow(-1px 0 #000) drop-shadow(0 1px #000) drop-shadow(0 -1px #000); }
 .slot-artifact.off { color: #b9bfcc; }
-.slot-tile .slot-artifact.off img { filter: grayscale(1); opacity: 0.55; }
+.slot-tile .slot-artifact.off img { filter: grayscale(1) var(--outlined); opacity: 0.55; }
 
 .share-paste { margin-top: 8px; }
 .share-paste input { flex: 1; min-width: 0; }

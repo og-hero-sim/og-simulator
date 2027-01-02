@@ -79,8 +79,8 @@ it("the weapon's picture shows its artifact: its stars, or greyed when it isn't 
     cleanup();
     return out;
   };
-  expect(show(`artifacts: [{ id: ${weapon.id}, stars: 4 }]\n`)).toEqual(['4★', false]);
-  expect(show('')).toEqual(['-', true]);
+  expect(show(`artifacts: [{ id: ${weapon.id}, stars: 4 }]\n`)).toEqual(['★4', false]);
+  expect(show('')).toEqual(['★-', true]);
 });
 
 describe('closing that shows', () => {

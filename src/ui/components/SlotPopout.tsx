@@ -4,6 +4,7 @@
  * details as clickable chips (no dropdowns). It closes a moment after the mouse leaves the slots and the box (a
  * margin round the box counts as inside), on Escape, on ✕, or at once on a click anywhere else (tester, 2026-12-15).
  */
+import { PicMarks, type Marks } from './PicMarks';
 import { type MouseEvent as ReactMouseEvent, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Lock } from './Pic';
 
@@ -13,7 +14,7 @@ import { Lock } from './Pic';
  */
 export const POPOUT_CLOSE_MS = 600;
 
-export type PicOption = { value: string; label: string; src?: string; color?: string; badge?: string; corner?: string; disabled?: boolean; locked?: boolean; title?: string };
+export type PicOption = { value: string; label: string; src?: string; color?: string; corner?: string; disabled?: boolean; locked?: boolean; title?: string } & Marks;
 
 /** Pictures in even rows: one row up to 14, else two rows of (nearly) the same length (user, 2026-12-13). */
 const evenCols = (n: number) => (n > 14 ? Math.ceil(n / 2) : Math.max(1, n));
@@ -36,7 +37,7 @@ export function PicGrid({ label, options, value, onPick, onNone, noneLabel = 'No
         >
           {o.src ? <img src={o.src} alt="" /> : <span className="gear-pic-name">{o.label}</span>}
           {o.corner && <span className="gear-pic-s" aria-hidden="true">{o.corner}</span>}
-          {o.badge && <span className="pic-badge" aria-hidden="true">{o.badge}</span>}
+          <PicMarks {...o} />
           {o.locked && (
             <Lock className="pic-lock" />
           )}

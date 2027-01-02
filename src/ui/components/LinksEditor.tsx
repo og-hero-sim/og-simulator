@@ -75,7 +75,7 @@ export function LinksEditor({ data, profile, update, partnerId = null, compact =
           const key = `${h.id}:${i}`;
           const owner = dualSlot ? { owner: heroPic(h) } : {};
           const slot = dualSlot ? `${h.name}'s link slot` : `Link slot ${i + 1}`;
-          if (i >= open) return { ...owner, key, label: `${slot}: opens at ${stars}★`, empty: true, glyph: 'link', dim: true, locked: true, badge: `${stars}★` };
+          if (i >= open) return { ...owner, key, label: `${slot}: opens at ${stars}★`, empty: true, glyph: 'link', dim: true, locked: true, stars };
           const l = owned?.links[i];
           const from = l ? [...data.heroes.values()].find((x) => x.skill_links.some((y) => y.skill === l)) : undefined;
           return l
@@ -145,7 +145,7 @@ function LinkPicker({ data, profile, update, hero, owned, slot, note, anyLink = 
           label: `${name} (${h.name})`,
           src: skillPic(h, l.skill),
           locked,
-          badge: `${l.stars}★`,
+          stars: l.stars,
           disabled: l.skill !== current && owned.links.includes(l.skill),
           title: `${name}, from ${h.name}${locked ? `: needs ${h.name} at ${l.stars}★${have === undefined ? ' (not in your Profile)' : ` (yours: ${have}★)`}` : ''}`,
         };

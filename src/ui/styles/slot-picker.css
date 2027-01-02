@@ -23,9 +23,8 @@
 .gear-pic:disabled:not(.locked) { opacity: 0.35; }
 .gear-pic.locked img { filter: grayscale(1) brightness(0.55); }
 .pic-lock { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; transform: translate(-50%, -50%); color: #f2f4ff; opacity: 0.6; pointer-events: none; }
-.pic-badge { position: absolute; right: 1px; bottom: 1px; font-size: calc(9px * var(--fs, 1)); }
 .pic-groups { display: flex; flex-direction: column; gap: 6px; }
-.pic-group-name { font-size: calc(11px * var(--fs, 1)); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 3px; }
+.pic-group-name { font-size: calc(11px * var(--fs, 1)); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 7px; }
 .popout-details { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--border); padding-top: 8px; max-width: 560px; }
 .popout-details .row { flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .chips { display: inline-flex; flex-wrap: wrap; gap: 3px; }
@@ -194,6 +193,8 @@ button.idr-stat.on { border-color: var(--rc); background: color-mix(in srgb, var
 /* A pet's Active switch on its tile's corner: one click turns it on or off (user, 2026-12-14). */
 .slot-wrap { position: relative; display: inline-flex; }
 .slot-switch { position: absolute; right: -6px; top: -6px; z-index: 2; width: 18px; height: 18px; min-width: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid var(--border-strong); background: var(--panel); color: var(--muted); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); cursor: pointer; }
+/* The stars make room for the switch beside them. */
+:has(> .slot-switch) .pic-stars { left: 42%; }
 .slot-switch svg { width: 11px; height: 11px; }
 .slot-switch.on { background: #2f9e5b; border-color: #8ee6b0; color: #fff; }
 .slot-switch:hover { border-color: var(--accent); }
@@ -201,8 +202,15 @@ button.idr-stat.on { border-color: var(--rc); background: color-mix(in srgb, var
 .bag .item-cell.spawn-shadow { border-style: dashed !important; }
 .bag .item-cell.spawn-shadow:not(.selected):not(.hovered) { opacity: 0.35; }
 .bag .sprite.spawn-shadow img { opacity: 0.5; filter: grayscale(0.4); }
-/* Star / +level / S marks on pictures (tester Tocorn, 2026-12-14): one dark see-through pill behind the text so it reads on any picture. */
-.slot-badge, .pic-badge, .gear-pic-s { padding: 0 4px; border-radius: 999px; background: rgba(8, 10, 18, 0.78); color: #fff; font-weight: 700; line-height: 1.35; white-space: nowrap; text-shadow: none; pointer-events: none; z-index: 2; }
+/* Stars and gear's +x like in the game (Discord suggestion and the owner's yes, 2027-01-02; before, all marks sat on the pill below): a
+   yellow star with its number on the top edge, the +x inside the bottom edge, both outlined in black so they read on any picture. */
+.pic-stars, .pic-plus, .slot-artifact { color: #fff; font-size: calc(11px * var(--fs, 1)); font-weight: 800; line-height: 1; white-space: nowrap; pointer-events: none; text-shadow: -1px -1px 0 #000, 0 -1px 0 #000, 1px -1px 0 #000, -1px 0 0 #000, 1px 0 0 #000, -1px 1px 0 #000, 0 1px 0 #000, 1px 1px 0 #000, 0 0 3px #000; }
+.pic-stars, .pic-plus { position: absolute; left: 50%; transform: translateX(-50%); z-index: 2; }
+.pic-stars { top: -5px; }
+.pic-plus { bottom: 2px; }
+.pic-stars b, .slot-artifact b { color: #ffd34d; font-weight: inherit; }
+/* Other marks on pictures (tester Tocorn, 2026-12-14): one dark see-through pill behind the text so it reads on any picture. */
+.slot-badge, .gear-pic-s { padding: 0 4px; border-radius: 999px; background: rgba(8, 10, 18, 0.78); color: #fff; font-weight: 700; line-height: 1.35; white-space: nowrap; text-shadow: none; pointer-events: none; z-index: 2; }
 .gear-pic-s { color: #ffd34d; font-weight: 800; }
 /* The battle log's filter with its Copy and Save .txt buttons on one line (user, 2026-12-14). */
 .log-tools { gap: 6px; align-items: center; margin: 4px 0; flex-wrap: nowrap; }

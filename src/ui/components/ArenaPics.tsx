@@ -1,4 +1,5 @@
 /** An arena build to look at (nothing to click): its bag as big as fits, and its gear, pets and links as pictures. */
+import { PicMarks, type Marks } from './PicMarks';
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { type ArenaEntry, type Limits, blessingOf, blessingText, gearIds, linkInfo, soldGear, tallyText } from '../../engine/arena/league';
 import { pieceOf } from '../../engine/arena/account';
@@ -18,14 +19,11 @@ export const twoRows = (n: number) => ({ '--per': Math.max(6, Math.ceil(n / 2)) 
 /** Green for a sure win, red for a sure loss. */
 export const winTone = (x: number) => (x >= 0.6 ? 'good' : x > 0.4 ? 'even' : 'bad');
 
-export interface Shown {
+export interface Shown extends Marks {
   key: string;
   label: string;
   src?: string;
   color?: string;
-  badge?: string;
-  /** The badge is the weapon's +x, which small pictures show too. */
-  level?: boolean;
   /** Greyed: not in the bag. */
   dim?: boolean;
   /** Written beside the picture, where the picture alone doesn't say what it is. */
@@ -43,7 +41,7 @@ export function PicRow({ label, pics, onName, children }: { label: string; pics:
           const inside = (
             <>
               <img src={t.src} alt={t.label} />
-              {t.badge && <span className={`slot-badge${t.level ? ' gear-level' : ''}`}>{t.badge}</span>}
+              <PicMarks {...t} />
             </>
           );
           const look = { className: `slot-tile${t.dim ? ' dim' : ''}`, title: t.label, style: t.color ? ({ ['--rc' as string]: t.color } as CSSProperties) : undefined };
@@ -76,16 +74,16 @@ export function PicRow({ label, pics, onName, children }: { label: string; pics:
 }
 
 /** One tile each, for a league's build and for any other build alike. `level`: the weapon's +x shows at +0 too. */
-export const heroTile = (h: Hero, stars: number | undefined): Shown => ({ key: h.id, label: `${h.name}${stars === undefined ? '' : ` ${stars}★`}`, src: heroPic(h), color: rarityColor(h.rarity), badge: stars === undefined ? undefined : `${stars}★` });
+export const heroTile = (h: Hero, stars: number | undefined): Shown => ({ key: h.id, label: `${h.name}${stars === undefined ? '' : ` ${stars}★`}`, src: heroPic(h), color: rarityColor(h.rarity), stars });
 export function gearTile(g: Gear, { rarity, tier }: { rarity: Rarity; tier: number }, { key, level, sold }: { key: string; level?: boolean; sold?: boolean }): Shown {
-  const plus = tier || level ? `+${tier}` : undefined;
-  return { key, label: `${g.name}, ${cap(rarity)}${plus ? ` ${plus}` : ''}${sold ? ': not in the bag, sold' : ''}`, src: gearPic(g), dim: sold, color: rarityColor(rarity), badge: plus, level };
+  const plus = tier || level ? tier : undefined;
+  return { key, label: `${g.name}, ${cap(rarity)}${plus === undefined ? '' : ` +${plus}`}${sold ? ': not in the bag, sold' : ''}`, src: gearPic(g), dim: sold, color: rarityColor(rarity), plus };
 }
-export const petTile = (p: Pet, stars: number): Shown => ({ key: p.id, label: `${p.name} ${stars}★`, src: assetUrl(p.icon), color: rarityColor(p.rarity), badge: `${stars}★` });
-export const skinTile = (s: Skin, stars: number): Shown => ({ key: s.id, label: `${s.skill?.name} (${s.name}) ${stars}★`, src: assetUrl(s.icon), color: rarityColor(s.rarity ?? 'legendary'), badge: `${stars}★` });
+export const petTile = (p: Pet, stars: number): Shown => ({ key: p.id, label: `${p.name} ${stars}★`, src: assetUrl(p.icon), color: rarityColor(p.rarity), stars });
+export const skinTile = (s: Skin, stars: number): Shown => ({ key: s.id, label: `${s.skill?.name} (${s.name}) ${stars}★`, src: assetUrl(s.icon), color: rarityColor(s.rarity ?? 'legendary'), stars });
 export function linkTile(data: GameData, link: string): Shown {
   const { name, hero, stars } = linkInfo(data, link);
-  return { key: link, label: `${name}, linked from ${hero?.name} (${stars}★)`, src: hero && skillPic(hero, link), badge: `${stars}★`, text: name };
+  return { key: link, label: `${name}, linked from ${hero?.name} (${stars}★)`, src: hero && skillPic(hero, link), stars, text: name };
 }
 
 /** The blessings in one line, with the class's gem. */
@@ -132,7 +130,7 @@ export function BuildPics({ data, limits, entry, levels, full }: { data: GameDat
       <PicRow label="Gear" pics={gear} {...names} />
       <PicRow label={skins.length ? 'Pets, skins' : 'Pets'} pics={[...pets, ...skins]} {...names} />
       <PicRow label="Links" pics={links} {...names} />
-      {full && <PicRow label="Artifact, auras" pics={more.map((x) => ({ key: x.name, label: `${x.name} ${x.stars}★`, src: assetUrl(x.icon), badge: `${x.stars}★` }))} {...names} />}
+      {full && <PicRow label="Artifact, auras" pics={more.map((x) => ({ key: x.name, label: `${x.name} ${x.stars}★`, src: assetUrl(x.icon), stars: x.stars }))} {...names} />}
       {full && <p className={`small best-name-line${named ? '' : ' muted'}`}>{named ?? 'Point at a picture or tap it for its name.'}</p>}
       {full && !!entry.blessings?.length && (
         <div className="best-row">

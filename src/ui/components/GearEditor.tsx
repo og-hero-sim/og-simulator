@@ -99,7 +99,7 @@ export function GearEditor({
         if (!compact && idx === 1 && !(field === 'rings' || field === 'gloves' ? profile.gear[field][0] : null)) return null;
         const key = `${field}${idx}`;
         const tile: SlotTile = gear
-          ? { key, label: `${slot} ${idx + 1}: ${gear.name} (${ref!.rarity}${ref!.tier ? ` +${ref!.tier}` : ''})`, src: gear.icon ? imageUrl(gear.icon) : undefined, color: rarityColor(ref!.rarity), badge: ref!.tier ? `+${ref!.tier}` : undefined, ...(onDragGear && gear.shape !== null ? { onPointerDown: (e: React.PointerEvent) => onDragGear(e, gear.id, copy) } : {}) }
+          ? { key, label: `${slot} ${idx + 1}: ${gear.name} (${ref!.rarity}${ref!.tier ? ` +${ref!.tier}` : ''})`, src: gear.icon ? imageUrl(gear.icon) : undefined, color: rarityColor(ref!.rarity), plus: ref!.tier || undefined, ...(onDragGear && gear.shape !== null ? { onPointerDown: (e: React.PointerEvent) => onDragGear(e, gear.id, copy) } : {}) }
           : { key, label: `${slot} ${idx + 1}: empty`, empty: true, glyph: slot };
         if (gear?.artifact?.icon) {
           const stars = artifactStarsOf(profile, gear.id);

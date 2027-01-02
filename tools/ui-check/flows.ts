@@ -535,7 +535,7 @@ async function tryOpponent(page: Page, screen: Screen, take: Take) {
       // One that puts items in the bag, for the Pet spawns switch under it on the Build page.
       await page.locator(`${POPOUT} .gear-pic[title^="Venomous Spider"]:not([disabled])`).first().click();
       await page.getByRole('radiogroup', { name: 'Pet stars' }).getByRole('radio', { name: '3★' }).click();
-      if ((await tiles.locator('.slot-badge').first().textContent()) !== '3★') extra.push({ rule: 'page-error', what: 'opponent pet stars', detail: 'picking 3★ changed nothing' });
+      if ((await tiles.locator('.pic-stars').first().textContent()) !== '★3') extra.push({ rule: 'page-error', what: 'opponent pet stars', detail: 'picking 3★ changed nothing' });
     }
     await take(`battle-opponent-${what.toLowerCase().replace(/ slots?$/, '').replace(/\W+/g, '-')}`, { extra: extra.splice(0) });
     await page.keyboard.press('Escape');
@@ -1184,11 +1184,11 @@ export async function buildLadder(page: Page, screen: Screen, take: Take) {
   const { answer, cards } = await openLadder(page);
   await page.getByText('Calculating…').waitFor();
   // The owner, 2026-12-31: "I need the +4 to be visible on the page along with the same for all other builds".
-  const levels = await page.locator('.ladder-card .gear-level').evaluateAll((els) => els.filter((e) => e.getClientRects().length && /^\+\d$/.test(e.textContent!)).length);
+  const levels = await page.locator('.ladder-card .pic-plus').evaluateAll((els) => els.filter((e) => e.getClientRects().length && /^\+\d$/.test(e.textContent!)).length);
   // The owner, 2027-01-01: "Skill link, pet, and skin stars are all missing", "You also hide some of the blessings when theres too many".
   const hidden = await page.locator('.ladder-card').evaluateAll((els) => {
     const seen = (e: Element | null) => !!e?.getClientRects().length;
-    const starless = els.flatMap((c) => [...c.querySelectorAll('.ladder-pics .best-row:not(:first-child) .slot-tile')]).filter((t) => !seen(t.querySelector('.slot-badge')) || !/^\d★$/.test(t.querySelector('.slot-badge')!.textContent!)).length;
+    const starless = els.flatMap((c) => [...c.querySelectorAll('.ladder-pics .best-row:not(:first-child) .slot-tile')]).filter((t) => !seen(t.querySelector('.pic-stars')) || !/^★\d$/.test(t.querySelector('.pic-stars')!.textContent!)).length;
     const cut = els.flatMap((c) => [...c.querySelectorAll('.best-blessings')]).filter((b) => b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1).length;
     return { starless, cut };
   });

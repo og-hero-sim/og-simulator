@@ -67,7 +67,7 @@ export function PetsEditor({ data, profile, update, dual = false, compact = fals
   const tiles: SlotTile[] = [
     ...profile.pets.map((pet, i) => {
       const d = data.pets.get(pet.id);
-      return { key: `pet${i}`, label: `Pet ${i + 1}: ${d?.name ?? pet.id} ${pet.stars}★${pet.active ? '' : ' (not active)'}`, src: assetUrl(d?.icon), color: d ? rarityColor(d.rarity) : undefined, badge: `${pet.stars}★`, dim: !pet.active,
+      return { key: `pet${i}`, label: `Pet ${i + 1}: ${d?.name ?? pet.id} ${pet.stars}★${pet.active ? '' : ' (not active)'}`, src: assetUrl(d?.icon), color: d ? rarityColor(d.rarity) : undefined, stars: pet.stars, dim: !pet.active,
         cost: petCost(data, pet.id, pet.stars),
         // Turn a pet on / off from its tile, without opening it (user, 2026-12-14).
         toggle: { on: pet.active, label: `Activate ${d?.name ?? pet.id}`, onChange: (v: boolean) => update((p) => void (p.pets[i]!.active = v)) },

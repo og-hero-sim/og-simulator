@@ -59,7 +59,7 @@ export function SkinsEditor({ data, profile, update, partnerId = null, compact =
       return sk
         ? { // Its quest on the picture, like a pet's switch (tester, 2026-12-28).
             toggle: { on: (profile[questKey(sk)] ?? []).includes(sk.id), tick: true, label: `${sk.name}: ${questKey(sk) === 'skin_quests_forced' ? 'force on' : 'quest done'}`, onChange: (on) => setQuest(sk, on) },
-            ...owner, key: `skin${i}`, label: `${whose}: ${sk.name}`, src: assetUrl(sk.icon), color: (profile.skin_quests_done ?? []).includes(sk.id) || (profile.skin_quests_forced ?? []).includes(sk.id) ? rarityColor(sk.rarity ?? 'legendary') : undefined, badge: `${profile.skins?.find((x) => x.id === sk.id)?.stars ?? 0}★` }
+            ...owner, key: `skin${i}`, label: `${whose}: ${sk.name}`, src: assetUrl(sk.icon), color: (profile.skin_quests_done ?? []).includes(sk.id) || (profile.skin_quests_forced ?? []).includes(sk.id) ? rarityColor(sk.rarity ?? 'legendary') : undefined, stars: profile.skins?.find((x) => x.id === sk.id)?.stars ?? 0 }
         : { ...owner, key: `skin${i}`, label: `${whose}: empty`, empty: true, glyph: 'skin' };
     }),
   ];
