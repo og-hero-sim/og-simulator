@@ -37,7 +37,8 @@ export function discordLeaderboard(client: Client, forum: SuggestionForum, owner
     async authorsOf(ids) {
       const found = new Map<string, string>();
       for await (const e of entries(await guild(), AuditLogEvent.ThreadCreate)) {
-        if (e.targetId && e.executorId && ids.has(e.targetId)) found.set(e.targetId, e.executorId);
+        // A post of the bot's own was made for a player, and only the deleted post said for whom.
+        if (e.targetId && e.executorId && e.executorId !== client.user?.id && ids.has(e.targetId)) found.set(e.targetId, e.executorId);
         if (found.size === ids.size) break;
       }
       return found;

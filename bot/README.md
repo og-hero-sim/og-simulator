@@ -115,6 +115,10 @@ improved. Everyone can read along. Settings: `ask_claude` in `config.yaml`; code
 - Claude reads the open messages with `npm run ask-claude -- new`, answers each with `npm run ask-claude -- answer`, and the note goes away.
   `npm run optimize-code` improves a build code without the site.
 - After a restart the bot gives messages it missed their note.
+- A suggestion made there can become a post in the suggestions forum without the player making one (owner, 2027-01-02). Claude offers it, and
+  once the player says yes `npm run ask-suggest` makes the post: what should change, the player's own words as a quote, and their pictures and
+  videos. The bot owns the post, so its first line says whose idea it is (`bot/src/suggested-by.ts`): the forum check, pings and the
+  leaderboard go by that line. Then it's a suggestion like any other.
 
 ## Waking Claude
 
