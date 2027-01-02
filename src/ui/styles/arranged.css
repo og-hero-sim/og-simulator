@@ -8,6 +8,8 @@
   /* Too small for what's in it: it scrolls, except while something opens out of it. */
   .main.build.slim-left.arranged :is(.build-strip, .setup-hero, .setup-pets, .setup-skins, .setup-links, .setup-gear) > .panel:not(:has([aria-expanded='true']:not(.chevron), .slot-popout, .picker-list)) { overflow: auto; }
   .main.build.slim-left.arranged :is(.setup-pets, .setup-skins, .setup-links, .setup-gear) > .panel { display: flex; flex-direction: column; }
+  /* As much room under the slots as over them (Discord suggestion, 2027-01-02). */
+  .main.build.slim-left.arranged :is(.setup-pets, .setup-skins, .setup-links, .setup-gear) > .panel:has(.slot-tiles) { padding-bottom: 12px; }
   .main.build.slim-left.arranged :is(.setup-pets, .setup-skins, .setup-links, .setup-gear) > .panel > .panel-body { flex: 1; display: flex; flex-direction: column; justify-content: safe center; }
   .main.build.slim-left.arranged .panel.folded { flex: none !important; }
   .app.locked .main.build.slim-left.arranged > .build-bag > .bag-box { flex: 1; min-height: 0; }

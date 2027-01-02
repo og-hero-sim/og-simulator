@@ -1409,6 +1409,18 @@ export async function itemDetails(page: Page, screen: Screen, take: Take) {
     await page.locator('.item-panel').scrollIntoViewIfNeeded();
     await take('details-bought', { extra });
   }
+  if (!screen.phone) {
+    // Two items picked in the bag stand side by side without a pin (Discord suggestion, 2027-01-02).
+    await page.keyboard.press('Escape');
+    const cells = page.locator('.build-bag .item-cell');
+    await cells.first().click();
+    await cells.last().click({ modifiers: ['Control'] });
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(400);
+    const cards = await page.locator('.item-dock.compare > .item-drawer').count();
+    await take('details-two-picked', { locked: screen.locked, extra: cards === 2 ? [] : [{ rule: 'narrow-compare', what: 'two picked items', detail: `${cards} of them in the details` }] });
+    await page.keyboard.press('Escape');
+  }
   await page.route(LADDER_URL, (r) => r.fulfill({ status: 404, body: '' }));
   for (const [hash, cells, name] of [['arena-diamond-2026-12-31', '.arena-room .item-cell', 'arena'], ['r-2', '.puzzle-bag .stored-item', 'puzzle']] as const) {
     await page.evaluate((h) => (location.hash = `#puzzle=${h}`), hash);

@@ -183,10 +183,13 @@ function useListPlace(open: boolean, line: { current: HTMLElement | null }, card
     const place = () => {
       const at = el.getBoundingClientRect();
       const full = document.documentElement.clientWidth || innerWidth;
-      const width = Math.min(cards * CARD + 2 * EDGE, 1600, Math.max(full - EDGE - at.left, Math.min(560, full - 2 * EDGE)));
+      const field = el.querySelector('.picker-button')!.getBoundingClientRect();
+      const width = Math.min(cards * CARD + 2 * EDGE, 1600, Math.max(full - EDGE - field.left, Math.min(560, full - 2 * EDGE)));
+      const under = (w: number) => ({ width: w, left: Math.min(field.left, full - EDGE - w) - at.left });
       setStyle({
         maxHeight: Math.max(200, Math.min(bottom() - at.bottom, cards ? 0.8 * innerHeight : 460)),
-        ...(cards && !phone ? { width: Math.max(width, 440), left: Math.min(0, full - EDGE - Math.max(width, 440) - at.left) } : {}),
+        // Right under the field: as wide as it, or wider for the bag pictures (Discord suggestion, 2027-01-02). Phones: the whole line.
+        ...(phone ? {} : under(Math.max(cards ? width : 320, field.width))),
       });
     };
     place();
@@ -358,6 +361,7 @@ export function BuildPicker(p: Props) {
     </span>
   );
 
+  const headed = (g: (typeof groups)[number]) => groups.length > 1 || !!g.mode;
   const list = (
     <div className={`picker-list${previews ? ' previews' : ''}`} role="listbox" aria-label="Saved builds" style={listStyle}>
       <div className="picker-top">
@@ -369,7 +373,7 @@ export function BuildPicker(p: Props) {
           (previews ? (
             <div className="picker-group">
               {/* Level with the cards that have a heading. */}
-              <div className="picker-heading small blank" aria-hidden="true">&nbsp;</div>
+              {groups.some(headed) && <div className="picker-heading small blank" aria-hidden="true">&nbsp;</div>}
               <div className={`picker-card temp${isTemp ? ' current' : ''}`} role="option" aria-selected={isTemp}>
                 <div className="picker-caption">
                   <button className="picker-name" onClick={() => pick(null)} title="Open the temp build">
@@ -392,7 +396,7 @@ export function BuildPicker(p: Props) {
         {builds.length > 0 && found.length === 0 && <div className="small muted" style={{ padding: 8 }}>No build matches "{query}".</div>}
         {groups.map((g) => (
           <div className="picker-group" key={g.mode ?? 'any'}>
-            {(groups.length > 1 || g.mode) && <div className="picker-heading small muted">{g.mode ? `Made for ${MODES.find((m) => m.id === g.mode)!.label}` : 'Any mode'}</div>}
+            {headed(g) && <div className="picker-heading small muted">{g.mode ? `Made for ${MODES.find((m) => m.id === g.mode)!.label}` : 'Any mode'}</div>}
             {g.names.map((b) =>
               previews ? (
                 <div key={b} className={`picker-card${b === active ? ' current' : ''}`} role="option" aria-selected={b === active}>

@@ -110,7 +110,7 @@ export function BagBox({ build, loaded, loadouts, selection, itemBox, actions, e
   const storageW = (mobile ? loadout.bag.width : STORAGE_CELLS) * cell;
   const bagSizePick = (
     <label className="muted" title={`The bags ${heroClass ? `a ${heroClass}` : 'this class'} can have: the full 8 × 6 one, or a smaller one`}>
-      Bag{' '}
+      Slots{' '}
       <select
         aria-label="Bag size"
         value={bagSize ?? ''}
@@ -124,7 +124,7 @@ export function BagBox({ build, loaded, loadouts, selection, itemBox, actions, e
         {bagSize === null && <option value="">Custom</option>}
         {bagSizes.map((b) => (
           <option key={b.name} value={b.name}>
-            {b.name === 'Full' ? 'Full (48)' : b.name}
+            {b.name === 'Full' ? 'x48' : b.name}
           </option>
         ))}
       </select>

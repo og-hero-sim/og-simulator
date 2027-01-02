@@ -408,7 +408,7 @@ describe('the Build tab', () => {
   it('the bag size list is the hero class\'s', async () => {
     await start();
     const sizes = [...(screen.getByLabelText('Bag size') as HTMLSelectElement).options].map((o) => o.textContent);
-    expect(sizes).toEqual(['Full (48)', 'x38', 'x32', 'x26']);
+    expect(sizes).toEqual(['x48', 'x38', 'x32', 'x26']);
     fireEvent.change(screen.getByLabelText('Bag size'), { target: { value: 'x32' } });
     expect(screen.getByRole('grid', { name: 'Backpack' }).querySelectorAll('.cell.on')).toHaveLength(32);
   }, 30000);

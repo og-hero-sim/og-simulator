@@ -143,8 +143,8 @@ export function measure({ locked }: MeasureOptions): Problem[] {
   if (doc.scrollWidth > W + 1) add('page-scroll', 'page sideways', `${doc.scrollWidth}px wide in a ${W}px window`);
   if (locked && doc.scrollHeight > H + 1) add('page-scroll', 'page up and down', `${doc.scrollHeight}px tall in a ${H}px window`);
 
-  // --- Pets, Skins and Skill links: as much room over the slots (from the title's words) as under them (Discord suggestion, 2027-01-01)
-  for (const panel of document.querySelectorAll('.build-setup > :is(.setup-pets, .setup-skins, .setup-links) > .panel')) {
+  // --- Pets, Skins, Skill links and Gear: as much room over the slots (from the title's words) as under them (Discord suggestions, 2027-01-01 and 02)
+  for (const panel of document.querySelectorAll('.build-setup :is(.setup-pets, .setup-skins, .setup-links, .setup-gear) > .panel')) {
     const slots = [...panel.querySelectorAll('.slot-tiles .slot-tile')].filter(visible).map((e) => e.getBoundingClientRect());
     const title = panel.querySelector('h2');
     if (!slots.length || !title || !visible(panel) || panel.querySelector('.slot-popout, [aria-expanded=true]:not(.chevron)')) continue;
@@ -152,7 +152,16 @@ export function measure({ locked }: MeasureOptions): Problem[] {
     words.selectNodeContents(title);
     const above = Math.min(...slots.map((s) => s.top)) - words.getBoundingClientRect().bottom;
     const below = panel.getBoundingClientRect().bottom - Math.max(...slots.map((s) => s.bottom));
-    if (Math.abs(above - below) > 4) add('uneven', `slots in ${title.firstChild?.textContent?.trim()}`, `${px(above)} above them, ${px(below)} below`);
+    if (Math.abs(above - below) > 2) add('uneven', `slots in ${title.firstChild?.textContent?.trim()}`, `${px(above)} above them, ${px(below)} below`);
+  }
+
+  // --- An open list stands right under its field: one of their sides lines up (Discord suggestion, 2027-01-02)
+  for (const list of document.querySelectorAll('.picker-list, .ps-pop')) {
+    const field = list.parentElement?.querySelector(':scope > [aria-expanded=true]');
+    if (!field || !visible(list) || !visible(field)) continue;
+    const [l, f] = [list.getBoundingClientRect(), field.getBoundingClientRect()];
+    const atEdge = l.left < 16 || l.right > W - 16;
+    if (!atEdge && Math.abs(l.left - f.left) > 2 && Math.abs(l.right - f.right) > 2) add('uneven', 'the open list and its field', `left edges ${px(Math.abs(l.left - f.left))} apart, right edges ${px(Math.abs(l.right - f.right))}`);
   }
 
   // --- off screen, cut off
