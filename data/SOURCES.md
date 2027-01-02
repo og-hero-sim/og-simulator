@@ -394,3 +394,8 @@ No website was opened. Read from the pictures in the posts:
 - Ignite's card in the owner's screenshot of 2026-12-13 reads Rare, 6 coins, Supply Cost 4. The wiki (Uncommon) was wrong, which is why it was missing from the Wizard's cost 3 group on 2026-12-24.
 - Notes that were out of date, no number changed: Ring of Chaotic Spikes Mythic, Flora's Debuff Resist, Burn's 50% chance, the claws' bursts, Maestro, Plate Helmet's recipe, the dearest real arena bag.
 - Files changed: data/items.yaml (Ignite), data/gear.yaml, data/pets.yaml, data/arena_leagues.yaml, data/enemies.yaml, data/statuses.yaml, bot/config.yaml, docs/wiki-data/corrections.md (notes).
+
+## 2027-01-02: what the mummies' Seal is (wiki, nothing changed in the data)
+- https://overgearedhero.fandom.com/wiki/Enemies (through the wiki's API): Forgotten Mummy (Minion), Unearthed Mummy (Elite) and Ancient Mummy (Boss), "Chapters 151+, Double Up Mode": "Whenever hit by an attack that is not Critical Hit, Seal the attacking weapon temporarily. DMG taken from Critical Hits is greatly increased." No length of the Seal is given.
+- https://overgearedhero.fandom.com/wiki/Chapter_Challenge: the same monsters have the traits Non-Crit Seal and Critical Hit Vulnerability. Not checked in game.
+- Files changed: none in data/ (docs/combat-mechanics.md mentions it).
