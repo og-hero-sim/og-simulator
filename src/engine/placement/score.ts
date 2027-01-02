@@ -33,7 +33,7 @@ export const opponentOf = (profile: Profile, { placements, enhanced_cells }: Pic
   ({ id: 'custom_enemy', name, hp: '1M', atk: 0, block: 0, damage_reduction: 0, attacks: [], boss: false, starting_statuses: [], resistances: {}, vulnerabilities: {}, immunities: [], traits: [], kind: 'player', build: { profile, placements: [...placements], ...(enhanced_cells?.length ? { enhanced_cells } : {}) } }) as EnemyInput;
 
 export const puzzleMode = (p: Puzzle): NonNullable<BattleOptions['mode']> => (p.goal === 'win' ? 'arena' : 'target_dummy');
-/** The dummy goes Berserk at 10 s like a chapter enemy, or what waits for that (Nature's Ring) would do nothing in a puzzle. */
+/** The dummy goes Berserk 20 s in, like a chapter enemy, or what waits for that (Nature's Ring) would do nothing in a puzzle. */
 export const puzzleEnemy = (data: GameData, p: Puzzle): EnemyInput[] =>
   p.opponent ? [opponentOf(p.opponent.profile, p.opponent.layout, p.opponent.name)] : resolveEnemies(data, { mode: 'target_dummy', enemy: 'target_dummy' }).map((e) => ({ ...e, berserk: true }));
 

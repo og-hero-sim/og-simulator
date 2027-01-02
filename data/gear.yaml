@@ -44,7 +44,7 @@
   source: wiki
   url: https://overgearedhero.fandom.com/wiki/Gear
   verified: false
-  notes: 'Gear effects batch 1. "Entering Berserk" = the first time anyone in the fight gets Berserk (in Stages that''s the enemy at 10 s). Mythic 2.5x (was 2x) and not raised by Poison Inflict: official notes 1.35.0 (https://overgearedhero.com/en/notice/update-notice-version-1-35-0/).'
+  notes: 'Gear effects batch 1. "Entering Berserk" = the first time anyone in the fight gets Berserk (in Stages that''s the enemy at 20 s, when the clock shows 10). Mythic 2.5x (was 2x) and not raised by Poison Inflict: official notes 1.35.0 (https://overgearedhero.com/en/notice/update-notice-version-1-35-0/).'
   corrections:
     - {field: rarity_effects.mythic, wiki: "When entering Berserk, Increase the enemy's Poison stack by 2x.", source: wiki, verified: false}
 

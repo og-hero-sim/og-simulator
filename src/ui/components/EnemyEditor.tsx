@@ -146,7 +146,7 @@ export function EnemyEditor({
         <input
           type="checkbox"
           aria-label="Enemy berserks"
-          title="Goes berserk from 10 s (off = Short Time Limit)"
+          title="Goes berserk when the clock shows 10 (off = Short Time Limit)"
           checked={enemy.berserk !== false && !enemy.traits.includes('short_time_limit')}
           onChange={(e) => onChange({ berserk: e.target.checked, traits: enemy.traits.filter((t) => t !== 'short_time_limit') })}
           style={{ justifySelf: 'start' }}

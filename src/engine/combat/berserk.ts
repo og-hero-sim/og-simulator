@@ -1,4 +1,4 @@
-/** Berserk (SPEC §7.6): from 10 s, +1 stack per second; stack n = +(20 + 5n)% DMG and haste, +5(n − 1)% accuracy. */
+/** Berserk (SPEC §7.6): from 20 s (the clock shows 10), +1 stack per second; stack n = +(20 + 5n)% DMG and haste, +5(n − 1)% accuracy. */
 import type { Config } from '../model';
 
 export interface BerserkBonus {

@@ -229,7 +229,7 @@ pvp:                                             # fights where the enemy is a p
   timeout_checks: [hp_pct, block_ratio]
 
 berserk:                                         # my observations, not on the wiki
-  start_seconds: 10
+  start_seconds: 20                              # seconds into the fight: when the clock, which counts down from 30, shows 10. In game, 2027-01-01: the owner's recording of chapter 165 (Boss Rush) and a player's of chapter 119. It was 10 s into the fight before
   interval_seconds: 1
   first_stack: { dmg_pct: 25, haste_pct: 25, accuracy_pct: 0 }
   per_stack: { dmg_pct: 5, haste_pct: 5, accuracy_pct: 5 }
@@ -237,7 +237,7 @@ berserk:                                         # my observations, not on the w
 
 modes:
   stage: { fight_seconds: 30, fights: 1 }
-  gauntlet: { total_seconds: 60, fights: 4, boss_fights: [4] }
+  gauntlet: { total_seconds: 60, fights: 4, boss_fights: [4], berserk_start_seconds: 10 }   # [UNVERIFIED] Berserk 10 s into the battle; no recording yet. Its clock showing 10 would be 50 s in
   boss_rush: { fight_seconds: 30, fights: 1, boss_fights: [1], fixed_time: true }   # like a stage (shop breaks between bosses), every enemy a boss, always 30 s
   arena: { fight_seconds: 30, fights: 1, fixed_time: true, pvp: true, timeout_winner: hp_pct, berserk_start_seconds: 15 }   # user, 2026-10-17: 30 s, death or the higher remaining HP % at the time limit wins; always PvP. User, 2026-12-14: Berserk starts at 15 s in Arena (was 10 s like stages)
   # Raids (user, 2026-10-20): 15 s against a fixed boss; when time is up you're defeated, past Invincible.

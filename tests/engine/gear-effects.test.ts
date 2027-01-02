@@ -129,8 +129,8 @@ describe('add_player_stat', () => {
   });
 
   it('on a trigger: from then on (Berserk → enemy Poison here)', () => {
-    expect(run(['berserkpoison'], { traits: [] }, 9.5).enemy.statuses.poison).toBeUndefined();
-    expect(run(['berserkpoison'], { traits: [] }, 10.5).enemy.statuses.poison).toBe(10);
+    expect(run(['berserkpoison'], { traits: [] }, 19.5).enemy.statuses.poison).toBeUndefined();
+    expect(run(['berserkpoison'], { traits: [] }, 20.5).enemy.statuses.poison).toBe(10);
   });
 });
 

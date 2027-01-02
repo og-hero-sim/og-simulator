@@ -165,7 +165,8 @@ Arena builds that all fight each other on this server, round the clock; the site
   **with the profile** (with that profile's own stars, rarities and weapon level), several at once with spaces between. It says
   what it had to leave out. **Enter a build** on the site's ladder page writes the command with the HP and ATK picked for it. A build that costs more coins than any run brings in with its Mimic's stars is refused, and one with a realistic score below 5% needs `sure:yes` (SPEC.md, `arena_leagues.yaml`). `plus` puts the weapons at that +x instead. `name` and `player` are optional, and public.
 - `/ladder puzzle-builds` adds the arena puzzles' builds, of one league or all, also with `plus`. `/ladder remove` takes one out and gives the command
-  that puts it back. `/ladder status` shows the ranking, what's left and about how long it takes.
+  that puts it back. Its list has every build, best first, and finds them by place (`#12`), hero, name or player; Discord shows 25 at once, so the last
+  line says how many more there are and picking it posts them all. Only a picked build is taken out, never typed text. `/ladder status` shows the ranking, what's left and about how long it takes.
 - **Tomorrow's arena puzzles** are drawn from the ladder between `draw_from` and `draw_until` (UTC, `bot/src/arena-draw.ts`; the rules are
   in SPEC.md and `data/arena_leagues.yaml`, `rules.draw`): the top of each weight class fights once with the league's stars, then the target
   and the opponents are drawn and published in `ladder.json` (`days`, the last 8). It waits for new builds until `draw_latest`. `/ladder status`

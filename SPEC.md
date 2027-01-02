@@ -516,7 +516,7 @@ The wiki's *Stats and Effects* page is the main source for status rules. Where i
 | Stun Resistance | | Reduces the chance to be stunned. Below 0 (Guard's Gloves) it's added to the Stun Rate, and both raise a stun's own chance: chance × (1 + Stun Rate + what's below 0) (a player's in-game cards, 2026-12-30). |
 | Immunity | Burn / Poison / Freeze / Stun Immunity | That status can't be applied. |
 | Damage-to-1 | Weapon Attack Immunity, Spike Immunity | That damage type is reduced to exactly 1 per hit. |
-| Vulnerability | Attack DMG, Burn, Poison, Spike, Critical Hit Vulnerability | Increases damage taken from that source. |
+| Vulnerability | Attack DMG, Burn, Poison, Spike, Critical Hit Vulnerability | Increases damage taken from that source. Critical Hit Vulnerability adds to the attacker's Crit DMG (chapter recording, 2027-01-01). |
 
 **Removing, cleansing, and stealing statuses**
 
@@ -568,7 +568,7 @@ The exact order is `battle_start_priority` in `data/config.yaml`; ties go in bag
 
 - **Damage types:** weapon damage (with subcategories), skill damage, and status damage. Keep the type and subtype on every damage event so effects can filter on them.
 - **Damage reduction** comes off the attacker's DMG % bonuses (three arena recordings, 2027-01-01) [config: `combat.dmg_reduction_mode`]: `blow × (Final DMG × (1 + bonuses% − reduction%) − reductions of this one hit)`, where the blow is base × crit. **Multiple sources add together** (10% + 15% = 25%). "On Attacked: reduce DMG taken by 40%" (Mithril Shield) is a share of the blow itself, and **damage taken can't drop below 25%** of the blow. Type-specific reductions (Attack, Burn, Poison, Spike DMG Reduction) add to the general DMG Reduction for that type.
-- **Vulnerability** raises the attacker's side of that: `bonuses × (1 + vulnerability%)`, so an enemy without DMG Reduction takes `damage × (1 + vulnerability%)`. How it meets DMG Reduction isn't measured. Except **Attack DMG Vulnerability** ("Increase DMG taken from Weapon by 100%"), which adds to the attacker's DMG % bonuses instead (one chapter recording, 2026-12-27) [UNVERIFIED: `combat.attack_vulnerability_mode`].
+- **Vulnerability** raises the attacker's side of that: `bonuses × (1 + vulnerability%)`, so an enemy without DMG Reduction takes `damage × (1 + vulnerability%)`. How it meets DMG Reduction isn't measured. Except **Critical Hit Vulnerability**, which adds to the attacker's Crit DMG (`1 + Crit DMG + Vulnerability`), and **Attack DMG Vulnerability** ("Increase DMG taken from Weapon by 100%"), which adds to the attacker's DMG % bonuses instead (one chapter recording, 2026-12-27) [UNVERIFIED: `combat.attack_vulnerability_mode`].
 - **Accuracy:** each weapon has a hidden raw accuracy, which can go above 100%:
   `raw = weapon accuracy + attacker's Accuracy Bonus + attacker's Focus stacks − defender's Evasion (incl. Dodge stacks)`
   `hit chance = clamp(raw, 25%, 100%)`
@@ -608,7 +608,7 @@ The maximum battle duration is set per mode in config and can be overridden in t
 
 | Mode | Duration | Rules |
 |---|---|---|
-| **Stage** | 30 s | One enemy. Enemies go berserk from 10 s (§7.6). If nobody dies by the time limit, it's a loss. |
+| **Stage** | 30 s | One enemy. Enemies go berserk 20 s in, when the clock shows 10 (§7.6). If nobody dies by the time limit, it's a loss. |
 | **Gauntlet** | 60 s total | 4 enemies in a row. My statuses carry over between fights. Battle-start effects trigger **only once**, at the start of the first fight. My HP and block carry over. **The 4th enemy is a boss.** |
 | **Boss Rush** | 30 s, fixed | One fight like a stage (there are shop breaks between the bosses), and every enemy is a boss. Which chapters: see below. |
 | **Arena** (built 2026-10-17) | 30 s, fixed | Against another player's build; always PvP (HP and Block ×20 for both, PvP Berserk at 15 s (user, 2026-12-14; it was 10 s), Final DMG in PvP). If nobody dies, the higher remaining HP % wins; if equal, the higher Block for its max HP (user, 2026-11-24; `pvp.timeout_checks`). The same goes for any fight against a player. |
@@ -627,7 +627,7 @@ Battles in all modes are deterministic given the seed.
 
 From my observations (not on the wiki):
 
-- At **10.00 s** on the battle timer (**15.00 s in the Arena**; user, 2026-12-14), Berserk starts at stack 1: **+25% DMG, +25% Item Haste, +0% Accuracy**.
+- At **20.00 s** on the battle timer (**15.00 s in the Arena**; user, 2026-12-14), which is when the game's clock, counting down from 30, shows 10 (two chapter recordings, 2027-01-01; it was built as 10 s in before; the Gauntlet still uses 10 s in, unconfirmed), Berserk starts at stack 1: **+25% DMG, +25% Item Haste, +0% Accuracy**.
 - Each further stack adds **+5** to each of those three (stack 2: +30% / +30% / +5%; stack n: +(20 + 5n)% DMG, +(20 + 5n)% Item Haste, +5(n − 1)% Accuracy).
 - One more stack **every 1 s**.
 - **Who:** in chapter modes (Stage, Gauntlet, Boss Rush) only the enemy goes berserk. In PvP both sides do.
@@ -758,7 +758,8 @@ Answered questions have been folded into the sections above. Still open:
 - [ ] **Hit spacing** (§7.1): measured on Primal Flame (0.02 s), Thunder Dragon (0.06 s) and Meow Missile (0.2 s). **Cast times**: only for the items in a recording.
 - [ ] **Hats on a spell that attacks**: how far apart its repeats come (now the hit queue; 0.2 s was measured on Instant Freeze only).
 - [ ] **Thunder Dragon** attacked about 0.3 s into one recorded fight, before any staff, and not in the next one. Not built.
-- [ ] **Berserk in a chapter fight against a player**: 10 s like other chapter fights, or 15 s like the Arena? (Now 10 s.)
+- [ ] **Berserk in a chapter fight against a player**: 20 s in like other chapter fights, or 15 s like the Arena? (Now 20 s.)
+- [ ] **Berserk in the Gauntlet**: 10 s into its 60 s (built), or when the clock shows 10?
 - [ ] **Raid boss** (Sealed Manticore): the text of its two traits, and whether raids have Berserk.
 - [ ] **Scaling between chapter cycles**: is there a cap?
 - [ ] **Wiki "%" damage bonuses that are really flat** (Maestro's "+60%" was +0.6x ATK). Check other items as they come up.

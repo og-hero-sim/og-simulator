@@ -86,13 +86,13 @@ describe("Archwizard's Ring mythic: Burn Crit DMG from Burn Crit Rate", () => {
 });
 
 describe('Berserk start by mode', () => {
-  it("Arena: Berserk (and what enters with it, e.g. Nature's Ring) starts at 15 s; stages stay at 10 s", () => {
+  it("Arena: Berserk (and what enters with it, e.g. Nature's Ring) starts at 15 s; stages at 20 s", () => {
     const ring = `gear: { rings: [{ id: natures_ring, rarity: legendary }] }\n`;
     const run = (mode: 'arena' | 'stage') =>
       runBattle(combatLoadout(['natures_ring@0,0'], 'crit_rate: 0', real, ring), player({ hp: '100B' }), { mode, durationS: 30, log: true, seed: 3 }).log;
     const firstBerserk = (log: ReturnType<typeof run>) => log.find((e) => e.type === 'berserk')!.t;
     expect(firstBerserk(run('arena'))).toBe(15);
-    expect(firstBerserk(run('stage'))).toBe(10);
+    expect(firstBerserk(run('stage'))).toBe(20);
     expect(run('arena').find((e) => e.detail === 'Me: poison_dmg_increase +100' || e.detail?.endsWith(': poison_dmg_increase +100'))!.t).toBe(15);
   });
 });

@@ -139,7 +139,13 @@ describe('resistances, immunities, vulnerabilities (SPEC §5.3, §7.3)', () => {
     expect(hits(fight(['blade'], { damage_reduction: 20, resistances: { attack_dmg_reduction: 30 }, ...calm }, { durationS: 2 }).log, 'player')).toEqual([50_000]);
     expect(hits(fight(['blade'], { vulnerabilities: { attack_dmg_vulnerability: 20 }, ...calm }, { durationS: 2 }).log, 'player')).toEqual([120_000]);
     expect(hits(fight(['blade'], { resistances: { attack_dmg_reduction: 95 }, ...calm }, { durationS: 2 }).log, 'player')).toEqual([25_000]);
-    expect(hits(fight(['blade'], { vulnerabilities: { crit_vulnerability: 50 }, ...calm }, { durationS: 2, stats: 'crit_rate: 100' }).log, 'player')).toEqual([300_000]);
+    expect(hits(fight(['blade'], { vulnerabilities: { crit_vulnerability: 50 }, ...calm }, { durationS: 2, stats: 'crit_rate: 100' }).log, 'player')).toEqual([250_000]);
+  });
+
+  it('Critical Hit Vulnerability adds to Crit DMG (chapter 165, 2027-01-01: 111% + 300% made crits 5.11x a normal hit, not 2.11 x 4)', () => {
+    const crit = (id: string, stats: string) => hits(fight([id], { vulnerabilities: { crit_vulnerability: 300 }, ...calm }, { durationS: 2, stats }).log, 'player')[0];
+    expect(crit('blade', 'crit_rate: 100, crit_dmg: 111')).toBeCloseTo(511_000);
+    expect(crit('blade', 'crit_rate: 0, crit_dmg: 111')).toBeCloseTo(100_000);
   });
 
   it('status-specific reductions only reduce that status', () => {
@@ -321,7 +327,7 @@ describe('Gauntlet and Boss Rush (SPEC §7.5)', () => {
     const r = runBattle(combatLoadout(['sure']), tough, { mode: 'boss_rush', log: true, durationS: 12 });
     expect(r.fights).toHaveLength(1);
     expect(r.fights[0]).toMatchObject({ boss: true, reason: 'timeout', duration: 30 }); // the 12 s override is ignored
-    expect(r.log.find((e) => e.type === 'berserk')!.t).toBe(10);
+    expect(r.log.find((e) => e.type === 'berserk')!.t).toBe(20);
   });
 
   it('Gauntlet Berserk runs on the battle clock: a late enemy gets stack 1 at once, then +1 every whole second', () => {
