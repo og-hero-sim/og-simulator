@@ -1012,16 +1012,25 @@ export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
   await take('arena-drawn', { locked });
 }
 
-/** The build ladder on the Puzzle page, with made-up results: its cards, one picked, its search, a build exported and one opened from it, and no results. */
-export async function buildLadder(page: Page, screen: Screen, take: Take) {
-  const locked = screen.width >= 1100;
-  let answer: { status: number; body: string } = { status: 200, body: JSON.stringify(sampleLadder(loadGameDataFromDir(join(fileURLToPath(new URL('.', import.meta.url)), '../../data')).data)) };
+/** The Puzzle page's build ladder with made-up results, open; `answer` is what the bot's server sends. */
+async function openLadder(page: Page) {
+  const answer = { status: 200, body: JSON.stringify(sampleLadder(loadGameDataFromDir(join(fileURLToPath(new URL('.', import.meta.url)), '../../data')).data)) };
   await page.route(LADDER_URL, (r) => r.fulfill({ ...answer, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' } }));
   await page.waitForSelector('.bag', { state: 'attached' });
-  await page.evaluate(() => (location.hash = '#puzzle=ladder'));
-  await page.reload();
+  const again = async () => {
+    await page.evaluate(() => (location.hash = '#puzzle=ladder'));
+    await page.reload();
+  };
+  await again();
   const cards = page.locator('.ladder-card');
   await cards.nth(5).waitFor();
+  return { answer, again, cards };
+}
+
+/** The build ladder on the Puzzle page: its cards, one picked, its search and entering a build. */
+export async function buildLadder(page: Page, screen: Screen, take: Take) {
+  const locked = screen.width >= 1100;
+  const { answer, cards } = await openLadder(page);
   await page.getByText('Calculating…').waitFor();
   // The owner, 2026-12-31: "I need the +4 to be visible on the page along with the same for all other builds".
   const levels = await page.locator('.ladder-card .gear-level').evaluateAll((els) => els.filter((e) => e.getClientRects().length && /^\+\d$/.test(e.textContent!)).length);
@@ -1083,7 +1092,12 @@ export async function buildLadder(page: Page, screen: Screen, take: Take) {
   await page.getByLabel('Paste a build code').fill(TOO_DEAR);
   await page.locator('.ladder-entry .field-error').waitFor();
   await take('ladder-refused', { locked });
-  await page.keyboard.press('Escape');
+}
+
+/** The rest of the build ladder: a build exported, one opened from it, every fight done, and no results. A part of its own: measuring all its cards takes long. */
+export async function ladderResults(page: Page, screen: Screen, take: Take) {
+  const locked = screen.width >= 1100;
+  const { answer, again, cards } = await openLadder(page);
   await page.getByRole('button', { name: 'Export', exact: true }).first().click();
   await take('ladder-export', { locked });
   await page.keyboard.press('Escape');
@@ -1091,14 +1105,12 @@ export async function buildLadder(page: Page, screen: Screen, take: Take) {
   await page.locator('.arena-room .bag').waitFor();
   await take('ladder-tried', { locked });
   // Every fight is done: nothing says it's calculating.
-  answer = { status: 200, body: JSON.stringify({ ...JSON.parse(answer.body), waiting: 0, left: 0, again: undefined, minutes: undefined }) };
-  await page.evaluate(() => (location.hash = '#puzzle=ladder'));
-  await page.reload();
+  answer.body = JSON.stringify({ ...JSON.parse(answer.body), waiting: 0, left: 0, again: undefined, minutes: undefined });
+  await again();
   await cards.nth(5).waitFor();
   await take('ladder-done', { locked, extra: (await page.locator('.ladder-busy').count()) ? [{ rule: 'puzzle', what: 'the build ladder', detail: "says it's calculating when every fight is done" }] : [] });
-  answer = { status: 404, body: '' };
-  await page.evaluate(() => (location.hash = '#puzzle=ladder'));
-  await page.reload();
+  Object.assign(answer, { status: 404, body: '' });
+  await again();
   await page.getByText('No builds yet.').waitFor();
   await take('ladder-empty', { locked });
 }
@@ -1145,7 +1157,8 @@ export async function gearList(page: Page, screen: Screen, take: Take) {
   const gear = page.locator('.setup-gear');
   for (const weapon of ['Meteor Hammer', 'Deathrattle', 'Staff of Vitality']) {
     await gear.locator('.ps-button').first().click();
-    await page.getByRole('option', { name: weapon }).first().click();
+    // Straight on the option: on a short window the mouse's way there scrolls the list under it, which closes the picker.
+    await page.getByRole('option', { name: weapon }).first().dispatchEvent('click');
     await gear.locator('.artifact-pick select').first().selectOption('0');
     // On a short window the list scrolls: from its top, as a player finds it.
     if (screen.locked) await page.locator('.build-gear').evaluate((el) => (el.scrollTop = 0));
