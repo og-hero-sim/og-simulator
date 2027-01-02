@@ -148,7 +148,9 @@ select.field-warn { border-color: var(--warn); background: var(--warn-bg); }
 .skin-pic.pic-frame { width: 46px; height: 46px; box-sizing: border-box; }
 /* Gear box: the weapon's artifact beside its bonus stat (user, 2026-12-12), and the "Place all" row. */
 .artifact-pick .artifact-name { color: var(--accent); font-weight: 600; }
-.artifact-pick { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+/* What the artifact gives goes to a line of its own where the box is narrow (Discord suggestion, 2027-01-02). */
+.artifact-pick { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
+.artifact-pick > span { white-space: nowrap; }
 /* Recipes (user, 2026-12-12): a "Products" heading; a product row stays on one line, long names shorten with "…". */
 .recipe-products { display: flex; align-items: center; gap: 6px; width: 100%; margin: 8px 0 0; padding: 3px 0; border: none; background: none; text-align: left; }
 .recipe-products:hover { color: var(--text); }

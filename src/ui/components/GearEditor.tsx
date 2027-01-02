@@ -322,10 +322,9 @@ export function ArtifactStars({ data, profile, update, gear, compact = false, ch
         </select>
       )}
       {!compact && owned && (
-        <>
-          {' '}
+        <span className="artifact-stat">
           {a.main_stat.text} +{main.amount}%
-        </>
+        </span>
       )}
       {!compact && !chips && !owned && <span className="muted"> not owned</span>}
     </label>

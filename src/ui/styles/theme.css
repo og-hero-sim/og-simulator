@@ -136,6 +136,8 @@ img.pic { image-rendering: pixelated; object-fit: contain; flex: none; vertical-
 .ps-empty { padding: 6px 8px; color: var(--muted); }
 .ps-note { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; box-sizing: border-box; width: 0; min-width: 100%; margin-top: 4px; padding: 8px; border-top: 1px solid var(--border); font-size: calc(12px * var(--fs, 1)); }
 .pic-select { min-width: 150px; }
+/* The name gives way on narrow phones, so a piece of gear stays one line (2027-01-02). */
+@media (max-width: 640px) { .setup-gear .gear-row > .row > .pic-select { min-width: 118px; } .setup-gear .gear-row > .row { gap: 6px; } }
 .ps-button .ps-name { min-width: 5em; }
 /* The tag shows in the list; in the closed button the name gets the room. */
 .ps-button .ps-tag { display: none; }
