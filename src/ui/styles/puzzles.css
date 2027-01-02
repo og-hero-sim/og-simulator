@@ -151,7 +151,7 @@
 .route-when { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .route-pics { display: inline-flex; flex-wrap: wrap; gap: 5px; }
 .route-merges { display: flex; flex-wrap: wrap; gap: 8px 10px; }
-.route-merge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 7px; border: 1px solid var(--border); border-radius: 8px; --slot: 34px; }
+.route-merge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 7px; border: 1px solid var(--border); border-radius: 8px; --slot: 32px; }
 .achieve-runs { display: flex; align-items: flex-end; gap: 1px; height: 56px; }
 .achieve-runs > span { flex: 1; min-width: 0; background: var(--warn); border-radius: 1px 1px 0 0; }
 .achieve-runs > .good { background: var(--ok); }
@@ -279,12 +279,11 @@
 .ladder :is(.bad) { color: var(--error); }
 .ladder-body { flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
 .ladder-pics { min-width: 0; display: grid; gap: 5px; }
-.ladder-pics .best-row { grid-template-columns: minmax(0, 1fr); --slot: 28px; }
+.ladder-pics .best-row { grid-template-columns: minmax(0, 1fr); --slot: 32px; }
 .ladder-pics .best-row > .muted, .ladder-pics .best-named > .small { display: none; }
-/* The stars (the owner, 2027-01-01: "Skill link, pet, and skin stars are all missing") and the weapon's +x (the owner, 2026-12-31: "I need the +4 to be visible on the page") hang under the small pictures, so both can be seen. */
-:is(.ladder-pics, .ladder-look) .slot-badge { right: auto; left: 50%; bottom: -8px; transform: translateX(-50%); padding: 0 3px; }
-.slot-badge.gear-level { color: #ffd34d; }
-.ladder-pics .best-pics { gap: 9px 5px; padding-bottom: 7px; }
+/* The stars (the owner, 2027-01-01: "Skill link, pet, and skin stars are all missing") and the weapon's +x (the owner, 2026-12-31: "I need the +4 to be visible on the page") look as on the Build page: white, in the corner (Discord suggestion, 2027-01-02). */
+.ladder-pics .slot-badge { right: 0; bottom: 0; padding: 0 3px; }
+.ladder-pics .best-pics { gap: 5px 4px; }
 .ladder-pics .best-named { margin: 0; }
 .ladder-card footer { display: flex; align-items: center; gap: 8px; }
 /* One line: a matchup there's no room for is left out whole, never cut in half. */
@@ -300,7 +299,7 @@
 .ladder-look .arena-look-in h3:first-child { margin-top: 0; }
 .arena-look.ladder-look .best-bag { height: auto; aspect-ratio: 4 / 3; min-height: 0; }
 .ladder-look .slot-tile { flex: none; }
-.ladder-look .best-row { --slot: 34px; }
+.ladder-look .best-row { --slot: 32px; }
 .ladder-look .best-named { margin: 0; }
 .ladder-look .best-named small { display: block; }
 .ladder-look .best-pics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; }

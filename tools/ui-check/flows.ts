@@ -325,7 +325,8 @@ export async function arranged(page: Page, screen: Screen, take: Take) {
   await put.click();
   await page.waitForTimeout(300);
   if (!(await page.locator('.item-panel .item-drawer').count())) throw new Error('an item put in does not show its details');
-  await take('arranged-put-in', { locked: true });
+  const tint = (await box(page, '.build-details .idr-head')).y - (await box(page, '.build-details > .panel')).y;
+  await take('arranged-put-in', { locked: true, extra: tint > 2 ? [{ rule: 'uneven', what: 'the item details', detail: `${Math.round(tint)}px over the name without its rarity's tint` }] : [] });
   await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z');
   await page.locator('.setup-pets .slot-tile').first().click();

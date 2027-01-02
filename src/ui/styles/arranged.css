@@ -5,6 +5,8 @@
   .main.build.slim-left.arranged > .build-setup, .main.build.slim-left.arranged .build-gear { display: contents; }
   .main.build.slim-left.arranged :is(.build-strip, .setup-hero, .setup-pets, .setup-skins, .setup-links, .setup-gear, .build-bag, .build-items, .build-details) { position: absolute; margin: 0; min-width: 0; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; }
   .main.build.slim-left.arranged :is(.build-strip, .setup-hero, .setup-pets, .setup-skins, .setup-links, .setup-gear, .build-details) > .panel { flex: 1; min-height: 0; margin: 0; box-sizing: border-box; padding-top: 8px; padding-bottom: 8px; }
+  /* The rarity's tint goes up to the box's edge, as everywhere else (Discord suggestion, 2027-01-02). */
+  .main.build.slim-left.arranged .build-details > .panel.item-panel.has-item { padding: 0; }
   /* Too small for what's in it: it scrolls, except while something opens out of it. */
   .main.build.slim-left.arranged :is(.build-strip, .setup-hero, .setup-pets, .setup-skins, .setup-links, .setup-gear) > .panel:not(:has([aria-expanded='true']:not(.chevron), .slot-popout, .picker-list)) { overflow: auto; }
   .main.build.slim-left.arranged :is(.setup-pets, .setup-skins, .setup-links, .setup-gear) > .panel { display: flex; flex-direction: column; }
