@@ -52,7 +52,8 @@ export interface EffectApi {
   heal(target: Combatant, amount: number, owner: CombatItem): void;
   gainBlock(target: Combatant, amount: number, owner: CombatItem): void;
   removeBlock(target: Combatant, amount: number, owner: CombatItem): void;
-  loseHp(target: Combatant, amount: number, owner: CombatItem): void;
+  loseHp(target: Combatant, amount: number, owner: CombatItem): boolean;
+  paid(owner: CombatItem, effect: ItemEffect, index: number, paid: boolean): void;
   applyStatus(owner: CombatItem, target: Combatant, status: string, stacks: number, depth: number, durationS?: number): void;
   removeStatuses(target: Combatant, match: { polarity?: 'buff' | 'debuff'; status?: string; steal?: boolean }, count: number, unit: 'stacks' | 'statuses' | undefined, remover?: CombatItem): { status: string; stacks: number }[];
   giveStatuses(to: Combatant, list: { status: string; stacks: number }[]): void;
@@ -135,7 +136,7 @@ export const HANDLERS: Partial<Record<ItemEffect['action'], Handler>> = {
   },
   lose_hp(api, owner, e, index) {
     const extra = e.value_growth !== undefined ? api.growth(owner, e, index) : 0;
-    amount(api, owner, e, (n) => api.loseHp(who(api, owner, e, 'player'), n + extra, owner));
+    amount(api, owner, e, (n) => api.paid(owner, e, index, api.loseHp(who(api, owner, e, 'player'), n + extra, owner)));
   },
   apply_status(api, owner, e, _index, depth) {
     const target = who(api, owner, e, 'enemy');

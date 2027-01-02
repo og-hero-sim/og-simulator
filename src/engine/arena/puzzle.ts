@@ -4,7 +4,7 @@
  * against the league's other builds, where a strong build counts more and builds with the same weakness share their weight (groups.ts). Every pair fights from both sides, because the side that acts first in a tick has
  * a small edge. How achievable the build is (realism.ts) doesn't change it.
  */
-import { runBattle } from '../combat/battle';
+import { type BattleOptions, runBattle } from '../combat/battle';
 import type { BattleResult } from '../combat/types';
 import type { ArenaDay, GameData } from '../loader';
 import type { Loadout } from '../loadout';
@@ -112,10 +112,10 @@ export interface ArenaFight {
 }
 
 /** One of those battles again, always seen from my side, with everything the breakdown needs: with the sides' order turned round a fight from the other side is the same fight. */
-export function arenaFight(data: GameData, mine: Side, foe: Side & { name?: string }, f: Pick<ArenaFight, 'seed' | 'turned'>): BattleResult {
+export function arenaFight(data: GameData, mine: Side, foe: Side & { name?: string }, f: Pick<ArenaFight, 'seed' | 'turned'>, watch: Pick<BattleOptions, 'log' | 'frames'> = {}): BattleResult {
   const config = data.config!;
   const seen: GameData = f.turned ? { ...data, config: { ...config, timing: { ...config.timing, side_order: 'enemy_first' } } } : data;
-  return runBattle(loadoutOf(seen, mine), [opponentOf(foe.profile, foe.layout, foe.name)], { mode: 'arena', seed: f.seed });
+  return runBattle(loadoutOf(seen, mine), [opponentOf(foe.profile, foe.layout, foe.name)], { mode: 'arena', seed: f.seed, ...watch });
 }
 
 /** Share of fights won, half of them from each side. */

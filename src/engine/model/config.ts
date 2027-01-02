@@ -216,6 +216,8 @@ export const ConfigSchema = z
         additional_damage_gets_final_multiplier: z.boolean(),
         /** [UNVERIFIED] "Lose HP" from my own items never takes me below this much HP. */
         self_hp_loss_floor: nonneg,
+        /** [UNVERIFIED] When there isn't that much HP to lose: skip = the effect doesn't happen, nor what it buys; floor = HP goes down to the floor and the rest happens all the same. */
+        self_hp_loss_short: z.enum(['skip', 'floor']),
         /** [UNVERIFIED] Both sides die in the same tick (not the Spike case): who wins. */
         mutual_kill_winner: z.enum(['player', 'enemy', 'random']),
         /** immediate: a fighter at 0 HP stops acting at once (first killing blow wins); end_of_tick: both finish the tick. */

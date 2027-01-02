@@ -762,6 +762,21 @@ export async function animations(page: Page, screen: Screen, take: Take) {
   await take('animations-raid');
 }
 
+/** A puzzle's fights play like in the game too, in their window (Discord suggestion, 2027-01-02). */
+async function watchInWindow(page: Page, take: Take, name: string) {
+  const toggle = page.getByRole('dialog').getByRole('switch', { name: 'Battle animations' });
+  await toggle.click();
+  const replay = page.getByRole('dialog').locator('.replay');
+  await replay.waitFor();
+  await page.getByRole('button', { name: 'Pause' }).click();
+  for (let i = 0; i < 12; i++) await page.getByRole('button', { name: 'Next moment' }).click();
+  await replay.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await take(name);
+  await page.locator('.rp-timeline').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await take(`${name}-columns`);
+  await toggle.click();
+}
+
 /** The border between the bag and the items dragged both ways. */
 export async function columnBorder(page: Page, screen: Screen, take: Take) {
   if (screen.phone) return;
@@ -875,6 +890,7 @@ export async function puzzle(page: Page, screen: Screen, take: Take) {
   await take('puzzle-breakdown', { locked: screen.width >= 1100, extra: lines >= items && items > 5 ? [] : [{ rule: 'puzzle', what: 'the breakdown', detail: `${items} items in it` }] });
   await page.getByRole('button', { name: 'Details' }).click();
   await take('puzzle-fight');
+  await watchInWindow(page, take, 'puzzle-watched');
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   // A strong build with a pet and an artifact.
   await page.evaluate(() => (location.hash = '#puzzle=r-241'));
@@ -974,6 +990,7 @@ export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
   await take('arena-target');
   await page.locator('.battle-chip').last().click();
   await take('arena-battle', { extra: (await page.locator('.bd-head').count()) ? [] : [{ rule: 'puzzle', what: "a battle's breakdown", detail: "isn't there" }] });
+  await watchInWindow(page, take, 'arena-watched');
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await page.getByRole('tab', { name: 'Random', exact: true }).click();
   await scored();
