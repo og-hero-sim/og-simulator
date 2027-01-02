@@ -222,6 +222,12 @@ export function SettingsDialog({ settings, onTour, onClose }: { settings: Settin
             <input type="checkbox" checked={settings.abbrevSearch} onChange={(e) => setSettings({ abbrevSearch: e.target.checked })} />
             <span>Abbreviations and nicknames</span>
           </label>
+          {!phone && (
+            <label className="check-line small" title="For boxes you arranged yourself, with Item details as a box of its own: the last item stays in it">
+              <input type="checkbox" checked={settings.keepDetails} onChange={(e) => setSettings({ keepDetails: e.target.checked })} />
+              <span>Item details in their own box stay after a click away</span>
+            </label>
+          )}
           {/* Phones have no keys to press (owner, 2026-12-28: no keyboard numbers on phones). */}
           {!phone && (
             <label className="check-line small" title="The next click puts the item down">

@@ -178,8 +178,9 @@ select.field-warn { border-color: var(--warn); background: var(--warn-bg); }
 .shot-progress > div { height: 100%; background: linear-gradient(90deg, var(--accent, #e8b44c), #4ade80); transition: width 0.15s; }
 /* Side by side (comparing with a pin) the columns are narrow: no fixed column for the battle-start value, and a
    label stays on one line (user, 2026-12-12: "Cooldown" wrapped under its arrow). */
-.item-dock.compare .idr-row > summary, .item-dock.compare div.idr-row { grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; }
-.idr-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* What a piece adds to my stats: the value right behind the name (Discord suggestion, 2027-01-02). */
+.idr-gives { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 4px 0; font-size: calc(12px * var(--fs, 1)); }
+.item-drawer > .idr-gives { padding: 6px 12px 0; }
 /* An item a chip in the Item box points at: a short white glow on its cells (user, 2026-12-12). */
 .item-cell.flash { z-index: 3 !important; animation: bag-flash 0.9s ease-out 2; }
 @keyframes bag-flash {

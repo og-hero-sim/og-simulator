@@ -160,15 +160,6 @@ input.num-warn { border-color: var(--warn); outline: 1px dashed var(--warn); out
 .idr-coin { font-weight: 700; }
 .idr-section { padding: 8px 12px 0; }
 .idr-section h3 { margin: 4px 0 6px; font-size: calc(11px * var(--fs, 1)); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-.idr-row { border-bottom: 1px solid var(--border); }
-.idr-row:last-child { border-bottom: none; }
-.idr-row > summary, div.idr-row { display: grid; grid-template-columns: 1fr auto 74px; align-items: baseline; gap: 8px; padding: 5px 2px; list-style: none; }
-.idr-row > summary { cursor: pointer; }
-.idr-row > summary::-webkit-details-marker { display: none; }
-.idr-row > summary .idr-label::before { content: '▸'; display: inline-block; width: 12px; color: var(--muted); transition: transform 0.15s; }
-.idr-row[open] > summary .idr-label::before { transform: rotate(90deg); }
-div.idr-row .idr-label { padding-left: 12px; }
-.idr-row > summary:hover { background: var(--bg); border-radius: 4px; }
 .idr-val { font-weight: 700; font-size: calc(13px * var(--fs, 1)); font-variant-numeric: tabular-nums; text-align: right; }
 .idr-start { font-size: calc(12px * var(--fs, 1)); font-variant-numeric: tabular-nums; color: var(--muted); }
 .idr-start.up { color: #0ea5e9; font-weight: 600; }
