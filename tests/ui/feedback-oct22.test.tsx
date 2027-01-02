@@ -202,21 +202,25 @@ describe('Fight from the Build tab', () => {
     await waitFor(() => expect(document.querySelector('.battle-fight')!.textContent).toMatch(/won|lost|draw|Winner|HP/i), { timeout: 10000 });
   }, 40000);
 
-  it("the Battle tab's Edit opens the item browser; it adds to the bag here and closes on a run", async () => {
+  it("the Battle tab's Add items opens the item browser; it adds to the bag here and closes on a run", async () => {
     await start();
     goTo('Battle');
     const me = document.querySelector<HTMLElement>('[data-tour="battle.me"]')!;
-    fireEvent.click(within(me).getByRole('button', { name: 'Edit' }));
+    fireEvent.click(within(me).getByRole('button', { name: 'Add items' }));
     const browser = me.querySelector('.battle-browser')!;
     expect(browser).toBeTruthy();
     fireEvent.change(within(browser as HTMLElement).getByLabelText('Search items'), { target: { value: 'Rock' } });
     const row = [...browser.querySelectorAll('.list-row')].find((r) => r.querySelector('.name')?.textContent === 'Rock')!;
     fireEvent.click(row);
-    expect(within(me).getByText(/not in your build yet/)).toBeTruthy();
+    expect(within(me).getByText('Not kept yet')).toBeTruthy();
     // Leaving the tab closes it.
     goTo('Build');
     goTo('Battle');
     expect(me.querySelector('.battle-browser')).toBeNull();
+    // Edit goes to the Build page (tester, 2027-01-01).
+    fireEvent.click(within(me).getByRole('button', { name: 'Edit' }));
+    expect(screen.getByLabelText('Hero for this build')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'You' })).toBeNull();
   }, 30000);
 
   it('every battle has a dice button for a new seed, and can pick one each run', async () => {

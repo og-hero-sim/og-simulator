@@ -210,11 +210,19 @@ button.idr-stat.on { border-color: var(--rc); background: color-mix(in srgb, var
   .app.locked .main.build.slim-left.gear-in { grid-template-rows: auto minmax(0, 1fr) auto; }
   .app.locked .main.build.slim-left.gear-in > .build-bag { grid-row: 2 / span 2; }
   .main.build.slim-left > .build-gear { margin-top: 0; }
-  .main.build.slim-left > .build-setup > .setup-pets.compact > .panel { display: flex; align-items: stretch; }
+  .main.build.slim-left > .build-setup > .setup-pets.compact > .panel { display: flex; align-items: stretch; gap: 0; }
   /* The item list takes the height it gets: its own length never counts for the rows beside it. */
   .app.locked .main.build.slim-left > .build-items { contain: size; }
   .app.locked .slim-left > .build-bag > .bag-box > .panel { display: flex; flex-direction: column; }
   .app.locked .slim-left > .build-bag > .bag-box > .panel > .panel-body { flex: 1; display: flex; flex-direction: column; }
   /* height 0: a bag that has grown never asks for its own height, or it could push the Gear list out. */
   .app.locked .slim-left .bag-and-storage { flex: 1 1 0; height: 0; min-height: 322px; width: 100%; display: grid; grid-auto-flow: column; align-items: start; align-content: center; justify-content: center; }
+}
+
+/* Pets, Skins and Skill links: as much room over the slots as under them (Discord suggestion, 2027-01-01). */
+.build-setup > :is(.setup-pets, .setup-skins, .setup-links) > .panel > .panel-body:has(.slot-tiles) { padding-top: 4px; }
+.build-setup > :is(.setup-pets, .setup-skins, .setup-links) .slot-tiles:last-child { margin-bottom: 0; }
+/* Two heroes on a short window: those boxes have less under them (pages.css), so less over them too. */
+@media (min-width: 1481px) and (max-height: 819px) {
+  .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) > :is(.setup-pets, .setup-skins, .setup-links) > .panel > .panel-body:has(.slot-tiles) { padding-top: 0; }
 }

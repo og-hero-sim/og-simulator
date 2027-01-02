@@ -30,7 +30,7 @@ function battleTab(onStatsChange?: (p: Profile) => void) {
       onChange={vi.fn()}
       myBuild={vi.fn()}
       layoutAsBuild={vi.fn()}
-      onEditEnemy={vi.fn()}
+      onEditEnemy={vi.fn()} onEditMine={vi.fn()}
       onOpenBuild={vi.fn()}
       onKeep={vi.fn()}
       onStatsChange={onStatsChange}

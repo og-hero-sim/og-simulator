@@ -27,7 +27,7 @@ function battleTab(heroes: string, carried?: string, onCarriedAtk = vi.fn()) {
       onChange={vi.fn()}
       myBuild={vi.fn()}
       layoutAsBuild={vi.fn()}
-      onEditEnemy={vi.fn()}
+      onEditEnemy={vi.fn()} onEditMine={vi.fn()}
       onOpenBuild={vi.fn()}
       onKeep={vi.fn()}
       onCarriedAtk={onCarriedAtk}
@@ -66,7 +66,7 @@ describe("last round's Scream tile (Banshee's Hairpin)", () => {
   const tab = (artifacts: string, onCarriedCounter = vi.fn()) => {
     const layout = { ...LayoutSchema.parse({ placements: [], carried_counters: { scream: '850K' } }), placements: [{ id: 'bow', item: 'deathrattle', x: 2, y: 2, rotation: 0 as const, supply: false }], storage: [] };
     render(
-      <BattleTab data={data} layout={layout} profile={profileOf(`heroes: [{ id: erwen, stars: 8 }]\nactive_hero: erwen\ngear: { weapon: { id: deathrattle, rarity: mythic, tier: 0 } }\n${artifacts}`)} layoutName="" builds={[]} battle={{ mode: 'endless_tower', seed: 1, runs: 1 }} onChange={vi.fn()} myBuild={vi.fn()} layoutAsBuild={vi.fn()} onEditEnemy={vi.fn()} onOpenBuild={vi.fn()} onKeep={vi.fn()} onCarriedCounter={onCarriedCounter} />,
+      <BattleTab data={data} layout={layout} profile={profileOf(`heroes: [{ id: erwen, stars: 8 }]\nactive_hero: erwen\ngear: { weapon: { id: deathrattle, rarity: mythic, tier: 0 } }\n${artifacts}`)} layoutName="" builds={[]} battle={{ mode: 'endless_tower', seed: 1, runs: 1 }} onChange={vi.fn()} myBuild={vi.fn()} layoutAsBuild={vi.fn()} onEditEnemy={vi.fn()} onEditMine={vi.fn()} onOpenBuild={vi.fn()} onKeep={vi.fn()} onCarriedCounter={onCarriedCounter} />,
     );
     return onCarriedCounter;
   };

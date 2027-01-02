@@ -59,6 +59,11 @@ describe.skipIf(!browser)('ui-check rules (in a real browser)', () => {
     expect(await rules(pair(14))).toEqual(['uneven']);
     expect(await rules(pair(60))).toEqual([]);
   });
+  it('slots of Pets, Skins or Skill links closer to one end of their box (Discord suggestion, 2027-01-01)', async () => {
+    const pets = (under: number) => `<div class="build-setup"><div class="setup-pets"><div class="panel" style="width:200px"><h2 style="line-height:20px">Pets</h2><div class="slot-tiles" style="padding:20px 0 ${under}px"><div class="slot-tile" style="height:50px"></div></div></div></div></div>`;
+    expect(await rules(pets(8))).toEqual(['uneven']);
+    expect(await rules(pets(20))).toEqual([]);
+  });
   it('buttons in one row with different heights', async () => {
     const row = (h: number) => `<div class="row" style="display:flex;align-items:center"><button style="height:30px">Fight</button><button style="height:${h}px">Clear</button></div>`;
     expect(await rules(row(24))).toEqual(['uneven']);

@@ -39,6 +39,20 @@ describe('recording a battle', () => {
     // No cooldown, nothing to show.
     expect(at(1)[1]).toBe(-1);
   });
+
+  it('has the numbers of each item at every moment: cooldown, haste, damage, accuracy and crit (tester, 2027-01-01)', () => {
+    const r = fight(['blade@0,0', 'plate@1,0', 'burner@3,0'], { frames: true });
+    const [blade, plate] = r.frames![5]!.player.numbers;
+    expect(blade!.cooldown).toBeCloseTo(2, 5);
+    expect(plate).toMatchObject({ cooldown: null, damage: null, accuracy: null, critChancePct: null });
+    // What it says is what the hit does (a hit that isn't a crit, on an enemy that takes nothing off).
+    const i = r.log.findIndex((e) => e.type === 'damage' && e.source === 'blade0');
+    const before = r.frames!.filter((f) => f.events <= i).at(-1)!.player.numbers[0]!;
+    expect(r.log[i]!.crit ?? false).toBe(false);
+    expect(before.damage! / r.log[i]!.amount!).toBeCloseTo(1, 3);
+    // Nothing changed: the same object, so a long recording stays small.
+    expect(r.frames![6]!.player.numbers).toBe(r.frames![5]!.player.numbers);
+  });
 });
 
 describe('what the log says', () => {

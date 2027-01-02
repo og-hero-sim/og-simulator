@@ -416,6 +416,16 @@ async function tryOpponent(page: Page, screen: Screen, take: Take) {
   await foe.waitFor();
   await take('battle-arena');
   const extra: Problem[] = [];
+  // An item taken out here to try that: Keep it / Undo come into the row of buttons, so what's under the bag stays (tester, 2027-01-01).
+  const side = page.locator('.panel:visible', { has: foe });
+  const top = async () => (await foe.boundingBox())!.y + (await page.evaluate(() => scrollY));
+  const was = await top();
+  await side.locator('.bag .item-cell').last().click();
+  const undo = side.getByRole('button', { name: 'Undo' });
+  await page.keyboard.press('Delete');
+  if (Math.abs((await top()) - was) > 1) extra.push({ rule: 'shifts', what: 'trying something in a bag on the Battle page', detail: `what is under the bag moved by ${Math.round((await top()) - was)}px` });
+  await take('battle-try-out', { extra: extra.splice(0) });
+  await undo.click();
   const groups = await foe.locator('.slot-tiles').count();
   for (let i = 0; i < groups; i++) {
     const tiles = foe.locator('.slot-tiles').nth(i);
@@ -434,7 +444,7 @@ async function tryOpponent(page: Page, screen: Screen, take: Take) {
   await take('battle-opponent-blessings');
   await page.keyboard.press('Escape');
   if (!screen.phone) return;
-  await page.getByRole('button', { name: 'Open in the Build page' }).click();
+  await page.getByRole('button', { name: 'Edit the opponent on the Build page' }).click();
   await take('opponent-build-page', { extra: (await page.locator('.bag:visible').count()) ? [] : [{ rule: 'page-error', what: 'opponent build page', detail: 'the page is empty' }] });
 }
 
@@ -730,6 +740,16 @@ export async function animations(page: Page, screen: Screen, take: Take) {
     if (Math.abs(now.height - height) > 30) extra.push({ rule: 'bag-moves', what: 'the battle animation', detail: `its height changed by ${Math.round(now.height - height)}px` });
     await take(`animations-${Math.round(part * 100)}`, { extra: extra.splice(0) });
   }
+  // An item's numbers over its fighter: nothing else moves (tester, 2027-01-01).
+  await at(0.3);
+  for (const side of ['player', 'enemy'] as const) {
+    const was = (await replay.boundingBox())!.height;
+    await page.locator(`.rp-side[data-side="${side}"] .rp-item > .rp-tile`).first().click();
+    await page.locator('.rp-card').waitFor();
+    if (Math.abs((await replay.boundingBox())!.height - was) > 1) extra.push({ rule: 'bag-moves', what: 'an item in the animation', detail: 'the animation changed its height when it was clicked' });
+    await take(`animations-item-${side}`, { extra: extra.splice(0) });
+  }
+  await page.locator('.rp-card').getByRole('button', { name: 'Close' }).click();
   // The four running columns, on a phone further down.
   await at(0.4);
   await page.locator('.rp-timeline').evaluate((el) => el.scrollIntoView({ block: innerWidth < 500 ? 'center' : 'nearest' }));
@@ -1087,6 +1107,19 @@ export async function buildLadder(page: Page, screen: Screen, take: Take) {
 export async function firstVisit(page: Page, screen: Screen, take: Take) {
   await page.waitForSelector('.bag', { state: 'attached' });
   await take('first-visit', { locked: screen.locked });
+  // The settings one by one, every step (Discord suggestion, 2027-01-01).
+  await page.getByRole('button', { name: 'Choose my settings' }).click();
+  const choices = page.getByRole('dialog', { name: 'Tour of the settings' });
+  const heights = new Set<number>();
+  for (let i = 1; ; i++) {
+    await page.waitForTimeout(1300);
+    heights.add(Math.round((await choices.boundingBox())!.height));
+    await take(`settings-tour-${i}`, heights.size > 1 ? { extra: [{ rule: 'bag-moves', what: 'the tour of the settings', detail: `its height changes: ${[...heights].join(', ')}px` }] } : {});
+    const next = choices.getByRole('button', { name: 'Next' });
+    if (!(await next.count())) break;
+    await next.click();
+  }
+  await choices.getByRole('button', { name: 'Done' }).click();
   // The tour's step about the settings, and the settings opened from it.
   await page.getByRole('button', { name: 'Take the tour' }).click();
   await page.getByRole('button', { name: 'Start the tour' }).click();
@@ -1227,7 +1260,7 @@ export async function tryOuts(page: Page, screen: Screen, take: Take) {
   for (const s of (await me.getByRole('switch').all()).slice(0, 2)) await s.click();
   await me.getByRole('switch').first().scrollIntoViewIfNeeded();
   await take('battle-switches');
-  await page.getByRole('button', { name: 'Open in the Build page' }).click();
+  await page.getByRole('button', { name: 'Edit the opponent on the Build page' }).click();
   await goTo(page, 'Profile');
   await page.locator('.profile-page .max-foe').waitFor();
   await page.locator('.profile-page .max-foe').click();

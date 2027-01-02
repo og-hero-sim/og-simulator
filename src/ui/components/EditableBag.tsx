@@ -12,10 +12,10 @@ import { BagGrid } from './BagGrid';
 
 /** "You moved items here": keep them in the build, or undo. */
 export function TryOutBar({ changed, what, onKeep, onUndo }: { changed: boolean; what: string; onKeep: () => void; onUndo: () => void }) {
-  if (!changed) return <div className="small muted try-out">Drag items to try another arrangement here; you choose whether to keep it.</div>;
+  if (!changed) return null;
   return (
-    <div className="row small try-out changed" role="status">
-      <span className="warn">Moved here, not in {what} yet.</span>
+    <div className="row small try-out" role="status" title={`Changed here only, not in ${what} yet`}>
+      <span className="warn">Not kept yet</span>
       <button className="primary small" onClick={onKeep}>
         Keep it
       </button>
@@ -70,7 +70,6 @@ export function EditableBag({ data, profile, layout, scope, onChange, acceptsNew
         }}
         onKey={key}
       />
-      {sel && <div className="small muted">Arrows move it, space or another click turns it, Delete removes it.</div>}
     </div>
   );
 }

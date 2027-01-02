@@ -48,6 +48,7 @@ button.add-blessing { background: transparent; border-style: dashed; }
 .recipe-chip img, .recipe-noimg { width: 22px; height: 22px; object-fit: contain; image-rendering: pixelated; border-radius: 22%; }
 /* Settings (user, 2026-12-12): a wider box split into cards. */
 .dialog.settings-dialog { width: min(780px, 94vw); max-width: none; }
+.settings-tour-go { float: right; margin-top: -28px; }
 .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .settings-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; min-width: 0; }
 .settings-card h3 { margin: 0 0 8px; font-size: calc(13px * var(--fs, 1)); }
