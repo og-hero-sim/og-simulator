@@ -11,8 +11,10 @@ import { encodeLeagueBuild } from '../../src/engine/arena/code';
 import { blessingText, fromArenaBuild, gearIds, linkInfo, soldGear } from '../../src/engine/arena/league';
 import { askFirst, priceOf, realismOf, tooDear } from '../../src/engine/arena/realism';
 import { type OwnBuild, copiesNeeded, decodeOwnBuild, mythicNeeds, statRange } from '../../src/engine/arena/account';
+import { OTHER_KINDS } from '../../src/engine/arena/kinds';
 import { ladderBuilds } from '../../src/engine/arena/ladder';
-import { METRICS, NO_SEARCH, canMake, loadLadderSearch, searchLadder } from '../../src/ui/state/ladderSearch';
+import { kindOf } from '../../src/ui/state/ladderKinds';
+import { METRICS, NO_SEARCH, canMake, loadLadderSearch, searchLadder, searchOn } from '../../src/ui/state/ladderSearch';
 import { BuildPics } from '../../src/ui/components/ArenaPics';
 import { LadderBuild, nameOf } from '../../src/ui/components/LadderBuild';
 import { PuzzlePage } from '../../src/ui/components/PuzzlePage';
@@ -185,6 +187,33 @@ describe('Build ladder', () => {
     open();
     await waitFor(() => expect(cards()).toHaveLength(all.length));
     expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull();
+  });
+
+  // The owner, 2027-01-02: "Add the tags too".
+  it('says what kind of build each one is, and shows only the builds that are all of the picked kinds', async () => {
+    const all = ladderBuilds(data, sampleLadder(data));
+    open();
+    await waitFor(() => expect(cards()).toHaveLength(all.length));
+    const burner = all.findIndex((b) => b.kinds!.join() === 'burn,spell,freeze');
+    expect(within(within(cards()[burner]!).getByRole('list', { name: 'Kind of build' })).getAllByRole('listitem').map((k) => k.textContent)).toEqual(['Burn', 'Spell', 'Freeze']);
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    const pick = (name: string) => fireEvent.click(within(screen.getByRole('group', { name: 'Kind of build' })).getByRole('switch', { name }));
+    const are = (...kinds: string[]) => all.filter((b) => kinds.every((k) => b.kinds!.includes(k))).map((b) => nameOf(data, b));
+    const names = () => cards().map((c) => c.getAttribute('aria-label'));
+    pick('Burn');
+    expect(names()).toEqual(are('burn'));
+    pick('Stun');
+    expect(names()).toEqual(are('burn', 'stun'));
+    expect(are('burn').length).toBeGreaterThan(are('burn', 'stun').length);
+    expect(loadLadderSearch().kinds).toEqual(['burn', 'stun']);
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    expect(cards()).toHaveLength(all.length);
+    // The text search knows them too; a kind nobody has any more filters nothing.
+    expect(searchLadder(data, all, { ...NO_SEARCH, text: 'stall' }).map((b) => nameOf(data, b))).toEqual(expect.arrayContaining(are('stall')));
+    expect(searchOn(all, { ...NO_SEARCH, kinds: ['regen', 'burn'] }).kinds).toEqual(['burn']);
+    // Every kind the server can find has a name and a picture.
+    for (const id of ['burn', 'spike', 'poison', 'freeze', 'stun', ...OTHER_KINDS]) expect(kindOf(data, id), id).toMatchObject({ name: expect.stringMatching(/./), icon: expect.stringMatching(/./) });
+    expect(kindOf(data, 'nothing')).toBeNull();
   });
 
   it('sorts and filters by every number, both ways, and keeps the place by rating', async () => {

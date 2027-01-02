@@ -1,8 +1,9 @@
-/** The build ladder's search bar: text, sorting, my Mythics, what a build loses to, and a lowest and highest for every metric (state/ladderSearch.ts). */
+/** The build ladder's search bar: text, sorting, my Mythics, kinds of builds, what a build loses to, and a lowest and highest for every metric (state/ladderSearch.ts). */
 import { heroPic } from '../assets';
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import type { ShownBuild } from '../../engine/arena/ladder';
 import type { GameData, Gear } from '../../engine/loader';
+import { kindsIn } from '../state/ladderKinds';
 import { METRICS, type LadderSearch, NO_SEARCH, boxFiltersOn, filtersOn, metricOf } from '../state/ladderSearch';
 import { gearPic } from './ArenaSlots';
 import { rarityColor } from './BagGrid';
@@ -22,6 +23,7 @@ const SLOTS: { slot: Gear['slot']; name: string }[] = [
 export function LadderTools({ data, search, onSearch, shown, builds, onEnter }: { onEnter: () => void; data: GameData; search: LadderSearch; onSearch: (s: LadderSearch) => void; shown: number; builds: readonly ShownBuild[] }) {
   const [open, setOpen] = useState<'mine' | 'filters' | null>(null);
   const set = (s: Partial<LadderSearch>) => onSearch({ ...search, ...s });
+  const kinds = kindsIn(data, builds);
   const popout = (id: 'mine' | 'filters', name: string, on: number, title: string, children: ReactNode) => (
     <SlotHost
       tiles={
@@ -51,19 +53,29 @@ export function LadderTools({ data, search, onSearch, shown, builds, onEnter }: 
         'filters',
         'Filters',
         boxFiltersOn(search),
-        'What a build loses to, and a lowest and highest for every number',
+        'What kind of build it is, what it loses to, and a lowest and highest for every number',
         <div className="ladder-filters">
           <div className="ladder-loses" title="Only builds that lose more than half their fights against this one">
             <span className="small">Loses to</span>
             <PicSelect label="Loses to" value={search.losesTo} placeholder="Any build" options={[...builds].sort((a, b) => a.place - b.place).map((b) => ({ value: b.code, label: nameOf(data, b), src: heroPic(data.heroes.get(b.entry.hero)!), tag: `number ${b.place}` }))} onChange={(losesTo) => set({ losesTo })} />
           </div>
+          {kinds.length > 0 && (
+            <div className="ladder-kinds" role="group" aria-label="Kind of build">
+              {kinds.map(({ id, kind, count }) => (
+                <ToggleChip key={id} on={search.kinds.includes(id)} title={`${kind.title}: ${count} of ${builds.length} builds. With more than one picked, a build has to be all of them`} onChange={(on) => set({ kinds: on ? [...search.kinds, id] : search.kinds.filter((k) => k !== id) })}>
+                  <img src={kind.icon} alt="" />
+                  {kind.name}
+                </ToggleChip>
+              ))}
+            </div>
+          )}
           <Ranges ranges={search.ranges} onRanges={(r) => set({ ranges: r })} />
         </div>,
       )}
       <button onClick={onEnter} title="Paste a build's code, set its HP and ATK, and get the command that adds it">Enter a build</button>
       {filtersOn(search) > 0 && (
         <>
-          <button onClick={() => onSearch({ ...search, text: '', ranges: NO_SEARCH.ranges, losesTo: NO_SEARCH.losesTo, mine: { ...search.mine, on: false } })} title="Show every build again. Your Mythics stay saved">
+          <button onClick={() => onSearch({ ...search, text: '', ranges: NO_SEARCH.ranges, losesTo: NO_SEARCH.losesTo, kinds: NO_SEARCH.kinds, mine: { ...search.mine, on: false } })} title="Show every build again. Your Mythics stay saved">
             Show all
           </button>
           <span className="small muted">

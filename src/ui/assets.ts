@@ -18,6 +18,8 @@ const files = import.meta.glob(
     '../../data/assets/07_UI/Icon/Job/*.png',
     // Status and stat icons (statuses' icon:, the Battle page's HP / ATK / Block, breakdown tabs).
     '../../data/assets/07_UI/Icon/TMPSpriteAssetMisc/T_UI_Icon_Status_*.png',
+    // Item tags (kinds of builds on the ladder).
+    '../../data/assets/07_UI/Icon/ItemTag/T_UI_Icon_ItemTag_{Magic,Pet}.png',
     '../../data/assets/07_UI/Icon/Aspect/*.png',
     '../../data/assets/07_UI/Icon/Star/T_UI_Icon_Star_12px.png',
     // The game's blue pet-cost gem (compact Pets box, user 2026-12-13).
@@ -71,6 +73,9 @@ export const skillPic = (h: { icon?: string | undefined; class: string; skills: 
 
 /** A status / stat icon from the fan kit's battle icons (T_UI_Icon_Status_<name>.png). */
 export const statusIcon = (name: string): string => assetUrl(`07_UI/Icon/TMPSpriteAssetMisc/T_UI_Icon_Status_${name}.png`);
+
+/** An item tag's icon, as on the game's item details (T_UI_Icon_ItemTag_<name>.png). */
+export const itemTagIcon = (name: string): string => assetUrl(`07_UI/Icon/ItemTag/T_UI_Icon_ItemTag_${name}.png`);
 
 /** The Dragon Gem of a class: stands for the Dragon's Blessings. */
 export const dragonGem = (cls: string): string => assetUrl(`07_UI/Icon/Dragon/T_UI_Icon_DragonGem_${cls[0]!.toUpperCase()}${cls.slice(1)}_20px.png`);

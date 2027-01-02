@@ -83,6 +83,10 @@ export const COMMANDS: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [
       ]),
       sub('puzzle-builds', "Add the arena puzzles' builds", [league('Every league if you leave this out'), plus('Their weapons at this +. Left out: +0')]),
       sub('remove', 'Take a build out', [text('build', 'Type a place (#12), hero, name or player, then pick the build')]),
+      sub('rename', 'Give a build another name', [
+        text('build', 'Type a place (#12), hero, name or player, then pick the build'),
+        { type: Type.String, name: 'name', description: "The new name, without the hero's. Left out: what deals its most damage", max_length: 40 },
+      ]),
       sub('status', 'The ranking so far'),
     ]),
     default_member_permissions: String(PermissionFlagsBits.Administrator),

@@ -546,6 +546,11 @@ export class Store {
     this.buildsChanged();
   }
 
+  renameLadderBuild(id: number, name: string) {
+    this.db.prepare('UPDATE ladder_builds SET name = ? WHERE id = ?').run(name, id);
+    this.buildsChanged();
+  }
+
   ladderTold(ids: readonly number[]) {
     const st = this.db.prepare('UPDATE ladder_builds SET told = 1 WHERE id = ?');
     for (const id of ids) st.run(id);

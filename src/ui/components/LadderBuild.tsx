@@ -16,6 +16,7 @@ import { Bag, BuildPics, winTone } from './ArenaPics';
 import { StatTile } from './Chips';
 import { AccountStats, ItemStats } from './DetailedStats';
 import { Dialog } from './Dialog';
+import { Kinds } from './LadderKinds';
 
 /** "Rose: Spike"; many builds were named with their hero already. */
 export function nameOf(data: GameData, b: ShownBuild): string {
@@ -47,6 +48,7 @@ export function LadderBuild({ data, b, builds, action, onPick, onClose }: { data
   return (
     <Dialog title={nameOf(data, b)} onCancel={onClose} actions={[{ ...action, kind: 'primary' }]} cancelLabel="Close" className="arena-look fought ladder-look">
       <div className="ladder-look-all" ref={all}>
+        <Kinds data={data} b={b} />
         <div className="stat-tiles small-tiles">
           <StatTile label="Elo" value={b.rating ?? '-'} sub={`number ${b.place} of ${builds.length}`} />
           <StatTile label="Beats" value={`${beaten}/${foes.length}`} sub={average === null ? undefined : `${Math.round(average)}% on average`} />

@@ -19,6 +19,7 @@ import { BagPreview } from './BagPreview';
 import { ExportCodeDialog } from './CodeDialogs';
 import { LadderBuild, matchupsOf, nameOf } from './LadderBuild';
 import { LadderEntryDialog } from './LadderEntry';
+import { Kinds } from './LadderKinds';
 import { LadderTools } from './LadderTools';
 
 type Try = (league: string, entry: ArenaEntry) => void;
@@ -139,6 +140,7 @@ const Card = memo(function Card({ data, b, builds, sort, onPick, onTry, onExport
           <small>Elo</small>
         </span>
       </button>
+      <Kinds data={data} b={b} />
       <div className="ladder-body">
         <BagPreview loadout={loadout} cell={21} />
         <div className="ladder-pics">

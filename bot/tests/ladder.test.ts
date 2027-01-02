@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { encodeEntry, encodeLeagueBuild } from '../../src/engine/arena/code';
 import { decodeOwnBuild } from '../../src/engine/arena/account';
 import { askFirst, realismOf, tooDear } from '../../src/engine/arena/realism';
+import { kindsOf } from '../../src/engine/arena/kinds';
 import { ladderBuilds, readLadder } from '../../src/engine/arena/ladder';
 import { fromArenaBuild, leagueList, limitsOf, sideOf } from '../../src/engine/arena/league';
 import { winShare } from '../../src/engine/arena/puzzle';
@@ -37,7 +38,7 @@ const written = master.map((b) => encodeLeagueBuild('master', fromArenaBuild(b))
 const codes = written.map((c) => (readBuildCode(data, c) as { code: string }).code);
 const ENTRY = fromArenaBuild(master[0]!);
 
-const FACTS: LadderAnswer = { facts: { damage: ['Spike', 'Burn'], cost: 100, max: 80, achievable: 80 } };
+const FACTS: LadderAnswer = { facts: { damage: ['Spike', 'Burn'], kinds: ['spike', 'stall'], cost: 100, max: 80, achievable: 80 } };
 
 /** A ladder whose fights are made up: `strength` by code, the stronger wins 3 of 4. */
 const MORNING = Date.parse('2027-01-10T09:00:00Z');
@@ -58,7 +59,7 @@ function setup(o: { now?: () => number; store?: Store; rules?: string; run?: (jo
   };
   const stop = vi.fn();
   const ladder = new Ladder({
-    cfg, data, store, now: o.now ?? (() => MORNING), rules: { fights: o.rules ?? 'r1', prices: 'p1' },
+    cfg, data, store, now: o.now ?? (() => MORNING), rules: { fights: o.rules ?? 'r1', facts: 'p1' },
     runner: { run, stop },
     github: o.github === false ? null : { publishFile: async (branch, path, text) => void files.push({ branch, path, text }) },
     tell: async (t, ping) => (pings.push(ping ?? []), told.push(t)),
@@ -109,7 +110,7 @@ describe('the build ladder', () => {
 
   it("a new build only fights the new matchups, waits until it has fought everyone, and then moves everyone's rating", async () => {
     let hold = false;
-    const s = setup({ run: async (job) => (job.kind === 'facts' ? { facts: { damage: ['Spike'], cost: 1, max: 1, achievable: 1 } } : hold && job.kind === 'pair' && job.b === codes[3] && job.a === codes[2] ? { error: 'not now' } : { won: job.kind === 'pair' && job.a === codes[0] ? 4 : 1, fights: 4 }) });
+    const s = setup({ run: async (job) => (job.kind === 'facts' ? { facts: { damage: ['Spike'], kinds: [], cost: 1, max: 1, achievable: 1 } } : hold && job.kind === 'pair' && job.b === codes[3] && job.a === codes[2] ? { error: 'not now' } : { won: job.kind === 'pair' && job.a === codes[0] ? 4 : 1, fights: 4 }) });
     s.add(3);
     await s.ladder.work();
     const before = s.ladder.standing().ranked.map((x) => x.rating);
@@ -255,7 +256,7 @@ describe('the build ladder', () => {
     s.add(2);
     let broken = true;
     const github = { publishFile: vi.fn(async () => { if (broken) throw new Error('GitHub is down'); }) };
-    const l = new Ladder({ cfg, data, store: s.store, rules: { fights: 'r1', prices: 'p1' }, runner: { run: async () => ({ error: '' }), stop: () => {} }, github, tell: async () => {}, problem: () => {} });
+    const l = new Ladder({ cfg, data, store: s.store, rules: { fights: 'r1', facts: 'p1' }, runner: { run: async () => ({ error: '' }), stop: () => {} }, github, tell: async () => {}, problem: () => {} });
     await l.publish();
     broken = false;
     await l.publish();
@@ -309,6 +310,20 @@ describe('the fights', () => {
     for (const [a, b] of [[FROST, own], [own, FROST]] as const) expect(await runLadderJob(data, { kind: 'pair', a, b, seed: 1, fightsMin: 100, fights: 100 })).toMatchObject({ glitch: { code: FROST } });
   }, 60000);
 
+  it('tell what kind of build it is: what deals its damage, what holds the enemy back, and how it wins', () => {
+    const kinds = (name: string) => {
+      const { league, limits, entry } = decodeOwnBuild(data, ownList(data).find((b) => b.name === name)!.code)!;
+      return kindsOf(data, limits, entry, data.arena_builds.filter((b) => b.league === league).slice(0, 5).map(fromArenaBuild));
+    };
+    expect(kinds('Rose: Execute (Maxed)')).toEqual(['burn', 'spike', 'execute']);
+    expect(kinds('Raven: Burn (Maxed)')).toEqual(['burn']);
+    expect(kinds('Rebecca: Broom Stall (Maxed)')).toEqual(['spike', 'weapon', 'stall']);
+    expect(kinds('Spark: Stun Chain (Maxed)')).toEqual(expect.arrayContaining(['spell', 'stun']));
+    expect(kinds('Lua: Fairy Fountain (Maxed)')).toEqual(expect.arrayContaining(['creature', 'stall']));
+    // Bleed is how the enemy takes damage, not what a build deals it with.
+    expect(kinds('Rose: Spiral Spear + Spike')).not.toContain('bleed');
+  }, 60000);
+
   it('count as new only when the data or code behind them changes', () => {
     const now = ladderRules(DATA);
     const dir = mkdtempSync(join(tmpdir(), 'ladder-'));
@@ -318,6 +333,8 @@ describe('the fights', () => {
     expect(ladderRules(dir)).toEqual(now);
     writeFileSync(join(dir, 'statuses.yaml'), stringify([]));
     expect(ladderRules(dir).fights).not.toBe(now.fights);
+    // Names, kinds and prices come out of fights too.
+    expect(ladderRules(dir).facts).not.toBe(now.facts);
   });
 });
 
@@ -413,6 +430,27 @@ describe('/ladder', () => {
     expect(s.ladder.list()).toHaveLength(all.length);
     expect(run(s, 'remove', { build: old.value })).toContain('Took out');
     expect(s.ladder.list()).toHaveLength(all.length - 1);
+  });
+
+  it('renames a build that was picked, and without a name gives back the one it would have got by itself (owner, 2027-01-02: "Yes allow that")', async () => {
+    const s = setup();
+    s.ladder.add([{ league: 'master', code: codes[0]!, name: 'First', player: 'Yara' }, { league: 'master', code: codes[1]! }], 'boss');
+    await s.ladder.work();
+    const [pick] = suggestLadder(s.ladder, 'first');
+    const name = () => s.ladder.list()[0]!.name;
+    expect(run(s, 'rename', { build: 'first', name: 'Other' })).toMatch(/^Nothing was renamed\. These fit "first"/);
+    expect(run(s, 'rename', { build: 'build:999', name: 'Other' })).toContain('Nothing was renamed');
+    expect(name()).toBe('First');
+    const said = run(s, 'rename', { build: pick!.value, name: ' *Execute* Rose ' });
+    expect(said).toMatch(/^Renamed .*First \(.* to \*\*.*Execute Rose \(.*, by Yara\*\*/);
+    expect(said).toContain('with the name `First`');
+    expect(name()).toBe('Execute Rose');
+    // The site gets it with the next results, and nothing is fought again.
+    expect(s.ladder.next()).toBeNull();
+    await s.ladder.publish();
+    expect(JSON.parse(s.files.at(-1)!.text).builds.map((b: { name: string }) => b.name)).toContain('Execute Rose');
+    run(s, 'rename', { build: pick!.value });
+    expect(name()).toMatch(/^Spike/);
   });
 
   it('gets the builds that come with the bot once each: one that was taken out stays out', async () => {

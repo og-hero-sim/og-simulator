@@ -179,7 +179,7 @@ Arena builds that all fight each other on this server, round the clock; the site
   what it had to leave out. **Enter a build** on the site's ladder page writes the command with the HP and ATK picked for it. A build that costs more coins than any run brings in with its Mimic's stars is refused, and one with a realistic score below 5% needs `sure:yes` (SPEC.md, `arena_leagues.yaml`). `plus` puts the weapons at that +x instead. `name` and `player` are optional, and public.
 - `/ladder puzzle-builds` adds the arena puzzles' builds, of one league or all, also with `plus`. `/ladder remove` takes one out and gives the command
   that puts it back. Its list has every build, best first, and finds them by place (`#12`), hero, name or player; Discord shows 25 at once, so the last
-  line says how many more there are and picking it posts them all. Only a picked build is taken out, never typed text. `/ladder status` shows the ranking, what's left and about how long it takes.
+  line says how many more there are and picking it posts them all. Only a picked build is taken out, never typed text. `/ladder rename` has the same list and gives a build another `name`; without one it's named after what deals its damage again. Its result, its player and its code stay. `/ladder status` shows the ranking, what's left and about how long it takes.
 - **Tomorrow's arena puzzles** are drawn from the ladder between `draw_from` and `draw_until` (UTC, `bot/src/arena-draw.ts`; the rules are
   in SPEC.md and `data/arena_leagues.yaml`, `rules.draw`): the top of each weight class fights once with the league's stars, then the target
   and the opponents are drawn and published in `ladder.json` (`days`, the last 8). It waits for new builds until `draw_latest`. `/ladder status`
@@ -196,6 +196,8 @@ Arena builds that all fight each other on this server, round the clock; the site
 - **After an update** that changes the engine or the data behind fights, everything is fought again, new builds first; the site
   keeps each old result until the new one is in, and says at the top that it's calculating, from the moment the bot has started again (GitHub
   can hold the file back for 5 minutes). #mod-channel gets a message when it starts and one with the new top 10 when it's done. A build that doesn't fit the rules any more goes off the site, and #mod-channel is told.
+- **Name, kinds and cost** of each build come from a job of their own (`arena/kinds.ts`, `standings.ts`, `realism.ts`), for a new build first of all, and for
+  all of them again after an update that changes fights, prices or the kinds, when nothing else is left to fight. A few seconds each.
 - **Publishing**: at most every `publish_min` minutes, and only when something changed, the bot replaces the branch
   `ladder-data` of the repository with one commit holding `ladder.json`. That needs `GITHUB_TOKEN` (Contents: read and write)
   and never starts a deploy. Who added a build isn't in it.

@@ -22,6 +22,8 @@ interface LadderBuild {
   cost?: number;
   max?: number;
   achievable?: number;
+  /** What kind of build it is (kinds.ts), from its fights on the server. */
+  kinds?: string[];
 }
 
 /**
@@ -64,7 +66,8 @@ export function readLadder(raw: unknown): LadderFile | null {
   if (!f || f.v !== 2 || !isText(f.updated) || !isNumber(f.fights) || !Array.isArray(f.builds) || !isNumber(f.waiting) || !isNumber(f.left)) return null;
   const some = (x: unknown) => (isNumber(x) ? x : undefined);
   const whole = (b: LadderBuild) => !!b && isText(b.code) && isText(b.name) && (b.rating === null || isNumber(b.rating)) && Array.isArray(b.wins) && b.wins.length === f.builds.length && b.wins.every(isNumber);
-  return { ...f, again: some(f.again), minutes: some(f.minutes), builds: keepBuilds(f.builds, whole), days: readDraws(f.days) };
+  const builds = keepBuilds(f.builds, whole).map((b) => ({ ...b, kinds: Array.isArray(b.kinds) ? b.kinds.filter(isText) : [] }));
+  return { ...f, again: some(f.again), minutes: some(f.minutes), builds, days: readDraws(f.days) };
 }
 
 function keepBuilds(builds: LadderBuild[], keep: (b: LadderBuild) => boolean): LadderBuild[] {

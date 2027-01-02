@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { decodeOwnBuild } from '../../src/engine/arena/account';
 import { decodeLeagueBuild, encodeLeagueBuild } from '../../src/engine/arena/code';
 import { type Side, fromArenaBuild, limitsOf, loadoutOf, sideOf } from '../../src/engine/arena/league';
+import { kindsOf } from '../../src/engine/arena/kinds';
 import { realismOf } from '../../src/engine/arena/realism';
 import { damageOf } from '../../src/engine/arena/standings';
 import { runBattle } from '../../src/engine/combat/battle';
@@ -19,7 +20,7 @@ import { errorText } from './words';
 export type LadderJob =
   /** `league`: both with that league's account (codes OGL1), as in its puzzle. */
   | { kind: 'pair'; a: string; b: string; seed: number; fightsMin: number; fights: number; league?: string }
-  /** What it's called after and what it costs. */
+  /** What it's called after, what kind of build it is and what it costs. */
   | { kind: 'facts'; code: string }
   /** Whether this build can fight at all: a few battles against itself and its league's builds. */
   | { kind: 'check'; code: string };
@@ -27,6 +28,8 @@ export type LadderJob =
 export interface LadderFacts {
   /** What deals its damage, most first. */
   damage: string[];
+  /** What kind of build it is (arena/kinds.ts). */
+  kinds: string[];
   cost: number;
   max: number;
   achievable: number;
@@ -62,7 +65,7 @@ export async function runLadderJob(data: GameData, job: LadderJob, rest: (ms: nu
     const { league, limits, entry } = read(data, job.code);
     const foes = data.arena_builds.filter((b) => b.league === league).slice(0, 5).map(fromArenaBuild);
     const { cost, max, realism } = realismOf(data, limits, entry);
-    return { facts: { damage: damageOf(data, limits, entry, foes).slice(0, 4), cost, max, achievable: Math.round(100 * realism) } };
+    return { facts: { damage: damageOf(data, limits, entry, foes).slice(0, 4), kinds: kindsOf(data, limits, entry, foes), cost, max, achievable: Math.round(100 * realism) } };
   }
   if (job.kind === 'check') {
     const { league } = read(data, job.code);

@@ -62,6 +62,12 @@ describe('the ladder', () => {
     expect(readLadder(odd)!.builds).toHaveLength(2);
   });
 
+  it('reads the kinds of builds, and a file from before there were any', () => {
+    expect(readLadder(file())!.builds.map((b) => b.kinds)).toEqual([[], [], []]);
+    expect(readLadder(file({ kinds: ['burn', 7, 'stall'] }))!.builds[0]!.kinds).toEqual(['burn', 'stall']);
+    expect(readLadder(file({ kinds: 'burn' }))!.builds[0]!.kinds).toEqual([]);
+  });
+
   it('writes every build one way, whatever account it has, and reads nothing impossible', () => {
     const plain = oneWay(file().builds[0]!.code);
     const b = decodeOwnBuild(data, plain)!;

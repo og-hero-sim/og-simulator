@@ -36,7 +36,7 @@ interface LadderDeps {
   data: GameData;
   store: Store;
   runner: LadderRunner;
-  rules: { fights: string; prices: string };
+  rules: { fights: string; facts: string };
   /** Null without GITHUB_TOKEN: everything is fought, nothing is published. */
   github: Pick<GitHub, 'publishFile'> | null;
   /** A message in #mod-channel. */
@@ -95,7 +95,7 @@ export class Ladder {
     return { fit: checked.filter(([, ok]) => ok).map(([r]) => r), odd: checked.filter(([, ok]) => !ok).map(([r]) => r) };
   }
 
-  /** What to do next: names and prices, then new builds in the order they came (each against everyone before it), then results from before an update. */
+  /** What to do next: names, kinds and prices, then new builds in the order they came (each against everyone before it), then results from before an update. */
   next(): { job: LadderJob; key: string; done: (a: never) => void } | null {
     const { store, cfg, rules } = this.d;
     const { fit } = this.rows();
@@ -106,7 +106,7 @@ export class Ladder {
     const factsOf = (r: LadderRow) => ({
       job: { kind: 'facts' as const, code: r.code },
       key: `facts|${r.id}`,
-      done: ({ facts }: { facts: LadderFacts }) => store.saveLadderFacts(r.id, r.name || this.freeName(r, facts.damage), JSON.stringify(facts), rules.prices),
+      done: ({ facts }: { facts: LadderFacts }) => store.saveLadderFacts(r.id, r.name || this.freeName(r, facts.damage), JSON.stringify(facts), rules.facts),
     });
     const unnamed = fit.find((r) => !r.facts && ok(`facts|${r.id}`));
     if (unnamed) return factsOf(unnamed);
@@ -132,7 +132,7 @@ export class Ladder {
         done: ({ won, fights }: { won: number; fights: number }) => store.saveLadderPair({ a: a.id, b: b.id, won, fights, rules: rules.fights }),
       };
     }
-    const old = fit.find((r) => r.facts_rules !== rules.prices && ok(`facts|${r.id}`));
+    const old = fit.find((r) => r.facts_rules !== rules.facts && ok(`facts|${r.id}`));
     return old ? factsOf(old) : null;
   }
 
@@ -303,7 +303,7 @@ export class Ladder {
       ...(Object.keys(days).length ? { days } : {}),
       builds: ranked.map(({ row, rating, wins }) => {
         const f = row.facts ? (JSON.parse(row.facts) as LadderFacts) : null;
-        return { code: row.code, name: row.name || 'New build', ...(row.player ? { by: row.player } : {}), rating, wins, ...(f ? { cost: f.cost, max: f.max, achievable: f.achievable } : {}) };
+        return { code: row.code, name: row.name || 'New build', ...(row.player ? { by: row.player } : {}), rating, wins, ...(f ? { cost: f.cost, max: f.max, achievable: f.achievable, kinds: f.kinds } : {}) };
       }),
     };
   }
@@ -401,6 +401,15 @@ export class Ladder {
     if (seen.length) this.d.store.set(OWN_LIST, [...had, ...seen].join(' '));
     const news = [...(added.length ? ['**Build ladder**: this update brings new builds.', ...added.map((r) => `- ${this.title(r)}`)] : []), ...(out.length ? ['**Build ladder**: this update takes these out, or has a newer version of them.', ...out] : [])];
     for (const text of news.length ? pack(news) : []) await this.d.tell(text);
+  }
+
+  /** Gives a build another name; without one, the name it would have got by itself: after what deals its damage (the owner, 2027-01-02, asked whether admins may rename builds: "Yes allow that"). Null: there's no such build. */
+  rename(id: number, name: string): LadderRow | null {
+    const { store } = this.d;
+    const r = store.ladderBuilds().find((x) => x.id === id);
+    if (!r) return null;
+    store.renameLadderBuild(id, name || (r.facts ? this.freeName(r, (JSON.parse(r.facts) as LadderFacts).damage) : ''));
+    return store.ladderBuilds().find((x) => x.id === id)!;
   }
 
   remove(id: number): LadderRow | null {

@@ -58,7 +58,6 @@ export function ladderCommand({ sub, opts }: CommandCall, d: { ladder: Ladder; d
     const good = read.flatMap((r) => (r.ok && prices.has(r.code) && !asks.includes(r) ? [r] : []));
     const real = (code: string) => { const x = prices.get(code)!; return `${x.cost} coins (about ${x.suggested} is the most to aim for with ${x.earns}), ${Math.round(100 * x.realism)}% achievable, realistic score ${Math.round(100 * x.chance)}%`; };
     const alone = codes.length === 1;
-    const clean = (t: string | undefined) => (t ? plain(t).trim().slice(0, 40) : '');
     const { added, there, full } = ladder.add(good.map((r) => ({ league: r.league, code: r.code, name: alone ? clean(opts.name) : '', player: clean(opts.player) || null })), d.who);
     const leftOut = (code: string) => good.find((g) => g.code === code)!.left;
     return pack([
@@ -77,15 +76,21 @@ export function ladderCommand({ sub, opts }: CommandCall, d: { ladder: Ladder; d
     const { added, there, full } = ladder.add(fine, d.who);
     return [`Added ${added.length} puzzle builds.${all.length > fine.length ? ` Left out ${all.length - fine.length} that cost more coins than a run can ever bring in.` : ''}${there.length ? ` ${there.length} were there already.` : ''}${full ? ` No room for ${full} more.` : ''}${wait()}`];
   }
-  if (sub === 'remove') {
+  if (sub === 'remove' || sub === 'rename') {
     const typed = opts.build ?? '';
-    const gone = typed.startsWith(PICKED) ? ladder.remove(Number(typed.slice(PICKED.length))) : null;
+    const id = typed.startsWith(PICKED) ? Number(typed.slice(PICKED.length)) : null;
+    const was = ladder.list().find((r) => r.id === id);
+    if (was && sub === 'rename') {
+      const old = ladder.title(was);
+      return [`Renamed ${old} to **${ladder.title(ladder.rename(was.id, clean(opts.name))!)}**. The site has it in a few minutes.${was.name ? ` To undo it, use \`/ladder rename\` again with the name \`${plain(was.name)}\`.` : ''}`];
+    }
+    const gone = was && ladder.remove(was.id);
     if (gone) return [`Took out ${ladder.title(gone)}. To put it back:\n\`\`\`\n/ladder add codes:${gone.code}\n\`\`\``];
-    // Only a build picked from the list goes: typed words or a number could mean another one.
+    // Only a build picked from the list is changed: typed words or a number could mean another one.
     const all = everyBuild(ladder);
     const found = typed.startsWith(PICKED) || typed === WHOLE_LIST ? [] : matching(all, typed);
     return pack([
-      `Nothing was taken out. ${found.length ? `These fit "${plain(typed).slice(0, 100)}"` : `All ${all.length} builds`}. Type \`/ladder remove\`, then a place such as #12 or part of a name, and pick the build from the list:`,
+      `Nothing was ${sub === 'remove' ? 'taken out' : 'renamed'}. ${found.length ? `These fit "${plain(typed).slice(0, 100)}"` : `All ${all.length} builds`}. Type \`/ladder ${sub}\`, then a place such as #12 or part of a name, and pick the build from the list:`,
       ...(found.length ? found : all).map((b) => `- ${b.text}`),
     ]);
   }
@@ -98,6 +103,9 @@ export function ladderCommand({ sub, opts }: CommandCall, d: { ladder: Ladder; d
     `${s.left ? wait().trim() : 'Every fight is done.'}${d.published ? '' : " The site doesn't get it: GITHUB_TOKEN isn't set on the server."}`,
   ].filter(Boolean));
 }
+
+/** A name as it's kept: as long as the command takes, and nothing that formats a message. */
+const clean = (t: string | undefined) => (t ? plain(t).trim().slice(0, 40) : '');
 
 /** What picking a build in the list sends: its id, which can't be mistaken for a place somebody typed. */
 const PICKED = 'build:';
@@ -123,7 +131,7 @@ function matching<T extends { text: string }>(builds: readonly T[], typed: strin
   return builds.filter(({ text }) => words.every((w) => (/^#\d+$/.test(w) ? text.startsWith(`${w} `) : text.toLowerCase().includes(w))));
 }
 
-/** Builds to take out, while typing. When not all fit, the last line says how many more there are (owner, 2027-01-02: "Make sure admins can see and autofill all the builds"). */
+/** Builds to take out or rename, while typing. When not all fit, the last line says how many more there are (owner, 2027-01-02: "Make sure admins can see and autofill all the builds"). */
 export function suggestLadder(ladder: Ladder, typed: string): Suggestion[] {
   const found = matching(everyBuild(ladder), typed);
   const shown = found.length > MAX ? found.slice(0, MAX - 1) : found;

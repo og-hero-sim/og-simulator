@@ -1229,6 +1229,8 @@ export async function buildLadder(page: Page, screen: Screen, take: Take) {
   await page.keyboard.press('Escape');
   await tools.getByRole('button', { name: 'Show all' }).click();
   await tools.getByRole('button', { name: 'Filters' }).click();
+  // The owner, 2027-01-02: "Add the tags too".
+  await page.locator('.ladder-filters .ladder-kinds').getByRole('switch', { name: 'Burn' }).click();
   await page.getByLabel('Coins: at most').fill('150');
   await page.getByLabel('Mythic pieces: at most').fill('2');
   await take('ladder-filters', { locked });

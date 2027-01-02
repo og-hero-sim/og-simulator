@@ -30,12 +30,12 @@ function setup(o: { store?: Store; builds?: number; github?: boolean; fail?: boo
   const told: string[] = [];
   const clock = { now: at('09:00') };
   const ladder = new Ladder({
-    cfg: { ...loadConfig().ladder, fights_min: 2, fights: 4 }, data, store, rules: { fights: 'r', prices: 'p' },
+    cfg: { ...loadConfig().ladder, fights_min: 2, fights: 4 }, data, store, rules: { fights: 'r', facts: 'p' },
     runner: {
       stop: () => {},
       run: async (job) => {
         jobs.push(job);
-        if (job.kind === 'facts') return { facts: { damage: ['Spike'], cost: 1, max: 1, achievable: 1 } };
+        if (job.kind === 'facts') return { facts: { damage: ['Spike'], kinds: [], cost: 1, max: 1, achievable: 1 } };
         if (job.kind === 'check') return { fine: true };
         if (job.league && o.glitch && [job.a, job.b].includes(o.glitch)) return { glitch: { code: o.glitch, items: ['Frost Spirit'] } };
         return o.fail && job.league ? { error: 'no' } : { won: codes.indexOf(job.a) < codes.indexOf(job.b) ? 3 : 1, fights: 4 };

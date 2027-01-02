@@ -253,6 +253,14 @@
 .ladder-copies { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .ladder-tools .slot-popout .ladder-gear { grid-template-columns: repeat(auto-fill, 40px); width: min(520px, 80vw); }
 .ladder-filters { display: grid; gap: 10px; }
+.ladder-kinds { display: flex; flex-wrap: wrap; gap: 4px; }
+.ladder-kind, .ladder-kinds > .toggle { display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 1px 8px 1px 5px; border-radius: 999px; font-size: calc(11px * var(--fs, 1)); line-height: 1.5; white-space: nowrap; }
+/* Dark in both colour themes: two of the game's icons are white. */
+.ladder-kind, .ladder-kinds > .toggle:not(.on) { border: 1px solid transparent; background: #262a35; color: #e8eaf0; }
+/* The numbers below decide how wide the Filters box is. */
+.ladder-filters .ladder-kinds { contain: inline-size; }
+.ladder-look-all > .ladder-kinds { margin-bottom: 8px; }
+.ladder-kinds img { flex: none; width: 15px; height: 15px; object-fit: contain; image-rendering: pixelated; }
 .ladder-loses { display: flex; align-items: center; gap: 10px; }
 .ladder-loses > .small { flex: none; }
 /* As high with a hero's picture as without, so picking one moves nothing. */

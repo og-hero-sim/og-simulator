@@ -8,6 +8,8 @@ import type { GameData } from '../../src/engine/loader';
 
 /** Every fourth build has its weapon at the highest + it can have, and its gear levels known, so its card says its HP and ATK too. */
 const LEVELS = 4;
+/** Like the real ones: none to five of them. */
+const KINDS = [['spike', 'weapon', 'stall'], ['burn', 'spell', 'freeze'], ['poison'], ['spell', 'burn', 'freeze', 'stun', 'execute'], ['burn'], [], ['weapon', 'creature', 'stall']];
 
 export function sampleLadder(data: GameData, updated = new Date().toISOString(), day?: string): LadderFile {
   const leagues = leagueList(data).map((l) => l.id).filter((id) => id !== RANDOM);
@@ -30,6 +32,6 @@ export function sampleLadder(data: GameData, updated = new Date().toISOString(),
   return {
     ...(day ? { days: { [day]: Object.fromEntries(leagues.flatMap(draw)) } } : {}),
     v: 2, updated, fights: 100, waiting: 2, left: 780, again: 763, minutes: 65,
-    builds: order.map((i) => ({ code: code(all[i]!), name: all[i]!.b.name, ...(i % 3 === 0 ? { by: 'A player with a long name' } : {}), rating: ratings[i]!, wins: order.map((j) => wins[i]![j]!), cost: 100 + ((i * 37) % 90), max: 107, achievable: 40 + ((i * 13) % 60) })),
+    builds: order.map((i) => ({ code: code(all[i]!), name: all[i]!.b.name, ...(i % 3 === 0 ? { by: 'A player with a long name' } : {}), rating: ratings[i]!, wins: order.map((j) => wins[i]![j]!), cost: 100 + ((i * 37) % 90), max: 107, achievable: 40 + ((i * 13) % 60), kinds: KINDS[i % KINDS.length]! })),
   };
 }

@@ -8,6 +8,7 @@ import type { ShownBuild } from '../../engine/arena/ladder';
 import { gearIds, linkInfo } from '../../engine/arena/league';
 import type { GameData } from '../../engine/loader';
 import { nameMatches } from './browser';
+import { kindNames } from './ladderKinds';
 import { remember, rememberedJson } from '../remember';
 
 interface Metric {
@@ -56,9 +57,11 @@ export interface LadderSearch {
   mine: { on: boolean; have: Record<string, number>; copies: number };
   /** Only builds that lose more than half their fights against this one, by its code; '' = all (the owner, 2027-01-02). */
   losesTo: string;
+  /** Only builds that are all of these kinds (ladderKinds.ts). */
+  kinds: string[];
 }
 
-export const NO_SEARCH: LadderSearch = { text: '', sort: 'rating', up: false, ranges: {}, mine: { on: false, have: {}, copies: 0 }, losesTo: '' };
+export const NO_SEARCH: LadderSearch = { text: '', sort: 'rating', up: false, ranges: {}, mine: { on: false, have: {}, copies: 0 }, losesTo: '', kinds: [] };
 
 const KEY = 'og-sim/ladder-search';
 const count = (x: unknown): number => (typeof x === 'number' && Number.isInteger(x) && x > 0 ? x : 0);
@@ -78,6 +81,7 @@ export function loadLadderSearch(): LadderSearch {
     ranges: Object.fromEntries(ranges),
     mine: { on: v.mine?.on === true, have: Object.fromEntries(Object.entries(v.mine?.have ?? {}).filter(([, n]) => count(n))), copies: count(v.mine?.copies) },
     losesTo: typeof v.losesTo === 'string' ? v.losesTo : '',
+    kinds: Array.isArray(v.kinds) ? v.kinds.filter((k) => typeof k === 'string') : [],
   };
 }
 
@@ -90,13 +94,13 @@ export function canMake(data: GameData, mine: LadderSearch['mine'], b: ShownBuil
   return copiesNeeded(data, b) <= mine.copies && Object.entries(mythicNeeds(b)).every(([id, n]) => (mine.have[id] ?? 0) >= n);
 }
 
-/** All names in a build: hero, class, name, player, items, gear, pets, links, skins and blessings. */
+/** All names in a build: hero, class, name, kinds, player, items, gear, pets, links, skins and blessings. */
 function namesIn(data: GameData, b: ShownBuild): string[] {
   const e = b.entry;
   const hero = data.heroes.get(e.hero)!;
   const of = (ids: readonly string[] | undefined, from: ReadonlyMap<string, { name: string }>) => [...new Set(ids ?? [])].flatMap((id) => from.get(id)?.name ?? []);
   return [
-    hero.name, hero.class, b.name, ...(b.by ? [b.by] : []),
+    hero.name, hero.class, b.name, ...kindNames(data, b), ...(b.by ? [b.by] : []),
     ...of(e.placements.map((p) => p.item), data.items), ...of(gearIds(e.gear), data.gear), ...of(e.pets, data.pets), ...of(e.blessings, data.blessings),
     ...e.links.map((l) => linkInfo(data, l).name),
     ...(e.skins ?? []).flatMap((id) => { const s = data.skins.get(id); return s ? [s.name, ...(s.skill ? [s.skill.name] : [])] : []; }),
@@ -110,18 +114,23 @@ function textMatches(names: readonly string[], text: string): boolean {
 }
 
 /** How many are on in the Filters box. */
-export const boxFiltersOn = (s: LadderSearch): number => Object.keys(s.ranges).length + Number(!!s.losesTo);
+export const boxFiltersOn = (s: LadderSearch): number => Object.keys(s.ranges).length + Number(!!s.losesTo) + s.kinds.length;
 /** How many filters are on, the text and my Mythics included. */
 export const filtersOn = (s: LadderSearch): number => boxFiltersOn(s) + Number(s.mine.on) + Number(!!s.text.trim());
 
-/** The search as it works on these builds: one that has left the ladder can't be lost to any more. */
-export const searchOn = (builds: readonly ShownBuild[], s: LadderSearch): LadderSearch => (!s.losesTo || builds.some((b) => b.code === s.losesTo) ? s : { ...s, losesTo: '' });
+/** The search as it works on these builds: one that has left the ladder can't be lost to any more, and a kind nobody has isn't there to switch off. */
+export function searchOn(builds: readonly ShownBuild[], s: LadderSearch): LadderSearch {
+  const losesTo = builds.some((b) => b.code === s.losesTo) ? s.losesTo : '';
+  const kinds = s.kinds.filter((k) => builds.some((b) => b.kinds?.includes(k)));
+  return losesTo === s.losesTo && kinds.length === s.kinds.length ? s : { ...s, losesTo, kinds };
+}
 
 /** The builds that fit, sorted; what isn't known goes last, and ties stay in the rating's order. */
 export function searchLadder(data: GameData, builds: readonly ShownBuild[], s: LadderSearch): ShownBuild[] {
   const foe = builds.find((b) => b.code === s.losesTo);
   const fits = (b: ShownBuild) =>
     (!foe || b.wins[foe.at]! < 50) &&
+    s.kinds.every((k) => b.kinds?.includes(k)) &&
     Object.entries(s.ranges).every(([id, { min, max }]) => {
       const v = metricOf(id).of(b);
       return v !== null && v >= (min ?? -Infinity) && v <= (max ?? Infinity);

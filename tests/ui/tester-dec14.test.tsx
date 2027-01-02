@@ -161,6 +161,24 @@ describe('pickers float over the page', () => {
     expect(pop.style.position).toBe('fixed');
     expect(document.querySelector<HTMLElement>('.ps-list')!.style.maxHeight).toMatch(/px$/);
   });
+
+  it('the open list stays under its field in a popout that was moved to fit the window (the ladder\'s "Loses to", 2027-01-02)', () => {
+    const box = (left: number, top: number, width: number, height: number) => ({ x: left, y: top, left, top, width, height, right: left + width, bottom: top + height, toJSON: () => '' }) as DOMRect;
+    const rects = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.className === 'moved' ? box(200, 150, 640, 400) : box(300, 180, 400, 32);
+    });
+    const at = (moved: boolean) => {
+      render(<div className="moved" style={moved ? { translate: '-500px 0px' } : {}}><PicSelect label="build" value="" options={[{ value: 'a', label: 'A' }]} onChange={vi.fn()} /></div>);
+      fireEvent.click(document.querySelector('.ps-button')!);
+      const { left, top } = document.querySelector<HTMLElement>('.ps-pop')!.style;
+      cleanup();
+      return [left, top];
+    };
+    expect(at(false)).toEqual(['300px', '216px']);
+    // "Fixed" counts from the moved box, which starts at 200, 150.
+    expect(at(true)).toEqual(['100px', '66px']);
+    rects.mockRestore();
+  });
 });
 
 describe('dragging gear into the bag', () => {

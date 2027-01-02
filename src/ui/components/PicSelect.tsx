@@ -20,6 +20,17 @@ export interface PicOption {
   disabled?: boolean;
 }
 
+/** What "fixed" counts from: the window, or a box round it that was moved (a popout that didn't fit where it opened). */
+function fixedFrom(el: HTMLElement): { left: number; top: number; bottom: number } {
+  for (let box = el.parentElement; box; box = box.parentElement) {
+    const { translate, transform } = getComputedStyle(box);
+    if (![translate, transform].some((x) => x && x !== 'none')) continue;
+    const r = box.getBoundingClientRect();
+    return { left: r.left + box.clientLeft, top: r.top + box.clientTop, bottom: r.top + box.clientTop + box.clientHeight };
+  }
+  return { left: 0, top: 0, bottom: window.innerHeight };
+}
+
 export function PicSelect({ label, value, options, placeholder, onChange, picSize = 24, className, onPicPointerDown, note }: { /** Shown at the end of the open list, e.g. why there is nothing to pick. */ note?: ReactNode; label: string; value: string; options: PicOption[]; placeholder?: string; onChange: (v: string) => void; picSize?: number; className?: string; /** The closed button pressed (its picture can be dragged out, e.g. gear into the bag). */ onPicPointerDown?: (e: React.PointerEvent) => void }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -63,8 +74,9 @@ export function PicSelect({ label, value, options, placeholder, onChange, picSiz
       // As wide as the list really is: a long name ran past a phone's edge.
       const wide = Math.max(r.width, root.current?.querySelector<HTMLElement>('.ps-pop')?.offsetWidth || Math.min(260, window.innerWidth * 0.9));
       const left = Math.max(8, Math.min(r.left, window.innerWidth - 8 - wide));
+      const from = fixedFrom(root.current!);
       setPos({
-        style: { position: 'fixed', left, minWidth: r.width, ...(up ? { top: 'auto', bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }) },
+        style: { position: 'fixed', left: left - from.left, minWidth: r.width, ...(up ? { top: 'auto', bottom: from.bottom - r.top + 4 } : { top: r.bottom + 4 - from.top }) },
         listMax: Math.max(120, Math.min(320, room - search - 10)),
       });
     };
