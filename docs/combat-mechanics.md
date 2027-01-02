@@ -39,6 +39,7 @@ These were read from your recordings. They're readings, not facts: **your newest
 | "On Weapon Hit: x% chance to Attack" rolls once per attack, not for each of its hits | `chance_to_attack_rolls` | Measured on Friendly Dog, one raid: 12 dog hits on 46 Shadow Hunter hits (once per attack gives about 14, every hit about 26, never 12 or fewer in 338 simulated raids); a chapter fight fits too (4 extra attacks in about 9). The other dogs, Beast Hunter and the harpoons are assumed to work the same | raid and chapter recordings, 2026-12-28 | two dog attacks set off by one Shadow Hunter attack, or about half as many dog hits as Shadow Hunter hits |
 | What a cooldown refund gives past a full cooldown counts for the next one | `refund_carries_over` | Measured on Dagger, four raids: 19, 20, 20 and 20 hits on 56, 58, 58 and 60 Shadow Hunter hits, exactly what the simulator gives (17 to 18 when it's lost) | the same | a Dagger with fewer hits than that |
 | "Increase DMG taken from Weapon by 100%" adds to your DMG % | `attack_vulnerability_mode` | Measured, one fight (three damage numbers) | the same | a normal hit that fits 2x on top |
+| A "Lose HP" you can't pay in full takes nothing, and what it buys doesn't happen (Berserk Potion's Haste, Infernal Shield's Block) | `self_hp_loss_short` | Measured, one fight: at 5% HP two of three Berserk Potions (20% each) and every later one took no HP, and Infernal Shield's "every 5s" (5%) gave Block once in 24s. The potions' Haste isn't on the screen, but the Wish count over the fight (26, 51, 79, 100, 121) only fits without it (28, 53, 85, 103, 119; with it 28, 63, 101, 135, 164) | a player's chapter 119 recording, 2027-01-02 | HP that drops to almost 0 by a "Lose HP", or Block from Infernal Shield at 5% HP or less |
 
 Assumed along with them: Drizzle works like Heavy Rain, two hats that hit at once repeat one after the other, and Thunder Dragon's extra attack counts as a spell activation for the hats.
 
@@ -319,7 +320,7 @@ The same path for every kind of damage (weapon, skill, status, effect):
 - Healing past max HP is **overheal**. `on_heal` passes it on as the event amount ("On Excess Heal").
   - The opponent can listen to your heals (Ice Reaper 4★ reacts to the enemy's heals, Regen ticks included). [reading]
 - **Block gained** × (1 + Block Gain %). Block absorbs damage before HP and stays until used. "Remove Block" takes it away.
-- **"Lose HP" from your own items** can't take you below 1 HP. [config: `self_hp_loss_floor`]
+- **"Lose HP" from your own items** can't take you below 1 HP (`self_hp_loss_floor`). When there isn't enough HP for all of it, nothing is lost and what the HP buys doesn't happen either: no Haste from Berserk Potion, no Block from Infernal Shield or Price of the Pact. [config: `self_hp_loss_short`]
 
 ---
 
@@ -487,7 +488,7 @@ Each of these is a guess you can change in `data/config.yaml`:
 - **All DMG** adds to type DMG: 1 + type + all (measured in raid recordings, 2026-12-26).
 - **Who acts first inside a tick**: your side (`side_order: player_first`). With immediate deaths this decides close fights.
 - **The 50% chance** of Spike and Vamp per weapon hit comes from the wiki (`data/statuses.yaml`), not from you.
-- **Your own "Lose HP"** can't take you below 1 HP.
+- **Your own "Lose HP"** doesn't happen when there isn't enough HP for it (measured in one recording, 2027-01-02).
 - **Waterdrop Cushion**: a part-percent missing uses a whole stack (`refill_rounding: ceil`).
 - **Bleed**: your own "Lose HP" becomes Bleed too.
 - **Berserk in a chapter fight against a player**: 10s, like other chapter fights.
@@ -568,6 +569,7 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `combat.chance_to_attack_rolls` | `per_attack` |
 | `combat.additional_damage_gets_final_multiplier` | `true` |
 | `combat.self_hp_loss_floor` | `1` |
+| `combat.self_hp_loss_short` | `skip` |
 | `combat.death_timing` | `immediate` |
 | `combat.mutual_kill_winner` | `random` |
 | `combat.max_chain_depth` | `400` |
