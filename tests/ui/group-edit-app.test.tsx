@@ -49,6 +49,9 @@ describe('several selected items in the bag', () => {
     pick("Hunter's Bow");
     fireEvent.click(cellsOf('Rock')[0]!, { ctrlKey: true });
     expect(screen.getByText(/2 items selected/)).toBeTruthy();
+    // Both show in the details, side by side, without a pin (Discord suggestion, 2027-01-02).
+    expect(document.querySelectorAll('.item-dock.compare > .item-drawer')).toHaveLength(2);
+    expect(document.querySelector('.item-dock .idr-pin.on')).toBeNull();
     const rock = spots('Rock');
     const bow = spots("Hunter's Bow");
     fireEvent.keyDown(grid(), { key: 'ArrowRight' });

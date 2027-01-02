@@ -188,7 +188,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   const details = itemBoxContents(selection, itemBox, detailsOf);
   const detailsDocked = !!arrangement.places?.details;
   // Wide screens: no box while nothing is shown; it floats over the shop (Items box), its only spot (user, 2026-12-13).
-  const noItemBox = wideBuild && !detailsDocked && !details.pin && !details.shown;
+  const noItemBox = wideBuild && !detailsDocked && !details.length;
 
   const rail = !mobile && (small || settings.sidebarHidden);
   // Phones: a tool picked from the menu closes it, so it isn't left lying over the page.

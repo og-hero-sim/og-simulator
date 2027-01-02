@@ -69,7 +69,7 @@ export function PuzzlePage({ data, say, link = null }: { data: GameData; say: (t
       </div>
       {ready && kind === 'placement' && <PlacementPuzzle data={data} say={say} link={forThis} />}
       {ready && kind === 'arena' && <ArenaPage key={tryOut?.n ?? 0} data={data} say={say} link={tryOut ? null : forThis} tryOut={tryOut} />}
-      {ready && kind === 'best' && <BestBuilds data={data} say={say} onTry={tryIt} />}
+      {ready && kind === 'best' && <BestBuilds data={data} onTry={tryIt} />}
       {ready && kind === 'ladder' && <BuildLadder data={data} onTry={tryIt} />}
     </div>
   );

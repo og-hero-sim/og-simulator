@@ -69,7 +69,7 @@ interface Props {
 }
 
 export function BagBox({ build, loaded, loadouts, selection, itemBox, actions, editBag, checks, clear, nav, settings, cell, onFight }: Props) {
-  const { data, loadout, bagLayout, editingEnemy, enemyName, noPets, heroClass, bagSizes, bagSize, storedOwn, gearMissing, enhancer } = build;
+  const { data, loadout, bagLayout, enemyName, noPets, heroClass, bagSizes, bagSize, storedOwn, gearMissing, enhancer } = build;
   const { side, setSide, enemyBuild, issues, spawned, hasSpawns, value } = loadouts;
   const { selected, setSelected, extra, setExtra, hovered, setHovered, flash } = selection;
   const { setPeek, setQuiet } = itemBox;
@@ -110,7 +110,7 @@ export function BagBox({ build, loaded, loadouts, selection, itemBox, actions, e
   const storageW = (mobile ? loadout.bag.width : STORAGE_CELLS) * cell;
   const bagSizePick = (
     <label className="muted" title={`The bags ${heroClass ? `a ${heroClass}` : 'this class'} can have: the full 8 × 6 one, or a smaller one`}>
-      Bag{' '}
+      Slots{' '}
       <select
         aria-label="Bag size"
         value={bagSize ?? ''}
@@ -124,7 +124,7 @@ export function BagBox({ build, loaded, loadouts, selection, itemBox, actions, e
         {bagSize === null && <option value="">Custom</option>}
         {bagSizes.map((b) => (
           <option key={b.name} value={b.name}>
-            {b.name === 'Full' ? 'Full (48)' : b.name}
+            {b.name === 'Full' ? 'x48' : b.name}
           </option>
         ))}
       </select>
@@ -239,8 +239,8 @@ export function BagBox({ build, loaded, loadouts, selection, itemBox, actions, e
           <button className="primary" onClick={onFight} title="Go to the Battle tab and run the battle as it's set there">
             ⚔ Fight
           </button>
-          {/* Show or hide pets' and skins' items in the bag (user, 2026-12-14). */}
-          {!editingEnemy && hasSpawns && (
+          {/* Show or hide pets' and skins' items in the bag (user, 2026-12-14), the opponent's too (Discord suggestion, 2027-01-02). */}
+          {hasSpawns && (
             <label
               className="check-line"
               title={

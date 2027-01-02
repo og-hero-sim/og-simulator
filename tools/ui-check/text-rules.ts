@@ -225,6 +225,8 @@ export function measureText(): Problem[] {
   }
   const LAYER = '.arrange-layer, [role=dialog], [role=listbox], .menu, .item-float, .checks-pop, .tooltip, .landing, .ps-pop, .picker-list, .dialog-backdrop, .slot-popout, .sidebar, .drag-layer, .message-toast, .tour, .remove-overlay';
   for (const l of inView) {
+    // A line scrolled away to its last pixel isn't under anything: boxes end on whole pixels, so that one can be its neighbour's.
+    if (tall(l.ink) < 2 && tall(l.all) >= 4) continue;
     const y = (l.ink.top + l.ink.bottom) / 2;
     if (y < 0 || y >= H) continue;
     let hidden = 0;

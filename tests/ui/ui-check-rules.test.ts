@@ -59,10 +59,21 @@ describe.skipIf(!browser)('ui-check rules (in a real browser)', () => {
     expect(await rules(pair(14))).toEqual(['uneven']);
     expect(await rules(pair(60))).toEqual([]);
   });
-  it('slots of Pets, Skins or Skill links closer to one end of their box (Discord suggestion, 2027-01-01)', async () => {
-    const pets = (under: number) => `<div class="build-setup"><div class="setup-pets"><div class="panel" style="width:200px"><h2 style="line-height:20px">Pets</h2><div class="slot-tiles" style="padding:20px 0 ${under}px"><div class="slot-tile" style="height:50px"></div></div></div></div></div>`;
+  it('slots of Pets, Skins, Skill links or Gear closer to one end of their box (Discord suggestions, 2027-01-01 and 02)', async () => {
+    const pets = (under: number) => `<div class="build-setup"><div class="setup-pets"><div class="panel" style="width:200px"><h2 style="font-size:16px;line-height:20px;margin:0">Pets</h2><div class="slot-tiles" style="padding:20px 0 ${under}px"><div class="slot-tile" style="height:50px"></div></div></div></div></div>`;
     expect(await rules(pets(8))).toEqual(['uneven']);
+    expect(await rules(pets(16))).toEqual(['uneven']);
     expect(await rules(pets(20))).toEqual([]);
+  });
+  it('a message in the colour of the boxes behind it (Discord suggestion, 2027-01-02)', async () => {
+    const message = (bg: string) => `<div class="panel" style="position:absolute;left:0;top:0;width:300px;height:200px;background:#171b26"></div><div class="panel message-toast" style="position:absolute;left:20px;top:220px;width:200px;height:40px;background:${bg};color:#fff">Saved</div>`;
+    expect(await rules(message('#171b26'))).toEqual(['low-contrast']);
+    expect(await rules(message('#4a3c24'))).toEqual([]);
+  });
+  it('an open list beside its field instead of under it (Discord suggestion, 2027-01-02)', async () => {
+    const list = (left: number) => `<div style="position:absolute;left:100px;top:20px;width:300px"><button aria-expanded="true" style="display:block;width:300px;height:30px">test</button><div class="picker-list" style="position:absolute;left:${left}px;top:34px;width:260px;height:80px"></div></div>`;
+    expect(await rules(list(-40))).toEqual(['uneven']);
+    expect(await rules(list(0))).toEqual([]);
   });
   it('buttons in one row with different heights', async () => {
     const row = (h: number) => `<div class="row" style="display:flex;align-items:center"><button style="height:30px">Fight</button><button style="height:${h}px">Clear</button></div>`;

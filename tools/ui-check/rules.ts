@@ -143,8 +143,8 @@ export function measure({ locked }: MeasureOptions): Problem[] {
   if (doc.scrollWidth > W + 1) add('page-scroll', 'page sideways', `${doc.scrollWidth}px wide in a ${W}px window`);
   if (locked && doc.scrollHeight > H + 1) add('page-scroll', 'page up and down', `${doc.scrollHeight}px tall in a ${H}px window`);
 
-  // --- Pets, Skins and Skill links: as much room over the slots (from the title's words) as under them (Discord suggestion, 2027-01-01)
-  for (const panel of document.querySelectorAll('.build-setup > :is(.setup-pets, .setup-skins, .setup-links) > .panel')) {
+  // --- Pets, Skins, Skill links and Gear: as much room over the slots (from the title's words) as under them (Discord suggestions, 2027-01-01 and 02)
+  for (const panel of document.querySelectorAll('.build-setup :is(.setup-pets, .setup-skins, .setup-links, .setup-gear) > .panel')) {
     const slots = [...panel.querySelectorAll('.slot-tiles .slot-tile')].filter(visible).map((e) => e.getBoundingClientRect());
     const title = panel.querySelector('h2');
     if (!slots.length || !title || !visible(panel) || panel.querySelector('.slot-popout, [aria-expanded=true]:not(.chevron)')) continue;
@@ -152,7 +152,22 @@ export function measure({ locked }: MeasureOptions): Problem[] {
     words.selectNodeContents(title);
     const above = Math.min(...slots.map((s) => s.top)) - words.getBoundingClientRect().bottom;
     const below = panel.getBoundingClientRect().bottom - Math.max(...slots.map((s) => s.bottom));
-    if (Math.abs(above - below) > 4) add('uneven', `slots in ${title.firstChild?.textContent?.trim()}`, `${px(above)} above them, ${px(below)} below`);
+    if (Math.abs(above - below) > 2) add('uneven', `slots in ${title.firstChild?.textContent?.trim()}`, `${px(above)} above them, ${px(below)} below`);
+  }
+
+  // --- A message in the colour of the boxes behind it isn't seen (Discord suggestion, 2027-01-02)
+  for (const toast of document.querySelectorAll('.message-toast')) {
+    const boxes = [...document.querySelectorAll('.panel:not(.message-toast, .item-panel)')].filter(visible);
+    if (visible(toast) && boxes.some((b) => getComputedStyle(b).backgroundColor === getComputedStyle(toast).backgroundColor)) add('low-contrast', 'the message', 'has the same colour as the boxes behind it');
+  }
+
+  // --- An open list stands right under its field: one of their sides lines up (Discord suggestion, 2027-01-02)
+  for (const list of document.querySelectorAll('.picker-list, .ps-pop')) {
+    const field = list.parentElement?.querySelector(':scope > [aria-expanded=true]');
+    if (!field || !visible(list) || !visible(field)) continue;
+    const [l, f] = [list.getBoundingClientRect(), field.getBoundingClientRect()];
+    const atEdge = l.left < 16 || l.right > W - 16;
+    if (!atEdge && Math.abs(l.left - f.left) > 2 && Math.abs(l.right - f.right) > 2) add('uneven', 'the open list and its field', `left edges ${px(Math.abs(l.left - f.left))} apart, right edges ${px(Math.abs(l.right - f.right))}`);
   }
 
   // --- off screen, cut off
@@ -240,6 +255,18 @@ export function measure({ locked }: MeasureOptions): Problem[] {
     while (bar && !['fixed', 'sticky'].includes(getComputedStyle(bar).position)) bar = bar.parentElement;
     if (bar && !bar.contains(el)) continue;
     add('covered', name(el), `under ${name(top)}`);
+  }
+
+  // --- a dialog with parts of the page lying on it: it was put in a box that stays under them (2027-01-02, the bag on the box about a build's cost)
+  for (const d of document.querySelectorAll('.dialog[aria-modal=true]')) {
+    if (!visible(d)) continue;
+    const r = d.getBoundingClientRect();
+    for (let i = 1; i < 100; i++) {
+      const top = document.elementFromPoint(r.left + (r.width * (i % 10 || 0.5)) / 10, r.top + (r.height * (Math.floor(i / 10) + 0.5)) / 10);
+      if (!top || d.contains(top) || top.contains(d) || top.closest('[role=dialog], .dialog-backdrop, .message-toast, .tooltip, .ps-pop, .menu, .tour-card')) continue; // a second dialog opened from this one is fine
+      add('covered', name(d), `${name(top)} lies on it`);
+      break;
+    }
   }
 
   // --- words lying over a button beside them (Discord suggestion, 2026-12-31: a blessing's range under its Max button)

@@ -433,7 +433,8 @@ async function tryOpponent(page: Page, screen: Screen, take: Take) {
     await tiles.locator('.slot-tile').first().click();
     if (!(await page.locator(POPOUT).count())) continue;
     if (what === 'Pet slots') {
-      await page.locator(`${POPOUT} .gear-pic:not([disabled])`).first().click();
+      // One that puts items in the bag, for the Pet spawns switch under it on the Build page.
+      await page.locator(`${POPOUT} .gear-pic[title^="Venomous Spider"]:not([disabled])`).first().click();
       await page.getByRole('radiogroup', { name: 'Pet stars' }).getByRole('radio', { name: '3★' }).click();
       if ((await tiles.locator('.slot-badge').first().textContent()) !== '3★') extra.push({ rule: 'page-error', what: 'opponent pet stars', detail: 'picking 3★ changed nothing' });
     }
@@ -445,7 +446,9 @@ async function tryOpponent(page: Page, screen: Screen, take: Take) {
   await page.keyboard.press('Escape');
   if (!screen.phone) return;
   await page.getByRole('button', { name: 'Edit the opponent on the Build page' }).click();
-  await take('opponent-build-page', { extra: (await page.locator('.bag:visible').count()) ? [] : [{ rule: 'page-error', what: 'opponent build page', detail: 'the page is empty' }] });
+  const spawns = page.getByLabel('Pet spawns');
+  if (await spawns.count()) await spawns.scrollIntoViewIfNeeded();
+  await take('opponent-build-page', { extra: (await page.locator('.bag:visible').count()) && (await spawns.count()) ? [] : [{ rule: 'page-error', what: 'opponent build page', detail: 'the bag or its Pet spawns switch is missing' }] });
 }
 
 /** The Raid pages: the greyed Pets box on Build, the boss's box, then a run's damage with its lowest and highest run. */
@@ -978,6 +981,11 @@ export async function arenaPuzzles(page: Page, screen: Screen, take: Take) {
   await page.waitForTimeout(100);
   if ((await items()) >= had) await take('arena-dragged-off', { extra: [{ rule: 'puzzle', what: 'dragging an item off the bag', detail: 'it is still in the bag' }] });
   await page.evaluate(() => window.scrollTo(0, 0));
+  // How achievable the build is, in its own box (Discord suggestion, 2027-01-02).
+  await page.locator('.real-button:enabled').click();
+  await page.locator('.achievable .route').waitFor();
+  await take('arena-achievable');
+  await page.locator('.achievable').getByRole('button', { name: 'Close' }).click();
   await page.locator('.arena-tools').getByRole('button', { name: 'Export' }).click();
   await take('arena-export');
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
@@ -1306,6 +1314,7 @@ export async function tryOuts(page: Page, screen: Screen, take: Take) {
   await me.getByRole('switch').first().scrollIntoViewIfNeeded();
   await take('battle-switches');
   await page.getByRole('button', { name: 'Edit the opponent on the Build page' }).click();
+  await take('opponent-build');
   await goTo(page, 'Profile');
   await page.locator('.profile-page .max-foe').waitFor();
   await page.locator('.profile-page .max-foe').click();
@@ -1404,6 +1413,18 @@ export async function itemDetails(page: Page, screen: Screen, take: Take) {
     }
     await page.locator('.item-panel').scrollIntoViewIfNeeded();
     await take('details-bought', { extra });
+  }
+  if (!screen.phone) {
+    // Two items picked in the bag stand side by side without a pin (Discord suggestion, 2027-01-02).
+    await page.keyboard.press('Escape');
+    const cells = page.locator('.build-bag .item-cell');
+    await cells.first().click();
+    await cells.last().click({ modifiers: ['Control'] });
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(400);
+    const cards = await page.locator('.item-dock.compare > .item-drawer').count();
+    await take('details-two-picked', { locked: screen.locked, extra: cards === 2 ? [] : [{ rule: 'narrow-compare', what: 'two picked items', detail: `${cards} of them in the details` }] });
+    await page.keyboard.press('Escape');
   }
   await page.route(LADDER_URL, (r) => r.fulfill({ status: 404, body: '' }));
   for (const [hash, cells, name] of [['arena-diamond-2026-12-31', '.arena-room .item-cell', 'arena'], ['r-2', '.puzzle-bag .stored-item', 'puzzle']] as const) {

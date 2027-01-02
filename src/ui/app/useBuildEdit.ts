@@ -4,7 +4,7 @@ import { applySetup, setupFromProfile, withHeroSkins, withPetStars } from '../..
 import type { GameData } from '../../engine/loader';
 import type { EnemyBuild, Profile } from '../../engine/model';
 import { writeAccount, writeBuild } from '../../engine/saves';
-import { type UiLayout, withIds } from '../state/layoutOps';
+import { type UiLayout, withEnemyBuild, withIds } from '../state/layoutOps';
 import { unmaxProfile } from '../state/maxAll';
 import { DEFAULT_PROFILE } from './defaultProfile';
 import type { Loadouts } from './useLoadouts';
@@ -53,21 +53,14 @@ export function useBuildEdit({ data, saves, loadouts, messages: { say, setMessag
   /** Edit the bag being shown: mine, or the enemy build's. */
   const editBag = (fn: (l: UiLayout) => UiLayout) => {
     if (!editingEnemy) return editLayout(fn);
-    editLayout((l) => {
-      const en = l.battle?.enemy;
-      if (!en || typeof en !== 'object' || !en.build) return l;
-      const b = en.build;
-      const next = fn(withIds({ placements: b.placements, bag: b.bag, enhanced_cells: b.enhanced_cells, storage: b.storage }));
-      const build: EnemyBuild = { ...b, placements: next.placements, bag: next.bag, enhanced_cells: next.enhanced_cells, storage: next.storage };
-      return { ...l, battle: { ...l.battle!, enemy: { ...en, build } } };
-    });
+    editLayout((l) =>
+      withEnemyBuild(l, (b) => {
+        const next = fn(withIds({ placements: b.placements, bag: b.bag, enhanced_cells: b.enhanced_cells, storage: b.storage }));
+        return { ...b, placements: next.placements, bag: next.bag, enhanced_cells: next.enhanced_cells, storage: next.storage };
+      }),
+    );
   };
-  const setEnemyBuild = (fn: (b: EnemyBuild) => EnemyBuild) =>
-    editLayout((l) => {
-      const en = l.battle?.enemy;
-      if (!en || typeof en !== 'object' || !en.build) return l;
-      return { ...l, battle: { ...l.battle!, enemy: { ...en, build: fn(en.build) } } };
-    });
+  const setEnemyBuild = (fn: (b: EnemyBuild) => EnemyBuild) => editLayout((l) => withEnemyBuild(l, fn));
   /**
    * An edit to my profile in the Build tab: the account-wide part (stars, blessings, HP / ATK / Block) goes to
    * the account (saved automatically), the rest (hero, gear, which pets and skins) to this build.
