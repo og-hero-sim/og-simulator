@@ -127,6 +127,7 @@
 .achieve-top.bad { --tone: var(--error); }
 .achieve-top > div { flex: 1; min-width: 0; }
 .achieve-share { color: var(--tone); font-size: calc(38px * var(--fs, 1)); line-height: 1; font-variant-numeric: tabular-nums; }
+.achieve-coins { white-space: nowrap; }
 .achieve-coins img, .route-when img { width: 16px; height: 16px; object-fit: contain; image-rendering: pixelated; vertical-align: -3px; }
 .achieve-bar { height: 10px; margin-top: 6px; border-radius: 5px; background: var(--panel-2); overflow: hidden; }
 .achieve-bar > span { display: block; height: 100%; border-radius: 5px; background: var(--tone); }
@@ -148,6 +149,8 @@
 .achieve-runs > .good { background: var(--ok); }
 .achieve-runs > .bad { background: var(--error); }
 @media (max-width: 820px) {
+  .achieve-top { gap: 10px; }
+  .achieve-share { font-size: calc(33px * var(--fs, 1)); }
   .achieve-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .route > li { grid-template-columns: 92px minmax(0, 1fr); }
   .route-merges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }

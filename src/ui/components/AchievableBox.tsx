@@ -88,7 +88,7 @@ function AchievableBox({ data, r, onClose }: { data: GameData; r: Realism; onClo
         <b className="achieve-share">{pct(r.realism)}</b>
         <div>
           <div className="achieve-coins">
-            A good player gets <b>{r.max}</b> of <b>{r.cost}</b> <img src={coinIcon()} alt="coins" />
+            Average run: <b>{r.max}</b> of <b>{r.cost}</b> <img src={coinIcon()} alt="coins" />
           </div>
           <div className="achieve-bar" role="img" aria-label={`${pct(r.realism)} of the build`}>
             <span style={{ width: pct(r.realism) }} />

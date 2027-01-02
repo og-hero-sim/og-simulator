@@ -45,7 +45,7 @@ describe('the button', () => {
     fireEvent.click(screen.getByRole('button'));
     const box = screen.getByRole('dialog', { name: 'How achievable this build is' });
     expect(box.querySelector('.achieve-share')!.textContent).toBe(`${Math.round(100 * r.realism)}%`);
-    expect(box.querySelector('.achieve-coins')!.textContent).toMatch(new RegExp(`gets ${r.max} of ${r.cost}`));
+    expect(box.querySelector('.achieve-coins')!.textContent).toMatch(new RegExp(`Average run: ${r.max} of ${r.cost}`));
     expect(box.querySelectorAll('.achieve-runs > span')).toHaveLength(RUNS);
     const stops = within(box).getAllByRole('listitem');
     expect(stops[0]!.textContent).toContain('Start');
