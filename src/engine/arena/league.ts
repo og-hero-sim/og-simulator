@@ -130,6 +130,19 @@ export function blessingOf(data: GameData, limits: Limits, id: string): { id: st
   return { id, rarity, value: 'value' in v ? v.value : Math.round((v.min + ((v.max - v.min) * arenaRules(data).blessing_roll_pct) / 100) * 100) / 100 };
 }
 
+/** Equipped pieces that aren't in the bag, by their place among gearIds: sold in the shop. */
+export function soldGear(e: Pick<ArenaEntry, 'gear' | 'placements'>): number[] {
+  const inBag = e.placements.map((p) => p.item);
+  return gearIds(e.gear).flatMap((id, i) => {
+    const at = inBag.indexOf(id);
+    return at < 0 ? [i] : (inBag.splice(at, 1), []);
+  });
+}
+
+/** Names in one line, each once: "Item Haste ×4, HP". */
+export const tallyText = (names: string[]): string =>
+  [...new Set(names)].map((n) => `${n}${names.filter((x) => x === n).length > 1 ? ` ×${names.filter((x) => x === n).length}` : ''}`).join(', ');
+
 /** A blessing in words: "All DMG +17.5%". */
 export function blessingText(data: GameData, limits: Limits, id: string): string {
   const b = blessingOf(data, limits, id);

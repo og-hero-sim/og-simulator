@@ -55,7 +55,7 @@ export function ladderCommand({ sub, opts }: CommandCall, d: { ladder: Ladder; d
     const prices = new Map(read.flatMap((r) => (r.ok && !why(r) ? [[r.code, realOf(data, r.code)] as const] : [])));
     const asks = read.flatMap((r) => (r.ok && opts.sure !== 'yes' && prices.has(r.code) && askFirst(data, prices.get(r.code)!) ? [r] : []));
     const good = read.flatMap((r) => (r.ok && prices.has(r.code) && !asks.includes(r) ? [r] : []));
-    const real = (code: string) => { const x = prices.get(code)!; return `${x.cost} coins (about ${x.suggested} is the most to aim for with ${x.mimic}), ${Math.round(100 * x.realism)}% achievable, realistic score ${Math.round(100 * x.chance)}%`; };
+    const real = (code: string) => { const x = prices.get(code)!; return `${x.cost} coins (about ${x.suggested} is the most to aim for with ${x.earns}), ${Math.round(100 * x.realism)}% achievable, realistic score ${Math.round(100 * x.chance)}%`; };
     const alone = codes.length === 1;
     const clean = (t: string | undefined) => (t ? plain(t).trim().slice(0, 40) : '');
     const { added, there, full } = ladder.add(good.map((r) => ({ league: r.league, code: r.code, name: alone ? clean(opts.name) : '', player: clean(opts.player) || null })), d.who);

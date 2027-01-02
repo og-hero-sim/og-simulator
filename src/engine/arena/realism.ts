@@ -17,7 +17,7 @@ import { sellPrice, shopOf, shopPool } from '../economy';
 import type { GameData } from '../loader';
 import { availableSupplies, supplySummary } from '../validate';
 import { pieceOf } from './account';
-import { type ArenaEntry, type Limits, arenaRules, entryIssues, gearIds, loadoutOf, sideOf } from './league';
+import { type ArenaEntry, type Limits, arenaRules, entryIssues, gearIds, loadoutOf, sideOf, soldGear } from './league';
 import { type Sacrifice, sacrificeFor } from './sacrifice';
 import { RUNS, type ShopTripResult, shopTrip } from './shop-run';
 
@@ -46,8 +46,8 @@ export interface Realism extends ShopTripResult, Price {
   max: number;
   /** About the most a build of this class should cost with its Mimic: a suggestion, never a limit. */
   suggested: number;
-  /** Its Mimic in words, for that suggestion. */
-  mimic: string;
+  /** What that suggestion depends on, in words. */
+  earns: string;
   /** The realistic score, 0 to 1: how often a good player gets (nearly) this build (config `close_enough_pct`). */
   chance: number;
 }
@@ -59,14 +59,18 @@ const mimicStars = (data: GameData, limits: Limits, e: Pick<ArenaEntry, 'pets'>)
 };
 const byMimic = (t: { without: number; by_stars: readonly number[] }, stars: number | null): number => (stars === null ? t.without : t.by_stars[Math.min(stars, t.by_stars.length - 1)]!);
 
-/** About the most a build of this class should cost with its Mimic (owner, 2026-12-30: "a suggested max coin limit ish for each class", "not a hard limit tho"; 2026-12-31: "dependent on the build's mimic level"). */
-export const suggestedCoins = (data: GameData, limits: Limits, e: Pick<ArenaEntry, 'hero' | 'pets'>): number => byMimic(arenaRules(data).class_coins[data.heroes.get(e.hero)!.class], mimicStars(data, limits, e));
+/** Coins for the gear a build leaves out of its bag. They raise what it can cost and not lower its cost, so they never count twice (the owner, 2027-01-01: "you can sell gear for 1 coin each in the shop, so mainly we can sell rings for stall builds that dont want to hit into spike, and this raises our coin cap as well"). */
+const gearCoins = (data: GameData, e: Pick<ArenaEntry, 'gear' | 'placements'>): number => soldGear(e).length * shopOf(data).gear_sells_for;
 
-/** "a 4★ Mimic" or "no Mimic". */
-export function mimicText(data: GameData, limits: Limits, e: Pick<ArenaEntry, 'pets'>): string {
+/** About the most a build of this class should cost with its Mimic and the gear it sells (owner, 2026-12-30: "a suggested max coin limit ish for each class", "not a hard limit tho"; 2026-12-31: "dependent on the build's mimic level"). */
+export const suggestedCoins = (data: GameData, limits: Limits, e: Pick<ArenaEntry, 'hero' | 'pets' | 'gear' | 'placements'>): number => byMimic(arenaRules(data).class_coins[data.heroes.get(e.hero)!.class], mimicStars(data, limits, e)) + gearCoins(data, e);
+
+/** What the most it can cost depends on: "a 4★ Mimic", "no Mimic and 2 pieces of gear sold". */
+export function earnsText(data: GameData, limits: Limits, e: Pick<ArenaEntry, 'pets' | 'gear' | 'placements'>): string {
   const stars = mimicStars(data, limits, e);
   const name = data.pets.get(shopOf(data).merge_coins.pet)?.name;
-  return stars === null ? `no ${name}` : `a ${stars}★ ${name}`;
+  const sold = soldGear(e).length;
+  return `${stars === null ? `no ${name}` : `a ${stars}★ ${name}`}${sold ? ` and ${sold === 1 ? 'a piece' : `${sold} pieces`} of gear sold` : ''}`;
 }
 
 /** Sets of starting equipment tried, and shopping trips to tell them apart. */
@@ -194,8 +198,8 @@ export function priceText(data: GameData, p: Price): string | null {
 /** Why a build's price can't be had, on the ladder and in the puzzles; null: it can (owner, 2026-12-30: "if the coin cost is impossible ... block"). */
 export function tooDear(data: GameData, limits: Limits, e: ArenaEntry): string | null {
   const cost = costOf(data, limits, e);
-  const most = byMimic(arenaRules(data).coins_most, mimicStars(data, limits, e));
-  return cost > most ? `it costs ${cost} coins, and a run with ${mimicText(data, limits, e)} can't bring in more than about ${most}` : null;
+  const most = byMimic(arenaRules(data).coins_most, mimicStars(data, limits, e)) + gearCoins(data, e);
+  return cost > most ? `it costs ${cost} coins, and a run with ${earnsText(data, limits, e)} can't bring in more than about ${most}` : null;
 }
 
 /** Why a build can't be played in a puzzle: what doesn't fit its league, and a price no run can pay. */
@@ -219,12 +223,12 @@ export function realismOf(data: GameData, limits: Limits, e: ArenaEntry, start?:
   if (!known.has(data)) known.set(data, new Map());
   const mine = known.get(data)!;
   const price = priceOf(data, limits, e);
-  // What the skins bring in can be spent on the way.
-  const coins = price.given + sum(price.spare.map((s) => s.coins));
+  // What the skins and the sold gear bring in can be spent on the way.
+  const coins = price.given + sum(price.spare.map((s) => s.coins)) + gearCoins(data, e);
   const sacrifice = sacrificeOf(data, limits, e);
   const extraSalePct = extraSaleOf(data, e);
   // The gear, other links and other pets don't change what the shop does.
-  const key = JSON.stringify([limits.id, limits.hero(e.hero), e.hero, items, pets, start ?? null, price, extraSalePct]);
+  const key = JSON.stringify([limits.id, limits.hero(e.hero), e.hero, items, pets, start ?? null, price, coins, extraSalePct]);
   const old = mine.get(key);
   if (old) return old;
   const go = (s: readonly string[], runs?: number) => shopTrip(data, { hero: e.hero, items, pets, start: s, runs, coins, sacrifice, extraSalePct });
@@ -238,7 +242,7 @@ export function realismOf(data: GameData, limits: Limits, e: ArenaEntry, start?:
   }
   const trip = items.length ? go(best) : { share: 1, done: 1, rerolls: 0, earned: 0, shares: [1] };
   const max = items.length ? Math.round(price.cost * trip.share) : shop.start_coins + coins;
-  const out: Realism = { ...trip, ...price, max, suggested: suggestedCoins(data, limits, e), mimic: mimicText(data, limits, e), chance: trip.shares.filter((s) => s >= arenaRules(data).close_enough_pct / 100 - 1e-9).length / trip.shares.length, realism: trip.share, start: [...best], coins: shop.start_coins + coins };
+  const out: Realism = { ...trip, ...price, max, suggested: suggestedCoins(data, limits, e), earns: earnsText(data, limits, e), chance: trip.shares.filter((s) => s >= arenaRules(data).close_enough_pct / 100 - 1e-9).length / trip.shares.length, realism: trip.share, start: [...best], coins: shop.start_coins + coins };
   if (mine.size > 5000) mine.clear();
   mine.set(key, out);
   return out;
@@ -249,5 +253,5 @@ export function realismText(data: GameData, r: Realism): string {
   const start = r.start.map((id) => data.items.get(id)?.name ?? id).join(', ');
   const from = priceText(data, r);
   const perReroll = r.earned / Math.max(1, r.rerolls);
-  return `${Math.round(100 * r.realism)}% achievable: this build costs ${r.cost} coins${from ? ` (${from})` : ''}, and a good player gets about ${r.max} coins' worth of it. That's the average of ${RUNS} simulated shopping trips from ${r.coins} coins, ${start ? `with ${start} as starting equipment, ` : ''}about ${Math.round(r.rerolls)} rerolls${r.earned >= 1 ? ` and ${perReroll.toFixed(1)} coins per reroll from merging` : ''}. The whole build came together in ${Math.round(RUNS * r.done)} of them.${r.cost > r.suggested ? ` Aim for about ${r.suggested} coins or less with this class and ${r.mimic}.` : ''}${r.realism < 1 ? ' A lower percentage only means it takes more tries to get: the score stays the same.' : ''}`;
+  return `${Math.round(100 * r.realism)}% achievable: this build costs ${r.cost} coins${from ? ` (${from})` : ''}, and a good player gets about ${r.max} coins' worth of it. That's the average of ${RUNS} simulated shopping trips from ${r.coins} coins, ${start ? `with ${start} as starting equipment, ` : ''}about ${Math.round(r.rerolls)} rerolls${r.earned >= 1 ? ` and ${perReroll.toFixed(1)} coins per reroll from merging` : ''}. The whole build came together in ${Math.round(RUNS * r.done)} of them.${r.cost > r.suggested ? ` Aim for about ${r.suggested} coins or less with this class and ${r.earns}.` : ''}${r.realism < 1 ? ' A lower percentage only means it takes more tries to get: the score stays the same.' : ''}`;
 }

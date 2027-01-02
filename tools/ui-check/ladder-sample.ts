@@ -6,7 +6,7 @@ import { type LadderFile, rankTable } from '../../src/engine/arena/ladder';
 import { RANDOM, fromArenaBuild, leagueList } from '../../src/engine/arena/league';
 import type { GameData } from '../../src/engine/loader';
 
-/** Every fourth build has its weapon at the highest + it can have. */
+/** Every fourth build has its weapon at the highest + it can have, and its gear levels known, so its card says its HP and ATK too. */
 const LEVELS = 4;
 
 export function sampleLadder(data: GameData, updated = new Date().toISOString(), day?: string): LadderFile {
@@ -17,7 +17,7 @@ export function sampleLadder(data: GameData, updated = new Date().toISOString(),
     if (i % LEVELS !== 1) return plain;
     const own = decodeOwnBuild(data, plain)!;
     const top = data.config!.gear.max_tier[own.account.gear[0]!.rarity]!;
-    return encodeOwnBuild(data, withPlus(data, own.account, own.entry, top)!, own.entry);
+    return encodeOwnBuild(data, { ...withPlus(data, own.account, own.entry, top)!, levels: { hp: 75, atk: 75 } }, own.entry);
   };
   // Between leagues: the better one wins, by more the further apart they are.
   const wins = all.map((x) => all.map((y) => (x === y ? 50 : x.l === y.l ? (x.b.wins?.[y.i] ?? 50) : x.l < y.l ? 70 + 12 * (y.l - x.l) : 30 - 12 * (x.l - y.l))));

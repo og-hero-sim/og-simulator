@@ -2,8 +2,8 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { decodeEntry, encodeEntry } from '../../src/engine/arena/code';
-import { type ArenaEntry, blessingChoices, blessingOf, entryIssues, entryOf, fromArenaBuild, keepSetup, limitsOf, loadoutOf, profileOf, sideOf, skinChoices } from '../../src/engine/arena/league';
-import { costOf, priceOf, realismOf, realismText, sacrificeOf } from '../../src/engine/arena/realism';
+import { type ArenaEntry, blessingChoices, blessingOf, entryIssues, entryOf, fromArenaBuild, keepSetup, limitsOf, loadoutOf, profileOf, sideOf, soldGear, skinChoices } from '../../src/engine/arena/league';
+import { costOf, priceOf, realismOf, realismText, sacrificeOf, suggestedCoins, tooDear } from '../../src/engine/arena/realism';
 import { describe as describeBuild } from '../../src/engine/arena/standings';
 import { runBattle } from '../../src/engine/combat/battle';
 import { activeSkins } from '../../src/engine/combat/skillSources';
@@ -93,6 +93,24 @@ describe('skins', () => {
     const e = { ...bare('trixie'), skins: ['trixie_dream_eater'] };
     expect(activeSkins(loadoutOf(data, sideOf(data, limits('master'), e))).map((s) => s.skin.id)).toEqual(['trixie_dream_eater']);
     expect(realismOf(data, limits('master'), e).sacrificed).toBe(0);
+  });
+
+  it("gear that isn't in the bag is sold for 1 coin each, and the build can cost that much more (the owner, 2027-01-01)", () => {
+    const l = limits('master');
+    const gear = { weapon: 'staff_of_vitality', shield: 'celestial_shield', rings: ['ring_of_chaotic_spikes', 'ring_of_chaotic_spikes'], gloves: ['clerics_gloves', 'forest_keepers_gloves'] };
+    const at = (ids: string[]) => ({ ...bare('rose'), pets: ['mimic'], gear, placements: ids.map((item, i) => ({ id: `p${i}`, item, x: i % 8, y: 2 * Math.floor(i / 8), rotation: 0 as const, supply: false })) });
+    const all = [gear.weapon, gear.shield, ...gear.rings, ...gear.gloves, 'rock'];
+    const [full, one, both] = [at(all), at(all.filter((_, i) => i !== 2)), at(all.filter((id) => !gear.rings.includes(id)))];
+    expect([full, one, both].map(soldGear)).toEqual([[], [3], [2, 3]]);
+    const price = (e: ArenaEntry) => suggestedCoins(data, l, e);
+    expect([price(one), price(both)]).toEqual([price(full) + 1, price(full) + 2]);
+    // The cost itself stays: the coins count once.
+    expect(costOf(data, l, both)).toBe(costOf(data, l, full));
+    const [a, b] = [realismOf(data, l, full), realismOf(data, l, both)];
+    expect(b.coins).toBe(a.coins + 2);
+    expect(b.earns).toBe('a 5★ Mimic and 2 pieces of gear sold');
+    const dear = { ...both, placements: [...both.placements, ...Array.from({ length: 30 }, (_, i) => ({ id: `d${i}`, item: 'dragon_knight', x: 0, y: 0, rotation: 0 as const, supply: false }))] };
+    expect(tooDear(data, l, dear)).toMatch(/with a 5★ Mimic and 2 pieces of gear sold can't bring in more than about 192$/);
   });
 
   it("are refused when the hero can't use them, twice, or more than two", () => {

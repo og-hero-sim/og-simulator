@@ -208,7 +208,7 @@
 .ladder-range { display: grid; grid-template-columns: 1fr 62px 62px; align-items: center; gap: 6px; }
 .ladder-range input { width: 100%; min-width: 0; }
 .ladder-gearup { color: var(--muted); }
-.ladder-name .small.ladder-gearup { display: inline; }
+.ladder-name .small.ladder-gearup { display: inline; white-space: normal; }
 .ladder-by { flex: none; text-align: right; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
 .ladder-by small { display: block; color: var(--muted); font-weight: 400; }
 /* The news gives way to the search, so switching a filter on never moves the cards. */

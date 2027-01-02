@@ -1,6 +1,6 @@
 /** An arena build to look at (nothing to click): its bag as big as fits, and its gear, pets and links as pictures. */
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
-import { type ArenaEntry, type Limits, blessingOf, blessingText, gearIds, linkInfo } from '../../engine/arena/league';
+import { type ArenaEntry, type Limits, blessingOf, blessingText, gearIds, linkInfo, soldGear, tallyText } from '../../engine/arena/league';
 import { pieceOf } from '../../engine/arena/account';
 import type { GameData } from '../../engine/loader';
 import type { Loadout } from '../../engine/loadout';
@@ -25,6 +25,8 @@ export interface Shown {
   badge?: string;
   /** The badge is the weapon's +x, which small pictures show too. */
   level?: boolean;
+  /** Greyed: not in the bag. */
+  dim?: boolean;
   /** Written beside the picture, where the picture alone doesn't say what it is. */
   text?: string;
   /** Under that text, in the picture's colour: a rarity. */
@@ -39,7 +41,7 @@ export function PicRow({ label, pics, children }: { label: string; pics: Shown[]
       <span className="best-pics">
         {pics.map((t) => {
           const tile = (
-            <span key={t.key} className="slot-tile" title={t.label} style={t.color ? ({ ['--rc' as string]: t.color } as CSSProperties) : undefined}>
+            <span key={t.key} className={`slot-tile${t.dim ? ' dim' : ''}`} title={t.label} style={t.color ? ({ ['--rc' as string]: t.color } as CSSProperties) : undefined}>
               <img src={t.src} alt={t.label} />
               {t.badge && <span className={`slot-badge${t.level ? ' gear-level' : ''}`}>{t.badge}</span>}
             </span>
@@ -67,11 +69,13 @@ export function PicRow({ label, pics, children }: { label: string; pics: Shown[]
  * `full`: everything by name, with rarities, the artifact, the PvP auras and what each blessing gives.
  */
 export function BuildPics({ data, limits, entry, levels, full }: { data: GameData; limits: Limits; entry: ArenaEntry; levels?: boolean; full?: boolean }) {
+  const sold = soldGear(entry);
   const gear = gearIds(entry.gear).map((id, i): Shown => {
+    const gone = sold.includes(i);
     const g = data.gear.get(id)!;
     const { rarity, tier } = pieceOf(limits, entry, id, i);
     const level = !!levels && i === 0 && !!entry.gear.weapon;
-    return { key: `${id}${i}`, label: `${g.name}, ${cap(rarity)}${tier || level ? ` +${tier}` : ''}`, src: gearPic(g), color: rarityColor(rarity), badge: tier || level ? `+${tier}` : undefined, level, ...(full ? { text: g.name, sub: cap(rarity) } : {}) };
+    return { key: `${id}${i}`, label: `${g.name}, ${cap(rarity)}${tier || level ? ` +${tier}` : ''}${gone ? ': not in the bag, sold' : ''}`, src: gearPic(g), dim: gone, color: rarityColor(rarity), badge: tier || level ? `+${tier}` : undefined, level, ...(full ? { text: g.name, sub: `${cap(rarity)}${gone ? ', sold' : ''}` } : {}) };
   });
   const pets = entry.pets.map((id): Shown => {
     const p = data.pets.get(id)!;
@@ -109,7 +113,7 @@ export function BuildPics({ data, limits, entry, levels, full }: { data: GameDat
           <span className="small muted">Blessings</span>
           <span className="best-blessings small" title={entry.blessings.map((b) => blessingText(data, limits, b)).join(', ')}>
             <img src={dragonGem(data.heroes.get(entry.hero)!.class)} alt="" />
-            {[...new Set(entry.blessings)].map((b) => `${data.blessings.get(b)?.kind === 'unique' ? '★ ' : ''}${data.blessings.get(b)?.name ?? b}${entry.blessings!.filter((x) => x === b).length > 1 ? ` ×${entry.blessings!.filter((x) => x === b).length}` : ''}`).join(', ')}
+            {tallyText(entry.blessings.map((b) => `${data.blessings.get(b)?.kind === 'unique' ? '★ ' : ''}${data.blessings.get(b)?.name ?? b}`))}
           </span>
         </div>
       )}

@@ -7,7 +7,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { type LadderFile, type ShownBuild, ladderBuilds } from '../../engine/arena/ladder';
 import { mythicNeeds } from '../../engine/arena/account';
 import { type ArenaEntry, loadoutOf, sideOf } from '../../engine/arena/league';
-import { mimicText, suggestedCoins } from '../../engine/arena/realism';
+import { earnsText, suggestedCoins } from '../../engine/arena/realism';
 import type { GameData } from '../../engine/loader';
 import { formatShown } from '../../engine/numbers';
 import { coinIcon, statusIcon } from '../assets';
@@ -125,7 +125,7 @@ const Card = memo(function Card({ data, b, builds, sort, onPick, onTry, onExport
         <img src={heroPic(hero)} alt="" />
         <span className="ladder-name">
           <b>{hero.name}</b> <span className="muted">{b.account.hero}★</span>{' '}
-          <span className="small ladder-gearup">{[mythics ? `${mythics} Mythic` : 'No Mythic', ...(b.account.levels ? [`${formatShown(b.limits.stats!.hp)} HP`, `${formatShown(b.limits.stats!.atk)} ATK`] : [])].join(', ')}</span>
+          <span className="small ladder-gearup">{[mythics ? `${mythics} Mythic` : 'No Mythic', ...(b.account.levels ? [`${formatShown(b.limits.stats!.hp)} HP`, `${formatShown(b.limits.stats!.atk)} ATK`] : [])].map((t) => t.replaceAll(' ', '\u00a0')).join(', ')}</span>
           <span className="small muted">{b.by ? `${b.name}, by ${b.by}` : b.name}</span>
         </span>
         {by && (
@@ -156,7 +156,7 @@ const Card = memo(function Card({ data, b, builds, sort, onPick, onTry, onExport
           ))}
         </span>
         {b.cost !== undefined && (
-          <span className="small ladder-cost" title={`It costs ${b.cost} coins: its items, less what its skins bring in. About ${suggested} is the most to aim for with this class and ${mimicText(data, limits, b.entry)}: a suggestion, not a limit. A good player gets about ${b.max} coins' worth of this build: ${b.achievable}% achievable`}>
+          <span className="small ladder-cost" title={`It costs ${b.cost} coins: its items, less what its skins bring in. About ${suggested} is the most to aim for with this class and ${earnsText(data, limits, b.entry)}: a suggestion, not a limit. A good player gets about ${b.max} coins' worth of this build: ${b.achievable}% achievable`}>
             <img src={coinIcon()} alt="Coins" /> <b className={b.cost > suggested ? 'over' : ''}>{b.cost}</b>
             <span className="muted"> / ~{suggested}</span> {b.achievable}%
           </span>

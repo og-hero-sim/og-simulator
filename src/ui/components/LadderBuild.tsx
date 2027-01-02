@@ -5,9 +5,10 @@
  */
 import { useEffect, useMemo, useRef } from 'react';
 import type { ShownBuild } from '../../engine/arena/ladder';
-import { loadoutOf, sideOf } from '../../engine/arena/league';
+import { gearIds, loadoutOf, sideOf, soldGear, tallyText } from '../../engine/arena/league';
 import { priceOf, priceText, suggestedCoins } from '../../engine/arena/realism';
 import { withPetSpawns } from '../../engine/combat/spawns';
+import { shopOf } from '../../engine/economy';
 import type { GameData } from '../../engine/loader';
 import { formatShown } from '../../engine/numbers';
 import { coinIcon, statusIcon } from '../assets';
@@ -31,6 +32,7 @@ export function LadderBuild({ data, b, builds, action, onPick, onClose }: { data
   // As it goes into a fight: with what its pets and skins put in the bag.
   const loadout = useMemo(() => withPetSpawns(loadoutOf(data, sideOf(data, limits, entry))).loadout, [data, limits, entry]);
   const price = useMemo(() => priceOf(data, limits, entry), [data, limits, entry]);
+  const sold = soldGear(entry);
   const from = priceText(data, price);
   const foes = matchupsOf(builds, b);
   const beaten = foes.filter((f) => f.w > 50).length;
@@ -61,6 +63,11 @@ export function LadderBuild({ data, b, builds, action, onPick, onClose }: { data
             {from && (
               <p className="small muted ladder-price">
                 <img src={coinIcon()} alt="Coins" /> {price.cost} = {from}
+              </p>
+            )}
+            {sold.length > 0 && (
+              <p className="small muted ladder-price">
+                <img src={coinIcon()} alt="Coins" /> Sells {tallyText(sold.map((i) => data.gear.get(gearIds(entry.gear)[i]!)!.name))}: +{sold.length * shopOf(data).gear_sells_for} to spend
               </p>
             )}
             <BuildPics data={data} limits={limits} entry={entry} levels full />

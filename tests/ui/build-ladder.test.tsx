@@ -8,13 +8,13 @@ import { parse } from 'yaml';
 import { HARDLY_EVER, TOO_DEAR } from '../arena-price-codes';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { encodeLeagueBuild } from '../../src/engine/arena/code';
-import { blessingText, fromArenaBuild, gearIds, linkInfo } from '../../src/engine/arena/league';
+import { blessingText, fromArenaBuild, gearIds, linkInfo, soldGear } from '../../src/engine/arena/league';
 import { askFirst, priceOf, realismOf, tooDear } from '../../src/engine/arena/realism';
 import { type OwnBuild, copiesNeeded, decodeOwnBuild, mythicNeeds, statRange } from '../../src/engine/arena/account';
 import { ladderBuilds } from '../../src/engine/arena/ladder';
 import { METRICS, NO_SEARCH, canMake, loadLadderSearch, searchLadder } from '../../src/ui/state/ladderSearch';
 import { BuildPics } from '../../src/ui/components/ArenaPics';
-import { nameOf } from '../../src/ui/components/LadderBuild';
+import { LadderBuild, nameOf } from '../../src/ui/components/LadderBuild';
 import { PuzzlePage } from '../../src/ui/components/PuzzlePage';
 import { LADDER_EVERY_MS, LADDER_URL, ago } from '../../src/ui/state/ladder';
 import { sampleLadder } from '../../tools/ui-check/ladder-sample';
@@ -104,6 +104,19 @@ describe('Build ladder', () => {
     expect(screen.getByRole('dialog', { name: nameOf(data, other) })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('a build that sells gear shows which pieces, in grey, and the coins they bring (the owner, 2027-01-01: "you can sell gear for 1 coin each in the shop")', async () => {
+    const ladder = sampleLadder(data);
+    const at = ladderBuilds(data, ladder).findIndex((b) => b.entry.gear.rings.length === 2);
+    const b = ladderBuilds(data, ladder)[at]!;
+    const rings = b.entry.gear.rings;
+    const entry = { ...b.entry, gear: { ...b.entry.gear, rings: [rings[0]!, rings[0]!] }, placements: b.entry.placements.filter((p) => !rings.includes(p.item)) };
+    expect(soldGear(entry)).toHaveLength(2);
+    render(<LadderBuild data={data} b={{ ...b, entry }} builds={ladderBuilds(data, ladder)} action={{ label: 'Export', onClick: () => {} }} onPick={() => {}} onClose={() => {}} />);
+    const words = document.body.textContent!;
+    expect(words).toContain(`Sells ${data.gear.get(rings[0]!)!.name} ×2: +2 to spend`);
+    expect(document.querySelectorAll('.ladder-look .slot-tile.dim')).toHaveLength(2);
   });
 
   it('names an artifact only when the build has it', () => {
