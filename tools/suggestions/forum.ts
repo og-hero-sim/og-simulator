@@ -30,8 +30,8 @@ export interface Config {
 }
 export type Seen = Record<string, { last: string; state?: PostState; note?: string }>;
 
-interface User { id: string; username: string; global_name?: string | null; bot?: boolean }
-interface Message {
+export interface User { id: string; username: string; global_name?: string | null; bot?: boolean }
+export interface Message {
   id: string;
   type: number;
   content: string;
@@ -49,13 +49,14 @@ export interface Post { thread: Thread; messages: Message[] }
 /** Discord ids grow with time: the longer one, or the later in the alphabet, is newer. */
 export const newer = (a: string, b: string) => a.length !== b.length ? a.length > b.length : a > b;
 
-export async function call<T>(path: string, body?: unknown, fetchFn: typeof fetch = fetch): Promise<T> {
+export async function call<T>(path: string, body?: unknown, fetchFn: typeof fetch = fetch, method = body ? 'POST' : 'GET'): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     const res = await fetchFn(`${API}${path}`, {
-      method: body ? 'POST' : 'GET',
+      method,
       headers: { 'User-Agent': 'DiscordBot (https://github.com/og-hero-sim/og-simulator, 1)', ...(body ? { 'Content-Type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
+    if (res.status === 204) return undefined as T;
     if (res.ok) return (await res.json()) as T;
     if (res.status === 429 && attempt < 6) {
       const wait = ((await res.json().catch(() => ({}))) as { retry_after?: number }).retry_after ?? 1;

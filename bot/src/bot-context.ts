@@ -1,5 +1,6 @@
 /** What the Discord side of the bot works with: the client, the channels and the other parts (made in main.ts). */
 import type { Client, TextChannel, ThreadChannel } from 'discord.js';
+import type { AskClaude } from './ask-claude';
 import type { GitHub } from './github';
 import type { Ladder } from './ladder';
 import type { CommandReply } from './mod';
@@ -19,6 +20,8 @@ export interface BotContext extends Deps {
   suggestionsForum?: SuggestionForum | null;
   /** The video submissions forum. */
   videos?: VideoSubmissions | null;
+  /** The ask-claude channel. */
+  ask?: AskClaude | null;
   /** The placement puzzles (`/submit`, `/puzzles`). */
   puzzles?: Puzzles | null;
   /** The build ladder (`/ladder`), and whether its results reach the site. */

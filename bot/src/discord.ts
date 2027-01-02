@@ -72,6 +72,7 @@ export class Bot {
     if (finished) return finished;
     if (m.author.bot) return;
     if (this.ctx.videos?.onMessage(m)) return;
+    if (await this.ctx.ask?.onMessage(m)) return;
     return this.tickets.onMessage(m);
   }
 
