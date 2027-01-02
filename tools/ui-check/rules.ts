@@ -155,6 +155,12 @@ export function measure({ locked }: MeasureOptions): Problem[] {
     if (Math.abs(above - below) > 2) add('uneven', `slots in ${title.firstChild?.textContent?.trim()}`, `${px(above)} above them, ${px(below)} below`);
   }
 
+  // --- A message in the colour of the boxes behind it isn't seen (Discord suggestion, 2027-01-02)
+  for (const toast of document.querySelectorAll('.message-toast')) {
+    const boxes = [...document.querySelectorAll('.panel:not(.message-toast, .item-panel)')].filter(visible);
+    if (visible(toast) && boxes.some((b) => getComputedStyle(b).backgroundColor === getComputedStyle(toast).backgroundColor)) add('low-contrast', 'the message', 'has the same colour as the boxes behind it');
+  }
+
   // --- An open list stands right under its field: one of their sides lines up (Discord suggestion, 2027-01-02)
   for (const list of document.querySelectorAll('.picker-list, .ps-pop')) {
     const field = list.parentElement?.querySelector(':scope > [aria-expanded=true]');

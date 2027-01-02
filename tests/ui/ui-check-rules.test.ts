@@ -65,6 +65,11 @@ describe.skipIf(!browser)('ui-check rules (in a real browser)', () => {
     expect(await rules(pets(16))).toEqual(['uneven']);
     expect(await rules(pets(20))).toEqual([]);
   });
+  it('a message in the colour of the boxes behind it (Discord suggestion, 2027-01-02)', async () => {
+    const message = (bg: string) => `<div class="panel" style="position:absolute;left:0;top:0;width:300px;height:200px;background:#171b26"></div><div class="panel message-toast" style="position:absolute;left:20px;top:220px;width:200px;height:40px;background:${bg};color:#fff">Saved</div>`;
+    expect(await rules(message('#171b26'))).toEqual(['low-contrast']);
+    expect(await rules(message('#4a3c24'))).toEqual([]);
+  });
   it('an open list beside its field instead of under it (Discord suggestion, 2027-01-02)', async () => {
     const list = (left: number) => `<div style="position:absolute;left:100px;top:20px;width:300px"><button aria-expanded="true" style="display:block;width:300px;height:30px">test</button><div class="picker-list" style="position:absolute;left:${left}px;top:34px;width:260px;height:80px"></div></div>`;
     expect(await rules(list(-40))).toEqual(['uneven']);
