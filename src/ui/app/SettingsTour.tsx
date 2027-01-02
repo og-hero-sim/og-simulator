@@ -179,7 +179,7 @@ function stepsOf(s: Settings, heroes: readonly string[], phone: boolean): Step[]
       })),
     },
     { title: 'Turning items', text: 'How an item in the bag turns.', choices: [turn(false), turn(true)] },
-    { title: 'What stays in place', text: 'When an item in the bag turns. Other corners, and turning while you drag, are in the settings.', choices: [pivot('Top-left corner', 'top-left'), pivot('Its centre', 'center'), pivot(phone ? 'The tile you tap' : 'The tile you click', 'cursor')] },
+    { title: 'What stays in place', text: 'When an item turns. More in the settings.', choices: [pivot('Top-left corner', 'top-left'), pivot('Its centre', 'center'), pivot(phone ? 'The tile you tap' : 'The tile you click', 'cursor')] },
     { title: 'Dropped items', text: 'When you let go of an item over the bag.', choices: [slide(false), slide(true)] },
     { title: 'Battle animations', text: 'What a battle shows when it has run.', choices: [battle(false), battle(true)] },
   ];

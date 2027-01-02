@@ -1410,7 +1410,7 @@ export async function tryOuts(page: Page, screen: Screen, take: Take) {
   await goTo(page, 'Raid', 'Battle');
   await take('raid-detailed-stats');
   // Every page starts at the same height (Discord suggestion, 2027-01-02).
-  const pageTop = () => page.locator('.main .panel').evaluateAll((els) => Math.min(...els.map((e) => e.getBoundingClientRect()).filter((r) => r.width > 40 && r.height > 10).map((r) => Math.round(r.top + scrollY))));
+  const pageTop = () => page.locator(':is(.main, .profile-page) .panel').evaluateAll((els) => Math.min(...els.map((e) => e.getBoundingClientRect()).filter((r) => r.width > 40 && r.height > 10).map((r) => Math.round(r.top + scrollY))));
   const battleTop = await pageTop();
   await goTo(page, 'Profile');
   await page.locator('.profile-heroes').waitFor();
