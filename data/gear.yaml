@@ -721,6 +721,7 @@
     text: "Poison Explosion: deals 300% Weapon DMG and triggers Poison that deals 3 times the current Poison stacks as DMG. _Activates every 8 seconds._"
     trigger_text: Activates every 8 seconds
     interval_s: 8
+    cast_s: 1.2
     damage: {scales_with: atk, ratio: 3}
   gear_effect_text: "On Basic Attack Hit: Inflict 1 Poison."
   rarity_effects:
@@ -765,7 +766,7 @@
     notes: From the user's screenshots (2026-12-12), docs/wiki-data/artifacts.md. Every 120 Poison stacks the enemy gains from me = one extra Poison activation, besides the regular 2 s Poison tick (user).
   effects:
     - text: "Poison Explosion: triggers Poison that deals 3 times the current Poison stacks as DMG."
-      trigger: on_skill_activation
+      trigger: on_skill_hit
       target: enemy
       action: trigger_status
       status: poison
@@ -781,7 +782,7 @@
       stacks: 1
       gear_min_rarity: uncommon
     - text: On skill activation, increases enemy's Poison stacks by 20%.
-      trigger: on_skill_activation
+      trigger: on_skill_hit
       target: enemy
       action: multiply_status
       status: poison
@@ -805,6 +806,7 @@
     corrections.md §2 — the wiki had the skill and gear effect swapped. Tags from corrections.md §7.
     Gear effects batch 1. Explosion = one damage instance of 3× a Poison tick (can crit). Mythic: stacks go up after the explosion (effect order) — unconfirmed.
     Skill text from the official notes 1.40.0 (https://overgearedhero.com/en/notice/update-notice-version-1-40-0/): the 3.0x hit and the Poison were already simulated.
+    Arena recordings, 2027-01-01: the shot lands 1.2s after the charge bar is full (6 of 6), and the explosion belongs to the hit: 2 answered by Mithril Shield dealt their hit and no Poison, 1 MISS did nothing.
   corrections:
     - {field: skill.text, wiki: "On Basic Attack Hit: Inflict 1 Poison DMG. _Activates every 8 seconds._", source: observed, verified: true}
     - {field: gear_effect_text, wiki: "Triggers a Poison Explosion, dealing DMG equal to 3 times the Poison DMG.", source: observed, verified: true}

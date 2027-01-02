@@ -202,6 +202,8 @@ export const ConfigSchema = z
         max_hp_hits_ignore_reduction: z.boolean().default(true),
         /** [UNVERIFIED] separate: (1 + type%) × (1 + all%); additive: (1 + type% + all%). */
         all_dmg_mode: z.enum(['separate', 'additive']),
+        /** additive: DMG Reduction comes off the attacker's DMG % bonuses; final: it multiplies the finished blow (the rule before 2027-01-02). */
+        dmg_reduction_mode: z.enum(['additive', 'final']),
         /** [UNVERIFIED] additive: an enemy's Attack DMG Vulnerability adds to my DMG % bonuses; final: it multiplies the damage it takes. */
         attack_vulnerability_mode: z.enum(['additive', 'final']),
         /** A chain of spells that set each other off can come back to a spell that already went off in it. */
@@ -242,7 +244,7 @@ export const ConfigSchema = z
         stun_reapply: z.enum(['longest', 'add']),
         /** [UNVERIFIED] Stun also pauses gear weapon skill timers. */
         stun_pauses_gear_skills: z.boolean(),
-        seal_stops_gear_skills: z.boolean().default(false),
+        seal_gear_skill: z.enum(['keeps', 'pauses', 'stops']).default('pauses'),
         /** Confirmed (user, 2026-12-12). A sealed item's "When HP ≤ x%" trigger waits for the Seal to end instead of being used up (Black Feather). */
         hp_below_waits_for_unseal: z.boolean().default(true),
         /** [UNVERIFIED] "Remove 5 random debuffs": 5 stacks or 5 whole statuses. */
@@ -250,7 +252,7 @@ export const ConfigSchema = z
         /** "More stacks than N times the opponent's HP %" (Parting Rose): an opponent who is Invincible, or still has Celestial Shield's Invincible to come, counts as being at 100% HP. */
         invincible_counts_as_full_hp: z.boolean(),
         /** Waterdrop Cushion: missing 2.3% uses 3 stacks (ceil) or 2.3 (exact). */
-        refill_rounding: z.enum(['ceil', 'exact']).default('ceil'),
+        refill_rounding: z.enum(['ceil', 'exact']).default('exact'),
         /** Confirmed (user, 2026-12-24). A heal takes delayed HP loss (Bleed) off by its whole amount, also the part that is wasted. */
         heal_clears_delayed: z.enum(['healed', 'full_amount']).default('full_amount'),
         /** [UNVERIFIED] Gear skill hits count as weapon hits (accuracy, Burn, Spike, on-hit effects). */

@@ -82,7 +82,7 @@
   stacking: true
   source: manual
   verified: true
-  notes: "User, 2026-10-16: it only heals when you're below 100% HP, so damage goes to Block first and the cushion refills the HP that was lost (also with Block up when statuses ignore Block, e.g. Rose). 1 stack = 1% of max HP. A part-percent missing uses a whole stack: config combat.refill_rounding [UNVERIFIED]. User, 2026-12-14: it is a heal, so heal effectiveness (Healing Power, Heal Amount Reduction) scales each stack; at -100% or worse it heals nothing."
+  notes: "User, 2026-10-16: it only heals when you're below 100% HP, so damage goes to Block first and the cushion refills the HP that was lost (also with Block up when statuses ignore Block, e.g. Rose). 1 stack = 1% of max HP. A part-percent missing uses that part of a stack (arena recording, 2027-01-01: 300 stacks went to 280, 253, 213 and 180, exactly the HP lost): config combat.refill_rounding. User, 2026-12-14: it is a heal, so heal effectiveness (Healing Power, Heal Amount Reduction) scales each stack; at -100% or worse it heals nothing."
 
 - id: bleed
   name: Bleed

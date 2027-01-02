@@ -230,6 +230,8 @@ export const ItemEffectSchema = z
     /** timer: every N seconds from battle start (an item's or gear's haste shortens it; hero, skin and pet skills stay fixed), or once at N seconds. */
     interval_s: z.number().positive().optional(),
     at_s: z.number().nonnegative().optional(),
+    /** With at_s: once at a random moment between the two ("within 3s hatches"). */
+    at_s_max: z.number().positive().optional(),
     /** hp_below: fires when HP drops to this % of max HP or lower. */
     hp_pct: z.number().min(0).max(100).optional(),
     /** Pets: the effect applies from this star level (star effects). */

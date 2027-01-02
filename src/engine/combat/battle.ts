@@ -198,6 +198,8 @@ class Battle implements EffectApi {
   private readonly limitCounts = new Map<string, number>();
   /** Progress of timers that haste speeds up, in ticks. */
   private readonly hastedTimers = new Map<string, number>();
+  /** Where in its range each item's random one-time timer falls in this fight (0 to 1). */
+  private timerShares = new Map<string, number>();
   /** The current fight is against a player (PvP rules). */
   private pvp = false;
   private pvpApplied = false;
@@ -277,6 +279,8 @@ class Battle implements EffectApi {
   private assistItem: CombatItem | null = null;
   /** Stacks the effect being run adds after the inflict bonuses (stacks_flat). */
   private flatStacks = 0;
+  /** The weapon whose hit is being worked out, if the target's answer Sealed it just now. */
+  private sealedByHit: CombatItem | null = null;
   /** The effect being run skips inflict bonuses (ignore_inflict_bonus). */
   private noInflictBonus = false;
   /** Block removed by effects during the trigger being handled (Flesh Burst's bonus). */
@@ -359,6 +363,7 @@ class Battle implements EffectApi {
   }
 
   private setupFight(i: number) {
+    this.timerShares.clear();
     const modePvp = this.cfg.modes[this.mode]?.pvp ?? false;
     const asTyped = this.enemies[i]!;
     const player = modePvp || enemyKind(asTyped, this.loadout.data) === 'player';
@@ -896,9 +901,9 @@ class Battle implements EffectApi {
     return isSealed(it, this.tick);
   }
 
-  /** Does the Seal on this gear stop its skill too? (config combat.seal_stops_gear_skills) */
+  /** Does the Seal on this gear stop its skill altogether? (config combat.seal_gear_skill) */
   private skillSealed(it: CombatItem): boolean {
-    return this.cfg.combat.seal_stops_gear_skills && this.sealed(it);
+    return this.cfg.combat.seal_gear_skill === 'stops' && this.sealed(it);
   }
 
   private advance(it: CombatItem) {
@@ -935,7 +940,7 @@ class Battle implements EffectApi {
   private advanceSkill(it: CombatItem) {
     const s = it.skill;
     if (!s || s.intervalTicks === null) return;
-    if (this.skillSealed(it) || (this.cfg.combat.stun_pauses_gear_skills && this.stunned(this.sides[it.side]))) return;
+    if ((this.cfg.combat.seal_gear_skill !== 'keeps' && this.sealed(it)) || (this.cfg.combat.stun_pauses_gear_skills && this.stunned(this.sides[it.side]))) return;
     s.ticks++;
     if (s.ticks >= s.intervalTicks) {
       s.ticks = 0;
@@ -1226,17 +1231,23 @@ class Battle implements EffectApi {
     const att = this.sides[it.side];
     const def = this.sides[other(it.side)];
     const dmg = (isSkill ? it.skill : it)!.damage!;
-    const typePct =
-      dmg.typePct + this.bonus(it, isSkill ? 'skill_damage_pct' : 'damage_pct') + (this.stunned(def) ? this.stat(att, 'dmg_vs_stunned') : 0) + this.weaponWeakness(def);
-    const allPct = this.stat(att, 'all_dmg_increase') + this.berserk(att).dmgPct;
     // Courage to Protect All: extra damage from current Block.
     const fromBlock =
       (att.block * (this.stat(att, 'weapon_dmg_from_block_pct') + this.bonus(it, 'block_dmg_pct'))) / 100 / (this.pvp ? this.cfg.pvp.block_dmg_pct_divisor : 1) + (this.atkOf(att) * this.bonus(it, 'atk_dmg_pct')) / 100;
     return (
-      (((dmg.base + (dmg.pctOfFoeMaxHp ? (def.maxHp * dmg.pctOfFoeMaxHp) / 100 : 0)) * (1 + att.atkPct / 100) + (this.atkOf(att) * this.bonus(it, 'atk_ratio_pct')) / 100) * this.modifier(typePct, allPct) * crit * lucky +
+      (((dmg.base + (dmg.pctOfFoeMaxHp ? (def.maxHp * dmg.pctOfFoeMaxHp) / 100 : 0)) * (1 + att.atkPct / 100) + (this.atkOf(att) * this.bonus(it, 'atk_ratio_pct')) / 100) * this.hitModifier(it, isSkill) * crit * lucky +
         fromBlock) *
       (1 + this.finalPct(att, def) / 100)
     );
+  }
+
+  /** What one hit's DMG % bonuses multiply it by. */
+  private hitModifier(it: CombatItem, isSkill: boolean): number {
+    const att = this.sides[it.side];
+    const def = this.sides[other(it.side)];
+    const typePct =
+      (isSkill ? it.skill : it)!.damage!.typePct + this.bonus(it, isSkill ? 'skill_damage_pct' : 'damage_pct') + (this.stunned(def) ? this.stat(att, 'dmg_vs_stunned') : 0) + this.weaponWeakness(def);
+    return this.modifier(typePct, this.stat(att, 'all_dmg_increase') + this.berserk(att).dmgPct);
   }
 
   private resolveHit(it: CombatItem, kind: 'weapon' | 'skill', depth: number, sure = false, sureCrit = false, rolled = new Set<string>()) {
@@ -1294,6 +1305,7 @@ class Battle implements EffectApi {
     const critDmg = it.critDamagePct + this.bonus(it, 'crit_damage_pct');
     // Hawk Eye: a chance for a weapon crit to deal more.
     const lucky = crit && this.stat(att, 'weapon_crit_proc_chance') > 0 && this.rolled(this.stat(att, 'weapon_crit_proc_chance'), it.side, it.id, it.name, 'attack', 'crit');
+    const bonuses = this.hitModifier(it, isSkill);
     const amount = this.hitDamage(it, isSkill, crit ? 1 + critDmg / 100 : 1, lucky ? 1 + this.stat(att, 'weapon_crit_proc_dmg') / 100 : 1);
     rep.hits++;
     if (crit) rep.crits++;
@@ -1302,6 +1314,7 @@ class Battle implements EffectApi {
 
     // Pre-hit reductions ("On Attacked: 50% chance to reduce DMG taken by 20%").
     let extra = 0;
+    const sealedBefore = this.sealed(it);
     if (weaponLike) {
       this.hitCtx = { reductionPct: 0 };
       this.emit('before_attacked', def.side, it, depth);
@@ -1312,6 +1325,7 @@ class Battle implements EffectApi {
     const outcome = { evaded: false };
     this.lastHitDamage = this.damage(att, def, amount, isSkill ? 'skill' : 'weapon', it, {
       crit,
+      bonuses,
       extraReductionPct: extra,
       ignoresReduction: !!src.damage.pctOfFoeMaxHp && this.cfg.combat.max_hp_hits_ignore_reduction,
       outcome,
@@ -1333,7 +1347,10 @@ class Battle implements EffectApi {
     if (this.fightOver) return;
     // Event amount = the damage this hit dealt ("extra DMG equal to 50% of Attack DMG").
     const dealt = this.lastHitDamage;
+    // A Seal this hit ran into (Mithril Shield) comes before the weapon's own lines, a skill's too.
+    this.sealedByHit = !sealedBefore && this.sealed(it) ? it : null;
     this.emit(isSkill ? 'on_skill_hit' : 'on_hit', att.side, it, depth, undefined, dealt);
+    this.sealedByHit = null;
     if (this.fightOver) return;
     if (weaponLike) {
       const prev = this.rolledThisAttack;
@@ -1356,6 +1373,21 @@ class Battle implements EffectApi {
     return this.cfg.combat.attack_vulnerability_mode === 'additive' ? this.combatStat(def, 'attack_dmg_vulnerability') : 0;
   }
 
+  /**
+   * The share of a blow that's left after the target's reductions and vulnerabilities, at least the floor.
+   * Measured in three arena recordings (2027-01-01): DMG Reduction comes off the attacker's DMG % bonuses
+   * (+45% DMG against 57% = 0.88x), Final DMG multiplies that, and what an item takes off this one hit
+   * (Mithril Shield) is a share of the blow without any bonuses, like the floor.
+   * `bonuses` = what the blow was multiplied by already, `final` the same for Final DMG.
+   */
+  private shareLeft(bonuses: number, final: number, reductionPct: number, vulnPct: number, hitReductionPct: number): number {
+    const c = this.cfg.combat;
+    const floor = c.damage_taken_floor_pct / 100;
+    if (c.dmg_reduction_mode === 'final') return Math.max(floor, 1 - (reductionPct + hitReductionPct) / 100 + vulnPct / 100);
+    const full = bonuses * final;
+    return Math.max(floor, final * (bonuses * (1 + vulnPct / 100) - reductionPct / 100) - hitReductionPct / 100) / full;
+  }
+
   /** Final DMG multipliers: vs bosses (PvP comes with Arena). */
   private finalPct(att: Combatant, def: Combatant): number {
     return (def.boss ? (att.stats.final_dmg_boss_increase ?? 0) : 0) + (this.pvp ? (att.stats.final_dmg_pvp_increase ?? 0) : 0);
@@ -1373,7 +1405,7 @@ class Battle implements EffectApi {
     amount: number,
     type: DamageType,
     source?: CombatItem,
-    opts: { status?: string; crit?: boolean; ignoresBlock?: boolean; extraReductionPct?: number; /** The target's DMG Reduction doesn't lower it (hits based on max HP). */ ignoresReduction?: boolean; /** HP loss already worked out earlier (Bleed): no reduction, Block or delay. */ settled?: boolean; /** Told when an on_lethal effect evaded the blow. */ outcome?: { evaded: boolean } } = {},
+    opts: { status?: string; crit?: boolean; ignoresBlock?: boolean; /** What the attacker's DMG % bonuses multiplied this by (1 = none). */ bonuses?: number; /** What an item of the target takes off this one hit. */ extraReductionPct?: number; /** The target's DMG Reduction doesn't lower it (hits based on max HP). */ ignoresReduction?: boolean; /** HP loss already worked out earlier (Bleed): no reduction, Block or delay. */ settled?: boolean; /** Told when an on_lethal effect evaded the blow. */ outcome?: { evaded: boolean } } = {},
   ): number {
     if (this.fightOver || amount <= 0 || this.dead(from.side)) return 0;
     if (hasBehaviour(to, this.defs, 'invincible')) {
@@ -1381,7 +1413,7 @@ class Battle implements EffectApi {
       return 0;
     }
     const weaponish = type === 'weapon' || type === 'skill';
-    let reduction = opts.extraReductionPct ?? 0;
+    let reduction = 0;
     let vuln = statusPct(to, this.defs, 'vulnerability') + this.stat(to, 'dmg_taken_increase');
     if (!opts.ignoresReduction && (weaponish || type === 'status')) reduction += this.combatStat(to, 'dmg_reduction');
     if (weaponish) {
@@ -1393,7 +1425,7 @@ class Battle implements EffectApi {
       vuln += this.combatStat(to, `${opts.status}_vulnerability`);
     }
     if (opts.crit) vuln += this.combatStat(to, 'crit_vulnerability');
-    let amt = opts.settled ? amount : amount * Math.max(this.cfg.combat.damage_taken_floor_pct / 100, 1 - reduction / 100 + vuln / 100);
+    let amt = opts.settled ? amount : amount * this.shareLeft(opts.bonuses ?? 1, opts.bonuses === undefined ? 1 : 1 + this.finalPct(from, to) / 100, reduction, vuln, opts.extraReductionPct ?? 0);
     if ((weaponish && to.immunities.has('weapon_attack')) || (opts.status && to.immunities.has(opts.status))) amt = Math.min(amt, 1);
     for (const [id] of [...to.statuses]) {
       if (this.defs.get(id)?.behaviour === 'damage_to_one') {
@@ -1584,7 +1616,8 @@ class Battle implements EffectApi {
       this.rolled(Math.min(this.cfg.combat.crit_rate_cap_pct ?? Infinity, this.stat(from, 'crit_rate') + canCrit.bonusPct - this.stat(from, 'crit_rate_reduction')), owner.side, owner.id, owner.name, 'effect_damage', 'crit');
     const critMult = crit ? 1 + (from.stats.crit_dmg ?? this.cfg.combat.default_crit_damage_pct) / 100 : 1;
     if (crit) this.reports[owner.id]!.crits++;
-    this.damage(from, target, (flat ? amount : amount * this.modifier(type === 'weapon' ? this.weaponWeakness(target) : 0, allPct) * (1 + this.finalPct(from, target) / 100)) * critMult, type, owner, { crit });
+    const bonuses = flat ? undefined : this.modifier(type === 'weapon' ? this.weaponWeakness(target) : 0, allPct);
+    this.damage(from, target, amount * (bonuses === undefined ? 1 : bonuses * (1 + this.finalPct(from, target) / 100)) * critMult, type, owner, { crit, bonuses });
   }
 
   /**
@@ -1764,15 +1797,12 @@ class Battle implements EffectApi {
     const tagged = owner
       ? (from.taggedInflict ?? []).filter((b) => b.statuses.includes(status) && b.tags.some((t) => owner.tags.includes(t))).reduce((a, b) => a + b.pct, 0)
       : 0;
-    let exact = this.noInflictBonus
-      ? stacks
-      : stacks * (1 + ((owner ? this.stat(from, `${status}_inflict_increase`) : 0) + tagged + (owner?.inflictPct?.[status] ?? 0)) / 100) * (owner?.inflictMultiplier.reduce((a, m) => (m.status === status && (!m.by || m.by.includes(owner.itemId)) ? a * m.factor : a), 1) ?? 1);
-    exact += this.flatStacks;
     // Resistance: <status>_resistance, plus All Debuff Resist for statuses that have a resistance stat (Burn, Poison, Freeze).
-    if (owner && this.loadout.data.stats.has(`${status}_resistance`)) {
-      const res = this.combatStat(target, `${status}_resistance`) + this.combatStat(target, 'all_debuff_resist');
-      exact *= Math.max(0, 1 - res / 100);
-    }
+    const resist = owner && this.loadout.data.stats.has(`${status}_resistance`) ? this.combatStat(target, `${status}_resistance`) + this.combatStat(target, 'all_debuff_resist') : 0;
+    const inflict = this.noInflictBonus ? 0 : (owner ? this.stat(from, `${status}_inflict_increase`) : 0) + tagged + (owner?.inflictPct?.[status] ?? 0);
+    const times = this.noInflictBonus || !owner ? 1 : owner.inflictMultiplier.reduce((a, m) => (m.status === status && (!m.by || m.by.includes(owner.itemId)) ? a * m.factor : a), 1);
+    // Resistance comes off the inflict bonuses (arena recordings, 2027-01-01: 5 Poison with +50% is exactly 6 against 30%, and 5 or 6 against 40%).
+    const exact = stacks * Math.max(0, 1 + (inflict - resist) / 100) * times + this.flatStacks * Math.max(0, 1 - resist / 100);
     const n = owner ? this.frac.take(`${owner.id}>${status}>${target.side}`, exact) : Math.floor(exact + 1e-9);
     if (n <= 0) return;
     addStacks(target, status, n, inflicter, until);
@@ -1840,12 +1870,13 @@ class Battle implements EffectApi {
       (Math.min(this.cfg.combat.status_crit_dmg_per_rate_cap_pct ?? Infinity, this.cfg.combat.status_crit_dmg_per_rate_from === 'bonus' ? statusRate : rawChance) *
         this.stat(dealer, `${status}_crit_dmg_per_crit_rate`)) /
         100;
-    const amount = base * this.modifier(typePct, allPct) * (crit ? 1 + critDmg / 100 : 1) * (1 + this.finalPct(dealer, victim) / 100);
+    const bonuses = this.modifier(typePct, allPct);
+    const amount = base * bonuses * (crit ? 1 + critDmg / 100 : 1) * (1 + this.finalPct(dealer, victim) / 100);
     // "Burn that lands as a Critical Hit deals DMG 2 times": each time is its own damage event, a tick apart.
     const times = crit ? 1 + Math.max(0, Math.round(this.stat(dealer, `${status}_crit_repeat`))) : 1;
     const ignoresBlock = this.stat(dealer, 'status_ignores_block') > 0;
     this.sequence(times, (i) => {
-      this.damage(dealer, victim, amount, 'status', undefined, { status, crit, ignoresBlock });
+      this.damage(dealer, victim, amount, 'status', undefined, { status, crit, bonuses, ignoresBlock });
       const prev = this.repeatedActivation;
       const prevRepeat = this.critRepeat;
       this.repeatedActivation = repeated;
@@ -1969,13 +2000,21 @@ class Battle implements EffectApi {
     return due;
   }
 
+  /** When a one-time timer goes off: at_s, or a random moment up to at_s_max, the same one for all of an item's effects. */
+  private timerAt(owner: CombatItem, from: number, to: number | undefined): number {
+    if (to === undefined) return from;
+    let share = this.timerShares.get(owner.id);
+    if (share === undefined) this.timerShares.set(owner.id, (share = this.rng.next()));
+    return from + share * (to - from);
+  }
+
   private effectTimers() {
     for (const side of this.order) {
       for (const { owner, effect, index, key } of this.effectIndex(side).timers) {
         if (effect.until_s !== undefined && this.tick > Math.round(effect.until_s / this.tickS)) continue;
         const due =
           (effect.interval_s !== undefined && (owner.kind !== 'skill' ? this.hastedTimerDue(owner, key, effect.interval_s) : this.tick % this.ticksFor(effect.interval_s) === 0)) ||
-          (effect.at_s !== undefined && this.tick === Math.max(1, Math.round(effect.at_s / this.tickS)));
+          (effect.at_s !== undefined && this.tick === Math.max(1, Math.round(this.timerAt(owner, effect.at_s, effect.at_s_max) / this.tickS)));
         if (!due) continue;
         this.runEffect(owner, effect, index, 0);
         if (this.fightOver) return;
@@ -2155,7 +2194,7 @@ class Battle implements EffectApi {
     if (effect.condition && !this.conditionHolds(owner, effect.condition)) return;
     const scale = effect.per_dot ? this.perDot(owner, effect) : 1;
     if (scale === 0) return;
-    if (this.sealed(owner) && !(ev === owner && OWN_SKILL_TRIGGERS.has(effect.trigger) && !this.skillSealed(owner))) return;
+    if (this.sealed(owner) && !(ev === owner && OWN_SKILL_TRIGGERS.has(effect.trigger) && !this.skillSealed(owner) && this.sealedByHit !== owner)) return;
     const key = `${owner.id}#${index}`;
     const limitKey = effect.limit?.shared ? this.limitKey(owner, effect, index) : key;
     if (effect.limit && (this.limitCounts.get(limitKey) ?? 0) >= effect.limit.per_battle) return;
