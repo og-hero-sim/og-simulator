@@ -6,7 +6,8 @@ import { getSettings } from '../settings';
 /** How long the pointer rests on a row of the item list before its details show (tester, 2026-12-14: less in the way). */
 const LIST_PEEK_MS = 350;
 
-export function useItemBox({ mobile, setSelected }: { mobile: boolean; setSelected: (id: string | null) => void }) {
+/** `docked`: the box has a place of its own on the page (arranged boxes), so it never gets in the way. */
+export function useItemBox({ mobile, docked, setSelected }: { mobile: boolean; docked: boolean; setSelected: (id: string | null) => void }) {
   /** The item pinned in the Item box (an instance id, or item:<id> for a list row), to compare with what's hovered. */
   const [pinned, setPinned] = useState<string | null>(null);
   /** What the pointer is over for the Item box: a bag or storage item's id, or item:<id> for a row of the item list. */
@@ -46,9 +47,10 @@ export function useItemBox({ mobile, setSelected }: { mobile: boolean; setSelect
   const selectPlaced = (id: string, underPointer = false) => {
     setSelected(id);
     // Phones: there's no hover to show them later, so its details open right away (Discord suggestion, 2026-12-28).
-    setQuiet(mobile ? null : id);
+    // A docked box covers nothing, so it shows them right away too (Discord suggestion, 2027-01-02).
+    setQuiet(mobile || docked ? null : id);
     // Dropped: the pointer is on it, so the hover that follows the drop doesn't open it either.
-    quietHover.current = underPointer ? id : null;
+    quietHover.current = underPointer && !docked ? id : null;
   };
   /** Wide screens: where the floating Item box goes, over the sidebar and the left column, up to the bag's edge. */
   const floatEl = useRef<HTMLDivElement | null>(null);

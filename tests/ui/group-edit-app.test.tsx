@@ -65,6 +65,27 @@ describe('several selected items in the bag', () => {
     expect(screen.getByText(/2 items selected/)).toBeTruthy();
   }, 30000);
 
+  it('more than two picked one by one are compared two at a time, with arrows; a box drawn around them is a group to move', async () => {
+    await start();
+    pick('Rock');
+    pick("Hunter's Bow");
+    pick('Boulder');
+    fireEvent.click(cellsOf('Rock')[0]!);
+    fireEvent.click(cellsOf("Hunter's Bow")[0]!, { ctrlKey: true });
+    fireEvent.click(cellsOf('Boulder')[0]!, { ctrlKey: true });
+    const shown = () => [...document.querySelectorAll('.item-dock.compare > .item-drawer h2')].map((n) => n.textContent);
+    const before = () => screen.getByRole<HTMLButtonElement>('button', { name: 'The item before' });
+    const next = () => screen.getByRole<HTMLButtonElement>('button', { name: 'The next item' });
+    expect(shown()).toEqual(["Hunter's Bow", 'Boulder']);
+    expect([before().disabled, next().disabled]).toEqual([false, true]);
+    fireEvent.click(before());
+    expect(shown()).toEqual(['Rock', "Hunter's Bow"]);
+    expect([before().disabled, next().disabled]).toEqual([true, false]);
+    // Copies of all three are a group to move: no comparing.
+    ctrl('d');
+    expect(screen.queryByRole('button', { name: 'The next item' })).toBeNull();
+  }, 30000);
+
   const ctrl = (k: string) => act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: k, ctrlKey: true, bubbles: true })));
   const cellPos = (el: HTMLElement) => ({ x: parseFloat(el.style.left) / 40, y: parseFloat(el.style.top) / 40 });
 

@@ -1,5 +1,5 @@
 /** The Item box: the details of the hovered, clicked or pinned item, and a pinned one beside it to compare. */
-import type { CSSProperties } from 'react';
+import { type CSSProperties, useState } from 'react';
 import { ItemDrawer } from '../components/ItemDrawer';
 import { Panel } from '../components/Panel';
 import type { ItemBoxState } from './useItemBox';
@@ -10,16 +10,20 @@ import type { Selection } from './useSelection';
  * The Item box (user, 2026-12-12): beside the bag, never over it. Hover shows an item, a pin keeps one to compare.
  * A clicked (selected) item stays shown whatever the pointer passes over on its way to the box, until a click
  * elsewhere lets go of it (no ✕: the box's chevron folds it) (user, 2026-12-12); hover only previews while nothing is selected.
- * Exactly two selected items stand side by side without a pin (Discord suggestion, 2027-01-02); the one picked first on the left; more than two are a group to move.
+ * Exactly two selected items stand side by side without a pin (Discord suggestion, 2027-01-02); the one picked first on the left.
+ * More picked one by one do too, two at a time with arrows (same day); a box drawn around items is a group to move.
  */
-export function itemBoxContents({ selected, extra }: Selection, { pinned, quiet, shownPick, peek }: ItemBoxState, detailsOf: ReturnType<typeof useItemDetails>) {
+export function itemBoxContents({ selected, extra, oneByOne }: Selection, { pinned, quiet, shownPick, peek }: ItemBoxState, detailsOf: ReturnType<typeof useItemDetails>) {
   const held = extra.length === 0 && selected !== quiet ? selected : null;
-  const keys = selected && extra.length === 1 ? [extra[0]!, selected] : [pinned, held ?? shownPick ?? peek];
+  const keys = selected && (extra.length === 1 || (oneByOne && extra.length > 1)) ? [...extra].reverse().concat(selected) : [pinned, held ?? shownPick ?? peek];
   return [...new Set(keys)].flatMap((key) => {
     const details = key ? detailsOf(key) : null;
     return key && details ? [{ key, details }] : [];
   });
 }
+
+/** So many items stand side by side; more are behind the arrows. */
+const SIDE_BY_SIDE = 2;
 
 interface Props {
   contents: ReturnType<typeof itemBoxContents>;
@@ -32,6 +36,12 @@ interface Props {
 export function ItemBox({ contents, docked, itemBox: { pinned, setPinned, setPeek, keepPeek }, flashInBag }: Props) {
   const togglePin = (k: string) => setPinned((p) => (p === k ? null : k));
   const comparing = contents.length > 1;
+  const many = contents.length > SIDE_BY_SIDE;
+  const last = Math.max(0, contents.length - SIDE_BY_SIDE);
+  // Each one picked or let go shows the newest again; the arrows go back from there.
+  const [at, setAt] = useState({ from: last, last });
+  const from = at.last === last ? at.from : last;
+  const go = (to: number) => setAt({ from: to, last });
   return (
     // One connected box (tester, 2026-12-14: the "Item" title and the card looked disconnected): the card
     // has no frame of its own, its rarity colour is the box's border and the tint behind the name.
@@ -45,13 +55,28 @@ export function ItemBox({ contents, docked, itemBox: { pinned, setPinned, setPee
       {!contents.length ? (
         <div className="small muted item-dock-empty">{docked && <h2>Item details</h2>}Hover over an item in the bag, the storage or the list to see its details here. Click one to keep it shown; 📌 pins it to compare, or select two in the bag.</div>
       ) : (
-        // Moving the pointer onto the box keeps what it shows (to reach the pin).
-        <div className={`item-dock${comparing ? ' compare' : ''}`} onMouseEnter={keepPeek} onMouseLeave={() => setPeek(null)}>
-          {/* By place, not by item: what's folded open stays so from one item to the next. */}
-          {contents.map(({ key, details }, place) => (
-            <ItemDrawer key={place} {...details} docked pinned={key === pinned} onPin={() => togglePin(key)} onFlash={flashInBag} />
-          ))}
-        </div>
+        <>
+          {many && (
+            <div className="compare-steps row small">
+              <button type="button" className="icon-button" aria-label="The item before" disabled={from === 0} onClick={() => go(from - 1)}>
+                ‹
+              </button>
+              <span className="muted">
+                {from + 1} and {from + 2} of {contents.length}
+              </span>
+              <button type="button" className="icon-button" aria-label="The next item" disabled={from === last} onClick={() => go(from + 1)}>
+                ›
+              </button>
+            </div>
+          )}
+          {/* Moving the pointer onto the box keeps what it shows (to reach the pin). */}
+          <div className={`item-dock${comparing ? ' compare' : ''}`} onMouseEnter={keepPeek} onMouseLeave={() => setPeek(null)}>
+            {/* By place, not by item: what's folded open stays so from one item to the next. */}
+            {contents.slice(from, from + SIDE_BY_SIDE).map(({ key, details }, place) => (
+              <ItemDrawer key={place} {...details} docked pinned={key === pinned} onPin={() => togglePin(key)} onFlash={flashInBag} />
+            ))}
+          </div>
+        </>
       )}
     </Panel>
   );

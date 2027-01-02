@@ -1,13 +1,19 @@
 /** What's selected in the bag and the storage, what's hovered there, and which items flash. */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 export function useSelection() {
   const [selected, setSelected] = useState<string | null>(null);
   /** More selected items besides `selected` (Shift+click, Shift+drag a box; user, 2026-10-22). */
-  const [extra, setExtra] = useState<string[]>([]);
+  const [extra, setExtraNow] = useState<string[]>([]);
+  /** They were picked one by one (Ctrl+click), to compare; a box drawn around them or copies are a group to move. */
+  const [oneByOne, setOneByOne] = useState(false);
+  const setExtra = useCallback((ids: string[], picked = false) => {
+    setExtraNow(ids);
+    setOneByOne(picked);
+  }, []);
   useEffect(() => {
     if (!selected) setExtra([]);
-  }, [selected]);
+  }, [selected, setExtra]);
   /** Pet spawns a delete just moved into storage: flashed there for a moment (user, 2026-12-12). */
   const [flash, setFlash] = useState<{ ids: string[]; n: number } | null>(null);
   const flashStashed = (ids: string[]) => {
@@ -22,6 +28,6 @@ export function useSelection() {
     return () => clearTimeout(t);
   }, [flash]);
   const [hovered, setHovered] = useState<string | null>(null);
-  return { selected, setSelected, extra, setExtra, hovered, setHovered, flash, flashStashed, flashInBag };
+  return { selected, setSelected, extra, setExtra, oneByOne, hovered, setHovered, flash, flashStashed, flashInBag };
 }
 export type Selection = ReturnType<typeof useSelection>;
