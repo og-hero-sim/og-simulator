@@ -109,7 +109,7 @@ bot finds it by name, there is nothing to set up on the server). For every new p
 ## Ask Claude
 
 In the #ask-claude channel (owner, 2027-01-02) players with the **Claude Access** role ask about the game, or paste a build code to have it
-improved. Everyone can read along. Settings: `ask_claude` in `config.yaml`; code: `src/ask-claude.ts`.
+improved. Everyone can read along. Settings: `ask_claude` in `config.yaml`; code: `bot/src/ask-claude.ts`.
 
 - The bot replies to **every** message at once with a 💭 note, and wakes Claude (`CLAUDE_WAKE_URL`, at most every two minutes). The message itself isn't sent along.
 - Claude reads the open messages with `npm run ask-claude -- new`, answers each with `npm run ask-claude -- answer`, and the note goes away.
