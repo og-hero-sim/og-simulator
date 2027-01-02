@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** The third list of player suggestions of 2026-12-28 (22 points). The pets in screenshots are in tests/engine/screenshot-pets.test.ts. */
 import { join } from 'node:path';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadGameDataFromDir, readDataDir } from '../../src/engine/loader-node';
 
@@ -162,7 +162,7 @@ describe('Profile', () => {
     const view = render(<ProfileEditor {...props()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Open Erwen' }));
     const pick = (value: string) => {
-      fireEvent.change(screen.getByLabelText('Erwen stars'), { target: { value } });
+      fireEvent.change(within(screen.getByRole('dialog', { name: 'Erwen' })).getByLabelText('Erwen stars'), { target: { value } });
       view.rerender(<ProfileEditor {...props()} />);
     };
     pick('');

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** Blessings feeding Stat Details, tag suggestions in the item editor, pet ordering, tag stats. */
 import { join } from 'node:path';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadProfile } from '../../src/engine/loader';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
@@ -114,7 +114,7 @@ describe('blessings', () => {
     const onChange = vi.fn();
     render(<ProfileEditor data={data} profile={profileWith('')} issues={[]} loadoutIssues={[]} onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Open Erwen' }));
-    fireEvent.change(screen.getByLabelText('Erwen stars'), { target: { value: '0' } });
+    fireEvent.change(within(screen.getByRole('dialog', { name: 'Erwen' })).getByLabelText('Erwen stars'), { target: { value: '0' } });
     const next = onChange.mock.calls.at(-1)![0] as Profile;
     expect(next.heroes.find((h) => h.id === 'erwen')).toEqual({ id: 'erwen', stars: 0, links: [], skin: null });
     cleanup();
