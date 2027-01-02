@@ -279,11 +279,13 @@
 .ladder :is(.bad) { color: var(--error); }
 .ladder-body { flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
 .ladder-pics { min-width: 0; display: grid; gap: 5px; }
-.ladder-pics .best-row { grid-template-columns: minmax(0, 1fr); --slot: 32px; }
+.ladder-pics .best-row { grid-template-columns: minmax(0, 1fr); --slot: 28px; }
 .ladder-pics .best-row > .muted, .ladder-pics .best-named > .small { display: none; }
 /* The stars (the owner, 2027-01-01: "Skill link, pet, and skin stars are all missing") and the weapon's +x (the owner, 2026-12-31: "I need the +4 to be visible on the page") look as on the Build page: white, in the corner (Discord suggestion, 2027-01-02). */
-.ladder-pics .slot-badge { right: 0; bottom: 0; padding: 0 3px; }
-.ladder-pics .best-pics { gap: 5px 4px; }
+.ladder-pics .slot-badge { right: 0; bottom: 0; padding: 0 2px; line-height: 1.2; }
+.ladder-pics .best-pics { gap: 5px; }
+/* On a phone's tiny pictures they hang under them, or they'd hide them. */
+@media (max-width: 820px) { .ladder-pics .slot-badge { right: auto; left: 50%; bottom: -8px; transform: translateX(-50%); } .ladder-pics .best-pics { gap: 9px 5px; padding-bottom: 7px; } }
 .ladder-pics .best-named { margin: 0; }
 .ladder-card footer { display: flex; align-items: center; gap: 8px; }
 /* One line: a matchup there's no room for is left out whole, never cut in half. */
