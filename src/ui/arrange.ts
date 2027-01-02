@@ -34,7 +34,7 @@ export const GAP = 12;
 /** A folded box keeps its title bar. */
 const FOLDED_H = 46;
 /** Less than this and a box can't be used. Pets, Skins, Skill links and Gear have the same room round their slots at their smallest (Discord suggestion, 2027-01-02). */
-const MIN: Record<BoxId, [number, number]> = { build: [300, 92], hero: [170, 92], pets: [180, 120], skins: [112, 120], links: [112, 120], gear: [190, 178], bag: [360, 250], items: [250, 220], details: [220, 140], score: [290, 200], info: [290, 150], play: [400, 340] };
+const MIN: Record<BoxId, [number, number]> = { build: [300, 92], hero: [170, 142], pets: [180, 120], skins: [112, 120], links: [112, 120], gear: [190, 178], bag: [360, 250], items: [250, 220], details: [220, 140], score: [290, 200], info: [290, 150], play: [400, 340] };
 
 const isBox = (n: Node): n is { box: BoxId; size: number } => 'box' in n;
 const share = (n: Node) => Math.max(0.0001, n.size);

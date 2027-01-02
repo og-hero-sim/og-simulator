@@ -230,7 +230,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
       {mobile && <PhoneBar nav={nav} />}
       <MessageToast messages={messages} place={settings.messagePlace} />
       <div className={`shell${mobile ? ' mobile' : ''}${menuOpen ? ' menu-open' : ''}${small ? ' small' : ''}${rail ? ' no-sidebar' : ''}`}>
-      {rail && <SideRail section={section} mode={modeSection} page={tab} onGo={goPage} tools={sideTools} onShow={() => (small ? setMenuOpen(true) : setSettings({ sidebarHidden: false }))} />}
+      {rail && (small || !nav.sidebarShown) && <SideRail section={section} mode={modeSection} page={tab} onGo={goPage} tools={sideTools} onShow={() => (small ? setMenuOpen(true) : setSettings({ sidebarHidden: false }))} />}
       {nav.sidebarShown && (
         <Sidebar
           section={section}

@@ -87,7 +87,7 @@
 /* Wide screens: the Item box isn't a row of its own; it floats over the top of the left column while an item
    is shown (user, 2026-12-13). */
 .main.build > .item-float { grid-column: 1; grid-row: 2; align-self: start; position: relative; height: 0; z-index: 30; }
-.main.build > .item-float > .panel { position: absolute; top: 0; left: 0; right: 0; max-height: calc(100vh - 140px); overflow: auto; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); border-color: var(--accent); }
+.main.build > .item-float > .panel { position: absolute; top: 0; left: 0; right: 0; max-height: calc(100vh - 140px); overflow: auto; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); border-color: var(--border-strong); }
 /* The item list ends inside its box with its own bottom edge and scrolls there (it ran off the screen). */
 @media (min-width: 1481px) {
   .app.locked .main.build > .build-items > .items-box { flex: 1; min-height: 0; display: flex; flex-direction: column; }

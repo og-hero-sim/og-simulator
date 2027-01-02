@@ -312,7 +312,9 @@ export async function arranged(page: Page, screen: Screen, take: Take) {
   await drag(await middle('Give Item details a box'), bag.cx, bag.y + bag.height - 16);
   await take('arrange-moved', { locked: true });
   await page.getByRole('button', { name: 'Done', exact: true }).click();
-  await take('arranged', { locked: true });
+  // The blessings' tiles are the last thing in the Hero box: it keeps room for them whatever moves (2027-01-02).
+  const hero = await page.locator('.setup-hero > .panel').evaluate((el) => el.scrollHeight - el.clientHeight);
+  await take('arranged', { locked: true, extra: hero > 1 ? [{ rule: 'cut-off', what: 'Hero box', detail: `its last ${hero}px are out of sight` }] : [] });
   const now = await box(page, '.build-items');
   if (now.x > main.x + 2) throw new Error('the item list did not go to the left');
   // Coming back later (owner, 2026-12-29: after a reload the boxes were empty).
@@ -412,6 +414,30 @@ export async function arrangedPuzzles(page: Page, screen: Screen, take: Take) {
   }
 }
 
+/**
+ * Hides or shows the sidebar beside the page, and waits until it's done. Halfway, the page has to be between its two
+ * places: once only the sidebar moved and every box jumped (Discord suggestion, 2027-01-02).
+ */
+async function turnSidebar(page: Page, name: 'Hide sidebar' | 'Show sidebar'): Promise<Problem[]> {
+  const left = () => page.locator('.shell > .content').evaluate((el) => el.getBoundingClientRect().left);
+  const before = await left();
+  await page.getByRole('button', { name }).click();
+  const halfway = await page.evaluate(() => {
+    const move = document.querySelector('.shell')!.getAnimations()[0];
+    if (!move) return null;
+    move.pause();
+    move.currentTime = Number(move.effect!.getComputedTiming().duration) / 2;
+    const at = document.querySelector('.shell > .content')!.getBoundingClientRect().left;
+    move.play();
+    return at;
+  });
+  await page.locator('.sidebar.leaving').waitFor({ state: 'detached' });
+  await page.waitForFunction(() => !document.querySelector('.shell')!.getAnimations().length);
+  const after = await left();
+  const slides = halfway !== null && halfway > Math.min(before, after) + 20 && halfway < Math.max(before, after) - 20;
+  return slides ? [] : [{ rule: 'jumps', what: name, detail: `the page jumps from ${before} to ${after}px (halfway: ${halfway})` }];
+}
+
 /** Go to a page through the sidebar's two lists (or, on phones, its menu, which closes after each pick). */
 async function goTo(page: Page, mode: string, label?: string) {
   const nav = page.getByRole('navigation', { name: 'Sections' });
@@ -439,7 +465,7 @@ async function heroPopup(page: Page, take: Take) {
   // The longest possible values ("10.5 ~ 12"), with a value that isn't one of them: they stand clear of the Max button.
   await popup.locator('.blessing-row .rarity-pick .ps-button, .blessing-row .rarity-pick.ps-button').last().click();
   await page.getByRole('option', { name: 'Mythic' }).last().click();
-  await popup.getByLabel('Blessing value').last().fill('1');
+  await popup.getByLabel('Blessing value', { exact: true }).last().fill('1');
   const texts = await popup.locator('.hero-skill .panel-note:visible').count();
   await take('profile-hero-open', { extra: texts ? [] : [{ rule: 'page-error', what: 'hero skills', detail: 'their texts are gone' }] });
   // The names stay readable while a list hangs from the row.
@@ -594,8 +620,7 @@ export async function tour(page: Page, screen: Screen, take: Take) {
   await tryClear(page, (n, o) => take(n, { ...build, ...o }));
   await tryCompare(page, screen, 'build-compare', take);
   await tryMenus(page, (n) => take(n, build));
-  await page.getByRole('button', { name: 'Hide sidebar' }).click();
-  await take('build-no-sidebar', build);
+  await take('build-no-sidebar', { ...build, extra: await turnSidebar(page, 'Hide sidebar') });
   await tryCompare(page, screen, 'build-compare-no-sidebar', take);
   // The strip changes mode with one click and stays on the same page.
   const strip = page.getByRole('navigation', { name: 'Sections' });
@@ -604,7 +629,11 @@ export async function tour(page: Page, screen: Screen, take: Take) {
   await take('battle-no-sidebar');
   await strip.getByRole('button', { name: 'Chapters' }).click();
   await strip.getByRole('button', { name: 'Build' }).click();
-  await page.getByRole('button', { name: 'Show sidebar' }).click();
+  const shown = await turnSidebar(page, 'Show sidebar');
+  // With the keyboard in the bag: the line goes round its slots and keeps off the storage (Discord suggestion, 2027-01-02).
+  await page.locator('.bag:visible').first().focus();
+  await page.keyboard.press('ArrowRight');
+  await take('build-bag-keys', { ...build, extra: shown });
 
   await goTo(page, 'Profile');
   await take('profile');
@@ -871,7 +900,7 @@ async function watchInWindow(page: Page, take: Take, name: string) {
 export async function columnBorder(page: Page, screen: Screen, take: Take) {
   if (screen.phone) return;
   await page.waitForSelector('.bag .item-cell');
-  await page.getByRole('button', { name: 'Hide sidebar' }).click();
+  await turnSidebar(page, 'Hide sidebar');
   const border = page.locator('.column-drag');
   if (!(await border.isVisible())) return;
   for (const [name, by] of [['wide-bag', 2000], ['wide-items', -2000]] as const) {

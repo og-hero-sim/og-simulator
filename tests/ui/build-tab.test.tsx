@@ -210,7 +210,7 @@ describe('the Build tab', () => {
     fireEvent.click(screen.getByTitle(/Arrows move it/)); // let go: nothing selected
     const box = () => screen.getByRole('region', { name: 'Item' });
     expect(within(box()).queryByRole('complementary')).toBeNull();
-    expect(box().textContent).toMatch(/Hover over an item/);
+    expect(within(box()).getByRole('img', { name: 'No item picked' })).toBeTruthy();
     fireEvent.mouseEnter(cellsOf("Hunter's Bow")[0]!);
     expect(within(box()).getByRole('complementary', { name: 'Item details' }).textContent).toMatch(/Hunter's Bow/);
     fireEvent.click(within(box()).getByRole('button', { name: "Pin Hunter's Bow to compare" }));

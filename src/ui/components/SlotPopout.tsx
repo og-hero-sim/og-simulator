@@ -4,7 +4,7 @@
  * details as clickable chips (no dropdowns). It closes a moment after the mouse leaves the slots and the box (a
  * margin round the box counts as inside), on Escape, on ✕, or at once on a click anywhere else (tester, 2026-12-15).
  */
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { type MouseEvent as ReactMouseEvent, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Lock } from './Pic';
 
 /**
@@ -170,10 +170,16 @@ export function SlotHost({ className = '', tiles, open, title, onClose, children
     return () => document.removeEventListener('pointerdown', press, true);
   }, [open]);
   const onMouseEnter = () => clearTimeout(timer.current);
-  const onMouseLeave = () => {
+  const onMouseLeave = (e: ReactMouseEvent) => {
     if (!open) return;
     const a = document.activeElement as HTMLElement | null;
-    if (a && ref.current?.contains(a) && a.tagName === 'INPUT') {
+    const slider = a?.matches('input[type="range"]');
+    // A slider held past the edge of the box: it waits until the button is let go.
+    if (slider && e.buttons) {
+      window.addEventListener('pointerup', () => !ref.current?.matches(':hover') && closeRef.current(), { once: true });
+      return;
+    }
+    if (a && !slider && ref.current?.contains(a) && a.tagName === 'INPUT') {
       const done = () => {
         a.removeEventListener('blur', done);
         if (!ref.current?.matches(':hover')) closeRef.current();

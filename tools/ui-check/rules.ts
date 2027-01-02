@@ -34,6 +34,7 @@ export type RuleId =
   | 'text-covered'
   | 'word-broken'
   | 'shifts'
+  | 'jumps'
   | 'icon-word'
   | 'page-error';
 
@@ -68,6 +69,7 @@ export const FIX: Record<RuleId, string> = {
   'word-broken': 'The box is too narrow for one of its words. Make it wider or the word shorter; never break a word in two.',
   'icon-word': 'A small picture touches the word after it, or sits higher or lower than it. Put both in a flex row with align-items: center and a gap.',
   shifts: 'Nothing on the page may move when an item is tapped or its details change. Reserve the room, or put the details where nothing is below them.',
+  jumps: 'The sidebar slides, and the page beside it has to slide along (.shell, styles/arranged.css).',
   'page-error': 'The page threw an error. Fix that first; the picture can not be trusted.',
 };
 

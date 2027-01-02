@@ -53,7 +53,15 @@ export function ItemBox({ contents, docked, itemBox: { pinned, setPinned, setPee
       style={comparing ? undefined : ({ ['--rc' as string]: contents[0]?.details.look?.color ?? 'var(--border)' } as CSSProperties)}
     >
       {!contents.length ? (
-        <div className="small muted item-dock-empty">{docked && <h2>Item details</h2>}Hover over an item in the bag, the storage or the list to see its details here. Click one to keep it shown; 📌 pins it to compare, or select two in the bag.</div>
+        // Three bouncing dots instead of a text (Discord suggestion, 2027-01-02); the words are in the tooltip.
+        <div className="small muted item-dock-empty">
+          {docked && <h2>Item details</h2>}
+          <span className="waiting-dots" role="img" aria-label="No item picked" title="Hover over an item to see it here. Click one to keep it shown; 📌 pins it to compare.">
+            <i />
+            <i />
+            <i />
+          </span>
+        </div>
       ) : (
         <>
           {many && (
