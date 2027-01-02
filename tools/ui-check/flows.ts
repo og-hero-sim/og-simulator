@@ -1452,8 +1452,8 @@ export async function tryOuts(page: Page, screen: Screen, take: Take) {
   await page.getByRole('button', { name: 'Edit the opponent on the Build page' }).click();
   await take('opponent-build');
   await goTo(page, 'Profile');
-  await page.locator('.profile-page .max-foe').waitFor();
-  await page.locator('.profile-page .max-foe').click();
+  // Max everything is on in this check, so a saved build picked as the opponent is at max stars already (a player's report, 2027-01-02).
+  await page.locator('.profile-page .max-foe.on', { hasText: 'Everything is max' }).waitFor();
   await take('opponent-profile-max');
   await goTo(page, 'Arena', 'Build');
   await page.getByRole('button', { name: 'Back to my build' }).first().click();
