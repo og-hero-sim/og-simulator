@@ -26,11 +26,11 @@ function run(enemy: Partial<EnemyInput>, pets = '', durationS = 6.05) {
 describe('enemy builds', () => {
   it('PvP (enemy is a player): both sides get HP and Block ×20, both berserk; a monster gets neither', () => {
     const hammer = [{ id: 'h', item: 'stone_hammer', x: 0, y: 0, rotation: 0 as const, supply: false }];
-    const pvp = run({ ...builtEnemy(hammer), traits: [] }, '', 11);
+    const pvp = run({ ...builtEnemy(hammer), traits: [] }, '', 21);
     expect(pvp.player.maxHp).toBe(1_000_000 * 20);
     expect(pvp.enemy.maxHp).toBe(10_000_000 * 20);
     expect(pvp.log.some((e) => e.type === 'berserk' && e.side === 'player')).toBe(true);
-    const mob = run({ ...builtEnemy(hammer), traits: [], kind: 'monster' }, '', 11);
+    const mob = run({ ...builtEnemy(hammer), traits: [], kind: 'monster' }, '', 21);
     expect(mob.player.maxHp).toBe(1_000_000);
     expect(mob.enemy.maxHp).toBe(10_000_000);
     expect(mob.log.some((e) => e.type === 'berserk' && e.side === 'player')).toBe(false);

@@ -65,8 +65,8 @@ describe('fractional stacks (SPEC §5.3)', () => {
 
 describe('berserk (SPEC §7.6)', () => {
   const cfg = DATA_.config!.berserk;
-  it('starts at 10.00 s with one stack and adds one per second', () => {
-    expect([9.9, 10, 10.9, 11, 14.5].map((t) => berserkStacksAt(t, cfg))).toEqual([0, 1, 1, 2, 5]);
+  it('starts at 20.00 s (the clock shows 10) with one stack and adds one per second', () => {
+    expect([19.9, 20, 20.9, 21, 24.5].map((t) => berserkStacksAt(t, cfg))).toEqual([0, 1, 1, 2, 5]);
   });
   it('stack n gives +(20 + 5n)% DMG and haste and +5(n − 1)% accuracy', () => {
     expect(berserkBonus(1, cfg)).toMatchObject({ dmgPct: 25, hastePct: 25, accuracyPct: 0 });
@@ -332,16 +332,16 @@ describe('item effects in battle', () => {
 describe('enemy berserk and modes', () => {
   const atk = [{ damage: '10K', cooldown: 1, accuracy: 1000, hits: 1, crit_chance: 0 }];
 
-  it('makes the enemy hit harder and faster from 10 s', () => {
-    const r = fight([], { attacks: atk, hp: '1B' }, { durationS: 12 });
+  it('makes the enemy hit harder and faster from 20 s', () => {
+    const r = fight([], { attacks: atk, hp: '1B' }, { durationS: 22 });
     const enemyHits = r.log.filter((e) => e.type === 'damage' && e.side === 'enemy');
-    expect(enemyHits.find((e) => e.t === 9)!.amount).toBeCloseTo(10_000);
-    expect(enemyHits.find((e) => e.t === 10)!.amount).toBeCloseTo(12_500);
-    expect(enemyHits.filter((e) => e.t > 10).length).toBeGreaterThanOrEqual(2);
+    expect(enemyHits.find((e) => e.t === 19)!.amount).toBeCloseTo(10_000);
+    expect(enemyHits.find((e) => e.t === 20)!.amount).toBeCloseTo(12_500);
+    expect(enemyHits.filter((e) => e.t > 20).length).toBeGreaterThanOrEqual(2);
   });
 
   it('never berserks with Short Time Limit, and I never berserk in chapter modes', () => {
-    const r = fight(['blade'], { attacks: atk, traits: ['short_time_limit'] }, { durationS: 12 });
+    const r = fight(['blade'], { attacks: atk, traits: ['short_time_limit'] }, { durationS: 22 });
     expect(damages(r.log, 'enemy').every((d) => Math.abs(d - 10_000) < 1)).toBe(true);
     expect(r.log.some((e) => e.type === 'berserk')).toBe(false);
   });

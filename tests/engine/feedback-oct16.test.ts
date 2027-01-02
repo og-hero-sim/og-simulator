@@ -29,8 +29,8 @@ describe('Waterdrop Cushion', () => {
 describe('enemy Berserk toggle', () => {
   it('on by default, off when unticked', () => {
     const lo = combatLoadout([]);
-    const on = runBattle(lo, ENEMY({ hp: '100B' }), { durationS: 11, log: true });
-    const off = runBattle(lo, ENEMY({ hp: '100B', berserk: false }), { durationS: 11, log: true });
+    const on = runBattle(lo, ENEMY({ hp: '100B' }), { durationS: 21, log: true });
+    const off = runBattle(lo, ENEMY({ hp: '100B', berserk: false }), { durationS: 21, log: true });
     expect(on.log.some((e) => e.type === 'berserk')).toBe(true);
     expect(off.log.some((e) => e.type === 'berserk')).toBe(false);
   });
