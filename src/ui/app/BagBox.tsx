@@ -34,7 +34,7 @@ function SelectionHint({ build: { bagLayout }, selection: { selected, extra }, d
     const keys = 'Drag one to move them all together (space while dragging turns the group); arrows move them, space turns them round their middle, Delete or Ctrl+X removes, Ctrl+D copies them. Ctrl+click adds or takes one out; Shift+click two corners, or Shift+drag, selects a rectangle. A move that doesn\'t fit is refused.';
     return (
       <span title={keys}>
-        <b>{extra.length + 1} items selected</b> {keys}
+        <b>{extra.length + 1} items selected</b>
       </span>
     );
   }
@@ -46,7 +46,6 @@ function SelectionHint({ build: { bagLayout }, selection: { selected, extra }, d
     <span className="bag-sel-line" title={hint}>
       {showName && <b className="selected-name">{selectedName}</b>}
       {selectedPlacement?.supply && <span className="badge">starting equipment</span>}
-      {hint}
     </span>
   );
 }

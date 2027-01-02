@@ -199,7 +199,7 @@ describe('the Build tab', () => {
     const after = cellsOf("Hunter's Bow").map((c) => `${c.style.left},${c.style.top}`).join(' ');
     expect(after).not.toBe(before);
     // A click on the box (not an item or a control) lets go of it.
-    fireEvent.click(screen.getByText(/Arrows move it/));
+    fireEvent.click(screen.getByTitle(/Arrows move it/));
     expect(cellsOf("Hunter's Bow")[0]!.className).not.toMatch(/selected/);
     expect(within(box()).queryByRole('complementary', { name: 'Item details' })).toBeNull();
   }, 30000);
@@ -207,7 +207,7 @@ describe('the Build tab', () => {
   it('Item box: hover shows an item (bag or list) without clicking; a pin keeps one and compares it with what is hovered', async () => {
     await start();
     pick("Hunter's Bow");
-    fireEvent.click(screen.getByText(/Arrows move it/)); // let go: nothing selected
+    fireEvent.click(screen.getByTitle(/Arrows move it/)); // let go: nothing selected
     const box = () => screen.getByRole('region', { name: 'Item' });
     expect(within(box()).queryByRole('complementary')).toBeNull();
     expect(box().textContent).toMatch(/Hover over an item/);
@@ -244,7 +244,7 @@ describe('the Build tab', () => {
     await start('version: 4\nheroes: [{ id: bjorn, stars: 9 }]\n', 'version: 4\nhero: bjorn\nplacements: []\n');
     const recipe = (name: string) => {
       pick(name);
-      fireEvent.click(screen.getByText(/Arrows move it/)); // let go: clicking a selected item turns it
+      fireEvent.click(screen.getByTitle(/Arrows move it/)); // let go: clicking a selected item turns it
       fireEvent.click(cellsOf(name)[0]!);
       return screen.getByRole('region', { name: 'Item' }).querySelector('[aria-label="Made from"]')?.textContent;
     };
@@ -270,7 +270,7 @@ describe('the Build tab', () => {
     expect(cellsOf("Hunter's Bow")[0]!.className).toMatch(/selected/);
     // No ✕ (the box's chevron folds it); a click elsewhere lets go, then hovering previews again.
     expect(within(box()).queryByRole('button', { name: 'Close item details' })).toBeNull();
-    fireEvent.click(screen.getByText(/Arrows move it/));
+    fireEvent.click(screen.getByTitle(/Arrows move it/));
     expect(cellsOf("Hunter's Bow")[0]!.className).not.toMatch(/selected/);
     fireEvent.mouseEnter(cellsOf('Rock')[0]!);
     expect(shown()).toMatch(/Rock/);

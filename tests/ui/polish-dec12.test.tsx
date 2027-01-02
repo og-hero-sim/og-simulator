@@ -108,20 +108,27 @@ describe('theme', () => {
 });
 
 describe('Profile: hero cards and pictures (user, 2026-12-12)', () => {
-  it('heroes are cards, 4 to a row, in the same order; a card shows "Name 3⭐ ›" and opens a popup over a dimmed page', async () => {
+  it('heroes are cards, 4 to a row, in the same order; a card shows its name and stars and opens a popup over a dimmed page', async () => {
     const { ProfileEditor } = await import('../../src/ui/components/ProfileEditor');
     const onChange = vi.fn();
     const { container } = render(<ProfileEditor data={data} profile={profile} issues={[]} loadoutIssues={[]} onChange={onChange} />);
     const tiles = [...container.querySelectorAll<HTMLElement>('[data-tour="profile.heroes"] .hero-tile')];
     const byClass = ['warrior', 'ranger', 'wizard'].flatMap((c) => [...data.heroes.values()].filter((h) => h.class === c).map((h) => `Open ${h.name}`));
-    expect(tiles.map((t) => t.getAttribute('aria-label'))).toEqual(byClass);
+    expect(tiles.map((t) => t.querySelector('button')!.getAttribute('aria-label'))).toEqual(byClass);
     const raven = screen.getByRole('button', { name: 'Open Raven' });
-    expect(raven.textContent).toBe('Raven3⭐›');
+    const card = raven.closest('.hero-tile')!;
+    expect(card.querySelector('.hero-name')!.textContent).toBe('Raven');
+    // The stars are picked right on the card, like a pet's (Discord suggestion, 2027-01-02).
+    const stars = card.querySelector('select')!;
+    expect(stars.value).toBe('3');
+    fireEvent.change(stars, { target: { value: '5' } });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onChange.mock.lastCall![0].heroes.find((h: { id: string }) => h.id === 'raven').stars).toBe(5);
     // The owner named the fan kit portraits (2026-12-12); Bjorn and Erwen's come from the wiki. Every hero has one.
     expect([...data.heroes.values()].filter((h) => !h.icon).map((h) => h.id)).toEqual([]);
-    expect(raven.querySelector('img')).toBeTruthy();
+    expect(card.querySelector('img')).toBeTruthy();
     // Clicking anywhere on the card (the picture too) opens the popup with the hero's settings.
-    fireEvent.click(raven.querySelector('.hero-portrait')!);
+    fireEvent.click(raven);
     const pop = screen.getByRole('dialog', { name: 'Raven' });
     expect(pop.closest('.dialog-backdrop')).toBeTruthy();
     expect(within(pop).getByLabelText('Raven stars')).toBeTruthy();

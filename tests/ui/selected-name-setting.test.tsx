@@ -69,8 +69,9 @@ describe('the Bag box', () => {
     await screen.findByLabelText('Hero for this build');
     expect(status().querySelector('.selected-name')).toBeNull();
     expect(status().querySelector('.bag-actions')).toBeNull();
-    // Still selected: the hint line is there.
-    expect(status().textContent).toMatch(/Arrows move it/);
+    // What the keys do is in the tooltip, not written out (Discord suggestion, 2027-01-02).
+    expect(status().textContent).not.toMatch(/Arrows move it/);
+    expect(screen.getByTitle(/Arrows move it/)).toBeTruthy();
     expect(status().children).toHaveLength(1);
   }, 30000);
 

@@ -112,10 +112,10 @@ export function useBagActions({ data, loadouts, editBag, selection, itemBox, say
     if (all.includes(id)) {
       const rest = all.filter((x) => x !== id);
       setSelected(rest[0] ?? null);
-      setExtra(rest.slice(1));
+      setExtra(rest.slice(1), true);
     } else {
       setSelected(id);
-      setExtra(all);
+      setExtra(all, true);
     }
     setPinned(null);
     // Ctrl+click doesn't focus the bag on its own: without this, Escape, arrows and Delete went nowhere.

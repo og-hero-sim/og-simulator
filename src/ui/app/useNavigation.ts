@@ -14,6 +14,11 @@ import { remember, remembered } from '../remember';
 const isOwnPage = (s: NavSection): s is 'profile' | 'puzzle' | 'dev' => s === 'profile' || s === 'puzzle' || s === 'dev';
 
 const SECTION_KEY = 'og-sim/section';
+const PAGE_KEY = 'og-sim/page';
+const PAGES: readonly Page[] = ['bag', 'battle', 'optimize', 'profile', 'puzzle', 'editor', 'data', 'monster'];
+
+/** A reload opens the page you were on (Discord suggestion, 2027-01-02); the first visit, the Build page. */
+const lastPage = (): Page => PAGES.find((p) => p === remembered(PAGE_KEY)) ?? 'bag';
 
 /** The menu over the page slides out before it goes; the sidebar beside the page makes room at once. */
 function useMenuLeaving(shown: boolean, overPage: boolean): [boolean, boolean] {
@@ -26,7 +31,8 @@ export function useNavigation(settings: Settings) {
   const [monsterLink] = useState(() => (typeof window !== 'undefined' ? monsterCodeFromHash(window.location.hash) : null));
   /** Opened from a puzzle link (the bot's daily post): which puzzle. */
   const [puzzleLink] = useState(() => (typeof window !== 'undefined' ? puzzleSeedFromHash(window.location.hash) : null));
-  const [tab, setTab] = useState<Page>(monsterLink ? 'monster' : puzzleLink ? 'puzzle' : 'bag');
+  const [tab, setTab] = useState<Page>(() => (monsterLink ? 'monster' : puzzleLink ? 'puzzle' : lastPage()));
+  useEffect(() => remember(PAGE_KEY, tab), [tab]);
   useEffect(() => {
     // Read once: a reload shouldn't load the link over the changes made since.
     if (monsterLink || puzzleLink) window.history.replaceState(null, '', window.location.pathname + window.location.search);

@@ -72,7 +72,7 @@ describe('the app and my saved files', () => {
     await heroPicker();
     goTo('Profile');
     fireEvent.click(screen.getByRole('button', { name: 'Open Erwen' }));
-    fireEvent.change(screen.getByLabelText('Erwen stars'), { target: { value: '6' } });
+    fireEvent.change(within(screen.getByRole('dialog', { name: 'Erwen' })).getByLabelText('Erwen stars'), { target: { value: '6' } });
     await waitFor(() => expect(parse(localStorage.getItem('og-sim/account')!).version).toBe(SAVE_VERSION), { timeout: 3000 });
     const saved = parse(localStorage.getItem('og-sim/account')!);
     expect(saved.heroes.find((h: { id: string }) => h.id === 'erwen')).toMatchObject({ id: 'erwen', stars: 6, links: [] });

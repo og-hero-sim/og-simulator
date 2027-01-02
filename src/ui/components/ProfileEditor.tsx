@@ -140,7 +140,7 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, onGoToIssu
           <div className="small muted panel-note">
             {editingEnemy
               ? "The enemy's heroes, stars, skill links and blessings (saved with this build)."
-              : "Click a hero to set its stars and Dragon's Blessings."}
+              : "Pick each hero's stars. Click a hero for its Dragon's Blessings and skills."}
           </div>
           {issues.map((i, k) => (
             <div key={k} className={`issue ${i.level === 'info' ? '' : i.level}`}>
@@ -155,7 +155,7 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, onGoToIssu
               <h3 style={{ textTransform: 'capitalize' }}>{c}</h3>
               <div className="hero-grid">
                 {hs.map((h) => (
-                  <HeroTile key={h.id} hero={h} owned={owned.get(h.id)} onOpen={() => setOpenHero(h.id)} />
+                  <HeroTile key={h.id} hero={h} owned={owned.get(h.id)} max={cfg.heroes.max_stars} update={update} onOpen={() => setOpenHero(h.id)} />
                 ))}
               </div>
             </div>
@@ -353,28 +353,58 @@ export function ProfileEditor({ data, profile, issues, loadoutIssues, onGoToIssu
   );
 }
 
-/** A hero card: portrait, then "Name 3⭐ ›". The whole card opens the hero's popup. */
-function HeroTile({ hero, owned, onOpen }: { hero: Hero; owned: OwnedHero | undefined; onOpen: () => void }) {
+/** One choice for owned and stars (Discord suggestion, 2026-12-28); back from "-", its blessings and links come back too. */
+function HeroStars({ hero, owned, max, update }: { hero: Hero; owned: OwnedHero | undefined; max: number; update: (fn: (p: Profile) => void) => void }) {
+  /** How it was while owned, for a slip onto "-" and back. */
+  const before = useRef(owned);
+  if (owned) before.current = owned;
   return (
-    <button type="button" className={`hero-tile${owned ? '' : ' not-owned'}`} onClick={onOpen} aria-label={`Open ${hero.name}`} title={owned ? `${hero.name}, ${owned.stars}★` : `${hero.name} (not owned)`}>
+    <select
+      value={owned ? owned.stars : ''}
+      aria-label={`${hero.name} stars`}
+      onChange={(e) => {
+        const to = e.target.value;
+        update((p) => {
+          const h = p.heroes.find((x) => x.id === hero.id);
+          if (to === '') p.heroes = p.heroes.filter((x) => x.id !== hero.id);
+          else if (h) h.stars = Number(to);
+          else p.heroes.push({ id: hero.id, links: [], skin: null, ...structuredClone(before.current), stars: Number(to) });
+        });
+      }}
+    >
+      <option value="" title="Not owned">
+        -
+      </option>
+      {Array.from({ length: max + 1 }, (_, s) => (
+        <option key={s} value={s}>
+          {s}★
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** A hero card: portrait, name and stars. The stars are picked right on it, like a pet's (Discord suggestion, 2027-01-02); the rest of the card opens the hero's popup. */
+function HeroTile({ hero, owned, max, update, onOpen }: { hero: Hero; owned: OwnedHero | undefined; max: number; update: (fn: (p: Profile) => void) => void; onOpen: () => void }) {
+  return (
+    <div className={`hero-tile${owned ? '' : ' not-owned'}`} title={owned ? `${hero.name}, ${owned.stars}★` : `${hero.name} (not owned)`} onClick={(e) => !(e.target as Element).closest('select') && onOpen()}>
       <span className={`hero-portrait${hero.icon ? '' : ' placeholder'}`} style={{ borderColor: rarityColor(hero.rarity) }}>
         <Pic icon={hero.icon} src={hero.icon ? undefined : classIcon(hero.class)} size={72} alt="" />
       </span>
       <span className="hero-caption">
-        <span className="hero-name">{hero.name}</span>
-        {owned && <span className="hero-stars">{owned.stars}⭐</span>}
-        <span className="hero-chevron" aria-hidden="true">›</span>
+        {/* The button is for the keyboard; a click anywhere on the card does the same. */}
+        <button type="button" className="hero-name" aria-label={`Open ${hero.name}`}>
+          {hero.name}
+        </button>
+        <HeroStars hero={hero} owned={owned} max={max} update={update} />
       </span>
-    </button>
+    </div>
   );
 }
 
 /** The hero's popup over the dimmed page: owned, stars, Supply Ability, Dragon's Blessings, skills and skill links. */
 function HeroPopup({ hero, owned, data, profile, update, onClose }: { hero: Hero; owned: OwnedHero | undefined; data: GameData; profile: Profile; update: (fn: (p: Profile) => void) => void; onClose: () => void }) {
   const cfg = data.config!;
-  /** How it was while owned, for a slip onto "-" and back. */
-  const before = useRef(owned);
-  if (owned) before.current = owned;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -398,31 +428,9 @@ function HeroPopup({ hero, owned, data, profile, update, onClose }: { hero: Hero
           </button>
         </div>
         <div className="row small" style={{ marginTop: 10 }}>
-          {/* One choice for owned and stars (Discord suggestion, 2026-12-28); back from "-", its blessings and links come back too. */}
           <label className="muted">
             Stars{' '}
-            <select
-              value={owned ? owned.stars : ''}
-              aria-label={`${hero.name} stars`}
-              onChange={(e) => {
-                const to = e.target.value;
-                update((p) => {
-                  const h = p.heroes.find((x) => x.id === hero.id);
-                  if (to === '') p.heroes = p.heroes.filter((x) => x.id !== hero.id);
-                  else if (h) h.stars = Number(to);
-                  else p.heroes.push({ id: hero.id, links: [], skin: null, ...structuredClone(before.current), stars: Number(to) });
-                });
-              }}
-            >
-              <option value="" title="Not owned">
-                -
-              </option>
-              {Array.from({ length: cfg.heroes.max_stars + 1 }, (_, s) => (
-                <option key={s} value={s}>
-                  {s}★
-                </option>
-              ))}
-            </select>
+            <HeroStars hero={hero} owned={owned} max={cfg.heroes.max_stars} update={update} />
           </label>
           {owned && <span className="muted">Supply Ability {cfg.heroes.supply_ability_base[hero.rarity] + cfg.heroes.supply_ability_per_star * owned.stars}</span>}
         </div>

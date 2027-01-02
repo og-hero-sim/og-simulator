@@ -515,9 +515,6 @@ export function ArenaPlay({ boxes, data, puzzle, shown, onSeed, say }: { boxes: 
               <button disabled={!filled} onClick={() => setExporting({ name: `${limits.name} ${data.heroes.get(entry.hero)!.name}`, side: { ...side, layout: { ...side.layout, ...(stored.length ? { storage: stored } : {}) } } })} title="This build as a code for the Build and Battle pages">
                 Export
               </button>
-              <button onClick={() => change(structuredClone(target.entry), [])} title="Start from the target's own build">
-                Copy target
-              </button>
               <button disabled={!selected} onClick={() => onKey('rotate')} title="Turn the selected item (Space)">
                 Rotate
               </button>

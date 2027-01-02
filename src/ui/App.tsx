@@ -70,8 +70,6 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   const { say } = messages;
   const selection = useSelection();
   const { setSelected } = selection;
-  const itemBox = useItemBox({ mobile, setSelected });
-  const { setPinned } = itemBox;
   const clear = useClearBag();
   /** The Fight button was pressed: the Battle tab runs as soon as it can (0 = nothing asked). */
   const [runRequest, setRunRequest] = useState(0);
@@ -85,6 +83,9 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   /** Opening a build from the Battle tab while the open one has unsaved changes: asks first. */
   const [askOpen, setAskOpen] = useState<{ name: string | null } | null>(null);
   const arrangement = useArrangement({ settings, shown: wideBuild && !mobile && tab === 'bag', gearView });
+  const detailsDocked = !!arrangement.places?.details;
+  const itemBox = useItemBox({ mobile, docked: detailsDocked, setSelected });
+  const { setPinned } = itemBox;
   const game = useGameData(store);
   const { snap, loadError, loaded, data, dataRef, refresh } = game;
   const saves = useSaves({ store, game, messages, setSelected, setPinned });
@@ -186,7 +187,6 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     />
   );
   const details = itemBoxContents(selection, itemBox, detailsOf);
-  const detailsDocked = !!arrangement.places?.details;
   // Wide screens: no box while nothing is shown; it floats over the shop (Items box), its only spot (user, 2026-12-13).
   const noItemBox = wideBuild && !detailsDocked && !details.length;
 
