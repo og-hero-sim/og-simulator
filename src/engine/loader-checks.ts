@@ -125,6 +125,7 @@ export function crossCheck(
     });
     p.spawn_inflict_multiplier.forEach((m, i) => {
       if (!data.statuses.has(m.status)) err('pets', id, `spawn_inflict_multiplier.${i}.status`, `Unknown status "${m.status}".`);
+      for (const item of m.by ?? []) if (!data.items.has(item)) err('pets', id, `spawn_inflict_multiplier.${i}.by`, `Unknown item "${item}".`);
     });
   }
   for (const [id, r] of data.relics) {

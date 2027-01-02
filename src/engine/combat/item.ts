@@ -26,7 +26,7 @@ export function effectsOnlyItem(who: Pick<CombatItem, 'id' | 'itemId' | 'name' |
     effectValues: {},
     dotTargets: who.dotTargets,
     skill: null,
-    inflictMultiplier: {},
+    inflictMultiplier: [],
     temporary: false,
     origin: null,
     progress: 0,

@@ -1766,7 +1766,7 @@ class Battle implements EffectApi {
       : 0;
     let exact = this.noInflictBonus
       ? stacks
-      : stacks * (1 + ((owner ? this.stat(from, `${status}_inflict_increase`) : 0) + tagged + (owner?.inflictPct?.[status] ?? 0)) / 100) * (owner?.inflictMultiplier[status] ?? 1);
+      : stacks * (1 + ((owner ? this.stat(from, `${status}_inflict_increase`) : 0) + tagged + (owner?.inflictPct?.[status] ?? 0)) / 100) * (owner?.inflictMultiplier.reduce((a, m) => (m.status === status && (!m.by || m.by.includes(owner.itemId)) ? a * m.factor : a), 1) ?? 1);
     exact += this.flatStacks;
     // Resistance: <status>_resistance, plus All Debuff Resist for statuses that have a resistance stat (Burn, Poison, Freeze).
     if (owner && this.loadout.data.stats.has(`${status}_resistance`)) {
