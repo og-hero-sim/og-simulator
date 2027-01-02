@@ -143,12 +143,15 @@
   .build-mode-picks button:first-child { grid-row: auto; grid-column: 1 / -1; }
 }
 
+/* Both heroes picked: the box's own title already says the first one, which leaves room for their blessings. */
+@media (min-width: 1481px) {
+  .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) .setup-hero .row:first-child > .hero-slot-label:first-child:not(:has(.hero-swap)) { display: none; }
+}
 /* Two heroes on a short window: the Hero box is taller, so the Gear pictures give a little. */
 @media (min-width: 1481px) and (max-height: 819px) {
   .main.build.slim-left.gear-in > .build-setup:has([aria-label="Second hero"]) > :is(.build-gear.compact, .setup-pets) { --slot: 44px; }
-  /* Both heroes picked: the box's own title already says the first one, and the lines sit closer. */
+  /* Both heroes picked: the lines sit closer. */
   .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) { gap: 6px; }
-  .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) .setup-hero .row:first-child > .hero-slot-label:first-child:not(:has(.hero-swap)) { display: none; }
   .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) .setup-hero .stack { gap: 0; margin-top: 4px !important; }
   .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) .setup-hero .blessing-line { margin-top: 4px; padding-block: 2px; }
   .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) > * > .panel { padding-block: 7px; }
@@ -238,7 +241,9 @@ button.chip-switch { color: var(--text); font-family: inherit; }
 
 /* Profile on a computer: one row of heroes per class with small pictures, everything else beside each other under them. */
 @media (min-width: 1100px) and (min-height: 600px) {
-  .profile-page.fit-page { --portrait: clamp(34px, calc(6vh + (100vh - 690px) * 0.08), 96px); --owned: clamp(20px, 3.5vh, 40px); --row: clamp(24px, 4.3vh, 50px); grid-template-columns: minmax(0, 12fr) minmax(0, 11fr) minmax(0, 7fr); grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 10px; padding: 10px; }
+  .profile-page.fit-page { --portrait: clamp(34px, calc(6vh + (100vh - 690px) * 0.08), 96px); --owned: clamp(20px, 3.5vh, 40px); --row: clamp(24px, 4.3vh, 50px); grid-template-columns: minmax(0, 12fr) minmax(0, 11fr) minmax(0, 7fr); grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 10px; padding: 12px 16px; }
+  /* No Stats box on a computer: its empty row mustn't leave a gap, so the top lines up with every other page (Discord suggestion, 2027-01-02). */
+  .profile-page.fit-page:not(:has(> .profile-stats)) { padding-top: 2px; }
   .profile-page.fit-page > .stack { display: contents; }
   .profile-page.fit-page .panel:not(:where(.dialog, .dialog *)) { padding: 7px 12px; min-height: 0; overflow: auto; box-sizing: border-box; }
   .profile-page.fit-page .panel h2:not(:where(.dialog *)) { margin: 0 0 4px; }

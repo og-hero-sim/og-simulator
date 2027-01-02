@@ -2,6 +2,7 @@
  * The best build of each arena league (the owner's goal, 2026-12-29: "the perfect build for each stage of progression"):
  * its bag, gear, pets and links, how it does against the league's other builds, and the starting equipment to make it with.
  */
+import { heroPic } from '../assets';
 import { type CSSProperties, useMemo, useState } from 'react';
 import { type ArenaEntry, type Limits, RANDOM, fromArenaBuild, leagueList, leagueRatings, limitsOf, loadoutOf, sideOf } from '../../engine/arena/league';
 import { shownRating } from '../../engine/arena/groups';
@@ -9,7 +10,6 @@ import { realismOf } from '../../engine/arena/realism';
 import type { GameData } from '../../engine/loader';
 import type { ArenaBuild } from '../../engine/model';
 import { AchievableButton } from './AchievableBox';
-import { heroPic } from './ArenaSlots';
 import { rarityColor } from './BagGrid';
 import { Bag, BuildPics, PicRow, type Shown, twoRows, winTone } from './ArenaPics';
 import { imageUrl } from '../staticData';

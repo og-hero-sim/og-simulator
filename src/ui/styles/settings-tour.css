@@ -41,6 +41,16 @@
 .st-rarity.ring span { box-shadow: inset 0 0 0 2px var(--rc); }
 
 .st-turn img { width: 60px; height: 60px; transform: rotate(90deg); }
+.st-pivot { --x: calc(50% - 10px); }
+/* These two turn to one side: the whole move sits in the middle. */
+.st-pivot:is(.top-left, .cursor) { --x: calc(50% - 30px); }
+.st-stick { position: absolute; left: var(--x); top: 18px; width: 20px; height: 60px; box-sizing: border-box; display: grid; place-items: center; border: 1px solid var(--r-legendary); border-radius: 3px; background: var(--cell); transform: rotate(90deg); }
+.st-stick img { width: 16px; height: 56px; }
+.st-pivot.top-left .st-stick { transform: translate(20px, -20px) rotate(90deg); }
+.st-pivot.cursor .st-stick { transform-origin: 50% 50px; }
+.st-pivot .st-cursor { left: calc(var(--x) + 8px); top: 66px; }
+.st-pin { position: absolute; left: calc(50% - 4px); top: 44px; width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #111; }
+.st-pivot.top-left .st-pin { left: calc(var(--x) - 4px); top: 14px; }
 .st-drop > img { position: absolute; right: calc(6% + 29px); top: calc(50% - 27px); }
 
 .st-fight { gap: 22%; }
@@ -70,6 +80,8 @@
   .st-click.details-hover .st-details { animation: st-show 3.2s linear infinite; }
   .st-turn.smooth img { animation: st-turn-smooth 2.4s ease-in-out infinite; }
   .st-turn.jump img { animation: st-turn-jump 2.4s step-end infinite; }
+  .st-pivot .st-stick { animation: st-turn-smooth 2.4s ease-in-out infinite; }
+  .st-pivot.top-left .st-stick { animation-name: st-turn-corner; }
   .st-drop.smooth > img { animation: st-slide 2.4s ease-out infinite; }
   .st-drop.jump > img { animation: st-jump 2.4s step-end infinite; }
   .st-fight .me { animation: st-hit 1.6s ease-in-out infinite; }
@@ -87,6 +99,7 @@
 @keyframes st-show { 0%, 29% { opacity: 0; } 33%, 94% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes st-turn-smooth { 0%, 20% { transform: rotate(0); } 40%, 70% { transform: rotate(90deg); } 90%, 100% { transform: rotate(0); } }
 @keyframes st-turn-jump { 0% { transform: rotate(0); } 35% { transform: rotate(90deg); } 85% { transform: rotate(0); } }
+@keyframes st-turn-corner { 0%, 20% { transform: none; } 40%, 70% { transform: translate(20px, -20px) rotate(90deg); } 90%, 100% { transform: none; } }
 @keyframes st-slide { 0%, 25% { right: 66%; top: 62%; } 45%, 100% { right: calc(6% + 29px); top: calc(50% - 27px); } }
 @keyframes st-jump { 0% { right: 66%; top: 62%; } 25% { right: calc(6% + 29px); top: calc(50% - 27px); } }
 @keyframes st-hit { 0%, 30%, 70%, 100% { transform: none; } 45% { transform: translateX(14px); } }

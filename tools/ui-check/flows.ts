@@ -643,6 +643,24 @@ export async function checksAndShare(page: Page, screen: Screen, take: Take) {
   await page.getByRole('listbox', { name: 'Second hero choices' }).getByRole('option', { name: /Rebecca/ }).click();
   await page.mouse.move(2, 2);
   await take('two-heroes');
+  // With all their blessings, as small tiles in the Hero box (Discord suggestion, 2027-01-02). Phones list them in full.
+  if (!phone) {
+    for (const line of await page.locator('.setup-hero .blessing-line').all()) {
+      await line.click();
+      const pop = page.locator('.blessing-pop:visible');
+      for (let i = 0; i < 5; i++) {
+        const free = pop.getByRole('tab', { name: '+ Empty slot' }).first();
+        if (!(await free.count())) break;
+        await free.click();
+        await pop.locator('.blessing-group .chip:enabled').nth(i).click();
+        await pop.locator('.rarity-chips .chip').last().click();
+      }
+      await page.keyboard.press('Escape');
+      await pop.waitFor({ state: 'hidden' });
+    }
+    await page.mouse.move(2, 2);
+    await take('two-heroes-blessings');
+  }
   if (phone) await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('region', { name: 'Share settings' }).scrollIntoViewIfNeeded();
@@ -1391,9 +1409,19 @@ export async function tryOuts(page: Page, screen: Screen, take: Take) {
   await take('battle-detailed-stats', { extra: scrolls > 1 || bags < 2 ? [{ rule: 'page-scroll', what: 'Detailed stats', detail: `${bags} bags in view, the page scrolls ${scrolls}px` }] : [] });
   await goTo(page, 'Raid', 'Battle');
   await take('raid-detailed-stats');
+  // Every page starts at the same height (Discord suggestion, 2027-01-02).
+  const pageTop = () => page.locator(':is(.main, .profile-page) .panel').evaluateAll((els) => Math.min(...els.map((e) => e.getBoundingClientRect()).filter((r) => r.width > 40 && r.height > 10).map((r) => Math.round(r.top + scrollY))));
+  const battleTop = await pageTop();
   await goTo(page, 'Profile');
+  await page.locator('.profile-heroes').waitFor();
+  const profileTop = await pageTop();
   const long = await page.locator('.profile-page .panel').evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1).map((e) => `${e.querySelector('h2')?.textContent}: ${e.scrollHeight - e.clientHeight}px`));
-  await take('profile-fits', { extra: long.length ? [{ rule: 'page-scroll', what: 'Profile', detail: long.join(', ') }] : [] });
+  await take('profile-fits', {
+    extra: [
+      ...(long.length ? [{ rule: 'page-scroll' as const, what: 'Profile', detail: long.join(', ') }] : []),
+      ...(profileTop !== battleTop ? [{ rule: 'shifts' as const, what: 'the top of the page', detail: `Profile starts at ${profileTop}px, Battle at ${battleTop}px` }] : []),
+    ],
+  });
   await goTo(page, 'Arena', 'Build');
   await tryScreenshot(page, screen, take);
 }

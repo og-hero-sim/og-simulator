@@ -52,7 +52,10 @@ describe('blessings → calculated stats', () => {
         <BuildStats data={data} profile={p} update={vi.fn()} />
       </>,
     );
-    expect(screen.getByRole('button', { name: 'Blessings' }).textContent).toMatch(/1 \/ 5.*Crit DMG/);
+    // A picture, the value, and a + for each free slot (Discord suggestion, 2027-01-02).
+    const line = within(screen.getByRole('button', { name: 'Blessings' }));
+    expect(line.getByAltText('Crit DMG').parentElement!.textContent).toBe('20%');
+    expect(line.getAllByText('+')).toHaveLength(4);
     const table = screen.getByRole('table', { name: 'Calculated stats' });
     expect(table.textContent).toMatch(/Crit DMG120%/);
     expect(table.textContent).toMatch(/Blessing: Crit DMG \+20/);

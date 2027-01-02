@@ -335,6 +335,7 @@
 
 - id: venom_poison_trigger_interval
   name: Poison Trigger Interval
+  icon: stats/poison.png
   kind: unique
   hero: venom
   effect_text: Poison Trigger Interval …
@@ -352,6 +353,7 @@
 
 - id: all_dmg
   name: All DMG
+  icon: stats/dmg_increase.png
   kind: common
   effect_text: All DMG
   unit: pct
@@ -363,6 +365,7 @@
 
 - id: hp
   name: HP
+  icon: stats/hp.png
   kind: common
   effect_text: HP
   unit: pct
@@ -374,6 +377,7 @@
 
 - id: item_haste
   name: Item Haste
+  icon: stats/item_haste.png
   kind: common
   effect_text: Item Haste
   unit: pct
@@ -385,6 +389,7 @@
 
 - id: healing_power_enhance
   name: Healing Effect
+  icon: stats/heal.png
   kind: common
   effect_text: Healing Effect
   unit: pct
@@ -398,6 +403,7 @@
 
 - id: block_gain
   name: Block Gain
+  icon: stats/block.png
   kind: common
   effect_text: Block Gain
   unit: pct
@@ -409,6 +415,7 @@
 
 - id: attack_dmg
   name: Attack DMG
+  icon: stats/attack_dmg.png
   kind: common
   effect_text: Attack DMG
   unit: pct
@@ -420,6 +427,7 @@
 
 - id: crit_dmg
   name: Crit DMG
+  icon: stats/crit_rate.png
   kind: common
   effect_text: Crit DMG
   unit: pct
@@ -431,6 +439,7 @@
 
 - id: vamp_recovery_amount
   name: Vamp Recovery Amount
+  icon: stats/vamp.png
   kind: common
   effect_text: Vamp Recovery Amount
   unit: pct
@@ -442,6 +451,7 @@
 
 - id: dmg_against_stunned_enemies
   name: DMG against Stunned Enemies
+  icon: stats/dmg_increase_on_stun.png
   kind: common
   effect_text: DMG against Stunned Enemies
   unit: pct
@@ -456,6 +466,7 @@
 
 - id: poison_dmg
   name: Poison DMG
+  icon: stats/poison.png
   kind: common
   effect_text: Poison DMG
   unit: pct
@@ -467,6 +478,7 @@
 
 - id: burn_dmg
   name: Burn DMG
+  icon: stats/burn.png
   kind: common
   effect_text: Burn DMG
   unit: pct
@@ -478,6 +490,7 @@
 
 - id: spike_dmg
   name: Spike DMG
+  icon: stats/spike.png
   kind: common
   effect_text: Spike DMG
   unit: pct
@@ -489,6 +502,7 @@
 
 - id: creature_weapon_dmg
   name: "[Creature] DMG"
+  icon: items/friendly_dog.png
   kind: common
   effect_text: "[Creature] DMG"
   target_tags: [creature]
@@ -504,6 +518,7 @@
 
 - id: sword_weapon_dmg
   name: "[Sword] DMG"
+  icon: items/longsword.png
   kind: class
   class: warrior
   effect_text: "[Sword] DMG"
@@ -519,6 +534,7 @@
 
 - id: blunted_weapon_dmg
   name: "[Blunted] DMG"
+  icon: items/club.png
   kind: class
   class: warrior
   effect_text: "[Blunted] DMG"
@@ -535,6 +551,7 @@
 
 - id: spear_weapon_dmg
   name: "[Spear] DMG"
+  icon: items/lance.png
   kind: class
   class: warrior
   effect_text: "[Spear] DMG"
@@ -551,6 +568,7 @@
 
 - id: crossbow_weapon_dmg
   name: "[Crossbow] DMG"
+  icon: items/crossbow.png
   kind: class
   class: ranger
   effect_text: "[Crossbow] DMG"
@@ -567,6 +585,7 @@
 
 - id: bow_weapon_dmg
   name: "[Bow] DMG"
+  icon: items/training_bow.png
   kind: class
   class: ranger
   effect_text: "[Bow] DMG"
@@ -583,6 +602,7 @@
 
 - id: rock_trap_weapon_dmg
   name: "[Stone], [Trap] DMG"
+  icon: items/bear_trap.png
   kind: class
   class: ranger
   effect_text: "[Stone], [Trap] DMG"
@@ -598,6 +618,7 @@
 
 - id: fire_magic_dmg
   name: "[Fire] Magic DMG"
+  icon: items/beginner_magic_fire_bolt.png
   kind: class
   class: wizard
   effect_text: "[Fire] Magic DMG"
@@ -611,6 +632,7 @@
 
 - id: ice_magic_dmg
   name: "[Ice] Magic DMG"
+  icon: items/beginner_magic_ice_beat.png
   kind: class
   class: wizard
   effect_text: "[Ice] Magic DMG"
@@ -624,6 +646,7 @@
 
 - id: lightning_magic_dmg
   name: "[Lightning] Magic DMG"
+  icon: items/intermediate_magic_spark.png
   kind: class
   class: wizard
   effect_text: "[Lightning] Magic DMG"
@@ -637,6 +660,7 @@
 
 - id: rose_spike_dmg
   name: Spike DMG
+  icon: stats/spike.png
   kind: unique
   hero: rose
   effect_text: Spike DMG …
@@ -649,6 +673,7 @@
 
 - id: barbarian_spike_dmg
   name: Spike DMG
+  icon: stats/spike.png
   kind: unique
   hero: barbarian
   effect_text: Spike DMG …
@@ -661,6 +686,7 @@
 
 - id: rebecca_block_gain
   name: Block Gain
+  icon: stats/block.png
   kind: unique
   hero: rebecca
   effect_text: Block Gain …
@@ -673,6 +699,7 @@
 
 - id: raven_evasion
   name: Evasion
+  icon: stats/dodge.png
   kind: unique
   hero: raven
   effect_text: Evasion …
@@ -685,6 +712,7 @@
 
 - id: acrobat_evasion
   name: Evasion
+  icon: stats/dodge.png
   kind: unique
   hero: acrobat
   effect_text: Evasion …
@@ -697,6 +725,7 @@
 
 - id: talin_crit_dmg
   name: Crit DMG
+  icon: stats/crit_rate.png
   kind: unique
   hero: talin
   effect_text: Crit DMG …
@@ -709,6 +738,7 @@
 
 - id: lua_healing_power_enhance
   name: Healing Effect
+  icon: stats/heal.png
   kind: unique
   hero: lua
   effect_text: Healing Effect …
@@ -724,6 +754,7 @@
 
 - id: meow_mage_item_haste
   name: Item Haste
+  icon: stats/item_haste.png
   kind: unique
   hero: meow_mage
   effect_text: Item Haste …
@@ -736,6 +767,7 @@
 
 - id: kai_sword_weapon_dmg
   name: "[Sword] DMG"
+  icon: items/longsword.png
   kind: unique
   hero: kai
   effect_text: "[Sword] DMG …"
@@ -752,6 +784,7 @@
 
 - id: spearman_spear_weapon_dmg
   name: "[Spear] DMG"
+  icon: items/lance.png
   kind: unique
   hero: spearman
   effect_text: "[Spear] DMG …"
@@ -768,6 +801,7 @@
 
 - id: erwen_bow_dmg
   name: "[Bow] DMG"
+  icon: items/training_bow.png
   kind: unique
   hero: erwen
   effect_text: "[Bow] DMG …"
@@ -781,6 +815,7 @@
 
 - id: sniper_crossbow_weapon_dmg
   name: "[Crossbow] DMG"
+  icon: items/crossbow.png
   kind: unique
   hero: sniper
   effect_text: "[Crossbow] DMG …"
@@ -797,6 +832,7 @@
 
 - id: spark_lightning_magic_dmg
   name: "[Lightning] Magic DMG"
+  icon: items/intermediate_magic_spark.png
   kind: unique
   hero: spark
   effect_text: "[Lightning] Magic DMG …"
@@ -810,6 +846,7 @@
 
 - id: fire_mage_fire_magic_dmg
   name: "[Fire] Magic DMG"
+  icon: items/beginner_magic_fire_bolt.png
   kind: unique
   hero: fire_mage
   effect_text: "[Fire] Magic DMG …"
@@ -823,6 +860,7 @@
 
 - id: ice_mage_ice_magic_dmg
   name: "[Ice] Magic DMG"
+  icon: items/beginner_magic_ice_beat.png
   kind: unique
   hero: ice_mage
   effect_text: "[Ice] Magic DMG …"

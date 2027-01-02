@@ -106,6 +106,20 @@ function stepsOf(s: Settings, heroes: readonly string[], phone: boolean): Step[]
       </div>
     ),
   });
+  // Both kinds of items at once; each on its own, and the ones while dragging, are in the settings.
+  const pivot = (label: string, to: Settings['placedOtherPivot']): Choice => ({
+    label,
+    set: { placedSquarePivot: to, placedOtherPivot: to },
+    on: s.placedSquarePivot === to && s.placedOtherPivot === to,
+    demo: (
+      <div className={`st-demo st-pivot ${to}`}>
+        <span className="st-stick">
+          <img src={PICS.long} alt="" />
+        </span>
+        {to === 'cursor' ? <Cursor /> : <b className="st-pin" />}
+      </div>
+    ),
+  });
   const slide = (animatePlacing: boolean): Choice => ({
     label: animatePlacing ? 'Slide into place' : 'Appear at once',
     set: { animatePlacing },
@@ -165,6 +179,7 @@ function stepsOf(s: Settings, heroes: readonly string[], phone: boolean): Step[]
       })),
     },
     { title: 'Turning items', text: 'How an item in the bag turns.', choices: [turn(false), turn(true)] },
+    { title: 'What stays in place', text: 'When an item turns. More in the settings.', choices: [pivot('Top-left corner', 'top-left'), pivot('Its centre', 'center'), pivot(phone ? 'The tile you tap' : 'The tile you click', 'cursor')] },
     { title: 'Dropped items', text: 'When you let go of an item over the bag.', choices: [slide(false), slide(true)] },
     { title: 'Battle animations', text: 'What a battle shows when it has run.', choices: [battle(false), battle(true)] },
   ];

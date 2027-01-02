@@ -1,9 +1,10 @@
 /** The build ladder's search bar: text, sorting, my Mythics, what a build loses to, and a lowest and highest for every metric (state/ladderSearch.ts). */
+import { heroPic } from '../assets';
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import type { ShownBuild } from '../../engine/arena/ladder';
 import type { GameData, Gear } from '../../engine/loader';
 import { METRICS, type LadderSearch, NO_SEARCH, boxFiltersOn, filtersOn, metricOf } from '../state/ladderSearch';
-import { gearPic, heroPic } from './ArenaSlots';
+import { gearPic } from './ArenaSlots';
 import { rarityColor } from './BagGrid';
 import { nameOf } from './LadderBuild';
 import { NumInput } from './NumInput';

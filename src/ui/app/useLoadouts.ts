@@ -110,9 +110,11 @@ export function useLoadouts({ data, saves: { account, layout, setLayout }, setti
     }
   }, [loadout, data, editingEnemy, layout.battle?.enemy]);
   const supplyIds = useMemo(() => new Set(loadout ? availableSupplies(loadout).map((s) => s.item.id) : []), [loadout]);
+  // My account on its own: the open build may bring a hero I don't own (the example does on a first visit, 2027-01-02).
+  const checked = editingEnemy ? bagProfile : account;
   const profileIssues = useMemo(
-    () => (data && bagProfile ? loadProfile({ path: 'profile', text: stringify(bagProfile) }, data).issues : []),
-    [data, bagProfile],
+    () => (data && checked ? loadProfile({ path: 'profile', text: stringify(checked) }, data).issues : []),
+    [data, checked],
   );
   return {
     side, setSide, testStats, setTestStats, realProfile, maxAll, profile, enemyBuild, enemyName, editingEnemy, bagLayout, bagProfile,

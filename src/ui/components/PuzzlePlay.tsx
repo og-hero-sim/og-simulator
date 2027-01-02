@@ -236,7 +236,7 @@ export function PuzzlePlay({ boxes, data, puzzle, shown, onSeed, say }: { boxes:
     if (!selected) return;
     // Every item stays in the puzzle: Delete only takes one out of the bag.
     if (action === 'remove') return putBack(selected);
-    const r = keyOnSelected(layout, loadout, selected, action);
+    const r = keyOnSelected(layout, loadout, selected, action, 'puzzle');
     if (!r) return;
     setSelected(r.selected);
     if (r.layout) change(r.layout);

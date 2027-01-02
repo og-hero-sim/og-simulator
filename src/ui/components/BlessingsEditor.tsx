@@ -8,6 +8,7 @@ import { type BlessingValue, PetRarity, type Profile, RARITIES, type Rarity } fr
 import { blessingText } from '../state/blessingText';
 import { rarityColor } from './BagGrid';
 import { TrashIcon } from './BuildPicker';
+import { BlessingChips } from './BlessingChips';
 import { BlessingImport, BlessingImportButton } from './BlessingImport';
 import { NumInput } from './NumInput';
 import { PicSelect } from './PicSelect';
@@ -218,7 +219,7 @@ export function BlessingsEditor({ hero, owned, data, update, account = false, op
 
 /**
  * Blessings in the Build tab's Hero box (user, 2026-12-13: a popup box like the other pickers): one line with the
- * blessings' names; clicking it opens a box with the 5 slots on the left and the picked slot's blessing, rarity
+ * blessings' pictures and values; clicking it opens a box with the 5 slots on the left and the picked slot's blessing, rarity
  * and value on the right, all as clickable chips.
  */
 function BlessingsPopout({ hero, owned, profile, data, update, account, choices, level, slots }: { hero: Hero; owned: OwnedHero; profile: Profile; data: GameData; update: Update; account: boolean; choices: GameData['blessings'] extends Map<string, infer B> ? B[] : never; level: number; slots: number }) {
@@ -308,7 +309,6 @@ function BlessingsPopout({ hero, owned, profile, data, update, account, choices,
       </div>
     );
   });
-  const names = equipped.map((x) => `${data.blessings.get(x.id)?.kind === 'unique' ? '★ ' : ''}${data.blessings.get(x.id)?.name ?? x.id}`).join(' · ');
   return (
     <>
       {importing && <BlessingImport hero={hero} profile={profile} data={data} update={update} onClose={closeImport} />}
@@ -333,8 +333,7 @@ function BlessingsPopout({ hero, owned, profile, data, update, account, choices,
             title={account ? `${hero.name}'s blessings are your account's: the same in every build with ${hero.name} (also in the Profile tab)` : undefined}
             onClick={() => setOpenAt(openAt === null ? 0 : null)}
           >
-            <b>Blessings</b> {equipped.length} / {slots}
-            <span className="muted"> {names}</span>
+            {equipped.length ? <BlessingChips data={data} hero={hero} equipped={equipped} slots={slots} /> : <><b>Blessings</b> 0 / {slots}</>}
           </button>
         }
         open={openAt !== null}
