@@ -13,9 +13,10 @@ export function KeybindsCard({ settings }: { settings: Settings }) {
   /** What's listening for a key: an action, and the key being changed (null = adding one). */
   const [listening, setListening] = useState<{ id: string; old: string | null } | null>(null);
   const clash = conflicts(binds);
+  // The number keys' own rows only while they're on (Settings › Item list).
+  const actions = KEY_ACTIONS.filter((a) => settings.numberKeys || a.group !== 'Item list');
   const set = (id: string, keys: string[]) => setSettings({ keybinds: { ...getSettings().keybinds, [id]: keys } });
   const reset = (id: string) => setSettings({ keybinds: Object.fromEntries(Object.entries(getSettings().keybinds).filter(([k]) => k !== id)) });
-  const label = (id: string) => KEY_ACTIONS.find((d) => d.id === id)?.label ?? id;
   useEffect(() => {
     if (!listening) return;
     const onDown = (e: KeyboardEvent) => {
@@ -37,7 +38,7 @@ export function KeybindsCard({ settings }: { settings: Settings }) {
     };
   }, [listening]);
   const isListening = (id: string, old: string | null) => listening?.id === id && listening.old === old;
-  const groups = [...new Set(KEY_ACTIONS.map((a) => a.group))];
+  const groups = [...new Set(actions.map((a) => a.group))];
   return (
     <section className="settings-card keybinds" aria-label="Keybinds">
       <h3 className="kb-head">
@@ -51,7 +52,7 @@ export function KeybindsCard({ settings }: { settings: Settings }) {
       {groups.map((g) => (
         <div key={g} className="kb-group">
           <div className="small muted settings-sub">{g}</div>
-          {KEY_ACTIONS.filter((a) => a.group === g).map((a) => {
+          {actions.filter((a) => a.group === g).map((a) => {
             const keys = keysFor(a.id, binds);
             const adding = isListening(a.id, null);
             return (
@@ -60,13 +61,13 @@ export function KeybindsCard({ settings }: { settings: Settings }) {
                 <span className="kb-keys">
                   {keys.map((k) => {
                     const on = isListening(a.id, k);
-                    const also = clash.get(k)?.filter((x) => x !== a.id).map(label);
+                    const also = actions.filter((x) => x.id !== a.id && clash.get(k)?.includes(x.id)).map((x) => x.label);
                     return (
-                      <span key={k} className={`kb-key${also ? ' clash' : ''}`}>
+                      <span key={k} className={`kb-key${also.length ? ' clash' : ''}`}>
                         <button
                           className={`kb-chip${on ? ' kb-listening' : ''}`}
                           aria-label={`Change ${k} for ${a.label}`}
-                          title={also ? `Also used by: ${also.join(', ')}` : 'Click to change'}
+                          title={also.length ? `Also used by: ${also.join(', ')}` : 'Click to change'}
                           onClick={() => setListening(on ? null : { id: a.id, old: k })}
                         >
                           {on ? 'Press a key…' : showCombo(k)}

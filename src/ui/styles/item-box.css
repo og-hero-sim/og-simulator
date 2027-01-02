@@ -3,10 +3,14 @@
 .item-dock { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-height: 120px; }
 .item-dock.compare { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .item-drawer.pinned { border-left-color: var(--accent); }
-.idr-pin { flex: none; align-self: flex-start; padding: 2px 6px; font-size: calc(13px * var(--fs, 1)); opacity: 0.45; background: transparent; border: 1px solid transparent; }
-.idr-pin:hover { opacity: 0.85; border-color: var(--border); }
-.idr-pin.on { opacity: 1; border-color: var(--accent); background: var(--accent-soft); }
+/* A button you can see is one: the pin in the text's colour, with a border (Discord suggestion, 2027-01-02). */
+.idr-pin { flex: none; align-self: flex-start; display: inline-flex; padding: 4px; color: var(--text); background: var(--panel-2); border: 1px solid var(--border-strong); }
+.idr-pin:hover { border-color: var(--text); }
+.idr-pin.on { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .item-dock-empty { min-height: 60px; display: flex; align-items: center; justify-content: center; }
+/* Its dots bounce in the middle of the whole box, however tall it is (Discord suggestion, 2027-01-02). */
+.item-panel:not(.has-item) { display: flex; flex-direction: column; }
+.item-panel:not(.has-item) > .panel-body { flex: 1; display: grid; }
 .waiting-dots { margin: auto; display: inline-flex; gap: 7px; padding: 10px; }
 .waiting-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
 @media (prefers-reduced-motion: no-preference) {

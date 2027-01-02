@@ -163,6 +163,13 @@ export function measure({ locked }: MeasureOptions): Problem[] {
     if (visible(toast) && boxes.some((b) => getComputedStyle(b).backgroundColor === getComputedStyle(toast).backgroundColor)) add('low-contrast', 'the message', 'has the same colour as the boxes behind it');
   }
 
+  // --- The empty item box: its dots in the middle (Discord suggestion, 2027-01-02)
+  for (const dots of document.querySelectorAll('.item-panel .waiting-dots')) {
+    const [d, b] = [dots, dots.closest('.item-panel')!].map((e) => e.getBoundingClientRect()) as [DOMRect, DOMRect];
+    const off = Math.max(Math.abs(d.left + d.right - b.left - b.right), Math.abs(d.top + d.bottom - b.top - b.bottom)) / 2;
+    if (visible(dots) && off > 3) add('uneven', "the empty item box's dots", `${px(off)} from its middle`);
+  }
+
   // --- An open list stands right under its field: one of their sides lines up (Discord suggestion, 2027-01-02)
   for (const list of document.querySelectorAll('.picker-list, .ps-pop')) {
     const field = list.parentElement?.querySelector(':scope > [aria-expanded=true]');

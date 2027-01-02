@@ -76,6 +76,9 @@ button.blessing-line { display: block; width: 100%; margin-top: 6px; padding: 3p
 @container (min-width: 290px) { .blessing-chip { flex-direction: row; gap: 4px; min-height: 20px; } }
 .blessing-chip.empty { border: 1px dashed var(--border-strong); color: var(--muted); }
 .blessing-chip img { flex: none; width: 15px; height: 15px; object-fit: contain; image-rendering: pixelated; }
+/* The game's white signs are 8 by 8: twice that, and dark on a light page. */
+.blessing-chip img.tag-sign { width: 16px; height: 16px; }
+:root[data-theme='light'] .blessing-chip img.tag-sign { filter: brightness(0.2); }
 .blessing-line:hover, .blessing-line.open { border-color: var(--accent); }
 /* Not on phones: there the popout is a sheet at the bottom, and this put its first slots and its ✕ above the screen. */
 @media (min-width: 821px) { .blessing-host .slot-popout { top: -40px; } }

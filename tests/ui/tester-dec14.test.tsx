@@ -83,7 +83,7 @@ describe('the Build page', () => {
   it('with "Only show it" set, a click shows the item and puts nothing in the bag; the list says what clicks do', async () => {
     setSettings({ itemClick: 'none' });
     await start();
-    expect(document.body.textContent).toMatch(/Click: details only · Ctrl\+click: into the bag · Shift\+click: onto the cursor/);
+    expect(screen.getByTitle(/Click: details only · Ctrl\+click: into the bag · Shift\+click: onto the cursor/).textContent).toMatch(/^\d+ of \d+$/);
     fireEvent.click(row('Rock'));
     expect(cellsOf('Rock')).toHaveLength(0);
     expect(within(box()!).getByRole('complementary', { name: 'Item details' }).textContent).toMatch(/Rock/);

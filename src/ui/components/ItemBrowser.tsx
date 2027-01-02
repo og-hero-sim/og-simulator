@@ -55,7 +55,7 @@ interface Props {
   classLocked?: boolean;
   /** Heroes offered in the hero filter (left out: every hero), with their portraits. */
   heroOptions?: HeroOption[];
-  /** Number keys 1 … 9, 0 put the list's first ten items on the cursor (user, 2026-11-24): only where it's on screen. */
+  /** Number keys 1 … 9, 0 put the list's first ten items on the cursor (user, 2026-11-24): only where it's on screen, and only when set (owner, 2027-01-02). */
   numberKeys?: boolean;
   /** The Stats tab (left out: no tab); `changed` marks it while stats are typed over. */
   stats?: { changed: boolean; body: ReactNode };
@@ -100,15 +100,10 @@ function useNumberKeys(on: boolean, rows: { current: (DragItem | null)[] }) {
   }, [on, rows]);
 }
 const CLICK_WORDS: Record<ItemClick, string> = { place: 'into the bag', hold: 'onto the cursor', none: 'details only' };
-/** What clicks do, as set (Settings › Item list). */
-function ClickHint() {
-  const c = useSettings().itemClick;
+/** What clicks do, as set (Settings › Item list): the tooltip of the list's count (Discord suggestion, 2027-01-02: no text for it on the page). */
+function clickHint(c: ItemClick): string {
   const [ctrl, shift] = otherClicks(c);
-  return (
-    <span title="Change it in Settings › Item list">
-      Click: {CLICK_WORDS[c]} · Ctrl+click: {CLICK_WORDS[ctrl]} · Shift+click: {CLICK_WORDS[shift]}
-    </span>
-  );
+  return `Click: ${CLICK_WORDS[c]} · Ctrl+click: ${CLICK_WORDS[ctrl]} · Shift+click: ${CLICK_WORDS[shift]}. Change it in Settings › Item list.`;
 }
 
 /** Shift+click shouldn't select the page's text. */
@@ -256,7 +251,7 @@ export function ItemBrowser({ data, supplyIds, onPick, onEdit, onHover, onShow, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [f, classLocked, heroClass, heroOptions]);
   const sfx = lockCls(sf);
-  const { abbrevSearch: abbrev, shopCosts } = useSettings();
+  const { abbrevSearch: abbrev, shopCosts, itemClick } = useSettings();
   const phone = useMedia(PHONE);
   const shown = useMemo(() => {
     const only = fx.hero ? heroOptions?.find((h) => h.id === fx.hero)?.only : undefined;
@@ -315,14 +310,8 @@ export function ItemBrowser({ data, supplyIds, onPick, onEdit, onHover, onShow, 
       ) : (
         <>
           <Filters f={fx} set={set} tags={tags} data={data} classLocked={classLocked} heroOptions={heroOptions} />
-          <div className="small muted">
-            {shown.length} of {entries.length}. {onShow ? (
-              <>
-                {phone ? 'Tap one to put it in the bag, or drag it in.' : <><ClickHint />. Or drag it in{numberKeys ? ', or press its number' : ''}.</>}
-              </>
-            ) : (
-              `Click one to put it in the bag, or drag it onto the bag or the storage${numberKeys ? '; or press its number, then click where it goes' : ''}.`
-            )}
+          <div className="small muted" title={phone ? undefined : onShow ? clickHint(itemClick) : 'Click an item to put it in the bag, or drag it there'}>
+            {shown.length} of {entries.length}
           </div>
           <ItemRows compact={view === 'compact'} most={most} costs={shopCosts} fit={alwaysFit}>
             {shown.map((e, i) => (

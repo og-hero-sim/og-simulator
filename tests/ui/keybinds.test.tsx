@@ -85,7 +85,7 @@ describe('Settings › Keybinds and the app shortcuts', () => {
     expect(s.getSettings().sidebarHidden).toBe(false);
     fireEvent.keyDown(window, { key: ',', code: 'Comma', altKey: true });
     const card = within(screen.getByRole('dialog', { name: 'Settings' })).getByRole('region', { name: 'Keybinds' });
-    for (const a of KEY_ACTIONS) expect(within(card).getByRole('group', { name: a.label })).toBeTruthy();
+    for (const a of KEY_ACTIONS.filter((x) => x.group !== 'Item list')) expect(within(card).getByRole('group', { name: a.label })).toBeTruthy();
     const rotate = within(card).getByRole('group', { name: 'Turn (also while dragging)' });
     fireEvent.click(within(rotate).getByRole('button', { name: /Add a key/ }));
     act(() => void fireEvent.keyDown(window, { key: 'r', code: 'KeyR' }));

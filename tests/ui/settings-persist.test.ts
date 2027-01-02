@@ -89,6 +89,7 @@ describe('settings persist across updates', () => {
       showSelectedName: false,
       shopCosts: true,
       messagePlace: 'bottom',
+      numberKeys: true,
       battleAnimations: true,
       animationSpeed: 0.25,
       dotShape: 'diamond',

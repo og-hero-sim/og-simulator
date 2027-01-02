@@ -502,7 +502,7 @@
 
 - id: creature_weapon_dmg
   name: "[Creature] DMG"
-  icon: items/friendly_dog.png
+  icon: 07_UI/Icon/ItemTag/T_UI_Icon_ItemTag_Pet.png
   kind: common
   effect_text: "[Creature] DMG"
   target_tags: [creature]
@@ -518,7 +518,7 @@
 
 - id: sword_weapon_dmg
   name: "[Sword] DMG"
-  icon: items/longsword.png
+  icon: 07_UI/Icon/ItemTag/T_UI_Icon_ItemTag_Sword.png
   kind: class
   class: warrior
   effect_text: "[Sword] DMG"
@@ -534,7 +534,7 @@
 
 - id: blunted_weapon_dmg
   name: "[Blunted] DMG"
-  icon: items/club.png
+  icon: 07_UI/Icon/ItemTag/T_UI_Icon_ItemTag_Blunt.png
   kind: class
   class: warrior
   effect_text: "[Blunted] DMG"
@@ -551,7 +551,7 @@
 
 - id: spear_weapon_dmg
   name: "[Spear] DMG"
-  icon: items/lance.png
+  icon: 07_UI/Icon/ItemTag/T_UI_Icon_ItemTag_Spear.png
   kind: class
   class: warrior
   effect_text: "[Spear] DMG"
@@ -568,7 +568,7 @@
 
 - id: crossbow_weapon_dmg
   name: "[Crossbow] DMG"
-  icon: items/crossbow.png
+  icon: 07_UI/Icon/ItemTag/T_UI_Icon_ItemTag_Crossbow.png
   kind: class
   class: ranger
   effect_text: "[Crossbow] DMG"
@@ -585,7 +585,7 @@
 
 - id: bow_weapon_dmg
   name: "[Bow] DMG"
-  icon: items/training_bow.png
+  icon: 07_UI/Icon/ItemTag/T_UI_Icon_ItemTag_Bow.png
   kind: class
   class: ranger
   effect_text: "[Bow] DMG"
@@ -602,7 +602,7 @@
 
 - id: rock_trap_weapon_dmg
   name: "[Stone], [Trap] DMG"
-  icon: items/bear_trap.png
+  icon: 07_UI/Icon/ItemTag/T_UI_Icon_ItemTag_Trap.png
   kind: class
   class: ranger
   effect_text: "[Stone], [Trap] DMG"
@@ -618,7 +618,7 @@
 
 - id: fire_magic_dmg
   name: "[Fire] Magic DMG"
-  icon: items/beginner_magic_fire_bolt.png
+  icon: 07_UI/Icon/ItemTag/T_UI_Icon_ItemTag_Flame.png
   kind: class
   class: wizard
   effect_text: "[Fire] Magic DMG"
@@ -632,7 +632,7 @@
 
 - id: ice_magic_dmg
   name: "[Ice] Magic DMG"
-  icon: items/beginner_magic_ice_beat.png
+  icon: 07_UI/Icon/ItemTag/T_UI_Icon_ItemTag_Ice.png
   kind: class
   class: wizard
   effect_text: "[Ice] Magic DMG"
@@ -646,7 +646,7 @@
 
 - id: lightning_magic_dmg
   name: "[Lightning] Magic DMG"
-  icon: items/intermediate_magic_spark.png
+  icon: 07_UI/Icon/ItemTag/T_UI_Icon_ItemTag_Electric.png
   kind: class
   class: wizard
   effect_text: "[Lightning] Magic DMG"
@@ -767,7 +767,7 @@
 
 - id: kai_sword_weapon_dmg
   name: "[Sword] DMG"
-  icon: items/longsword.png
+  icon: 07_UI/Icon/ItemTag/T_UI_Icon_ItemTag_Sword.png
   kind: unique
   hero: kai
   effect_text: "[Sword] DMG …"
@@ -784,7 +784,7 @@
 
 - id: spearman_spear_weapon_dmg
   name: "[Spear] DMG"
-  icon: items/lance.png
+  icon: 07_UI/Icon/ItemTag/T_UI_Icon_ItemTag_Spear.png
   kind: unique
   hero: spearman
   effect_text: "[Spear] DMG …"
@@ -801,7 +801,7 @@
 
 - id: erwen_bow_dmg
   name: "[Bow] DMG"
-  icon: items/training_bow.png
+  icon: 07_UI/Icon/ItemTag/T_UI_Icon_ItemTag_Bow.png
   kind: unique
   hero: erwen
   effect_text: "[Bow] DMG …"
@@ -815,7 +815,7 @@
 
 - id: sniper_crossbow_weapon_dmg
   name: "[Crossbow] DMG"
-  icon: items/crossbow.png
+  icon: 07_UI/Icon/ItemTag/T_UI_Icon_ItemTag_Crossbow.png
   kind: unique
   hero: sniper
   effect_text: "[Crossbow] DMG …"
@@ -832,7 +832,7 @@
 
 - id: spark_lightning_magic_dmg
   name: "[Lightning] Magic DMG"
-  icon: items/intermediate_magic_spark.png
+  icon: 07_UI/Icon/ItemTag/T_UI_Icon_ItemTag_Electric.png
   kind: unique
   hero: spark
   effect_text: "[Lightning] Magic DMG …"
@@ -846,7 +846,7 @@
 
 - id: fire_mage_fire_magic_dmg
   name: "[Fire] Magic DMG"
-  icon: items/beginner_magic_fire_bolt.png
+  icon: 07_UI/Icon/ItemTag/T_UI_Icon_ItemTag_Flame.png
   kind: unique
   hero: fire_mage
   effect_text: "[Fire] Magic DMG …"
@@ -860,7 +860,7 @@
 
 - id: ice_mage_ice_magic_dmg
   name: "[Ice] Magic DMG"
-  icon: items/beginner_magic_ice_beat.png
+  icon: 07_UI/Icon/ItemTag/T_UI_Icon_ItemTag_Ice.png
   kind: unique
   hero: ice_mage
   effect_text: "[Ice] Magic DMG …"

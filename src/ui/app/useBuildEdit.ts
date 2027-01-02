@@ -5,7 +5,7 @@ import type { GameData } from '../../engine/loader';
 import type { EnemyBuild, Profile } from '../../engine/model';
 import { writeAccount, writeBuild } from '../../engine/saves';
 import { type UiLayout, withEnemyBuild, withIds } from '../state/layoutOps';
-import { unmaxProfile } from '../state/maxAll';
+import { maxedProfile, unmaxProfile } from '../state/maxAll';
 import { DEFAULT_PROFILE } from './defaultProfile';
 import type { Loadouts } from './useLoadouts';
 import type { Messages } from './useMessages';
@@ -107,12 +107,13 @@ export function useBuildEdit({ data, saves, loadouts, messages: { say, setMessag
     ...(layout.bag ? { bag: structuredClone(layout.bag) } : {}),
     ...(layout.enhanced_cells ? { enhanced_cells: structuredClone(layout.enhanced_cells) } : {}),
   });
-  /** A saved build as an enemy build: its bag, and my account with the build's setup put in. */
+  /** A saved build as an enemy build: its bag, and my account with the build's setup put in, at max stars while Max everything is on, like my own side (a player's report, 2027-01-02). */
   const layoutAsBuild = async (name: string): Promise<EnemyBuild> => {
     const l = (await loadBuild(name)).layout;
+    const mine = applySetup(account ?? DEFAULT_PROFILE, l.setup);
     return {
       source_layout: name,
-      profile: applySetup(account ?? DEFAULT_PROFILE, l.setup),
+      profile: maxAll ? maxedProfile(data!, mine) : mine,
       placements: l.placements,
       ...(l.bag ? { bag: l.bag } : {}),
       ...(l.enhanced_cells ? { enhanced_cells: l.enhanced_cells } : {}),

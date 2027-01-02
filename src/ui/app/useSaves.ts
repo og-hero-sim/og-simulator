@@ -151,8 +151,8 @@ export function useSaves({ store, game: { snap, data, dataRef }, messages: { say
         setLayout(withIds(a.layout));
         setLayoutName(draft.name);
         setLayoutDirty(true);
-        const when = draft.at ? new Date(draft.at).toLocaleString() : 'earlier';
-        say(`Brought back your unsaved changes${draft.name ? ` to "${draft.name}"` : ''} (${when}).`, false, {
+        const when = draft.at ? new Date(draft.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+        say(`Brought back your unsaved changes${draft.name ? ` to "${draft.name}"` : ''}`, false, {
           label: 'Discard them',
           run: () => {
             writeDraft(null);
@@ -160,7 +160,7 @@ export function useSaves({ store, game: { snap, data, dataRef }, messages: { say
             else openTemp();
             setMessage(null);
           },
-        });
+        }, when && `From ${when}`);
       } else {
         const last = lastBuild.get();
         const pick = last && names.includes(last) ? last : last !== TEMP_BUILD && names.includes('example') ? 'example' : null;

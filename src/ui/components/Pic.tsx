@@ -15,6 +15,13 @@ export const Lock = ({ className }: { className: string }) => (
   </svg>
 );
 
+/** The pin that keeps an item's details open, in the colour of the text (Discord suggestion, 2027-01-02: the red one looked out of place). */
+export const PinIcon = () => (
+  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+    <path d="M5 1.5h6v1.6l-1 .8v3.2l2.2 2.1v1.5H8.7V14L8 15l-.7-1v-3.3H3.8V9.2L6 7.1V3.9l-1-.8z" fill="currentColor" />
+  </svg>
+);
+
 /** A picture greyed with a faded lock when `locked` (not owned; the same look as locked choices in the pickers). */
 export function LockPic({ locked, ...p }: { locked: boolean; icon?: string; src?: string; size?: number; alt?: string }) {
   if (!locked) return <Pic {...p} />;

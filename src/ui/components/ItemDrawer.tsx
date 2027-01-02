@@ -13,7 +13,7 @@ import type { ItemEffect } from '../../engine/model';
 import { formatShown } from '../../engine/numbers';
 import { type ItemFinalStats, type PctStat, cooldownWithHaste } from '../../engine/stats';
 import { imageUrl } from '../staticData';
-import { LockPic } from './Pic';
+import { LockPic, PinIcon } from './Pic';
 import { remember, remembered } from '../remember';
 import { cap } from '../words';
 
@@ -426,7 +426,7 @@ export function ItemDrawer({ s, syn, start, names, image, worth, look, note, onC
         </div>
         {onPin && (
           <button className={`idr-pin${pinned ? ' on' : ''}`} aria-pressed={pinned} aria-label={pinned ? `Unpin ${s.name}` : `Pin ${s.name} to compare`} title={pinned ? 'Unpin' : 'Pin it here to compare with the items you hover'} onClick={onPin}>
-            📌
+            <PinIcon />
           </button>
         )}
         {onClose && (
