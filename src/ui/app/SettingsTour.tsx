@@ -107,7 +107,7 @@ function stepsOf(s: Settings, heroes: readonly string[], phone: boolean): Step[]
     ),
   });
   const slide = (animatePlacing: boolean): Choice => ({
-    label: animatePlacing ? 'Slide into place' : 'Are there at once',
+    label: animatePlacing ? 'Slide into place' : 'Appear at once',
     set: { animatePlacing },
     on: s.animatePlacing === animatePlacing,
     demo: (
@@ -165,7 +165,7 @@ function stepsOf(s: Settings, heroes: readonly string[], phone: boolean): Step[]
       })),
     },
     { title: 'Turning items', text: 'How an item in the bag turns.', choices: [turn(false), turn(true)] },
-    { title: 'Dropped items', text: 'What an item does when you let go of it over the bag.', choices: [slide(false), slide(true)] },
+    { title: 'Dropped items', text: 'When you let go of an item over the bag.', choices: [slide(false), slide(true)] },
     { title: 'Battle animations', text: 'What a battle shows when it has run.', choices: [battle(false), battle(true)] },
   ];
 }

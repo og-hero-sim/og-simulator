@@ -49,13 +49,14 @@
 .st-fight i { height: 5px; border-radius: 3px; background: var(--ok); transform-origin: left; }
 .st-fight .foe i { background: var(--error); transform: scaleX(0.4); }
 .st-result { flex-direction: column; gap: 4px; }
-.st-result b { color: var(--ok); font-size: 18px; }
+.st-result b { color: var(--ok); font-size: calc(18px * var(--fs, 1)); }
 
 @media (max-width: 640px) {
-  /* Room for two lines on every step, so the buttons stay where they are. */
-  .st-text { min-height: 2.9em; }
   .st-choices { gap: 8px; }
   .st-choice { padding: 6px; }
+  .st-rarity { gap: 6px; }
+  .st-rarity span { width: 36px; height: 36px; }
+  .st-rarity img { width: 28px; height: 28px; }
 }
 
 /* Without movement (the player's system setting) every example stands at its end. */

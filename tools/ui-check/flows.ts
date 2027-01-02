@@ -416,6 +416,16 @@ async function tryOpponent(page: Page, screen: Screen, take: Take) {
   await foe.waitFor();
   await take('battle-arena');
   const extra: Problem[] = [];
+  // An item taken out here to try that: Keep it / Undo come into the row of buttons, so what's under the bag stays (tester, 2027-01-01).
+  const side = page.locator('.panel:visible', { has: foe });
+  const top = async () => (await foe.boundingBox())!.y + (await page.evaluate(() => scrollY));
+  const was = await top();
+  await side.locator('.bag .item-cell').last().click();
+  const undo = side.getByRole('button', { name: 'Undo' });
+  await page.keyboard.press('Delete');
+  if (Math.abs((await top()) - was) > 1) extra.push({ rule: 'shifts', what: 'trying something in a bag on the Battle page', detail: `what is under the bag moved by ${Math.round((await top()) - was)}px` });
+  await take('battle-try-out', { extra: extra.splice(0) });
+  await undo.click();
   const groups = await foe.locator('.slot-tiles').count();
   for (let i = 0; i < groups; i++) {
     const tiles = foe.locator('.slot-tiles').nth(i);

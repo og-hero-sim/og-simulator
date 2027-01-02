@@ -37,10 +37,12 @@
 :is(.rp-tile, .rp-weapon):focus { outline: none; }
 .rp-item:is(.open, :has(:focus-visible)) .rp-tile, .rp-weapon:is(.open, :focus-visible) { box-shadow: inset 0 0 0 2px var(--accent); }
 .rp-card { position: absolute; inset: 0; z-index: 7; display: flex; flex-direction: column; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 8px; background: var(--panel-2); font-size: calc(12.5px * var(--fs, 1)); }
+/* What's under the card would only flicker at its edges. */
+.rp-body:has(> .rp-card) > :not(.rp-card) { visibility: hidden; }
 .rp-card-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .rp-card-head b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rp-card-head .thumb { flex: none; }
-.rp-card-head button { flex: none; padding: 0 4px; }
+.rp-card-head button { flex: none; padding: 0 4px; text-decoration: none; }
 .rp-card dl { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; margin: 0; }
 .rp-card dl > div { display: flex; justify-content: space-between; gap: 8px; line-height: 1.2; white-space: nowrap; }
 .rp-card dt { color: var(--muted); }
