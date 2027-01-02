@@ -1,5 +1,5 @@
 /** A page's boxes where the player put them (the Build page, the puzzles): measuring the page, each box's place, and arranging mode. */
-import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { type BoxId, type Node, placeBoxes, usualPlaces, usualPuzzlePlaces } from '../arrange';
 import { useFolded } from '../components/Panel';
 import type { BoxView } from '../components/SlotTiles';
@@ -19,18 +19,25 @@ interface Arranging {
 /** A page's boxes where the player put them (arrange.ts): each gets its place in px, so the page always fits. */
 function useBoxPlaces({ arranged, folded, begin }: Arranging) {
   const [arranging, setArranging] = useState(false);
-  // As state, not a ref: after a reload the page only appears once its data is loaded, and must be measured then.
-  const [el, page] = useState<HTMLDivElement | null>(null);
+  const el = useRef<HTMLDivElement | null>(null);
+  const on = useRef(false);
+  on.current = !!arranged;
+  const stop = useRef<(() => void) | null>(null);
   const [pageRoom, setPageRoom] = useState<{ w: number; h: number } | null>(null);
-  const measured = arranged ? el : null;
-  useLayoutEffect(() => {
-    if (!measured) return;
-    const read = () => setPageRoom((p) => (p && p.w === measured.clientWidth && p.h === measured.clientHeight ? p : { w: measured.clientWidth, h: measured.clientHeight }));
+  const measure = useCallback(() => {
+    stop.current?.();
+    stop.current = null;
+    const box = on.current ? el.current : null;
+    if (!box) return;
+    const read = () => setPageRoom((p) => (p && p.w === box.clientWidth && p.h === box.clientHeight ? p : { w: box.clientWidth, h: box.clientHeight }));
     read();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
-    ro?.observe(measured);
-    return () => ro?.disconnect();
-  }, [measured]);
+    ro?.observe(box);
+    stop.current = () => ro?.disconnect();
+  }, []);
+  // Measured when the page appears (after a reload, only once its data is loaded) and when arranging starts. Nothing is drawn twice for a page that isn't arranged.
+  const page = useCallback((box: HTMLDivElement | null) => ((el.current = box), measure()), [measure]);
+  useLayoutEffect(measure, [measure, !!arranged]);
   const places = useMemo(() => (arranged && pageRoom ? placeBoxes(arranged, pageRoom.w, pageRoom.h, folded).boxes : null), [arranged, pageRoom, folded]);
   // Escape and going to another page end the arranging.
   useEffect(() => {
@@ -46,7 +53,7 @@ function useBoxPlaces({ arranged, folded, begin }: Arranging) {
     return b ? { left: b.x, top: b.y, width: b.w, height: b.h } : undefined;
   };
   const startArranging = () => {
-    begin(el);
+    begin(el.current);
     setArranging(true);
   };
   return { arranging, setArranging, arranged, page, pageRoom, folded, places, placeOf, startArranging };

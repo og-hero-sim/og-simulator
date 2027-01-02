@@ -377,7 +377,8 @@ export async function arrangedPuzzles(page: Page, screen: Screen, take: Take) {
       await page.waitForTimeout(250);
     };
     if (moved === 'items') await grab('Move Items', (f) => [f.x + 4, f.y + f.height / 2], '.puzzle-frame');
-    await grab('Move Breakdown and item', (b) => [b.x + b.width - 12, b.y + b.height / 2], '.puzzle-bag');
+    // Four columns only where there's room for them: in a smaller window the shop's pictures would get too small to see.
+    if (moved !== 'items' || screen.width >= 1700) await grab('Move Breakdown and item', (b) => [b.x + b.width - 12, b.y + b.height / 2], '.puzzle-bag');
     await page.getByRole('button', { name: 'Done', exact: true }).click();
     await take(`arranged-${name}`, { locked: true });
     await page.locator('.puzzle-bag').locator('.item-cell, .stored-item').first().click();
