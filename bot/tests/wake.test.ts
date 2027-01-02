@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../src/config';
 import { Bot } from '../src/discord';
 import { Store } from '../src/store';
+import { creditLine } from '../src/suggested-by';
 import { Waker, wakeBy, type WakePlace } from '../src/wake';
 
 const cfg = loadConfig();
@@ -70,6 +71,11 @@ describe('the suggestions forum', () => {
   };
   it('a new post or reply wakes Claude', async () => {
     expect(await say({})).toEqual([['suggestions']]);
+  });
+  it('so does a post the bot made for a player, but only one of its own', async () => {
+    const content = `${creditLine('Tocorn', '55')} in #ask-claude`;
+    expect(await say({ author: { id: 'bot', bot: true }, content })).toEqual([['suggestions']]);
+    expect(await say({ author: { id: 'other', bot: true }, content })).toEqual([]);
   });
   it('the bot itself, renamed posts and other channels do not', async () => {
     expect(await say({ author: { id: 'bot', bot: true } })).toEqual([]);

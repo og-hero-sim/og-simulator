@@ -22,6 +22,7 @@ import { ladderCommand, suggestLadder } from './ladder-discord';
 import { type ModAction, changeText, explainLine, explainModal, loadTexts, parseExplainModal, parseModButton, parseTextModal, reviewButtons, reviewLine, runCommand, textModal, withoutReviewLines } from './mod';
 import { SuggestionBoard } from './suggestion-board';
 import { CLEAR } from './suggestions-done';
+import { suggestedBy } from './suggested-by';
 import { Tickets } from './tickets-discord';
 import { errorText } from './words';
 
@@ -70,9 +71,12 @@ export class Bot {
   async onMessage(m: Message): Promise<void> {
     const finished = this.board.onMessage(m);
     if (finished) return finished;
+    const inForum = !m.system && !!this.ctx.suggestionsForum?.has(m.channel as { parentId?: string | null });
+    // A post made for a player from #ask-claude is news like a player's own.
+    if (inForum && m.author.id === this.ctx.client.user?.id && suggestedBy(m.content)) return this.ctx.waker?.soon('suggestions');
     if (m.author.bot) return;
     if (this.ctx.videos?.onMessage(m)) return;
-    if (!m.system && this.ctx.suggestionsForum?.has(m.channel as { parentId?: string | null })) return this.ctx.waker?.soon('suggestions');
+    if (inForum) return this.ctx.waker?.soon('suggestions');
     if (await this.ctx.ask?.onMessage(m)) return;
     return this.tickets.onMessage(m);
   }

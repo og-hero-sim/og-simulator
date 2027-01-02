@@ -5,6 +5,7 @@ import { loadConfig } from '../src/config';
 import { Bot } from '../src/discord';
 import { leaderboardView } from '../src/leaderboard';
 import { Store } from '../src/store';
+import { creditLine } from '../src/suggested-by';
 import { discordForum } from '../src/suggestions-discord';
 import { slash } from './helpers';
 
@@ -13,7 +14,7 @@ const ANA = '100001';
 const BEN = '100002';
 const id = (n: number) => `15000000000000${String(n).padStart(4, '0')}`;
 
-interface Post { id: string; author: string; thumbs: string[] }
+interface Post { id: string; author: string; thumbs: string[]; text?: string }
 interface Entry { id: string; type: AuditLogEvent; by: string; post: string; name?: string; kind?: number }
 
 /** A pretend server: a forum, an audit log (pages of 100, newest first) and a leaderboard channel. */
@@ -34,7 +35,7 @@ function setup(o: { posts?: Post[]; log?: Entry[]; ownerThumb?: boolean; store?:
   };
   const thread = (p: Post) => {
     const reactions = new Collection(p.thumbs.length ? [['👍', { emoji: { name: '👍' }, me: p.thumbs.includes('bot'), users: { fetch: async () => new Collection(p.thumbs.map((u) => [u, {}])) } }]] : []);
-    return { id: p.id, name: `Idea ${p.id.slice(-1)}`, guildId: 'g', parentId: 'forum', ownerId: p.author, messages: { fetch: async () => ({ reactions: { cache: reactions } }) } };
+    return { id: p.id, name: `Idea ${p.id.slice(-1)}`, guildId: 'g', parentId: 'forum', ownerId: p.author, messages: { fetch: async () => ({ content: p.text ?? '', reactions: { cache: reactions } }) } };
   };
   const forumChannel = {
     id: 'forum', guild,
@@ -63,6 +64,13 @@ const del = (n: number, post: string, by = OWNER, more: Partial<Entry> = {}): En
 const made = (n: number, post: string, by: string): Entry => ({ id: String(n), type: AuditLogEvent.ThreadCreate, by, post });
 
 describe('suggestion leaderboard', () => {
+  it('counts a post the bot made in #ask-claude for the player it is from, also when it is deleted', async () => {
+    const s = setup({ posts: [{ id: id(1), author: 'bot', thumbs: ['bot'], text: `${creditLine('Ben', BEN)} in #ask-claude` }, { id: id(2), author: 'bot', thumbs: ['bot'], text: 'Welcome' }], log: [made(1, id(3), 'bot'), del(2, id(3))] });
+    await s.type('leaderboard channel', { channel: '777777' });
+    expect(s.board.sent[0]!.content).toContain('🥇 **Ben**: 1');
+    expect(s.store.suggestions().map((p) => p.author_id).sort()).toEqual([BEN, null, null].sort());
+  });
+
   it("counts finished posts, the owner's 👍 and posts the owner deleted, and leaves the owner off", async () => {
     const s = setup({
       posts: [{ id: id(1), author: ANA, thumbs: ['bot'] }, { id: id(2), author: ANA, thumbs: [OWNER] }, { id: id(3), author: ANA, thumbs: [BEN] }, { id: id(4), author: OWNER, thumbs: ['bot'] }],
