@@ -80,7 +80,8 @@ async function visit(screen: Screen, storage: Record<string, string>, flow: type
     const problems = [...extra, ...(await look(page, locked)), ...errors.splice(0).map((m): Problem => ({ rule: 'page-error', what: m.slice(0, 80), detail: 'in the console' }))];
     found.set(`${screen.name}/${name}`, problems);
     if (process.env.UI_CHECK_TIMES) console.log(`${screen.name}/${name}: measured in ${Date.now() - began} ms`);
-    await page.screenshot({ path: join(out, `${screen.name}-${name}.png`) });
+    // The 15 s above are for what a player does; on a busy computer the picture itself can take longer (2027-01-02).
+    await page.screenshot({ path: join(out, `${screen.name}-${name}.png`), timeout: 60_000 });
   };
   let stopped = false;
   let clock: NodeJS.Timeout | undefined;

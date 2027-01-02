@@ -792,6 +792,8 @@ export async function animations(page: Page, screen: Screen, take: Take) {
   await take('animations-playing', { extra: extra.splice(0) });
   await page.getByRole('button', { name: 'Pause' }).click();
   const height = (await replay.boundingBox())!.height;
+  // It played on while its picture was taken: back from the end, where there is no next moment.
+  await at(0.2);
   await page.getByRole('button', { name: 'Next moment' }).click();
   await take('animations-step');
   for (const part of [0.3, 0.7, 0.995]) {
