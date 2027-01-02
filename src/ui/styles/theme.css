@@ -124,7 +124,8 @@ button.hero-name, button.hero-name:hover { padding: 0; background: none; border:
 .ps-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ps-tag { flex: none; font-size: calc(11px * var(--fs, 1)); color: var(--muted); background: var(--panel-2); border-radius: 999px; padding: 1px 7px; }
 .ps-caret { flex: none; color: var(--muted); font-size: calc(11px * var(--fs, 1)); }
-.ps-pop { position: absolute; z-index: 60; top: calc(100% + 4px); left: 0; min-width: 100%; width: max-content; max-width: min(380px, 90vw); background: var(--panel); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); box-shadow: var(--shadow); padding: 4px; }
+/* Fixed from its first moment: standing in the box, its search field scrolled the box under the pointer, and the list closed by itself (2027-01-02). */
+.ps-pop { position: fixed; z-index: 60; width: max-content; max-width: min(380px, 90vw); background: var(--panel); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); box-shadow: var(--shadow); padding: 4px; }
 .ps-search { width: 100%; box-sizing: border-box; margin-bottom: 4px; }
 .ps-list { max-height: 320px; overflow-y: auto; overscroll-behavior: contain; }
 .ps-group { font-size: calc(11px * var(--fs, 1)); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); padding: 6px 8px 2px; }

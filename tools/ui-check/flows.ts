@@ -1319,6 +1319,17 @@ export async function gearList(page: Page, screen: Screen, take: Take) {
   await page.waitForSelector('.bag .item-cell', { state: 'attached' });
   if (screen.phone) await page.locator('nav.steps button', { hasText: 'Gear' }).click();
   await take('build-gear-list', { locked: screen.locked, extra: screen.locked ? await fillsWindow(page) : [] });
+  // Opening a list leaves the box where it is: it scrolled away from under the pointer, and the list closed by itself (2027-01-02).
+  const list = page.locator('.build-gear');
+  if (screen.locked && (await list.evaluate((el) => (el.scrollTop = 20))) && (await list.evaluate((el) => el.scrollTop)) === 20) {
+    const at = (await page.locator('.setup-gear .ps-button').first().boundingBox())!;
+    await page.mouse.click(at.x + 30, at.y + 8);
+    await page.getByRole('option', { name: 'Meteor Hammer' }).first().waitFor();
+    const after = await list.evaluate((el) => el.scrollTop);
+    await take('build-gear-list-open', { extra: after === 20 ? [] : [{ rule: 'jumps', what: 'the Gear box when its list opens', detail: `scrolled from 20 to ${after}px` }] });
+    await page.keyboard.press('Escape');
+    await list.evaluate((el) => (el.scrollTop = 0));
+  }
   // An artifact that's owned says what it gives (Discord suggestion, 2027-01-02: the words left the box on a phone).
   const gear = page.locator('.setup-gear');
   for (const weapon of ['Meteor Hammer', 'Deathrattle', 'Staff of Vitality']) {

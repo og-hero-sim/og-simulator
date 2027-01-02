@@ -285,7 +285,7 @@ export function measure({ locked }: MeasureOptions): Problem[] {
     const r = b.getBoundingClientRect();
     for (const el of row.querySelectorAll('span')) {
       if (b.contains(el) || el.contains(b) || el.closest('button') || getComputedStyle(el).position === 'absolute' || !visible(el)) continue;
-      const pop = el.closest('.slot-popout, [role=dialog], .menu'); // a popout lies over the page on purpose
+      const pop = el.closest('.slot-popout, [role=dialog], .menu, .ps-pop'); // a popout lies over the page on purpose
       if (pop && !pop.contains(b)) continue;
       for (const t of el.childNodes) {
         if (t.nodeType !== 3 || !t.textContent!.trim()) continue;
