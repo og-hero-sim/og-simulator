@@ -12,7 +12,7 @@ import type { GameData } from '../../engine/loader';
 import { formatShown } from '../../engine/numbers';
 import { coinIcon, statusIcon } from '../assets';
 import { LADDER_EVERY_MS, ago, calculating, fetchLadder } from '../state/ladder';
-import { loadLadderSearch, metricOf, metricText, saveLadderSearch, searchLadder } from '../state/ladderSearch';
+import { loadLadderSearch, metricOf, metricText, saveLadderSearch, searchLadder, searchOn } from '../state/ladderSearch';
 import { puzzleBuildCode } from '../state/puzzleCodes';
 import { BuildPics, winTone } from './ArenaPics';
 import { heroPic } from './ArenaSlots';
@@ -27,13 +27,13 @@ type Try = (league: string, entry: ArenaEntry) => void;
 export function BuildLadder({ data, onTry }: { data: GameData; onTry: Try }) {
   const [file, setFile] = useState<LadderFile | null | undefined>();
   const [failed, setFailed] = useState(false);
-  const [search, setSearch] = useState(loadLadderSearch);
-  useEffect(() => saveLadderSearch(search), [search]);
+  const [saved, setSearch] = useState(loadLadderSearch);
+  useEffect(() => saveLadderSearch(saved), [saved]);
   /** The build that's open, by code: its place can change under it. */
   const [picked, setPicked] = useState<string | null>(null);
   // Another search starts at the top of its list.
   const cards = useRef<HTMLDivElement>(null);
-  useEffect(() => void (cards.current && (cards.current.scrollTop = 0)), [search]);
+  useEffect(() => void (cards.current && (cards.current.scrollTop = 0)), [saved]);
   const [entering, setEntering] = useState(false);
   const [exporting, setExporting] = useState<ShownBuild | null>(null);
   useEffect(() => {
@@ -67,6 +67,7 @@ export function BuildLadder({ data, onTry }: { data: GameData; onTry: Try }) {
       </section>
     );
   const busy = calculating(file);
+  const search = searchOn(builds, saved);
   const found = searchLadder(data, builds, search);
   const me = builds.find((b) => b.code === picked) ?? null;
   return (
@@ -80,7 +81,7 @@ export function BuildLadder({ data, onTry }: { data: GameData; onTry: Try }) {
         </div>
       )}
       <header>
-        <LadderTools data={data} search={search} onSearch={setSearch} shown={found.length} all={builds.length} onEnter={() => setEntering(true)} />
+        <LadderTools data={data} search={search} onSearch={setSearch} shown={found.length} builds={builds} onEnter={() => setEntering(true)} />
         <span className="small muted ladder-news" title={`Every build fights every other one up to ${file.fights} times, half from each side`}>
           {`Updated ${ago(file.updated)}${failed ? " · couldn't look for new results" : ''}`}
         </span>
@@ -134,7 +135,7 @@ const Card = memo(function Card({ data, b, builds, sort, onPick, onTry, onExport
             <small>{by.name.toLowerCase()}</small>
           </span>
         )}
-        <span className="best-average" title="Elo, like in chess: a build 400 above another wins 10 fights for each one it loses. The top builds are around 2500">
+        <span className="best-average" title="Elo, like in chess: a build 400 above another wins 10 fights for each one it loses. The top builds are around 2500. Builds that win and lose against the same things count as about one opponent">
           {b.rating ?? '-'}
           <small>Elo</small>
         </span>

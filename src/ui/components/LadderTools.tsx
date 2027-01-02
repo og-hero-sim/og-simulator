@@ -1,9 +1,11 @@
-/** The build ladder's search bar: text, sorting, my Mythics and a lowest and highest for every metric (state/ladderSearch.ts). */
+/** The build ladder's search bar: text, sorting, my Mythics, what a build loses to, and a lowest and highest for every metric (state/ladderSearch.ts). */
 import { type CSSProperties, type ReactNode, useState } from 'react';
+import type { ShownBuild } from '../../engine/arena/ladder';
 import type { GameData, Gear } from '../../engine/loader';
-import { METRICS, type LadderSearch, NO_SEARCH, filtersOn, metricOf } from '../state/ladderSearch';
-import { gearPic } from './ArenaSlots';
+import { METRICS, type LadderSearch, NO_SEARCH, boxFiltersOn, filtersOn, metricOf } from '../state/ladderSearch';
+import { gearPic, heroPic } from './ArenaSlots';
 import { rarityColor } from './BagGrid';
+import { nameOf } from './LadderBuild';
 import { NumInput } from './NumInput';
 import { PicSelect } from './PicSelect';
 import { SearchInput } from './SearchInput';
@@ -16,10 +18,9 @@ const SLOTS: { slot: Gear['slot']; name: string }[] = [
   { slot: 'glove', name: 'Gloves' },
 ];
 
-export function LadderTools({ data, search, onSearch, shown, all, onEnter }: { onEnter: () => void; data: GameData; search: LadderSearch; onSearch: (s: LadderSearch) => void; shown: number; all: number }) {
+export function LadderTools({ data, search, onSearch, shown, builds, onEnter }: { onEnter: () => void; data: GameData; search: LadderSearch; onSearch: (s: LadderSearch) => void; shown: number; builds: readonly ShownBuild[] }) {
   const [open, setOpen] = useState<'mine' | 'filters' | null>(null);
   const set = (s: Partial<LadderSearch>) => onSearch({ ...search, ...s });
-  const ranges = Object.keys(search.ranges).length;
   const popout = (id: 'mine' | 'filters', name: string, on: number, title: string, children: ReactNode) => (
     <SlotHost
       tiles={
@@ -45,15 +46,27 @@ export function LadderTools({ data, search, onSearch, shown, all, onEnter }: { o
         </button>
       </span>
       {popout('mine', 'My Mythics', Number(search.mine.on), 'Only builds your Mythic gear can make', <MyMythics data={data} mine={search.mine} onMine={(mine) => set({ mine })} />)}
-      {popout('filters', 'Filters', ranges, 'A lowest and highest for every number', <Ranges ranges={search.ranges} onRanges={(r) => set({ ranges: r })} />)}
+      {popout(
+        'filters',
+        'Filters',
+        boxFiltersOn(search),
+        'What a build loses to, and a lowest and highest for every number',
+        <div className="ladder-filters">
+          <div className="ladder-loses" title="Only builds that lose more than half their fights against this one">
+            <span className="small">Loses to</span>
+            <PicSelect label="Loses to" value={search.losesTo} placeholder="Any build" options={[...builds].sort((a, b) => a.place - b.place).map((b) => ({ value: b.code, label: nameOf(data, b), src: heroPic(data.heroes.get(b.entry.hero)!), tag: `number ${b.place}` }))} onChange={(losesTo) => set({ losesTo })} />
+          </div>
+          <Ranges ranges={search.ranges} onRanges={(r) => set({ ranges: r })} />
+        </div>,
+      )}
       <button onClick={onEnter} title="Paste a build's code, set its HP and ATK, and get the command that adds it">Enter a build</button>
       {filtersOn(search) > 0 && (
         <>
-          <button onClick={() => onSearch({ ...search, text: '', ranges: NO_SEARCH.ranges, mine: { ...search.mine, on: false } })} title="Show every build again. Your Mythics stay saved">
+          <button onClick={() => onSearch({ ...search, text: '', ranges: NO_SEARCH.ranges, losesTo: NO_SEARCH.losesTo, mine: { ...search.mine, on: false } })} title="Show every build again. Your Mythics stay saved">
             Show all
           </button>
           <span className="small muted">
-            {shown} of {all}
+            {shown} of {builds.length}
           </span>
         </>
       )}
