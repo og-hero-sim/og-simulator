@@ -1,5 +1,5 @@
 /** The Item box: the details of the hovered, clicked or pinned item, and a pinned one beside it to compare. */
-import { type CSSProperties, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { ItemDrawer } from '../components/ItemDrawer';
 import { Panel } from '../components/Panel';
 import type { ItemBoxState } from './useItemBox';
@@ -22,16 +22,34 @@ export function itemBoxContents({ selected, extra, oneByOne }: Selection, { pinn
   });
 }
 
+type Contents = ReturnType<typeof itemBoxContents>;
+type DetailsOf = ReturnType<typeof useItemDetails>;
+
+/** Given `again`, an empty box shows its last item (Settings › Item list): nothing once that item is gone. */
+function useKept(contents: Contents, again: DetailsOf | null): Contents {
+  const last = useRef<string | null>(null);
+  const newest = contents.at(-1)?.key;
+  useEffect(() => {
+    if (newest) last.current = newest;
+  }, [newest]);
+  const key = again && !contents.length ? last.current : null;
+  const details = key ? again!(key) : null;
+  return key && details ? [{ key, details }] : contents;
+}
+
 /** So many items stand side by side; more are behind the arrows. */
 const SIDE_BY_SIDE = 2;
 
 interface Props {
-  contents: ReturnType<typeof itemBoxContents>;
+  contents: Contents;
+  /** An item's details, to keep showing the last one; null: an empty box shows its dots. */
+  again?: DetailsOf | null;
   itemBox: ItemBoxState;
   flashInBag: Selection['flashInBag'];
 }
 
-export function ItemBox({ contents, itemBox: { pinned, setPinned, setPeek, keepPeek }, flashInBag }: Props) {
+export function ItemBox({ contents: now, again = null, itemBox: { pinned, setPinned, setPeek, keepPeek }, flashInBag }: Props) {
+  const contents = useKept(now, again);
   const togglePin = (k: string) => setPinned((p) => (p === k ? null : k));
   const comparing = contents.length > 1;
   const many = contents.length > SIDE_BY_SIDE;

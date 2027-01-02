@@ -249,7 +249,7 @@ export function measure({ locked }: MeasureOptions): Problem[] {
     if (x < 0 || y < 0 || x >= W || y >= H) continue;
     const hidden = (['x', 'y'] as const).some((axis) => {
       const c = clipper(el, axis)?.el.getBoundingClientRect();
-      return c && (axis === 'x' ? x < c.left || x > c.right : y < c.top || y > c.bottom);
+      return c && (axis === 'x' ? x < c.left || x > c.right : y < c.top || y >= c.bottom - 2); // its frame's line, and half a pixel a scrolled box can end on
     });
     if (hidden) continue;
     const top = document.elementFromPoint(x, y);
@@ -313,7 +313,7 @@ export function measure({ locked }: MeasureOptions): Problem[] {
       const by = clipper(el, axis)?.el;
       const c = by?.getBoundingClientRect();
       // Down to the inside of its frame: a name scrolled to right behind the line along its bottom can't be seen either.
-      return c && by && (axis === 'x' ? r.left < c.left - 1 || r.right > c.right + 1 : y < c.top + by.clientTop || y >= c.top + by.clientTop + by.clientHeight);
+      return c && by && (axis === 'x' ? r.left < c.left - 1 || r.right > c.right + 1 : y < c.top + by.clientTop || y >= Math.floor(c.top + by.clientTop + by.clientHeight) - 1);
     })) continue;
     const LAYER = '.arrange-layer, [role=dialog], .menu, .item-float, .checks-pop, .tooltip, .landing, .ps-pop, .picker-list, .dialog-backdrop';
     let seen = 0;

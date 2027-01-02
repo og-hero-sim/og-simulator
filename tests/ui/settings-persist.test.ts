@@ -86,6 +86,7 @@ describe('settings persist across updates', () => {
       arenaArrangement: swapBoxes(usualPuzzlePlaces(true), 'play', 'items'),
       itemClick: 'hold',
       itemDetails: 'click',
+      keepDetails: true,
       showSelectedName: false,
       shopCosts: true,
       messagePlace: 'bottom',

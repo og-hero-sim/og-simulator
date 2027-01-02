@@ -98,6 +98,8 @@ export interface Settings {
   itemClick: ItemClick;
   /** When an item's details show in the Item box: on hover, or only on click (tester, 2026-12-14). */
   itemDetails: 'hover' | 'click';
+  /** Item details in a box of their own (arranged boxes): the last item stays there after a click away (Discord suggestion, 2027-01-02). */
+  keepDetails: boolean;
   /** Bag box: the selected item's name shows under the hint line (tester asked to hide it, user 2026-12-14: a setting, on by default). */
   showSelectedName: boolean;
   /** The item list shows what each item costs (the coin in the Items box; tester, 2026-12-28). */
@@ -196,6 +198,7 @@ export const DEFAULT_SETTINGS: Settings = { animateRotation: false, rotationMs: 
   arenaArrangement: null,
   itemClick: 'place',
   itemDetails: 'hover',
+  keepDetails: false,
   showSelectedName: true,
   shopCosts: false,
   messagePlace: 'top-right',
@@ -300,6 +303,7 @@ function fromStored(stored: Stored | null): Settings {
       arenaArrangement: readPuzzleArrangement(raw.arenaArrangement, true),
       itemClick: ITEM_CLICKS.includes(raw.itemClick as ItemClick) ? (raw.itemClick as ItemClick) : 'place',
       itemDetails: raw.itemDetails === 'click' ? 'click' : 'hover',
+      keepDetails: raw.keepDetails === true,
       showSelectedName: raw.showSelectedName !== false,
       shopCosts: raw.shopCosts === true,
       messagePlace: MESSAGE_PLACES.includes(raw.messagePlace as MessagePlace) ? (raw.messagePlace as MessagePlace) : 'top-right',
