@@ -36,10 +36,14 @@ describe('Venomous Spider spawns', () => {
     expect(synced.storage ?? []).toEqual([]);
   });
 
-  it("sack poison is x2 at 5★ and then cut by the enemy's Debuff Resist (5 x2 with 70% resist = 3)", () => {
-    const lo = combatLoadout([], 'crit_rate: 0', real, spider(5));
-    const r = runBattle(lo, ENEMY({ hp: '100B', traits: ['short_time_limit'], resistances: { all_debuff_resist: 70 } }), { durationS: 3.05, log: true, seed: 7 });
-    expect(r.log.filter((e) => e.detail?.startsWith('Venomous Spider Egg Sack #1: +'))[0]!.detail).toContain('+3 poison');
+  it('5★ doubles the Poison of the hatched spiders, not of the hatching (the owner\'s pictures, 2027-01-01: sacks 7.5 and 15, spiders 6 and 30, all with +50% Poison Inflict)', () => {
+    const at = (stars: number) => {
+      const r = runBattle(combatLoadout([], 'crit_rate: 0, poison_inflict_increase: 50', real, spider(stars)), ENEMY({ hp: '100B', traits: ['short_time_limit'] }), { durationS: 7.5, log: true, seed: 7 });
+      return ['Venomous Spider Egg Sack #1', 'Hefty Egg Sack', 'Mini Venomous Spider', 'Large Venomous Spider'].map((name) => Number(/: \+([\d.]+) poison/.exec(r.log.find((e) => e.detail?.startsWith(name) && / poison/.test(e.detail) && /: \+/.test(e.detail))?.detail ?? '')?.[1]));
+    };
+    // 7.5 lands as 8, 7, 8, 7...
+    expect(at(5)).toEqual([8, 15, 6, 30]);
+    expect(at(4)).toEqual([8, 15, 3, 15]);
   });
 });
 

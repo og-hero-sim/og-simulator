@@ -1324,7 +1324,8 @@
     - {item: hefty_egg_sack, count: 1, stars: 1, stays_as: large_venomous_spider}
     - {item: venomous_spider_egg_sack, count: 4, stars: 4}
   spawn_inflict_multiplier:
-    - {stars: 5, status: poison, factor: 2}
+    # Not the hatching: the owner's sacks say 7.5 and 15 Poison (5 and 10 with +50%), the spiders 6 and 30 (2 and 10, x2, +50%); pictures, 2027-01-01.
+    - {stars: 5, status: poison, factor: 2, by: [mini_venomous_spider, large_venomous_spider]}
   spawn_cooldown_delta:
     - {stars: 2, seconds: -2}
   source: wiki
@@ -1332,7 +1333,7 @@
   verified: false
   notes: |-
     Seen at 0★ (unowned). Ownership: [All] Total ATK +4%. "from your backpack" is likely a mistranslation of "into".
-    From the wiki: 12 Egg Sacks; 1★ +1 Hefty Egg Sack (permanent); 4★ +4 Egg Sacks; 5★ "Summoned Spiders inflict x2 Poison" (applied to everything this pet spawns, including what they hatch into). 2★ "Base Cooldown decreases by 2s": the hatched Mini and Large Venomous Spiders' cooldown (user, 2026-11-06).
+    From the wiki: 12 Egg Sacks; 1★ +1 Hefty Egg Sack (permanent); 4★ +4 Egg Sacks; 5★ "Summoned Spiders inflict x2 Poison" (the hatched spiders only, not the hatching: the owner's pictures, 2027-01-01). 2★ "Base Cooldown decreases by 2s": the hatched Mini and Large Venomous Spiders' cooldown (user, 2026-11-06).
     Owner, 2026-12-24: the Hefty Egg Sack's spider lasts across chapters and stays hatched, so big spiders add up (stays_as). A pet is used once per round, so there's a warning above one per round, or above 8 (config pets.lasting_spawns).
   corrections:
     - {field: skill.text, wiki: Immediately summons 12 Venomous Spider Egg Sacks into your backpack., source: observed, verified: true}

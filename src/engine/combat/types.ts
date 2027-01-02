@@ -1,5 +1,6 @@
 /** Runtime types for the tick-based battle (SPEC §7). */
 import type { EffectCondition, ItemEffect, ItemStatPct, ScaledValue } from '../model';
+import type { InflictFactor } from './spawns';
 import type { TraceEntry } from './trace';
 
 export type Side = 'player' | 'enemy';
@@ -47,8 +48,8 @@ export interface CombatItem {
   dotTargets: string[];
   /** Gear weapon skill (structured), if any. */
   skill: CombatSkill | null;
-  /** Status factor for what this item inflicts (pet star effects: "inflict x2 Poison"). */
-  inflictMultiplier: Record<string, number>;
+  /** Status factors for what this item, and what it hatches into, inflicts (pet star effects: "inflict x2 Poison"). */
+  inflictMultiplier: InflictFactor[];
   /** Seconds added to the Base Cooldown, kept when it hatches (pet star effects: "Base Cooldown decreases by 2s"). */
   cooldownDeltaS?: number;
   /** Extra % on statuses this item inflicts, gained in battle (add_inflict_pct). */
