@@ -6,7 +6,7 @@ import { isSpawnItem } from '../../engine/combat/spawns';
 import { type Slot, enhancerOf, toggleEnhancedCell } from '../../engine/enhanced';
 import { buildSynergyReport } from '../../engine/effects/synergy';
 import type { GameData } from '../../engine/loader';
-import { type Loadout, buildLoadout } from '../../engine/loadout';
+import { type Loadout, buildHeroIds, buildLoadout } from '../../engine/loadout';
 import type { LayoutData } from '../../engine/model';
 import { formatShown } from '../../engine/numbers';
 import { dailySeed, dayOf, encodePuzzle, puzzleCheck } from '../../engine/placement/code';
@@ -332,8 +332,9 @@ export function PuzzlePlay({ data, puzzle, shown, onSeed, say }: { data: GameDat
           <BattlePicker
             data={data}
             battles={seen.r.perRun.map((f) => (won ? { won: f.winner === 'player', text: `${f.duration.toFixed(1)}s` } : { text: formatShown(f.damage) }))}
-            run={(i) => runBattle(seen.loadout, enemy, { mode: puzzleMode(puzzle), seed: seen.r.perRun[i]!.seed })}
-            enemy={puzzle.opponent?.name ?? 'Target dummy'}
+            run={(i, watch) => runBattle(seen.loadout, enemy, { mode: puzzleMode(puzzle), seed: seen.r.perRun[i]!.seed, ...watch })}
+            heroes={buildHeroIds(seen.loadout)}
+            enemies={enemy}
           />
         </Dialog>
       )}

@@ -39,5 +39,12 @@ it('refines the score with more fights than it shows, and only then keeps it as 
   // The picker has the first 100, whatever comes after.
   fireEvent.click(screen.getByTitle(/^See the target's build/));
   expect(document.querySelectorAll('.battle-chip')).toHaveLength(100);
-  if (s.target > 0 && s.target < 1) expect(document.querySelector('.battle-chips-head')!.textContent).toBe(`${Math.round(s.target * 100)}% of 150 wonPick one of the first 100`);
+  if (s.target > 0 && s.target < 1) expect(document.querySelector('.battle-chips-head')!.textContent).toContain(`${Math.round(s.target * 100)}% of 150 wonPick one of the first 100`);
+  // The picked one plays like on the Battle page, and stays the same fight (Discord suggestion, 2027-01-02).
+  const told = () => document.querySelector('.arena-look .bd')!.textContent;
+  const before = told();
+  expect(document.querySelector('.replay')).toBeNull();
+  fireEvent.click(screen.getByRole('switch', { name: 'Battle animations' }));
+  expect(document.querySelector('.arena-look .replay')).toBeTruthy();
+  expect(told()).toBe(before);
 }, 300_000);
