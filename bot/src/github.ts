@@ -66,6 +66,11 @@ export class GitHub {
     return this.call('GET', `/pulls/${n}`);
   }
 
+  /** A review that only says something. Claude hears about reviews on a pull request it watches, not about plain comments. */
+  async reviewNote(n: number, body: string) {
+    await this.call('POST', `/pulls/${n}/reviews`, { event: 'COMMENT', body });
+  }
+
   async updatePullBody(n: number, body: string) {
     await this.call('PATCH', `/pulls/${n}`, { body });
   }

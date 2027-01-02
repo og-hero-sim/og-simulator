@@ -1,8 +1,4 @@
 /** Answering the ask-claude Discord channel (tools/ask-claude): what's unanswered, what may be sent, and improving a pasted code. */
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
 import { decodeBuildCode } from '../../src/engine/saves/buildCode';
@@ -94,21 +90,5 @@ describe("a player's build code", () => {
 
   it('says why a mode has nothing to fight', () => {
     expect(() => improve(data, openCode(data, codeOf(layout)), { section: 'endless', tries: 1, fights: 1 })).toThrow("can't be optimized yet");
-  });
-});
-
-describe.skipIf(process.platform === 'win32')('saving the address and token on the server', () => {
-  const run = (input: string) => {
-    const file = join(mkdtempSync(join(tmpdir(), 'ogb-env-')), 'env');
-    writeFileSync(file, 'DISCORD_TOKEN=a\nCLAUDE_WAKE_URL=old\n');
-    try {
-      execFileSync('bash', ['bot/deploy/set-claude-wake.sh'], { input, env: { ...process.env, ENV_FILE: file, RESTART: 'true' } });
-    } catch { /* refused: the file is looked at below */ }
-    return readFileSync(file, 'utf8');
-  };
-  it('keeps the other settings, and changes nothing for a wrong paste', () => {
-    const url = 'https://api.anthropic.com/v1/claude_code/routines/trig_01AB/fire';
-    expect(run(`${url}\nsk-ant-oat01-x_y\n`)).toBe(`DISCORD_TOKEN=a\nCLAUDE_WAKE_URL=${url}\nCLAUDE_WAKE_TOKEN=sk-ant-oat01-x_y\n`);
-    expect(run('https://evil.example/fire\nsk-ant-oat01-x\n')).toBe('DISCORD_TOKEN=a\nCLAUDE_WAKE_URL=old\n');
   });
 });

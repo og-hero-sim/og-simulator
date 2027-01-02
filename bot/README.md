@@ -125,10 +125,11 @@ improved. Everyone can read along. Settings: `ask_claude` in `config.yaml`; code
 A message in #ask-claude, and a new post or reply in the suggestions forum (owner, 2027-01-02: "I want it to work instantly when a
 suggestion is posted"), wake Claude at once. Code: `bot/src/wake.ts`; setting: `claude_wake` in `config.yaml`.
 
-- One address and token (`CLAUDE_WAKE_URL`, `CLAUDE_WAKE_TOKEN`) for both places, and at most one wake-up in a bit over two minutes (30 an hour are allowed). What comes in between waits for the next one.
-- Only the name of the place is sent, never what a player wrote.
-- Without them, or when a wake-up fails, Claude still comes by on its schedule (#ask-claude every two hours, the forum every four).
-- To set it up: `sudo bash /opt/og-bot/repo/bot/deploy/set-claude-wake.sh` on the server.
+- Each place has its own open, empty pull request (`claude_wake.pulls`) that Claude watches. The bot leaves a one-line review note there, with `GITHUB_TOKEN` (Pull requests: read and write). Plain comments don't reach Claude. Keep both open.
+- It reaches the conversation that already does this work. Before, each wake-up started a new one, which notified the owner every time and never passed the word on.
+- At most one round of notes a minute. What comes in between waits for the next one.
+- The notes are public, so they only name the place, never a player or what they wrote.
+- Without the token, or when a note fails, Claude still comes by every hour.
 
 ## Placement puzzles
 
@@ -233,7 +234,6 @@ journalctl -u og-bot -f        # "Logged in as …" means it works
 | `MOD_CHANNEL_ID` | Optional: a private channel for saved submissions and flags |
 | `SUGGESTIONS_FORUM_ID` | Optional: the suggestions forum channel, for `/suggestions`. The bot needs View Channel, Read Message History, Add Reactions and Manage Posts there; it says in #mod-channel as it starts when one is missing. |
 | `SUGGESTIONS_REVIEWER_IDS` | Optional: Discord user ids (comma-separated) whose reaction on a suggestion means it's already handled. The bot pings them when the `/suggestions` file is done |
-| `CLAUDE_WAKE_URL`, `CLAUDE_WAKE_TOKEN` | Optional: wake Claude for #ask-claude and the suggestions forum (set with `deploy/set-claude-wake.sh`) |
 | `GITHUB_TOKEN` | Optional: a fine-grained token for this repo only, with Contents and Pull requests read/write. Lets the bot open data PRs. |
 
 What install.sh sets up:

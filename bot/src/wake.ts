@@ -1,19 +1,17 @@
 /**
  * Wakes Claude when players wrote something it should look at: the ask-claude channel (owner, 2027-01-02) and the suggestions
- * forum (owner, 2027-01-02: "I want it to work instantly when a suggestion is posted"). Both share one address and token
- * (deploy/set-claude-wake.sh) and one limit. Only the place's name is sent, never what players wrote: Claude reads that in
- * Discord, marked as theirs.
+ * forum (owner, 2027-01-02: "I want it to work instantly when a suggestion is posted"). Each place has an open, empty pull
+ * request that Claude watches: a review note there reaches the conversation that already does this work, without starting a new
+ * one that notifies the owner (owner, 2027-01-02: "Yes github"). Anyone can read the note, so it only names the place, never
+ * what players wrote.
  */
+import type { GitHub } from './github';
+
 export type WakePlace = 'ask-claude' | 'suggestions';
 
-/** Starts the scheduled task that passes the word on. */
-export const wakeBy = (url: string, token: string, fetchFn: typeof fetch = fetch) => async (places: WakePlace[]): Promise<void> => {
-  const res = await fetchFn(url, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'anthropic-version': '2026-10-21', 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: `There is something new in: ${places.join(', ')}.` }),
-  });
-  if (!res.ok) throw new Error(`Waking Claude failed (${res.status}).`);
+/** Leaves the note on each place's pull request (`claude_wake.pulls` in config.yaml). */
+export const wakeBy = (github: Pick<GitHub, 'reviewNote'>, pulls: Record<WakePlace, number>) => async (places: WakePlace[]): Promise<void> => {
+  await Promise.all(places.map((p) => github.reviewNote(pulls[p], `Something new in: ${p}. Check Discord.`)));
 };
 
 interface WakerDeps {
