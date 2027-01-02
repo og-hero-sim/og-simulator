@@ -103,7 +103,7 @@ h3 { font-size: calc(13px * var(--fs, 1)); font-weight: 600; margin: 12px 0 6px;
 .tabs button:hover { color: var(--text); }
 .tabs button.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
 .tabs button.active.enemy-side { background: var(--error); border-color: var(--error); }
-.main.editing-enemy .bag { outline: 3px solid var(--error); outline-offset: 2px; }
+.main.editing-enemy .bag-panel { outline: 2px solid var(--error); outline-offset: -2px; }
 .status { margin-left: auto; color: var(--muted); font-size: calc(12px * var(--fs, 1)); }
 
 .main { display: grid; grid-template-columns: 320px minmax(0, 1fr) 360px; gap: 12px; padding: 12px; align-items: start; }

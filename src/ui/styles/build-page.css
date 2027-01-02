@@ -58,6 +58,8 @@
 
 /* Wide screens: the setup column keeps its width and the Items box takes the rest (more when the sidebar is
    hidden, user 2026-12-13); the bag column is as wide as its buttons row, so their right edges line up. */
+/* The bag sets its column's width; the line that says whose build this is wraps in it (2027-01-02: it pushed the item list off a 1536 px screen). */
+.build-bag > .issue { width: 0; min-width: 100%; box-sizing: border-box; }
 @media (min-width: 1481px) {
   .main.build { grid-template-columns: minmax(340px, 400px) max-content minmax(300px, 1fr); }
   .main.build > .build-bag > .panel[data-tour='battle.bag'] { width: max-content; max-width: 100%; }
