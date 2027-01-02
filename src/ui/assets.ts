@@ -20,6 +20,8 @@ const files = import.meta.glob(
     '../../data/assets/07_UI/Icon/TMPSpriteAssetMisc/T_UI_Icon_Status_*.png',
     '../../data/assets/07_UI/Icon/Aspect/*.png',
     '../../data/assets/07_UI/Icon/Star/T_UI_Icon_Star_12px.png',
+    // The game's signs for item tags (blessings about a tag; Discord suggestion, 2027-01-02).
+    '../../data/assets/07_UI/Icon/ItemTag/T_UI_Icon_ItemTag_{Pet,Sword,Blunt,Spear,Crossbow,Bow,Trap,Flame,Ice,Electric}.png',
     // The game's blue pet-cost gem (compact Pets box, user 2026-12-13).
     '../../data/assets/07_UI/Icon/T_UI_Icon_PetCost_7px.png',
     // The classes' Dragon Gems (blessings in the arena puzzle).

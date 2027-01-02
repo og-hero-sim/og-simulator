@@ -103,7 +103,7 @@
 ::-webkit-scrollbar-corner { background: transparent; }
 
 /* Pet cost as the game shows it: blue gems on each pet, and the total as gem + used / max (user, 2026-12-13). */
-.slot-cost { position: absolute; left: 3px; top: 3px; display: flex; gap: 1px; pointer-events: none; }
+.slot-cost { position: absolute; left: 3px; bottom: 3px; display: flex; gap: 1px; pointer-events: none; }
 .slot-cost img { width: 8px; height: 8px; image-rendering: pixelated; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)); }
 .pet-points { display: inline-flex; align-items: center; gap: 4px; color: #6fd8ff; font-weight: 700; }
 .pet-points img { width: 12px; height: 12px; image-rendering: pixelated; }

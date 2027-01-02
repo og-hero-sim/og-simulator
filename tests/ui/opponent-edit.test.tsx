@@ -128,6 +128,15 @@ describe('editing the opponent on the Battle page', () => {
     expect(await store.readAccount()).toEqual(before);
   }, 45000);
 
+  it('a saved build picked as the opponent is at max stars while Max everything is on, like my side (a player, 2027-01-02)', async () => {
+    setSettings({ maxEverything: true });
+    await arena();
+    await screen.findByLabelText('Hero for this build', {}, { timeout: 25000 });
+    goTo('Battle', 'Arena');
+    fireEvent.change(screen.getByLabelText('Opponent build'), { target: { value: 'b:rival' } });
+    expect(within(await screen.findByRole('group', { name: 'Opponent pets' })).getByRole('listitem', { name: 'Pet 1: Geezer 6★' })).toBeTruthy();
+  }, 45000);
+
   it('on a phone, the opponent’s Edit shows its bag, not an empty page', async () => {
     window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener: () => {}, removeEventListener: () => {} })) as never;
     await arena();

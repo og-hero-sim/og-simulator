@@ -105,7 +105,7 @@ function MyMythics({ data, mine, onMine }: { data: GameData; mine: LadderSearch[
                 return (
                   <button key={g.id} className={`gear-pic${n ? ' picked' : ''}`} aria-pressed={n > 0} aria-label={`${g.name}${n > 1 ? ` ×${n}` : ''}`} title={`${g.name}${n ? `: I have ${n}` : ''}`} style={{ ['--rc' as string]: rarityColor('mythic') } as CSSProperties} onClick={() => more(g)}>
                     <img src={gearPic(g)} alt="" />
-                    {n > 1 && <span className="pic-badge">×{n}</span>}
+                    {n > 1 && <span className="slot-badge">×{n}</span>}
                   </button>
                 );
               })}

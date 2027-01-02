@@ -36,7 +36,7 @@ describe('Hero box header', () => {
     const { container } = render(<HeroEditor data={data} profile={profile} heroId="alpha" onHero={vi.fn()} update={vi.fn()} partnerId="gamma" onPartner={vi.fn()} />);
     const slots = [...container.querySelectorAll('.hero-pick')];
     expect(slots.map((s) => s.querySelector('.hero-pick-name')!.textContent)).toEqual(['alpha', 'gamma'].map((id) => data.heroes.get(id)!.name));
-    for (const s of slots) expect(s.querySelector('.slot-badge')!.textContent).toMatch(/^\d+★$/);
+    for (const s of slots) expect(s.querySelector('.pic-stars')!.textContent).toMatch(/^★\d+$/);
     expect(container.textContent).not.toMatch(/Supply/);
     for (const cls of ['warrior', 'ranger', 'wizard']) expect(container.textContent).not.toMatch(new RegExp(`\\b${cls}\\b ·`));
   });

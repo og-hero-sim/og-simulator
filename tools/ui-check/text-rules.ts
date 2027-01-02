@@ -224,6 +224,10 @@ export function measureText(): Problem[] {
     }
   }
   const LAYER = '.arrange-layer, [role=dialog], [role=listbox], .menu, .item-float, .checks-pop, .tooltip, .landing, .ps-pop, .picker-list, .dialog-backdrop, .slot-popout, .sidebar, .drag-layer, .message-toast, .tour, .remove-overlay';
+  const under = (on: Element | null, el: Element) => {
+    const layer = on?.closest(LAYER);
+    return !!layer && !layer.contains(el);
+  };
   for (const l of inView) {
     // A line scrolled away to its last pixel isn't under anything: boxes end on whole pixels, so that one can be its neighbour's.
     if (tall(l.ink) < 2 && tall(l.all) >= 4) continue;
@@ -235,12 +239,13 @@ export function measureText(): Problem[] {
     for (let i = 0; i < steps; i++) {
       const x = l.ink.left + ((i + 0.5) * wide(l.ink)) / steps;
       if (x < 0 || x >= W) continue;
+      // Most lines are on top, or under an open window: no need to list all that lies below, which takes long on a page with thousands of elements.
+      const first = document.elementFromPoint(x, y);
+      if (l.el.contains(first) || under(first, l.el)) continue;
       const top = painted(x, y);
       if (top.some((e) => e === l.el || l.el.contains(e))) continue;
       const on = top[0];
       if (!on || on.contains(l.el) || on.closest('.dot')) continue; // a dot is a mark on a corner
-      const layer = on.closest(LAYER);
-      if (layer && !layer.contains(l.el)) continue;
       // A bar that stays put while the page or a list scrolls under it.
       let bar: Element | null = on;
       while (bar && !['fixed', 'sticky'].includes(css(bar).position)) bar = bar.parentElement;

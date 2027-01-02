@@ -81,6 +81,8 @@ export interface Settings {
   colorRules: ColorRule[];
   /** Item search also finds abbreviations ("hb") and community nicknames ("BBB") (user, 2026-12-12). */
   abbrevSearch: boolean;
+  /** The keys 1 … 9 and 0 pick up the item list's first ten items, with their numbers on them (owner, 2027-01-02: "Make it off by default but make it a setting"). */
+  numberKeys: boolean;
   /** Pictures per row in the compact (pictures-only) item list (user, 2026-12-13); COMPACT_FIT = as many as it takes to show every item. */
   compactCols: number;
   /** Wide screens: the left sidebar folded away for more room (tester's Discord suggestion, 2026-12-13). */
@@ -185,6 +187,7 @@ export const DEFAULT_SETTINGS: Settings = { animateRotation: false, rotationMs: 
   warnColors: null,
   linkColor: null,
   abbrevSearch: true,
+  numberKeys: false,
   compactCols: COMPACT_FIT,
   sidebarHidden: false,
   itemsWidth: null,
@@ -289,6 +292,7 @@ function fromStored(stored: Stored | null): Settings {
       warnColors: raw.warnColors && isHex(raw.warnColors.warn) && isHex(raw.warnColors.error) ? { warn: raw.warnColors.warn, error: raw.warnColors.error } : null,
       linkColor: isHex(raw.linkColor) ? raw.linkColor : null,
       abbrevSearch: raw.abbrevSearch !== false,
+      numberKeys: raw.numberKeys === true,
       sidebarHidden: raw.sidebarHidden === true,
       itemsWidth: typeof raw.itemsWidth === 'number' && Number.isFinite(raw.itemsWidth) ? Math.max(MIN_ITEMS, Math.round(raw.itemsWidth)) : null,
       arrangement: readArrangement(raw.arrangement),

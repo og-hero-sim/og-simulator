@@ -24,7 +24,7 @@ export const BlessingSchema = z
   .object({
     id: Id,
     name: z.string().min(1),
-    /** Its small picture in data/images/ (a stat's icon, or an item of the tag it's about). Without one: its hero's picture. */
+    /** Its small picture: a stat's icon in data/images/, or the game's sign for a tag in data/assets/ (07_UI/…). Without one: its hero's picture. */
     icon: z.string().optional(),
     kind: z.enum(['common', 'class', 'unique']),
     /** Class blessings only. */

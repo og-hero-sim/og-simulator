@@ -7,6 +7,7 @@ import { CostToggle, ItemBrowser, RowsSlider } from '../components/ItemBrowser';
 import type { EditTarget } from '../components/ItemEditor';
 import { Panel } from '../components/Panel';
 import { TestStats } from '../components/TestStats';
+import { useSettings } from '../settings';
 import type { ShownBuild } from './shownBuild';
 import type { BagActions } from './useBagActions';
 import type { BuildEdit } from './useBuildEdit';
@@ -58,6 +59,7 @@ export function ItemsPanel({ build, loadouts, nav: { tab, mobile, modeSection },
   const { data, loadout, editingEnemy, itemClasses, stats } = build;
   const { ownLoadout, testStats, setTestStats, supplyIds } = loadouts;
   const supply = supplySummary(loadout);
+  const { numberKeys } = useSettings();
   return (
     <Panel id="battle.items" title="Items" tools={<><RowsSlider /><CostToggle /></>}>
       <ItemBrowser
@@ -67,7 +69,7 @@ export function ItemsPanel({ build, loadouts, nav: { tab, mobile, modeSection },
         heroOptions={heroFilterOptions(build, modeSection)}
         showEnemyItems={editingEnemy}
         supplyIds={supplyIds}
-        numberKeys={tab === 'bag' && !mobile}
+        numberKeys={numberKeys && tab === 'bag' && !mobile}
         {...(editingEnemy || !ownLoadout
           ? {}
           : {

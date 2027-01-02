@@ -82,11 +82,11 @@ describe('compact Skins and Skill links boxes (separate, user 2026-12-13)', () =
     const open = links.filter((l) => !/opens at/.test(l.getAttribute('aria-label')!));
     for (const l of locked) {
       expect(l.querySelector('.slot-lock')).toBeTruthy();
-      expect(l.querySelector('.slot-badge')!.textContent).toMatch(/★$/);
+      expect(l.querySelector('.pic-stars')!.textContent).toMatch(/^★\d+$/);
     }
     for (const l of open) {
       expect(l.querySelector('.slot-lock')).toBeNull();
-      expect(l.querySelector('.slot-badge')).toBeNull();
+      expect(l.querySelector('.pic-stars')).toBeNull();
     }
     expect(locked.length).toBeGreaterThan(0);
   });

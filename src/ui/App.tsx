@@ -299,7 +299,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
               onFight={fightNow}
             />
           }
-          itemBox={noItemBox ? null : <ItemBox contents={details} docked={detailsDocked} itemBox={itemBox} flashInBag={selection.flashInBag} />}
+          itemBox={noItemBox ? null : <ItemBox contents={details} itemBox={itemBox} flashInBag={selection.flashInBag} />}
           setup={
             <SetupBoxes
               build={build}

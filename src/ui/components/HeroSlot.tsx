@@ -59,7 +59,7 @@ export function HeroSlot({ data, profile, value, onPick, label, placeholder, cap
     const has = starsOf(h.id);
     if (has === undefined) return { locked: true, title: `${h.name}: not in your Profile` };
     const taken = noClass === h.class && h.id !== value;
-    return { badge: `${has}★`, disabled: taken, title: taken ? `${h.name}: same class as the first hero` : `${h.name} ${has}★` };
+    return { stars: has, disabled: taken, title: taken ? `${h.name}: same class as the first hero` : `${h.name} ${has}★` };
   });
   return (
     <SlotHost
@@ -70,7 +70,7 @@ export function HeroSlot({ data, profile, value, onPick, label, placeholder, cap
             label={label}
             tiles={[
               hero
-                ? { key: 'hero', label: `${hero.name} ${stars === undefined ? '(not in your Profile)' : `${stars}★`}`, src: heroPic(hero), color: rarityColor(hero.rarity), dim: stars === undefined, badge: stars === undefined ? '-' : `${stars}★` }
+                ? { key: 'hero', label: `${hero.name} ${stars === undefined ? '(not in your Profile)' : `${stars}★`}`, src: heroPic(hero), color: rarityColor(hero.rarity), dim: stars === undefined, stars: stars ?? null }
                 : { key: 'hero', label: 'No hero', empty: true, glyph: 'skin' },
             ]}
             open={open}

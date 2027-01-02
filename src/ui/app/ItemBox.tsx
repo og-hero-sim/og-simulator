@@ -27,13 +27,11 @@ const SIDE_BY_SIDE = 2;
 
 interface Props {
   contents: ReturnType<typeof itemBoxContents>;
-  /** In a place of its own (arranged boxes): a title while it's empty. */
-  docked: boolean;
   itemBox: ItemBoxState;
   flashInBag: Selection['flashInBag'];
 }
 
-export function ItemBox({ contents, docked, itemBox: { pinned, setPinned, setPeek, keepPeek }, flashInBag }: Props) {
+export function ItemBox({ contents, itemBox: { pinned, setPinned, setPeek, keepPeek }, flashInBag }: Props) {
   const togglePin = (k: string) => setPinned((p) => (p === k ? null : k));
   const comparing = contents.length > 1;
   const many = contents.length > SIDE_BY_SIDE;
@@ -55,8 +53,7 @@ export function ItemBox({ contents, docked, itemBox: { pinned, setPinned, setPee
       {!contents.length ? (
         // Three bouncing dots instead of a text (Discord suggestion, 2027-01-02); the words are in the tooltip.
         <div className="small muted item-dock-empty">
-          {docked && <h2>Item details</h2>}
-          <span className="waiting-dots" role="img" aria-label="No item picked" title="Hover over an item to see it here. Click one to keep it shown; 📌 pins it to compare.">
+          <span className="waiting-dots" role="img" aria-label="No item picked" title="Hover over an item to see it here. Click one to keep it shown; the pin keeps it there to compare.">
             <i />
             <i />
             <i />

@@ -75,12 +75,12 @@ it("the weapon's picture shows its artifact: its stars, or greyed when it isn't 
     const profile = loadProfile({ path: 'p.yaml', text: `basic_stats: { hp: 1M, atk: 100K, initial_block: 0 }\nheroes: [{ id: erwen, stars: 9 }]\nactive_hero: erwen\ngear: { weapon: { id: ${weapon.id}, rarity: epic } }\n${artifacts}` }, data).profile!;
     render(<GearEditor data={data} profile={profile} update={() => {}} loadout={buildLoadout(data, profile, LayoutSchema.parse({ placements: [] }))} compact />);
     const badge = document.querySelector('.slot-artifact')!;
-    const out = [badge.textContent, badge.classList.contains('off')];
+    const out = [document.querySelector('.pic-stars')!.textContent, badge.classList.contains('off')];
     cleanup();
     return out;
   };
-  expect(show(`artifacts: [{ id: ${weapon.id}, stars: 4 }]\n`)).toEqual(['4★', false]);
-  expect(show('')).toEqual(['-', true]);
+  expect(show(`artifacts: [{ id: ${weapon.id}, stars: 4 }]\n`)).toEqual(['★4', false]);
+  expect(show('')).toEqual(['★-', true]);
 });
 
 describe('closing that shows', () => {

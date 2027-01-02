@@ -5,6 +5,7 @@ import { NumInput } from '../components/NumInput';
 import { ANCHORS, DEFAULT_LINK_COLOR, DEFAULT_SETTINGS, DEFAULT_THEME_COLORS, DEFAULT_WARN_COLORS, DOT_MAX, DOT_MIN, DOT_SHAPES, type DotShape, FONT_AREAS, FONT_MAX, FONT_MIN, type FontScale, ITEM_CLICKS, type ItemClick, MESSAGE_PLACES, RARITY_LOOKS, type RarityLook, type Settings, luminance, otherClicks, setSettings } from '../settings';
 import { ColorField } from './ColorField';
 import { KeybindsCard } from './KeybindsCard';
+import { PHONE, useMedia } from '../useMedia';
 import { ShareSettingsCard } from './ShareSettingsCard';
 
 const ITEM_CLICK_LABEL: Record<ItemClick, string> = { place: 'Into the bag', hold: 'On the cursor', none: 'Show only' };
@@ -14,6 +15,7 @@ const FONT_LABEL: Record<keyof FontScale, string> = { app: 'Everything', sidebar
 
 /** Every setting in one window; `onTour` shows the main ones one at a time, with examples. */
 export function SettingsDialog({ settings, onTour, onClose }: { settings: Settings; onTour: () => void; onClose: () => void }) {
+  const phone = useMedia(PHONE);
   const NAMES: Record<string, string> = {
     cursor: 'around the cursor',
     center: 'around its centre',
@@ -220,6 +222,13 @@ export function SettingsDialog({ settings, onTour, onClose }: { settings: Settin
             <input type="checkbox" checked={settings.abbrevSearch} onChange={(e) => setSettings({ abbrevSearch: e.target.checked })} />
             <span>Abbreviations and nicknames</span>
           </label>
+          {/* Phones have no keys to press (owner, 2026-12-28: no keyboard numbers on phones). */}
+          {!phone && (
+            <label className="check-line small" title="The next click puts the item down">
+              <input type="checkbox" checked={settings.numberKeys} onChange={(e) => setSettings({ numberKeys: e.target.checked })} />
+              <span>Keys 1 to 0 pick up the first ten items</span>
+            </label>
+          )}
         </section>
         <section className="settings-card" aria-label="Animations">
           <h3>Animations</h3>

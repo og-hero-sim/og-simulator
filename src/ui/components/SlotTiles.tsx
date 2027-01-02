@@ -3,6 +3,7 @@
  * empty slot shows an empty-slot picture. Clicking one opens its full inputs under the row (clicking it again
  * closes them). The box's view (list / compact) is kept in this browser.
  */
+import { PicMarks, type Marks } from './PicMarks';
 import { type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useState } from 'react';
 import { dragJustEnded } from '../drag';
 import { assetUrl, petCostIcon } from '../assets';
@@ -32,7 +33,7 @@ export function useBoxView(box: string): [BoxView, (v: BoxView) => void, ReactNo
   return [view, set, <ViewToggle view={view} onChange={set} />];
 }
 
-export interface SlotTile {
+export interface SlotTile extends Marks {
   key: string;
   /** What the slot holds, or the slot's name when empty. */
   label: string;
@@ -40,8 +41,6 @@ export interface SlotTile {
   /** Rarity colour of the border. */
   color?: string;
   empty?: boolean;
-  /** Small text in the corner (stars, +tier). */
-  badge?: string;
   /** Not open yet: a lock over the slot (user, 2026-12-13). */
   locked?: boolean;
   /** Two heroes: whose slot it is, as a small portrait in the corner. */
@@ -100,14 +99,9 @@ export function SlotTiles({ tiles, open, onOpen, label, className = '' }: { tile
                 <Lock className="slot-lock" />
               )}
               {t.owner && <img className="slot-owner" src={t.owner} alt="" draggable={false} />}
-              {t.artifact && (
-                <span className={`slot-artifact${t.artifact.stars === null ? ' off' : ''}`} aria-hidden="true">
-                  <img src={t.artifact.src} alt="" draggable={false} />
-                  {t.artifact.stars === null ? '-' : `${t.artifact.stars}★`}
-                </span>
-              )}
+              {t.artifact && <img className={`slot-artifact${t.artifact.stars === null ? ' off' : ''}`} src={t.artifact.src} alt="" draggable={false} />}
               {t.cost ? <span className="slot-cost" aria-hidden="true">{Array.from({ length: t.cost }, (_, k) => <img key={k} src={petCostIcon()} alt="" />)}</span> : null}
-              {t.badge && <span className="slot-badge">{t.badge}</span>}
+              <PicMarks {...t} stars={t.artifact ? t.artifact.stars : t.stars} />
             </button>
         );
         if (!t.toggle) return tile;

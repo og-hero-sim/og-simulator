@@ -59,7 +59,7 @@ function HeroSlot({ data, limits, entry, onHero }: { data: GameData; limits: Lim
   const hero = data.heroes.get(entry.hero)!;
   return (
     <SlotHost
-      tiles={<SlotTiles label="Hero slot" tiles={[{ key: 'hero', label: `Hero: ${hero.name} ${limits.hero(hero.id)}★`, src: heroPic(hero), color: rarityColor(hero.rarity), badge: `${limits.hero(hero.id)}★` }]} open={open} onOpen={setOpen} />}
+      tiles={<SlotTiles label="Hero slot" tiles={[{ key: 'hero', label: `Hero: ${hero.name} ${limits.hero(hero.id)}★`, src: heroPic(hero), color: rarityColor(hero.rarity), stars: limits.hero(hero.id) }]} open={open} onOpen={setOpen} />}
       open={!!open}
       title="Hero"
       onClose={() => setOpen(null)}
@@ -67,7 +67,7 @@ function HeroSlot({ data, limits, entry, onHero }: { data: GameData; limits: Lim
       <PicGroups
         label="Heroes"
         value={hero.id}
-        groups={heroGroups(data, (h) => ({ title: `${h.name} ${limits.hero(h.id)}★`, badge: `${limits.hero(h.id)}★` }))}
+        groups={heroGroups(data, (h) => ({ title: `${h.name} ${limits.hero(h.id)}★`, stars: limits.hero(h.id) }))}
         onPick={onHero}
       />
     </SlotHost>
@@ -139,7 +139,7 @@ function PetSlots({ data, limits, entry, onPets }: { data: GameData; limits: Lim
   const now = entry.pets[i] ?? null;
   const tiles = Array.from({ length: cfg.max_equipped }, (_, k): SlotTile => {
     const p = entry.pets[k] ? data.pets.get(entry.pets[k]!) : undefined;
-    return p ? { key: `pet${k}`, label: `Pet ${k + 1}: ${p.name} ${limits.pet(p.id)}★`, src: assetUrl(p.icon), color: rarityColor(p.rarity), badge: `${limits.pet(p.id)}★`, cost: cost(p.id) } : { key: `pet${k}`, label: 'Add a pet', empty: true, glyph: 'pet', disabled: k > entry.pets.length };
+    return p ? { key: `pet${k}`, label: `Pet ${k + 1}: ${p.name} ${limits.pet(p.id)}★`, src: assetUrl(p.icon), color: rarityColor(p.rarity), stars: limits.pet(p.id), cost: cost(p.id) } : { key: `pet${k}`, label: 'Add a pet', empty: true, glyph: 'pet', disabled: k > entry.pets.length };
   });
   // Shop pets too (owner, 2026-12-30: "include econ pets"): they do nothing in the fights, and say so.
   const pets = sortPets([...data.pets.values()]).filter((p) => !p.ignored);
@@ -170,7 +170,7 @@ function PetSlots({ data, limits, entry, onPets }: { data: GameData; limits: Lim
             .filter((p) => p.rarity === r)
             .map((p) => {
               const over = cost(p.id) > left && p.id !== now;
-              return { value: p.id, label: p.name, src: assetUrl(p.icon), color: rarityColor(p.rarity), badge: `${limits.pet(p.id)}★`, disabled: over || (p.id !== now && entry.pets.includes(p.id)), title: `${p.name}, ${cost(p.id)} points${p.role === 'economy' ? ' (only helps to afford the bag)' : ''}${over ? ' (not enough points left)' : ''}` };
+              return { value: p.id, label: p.name, src: assetUrl(p.icon), color: rarityColor(p.rarity), stars: limits.pet(p.id), disabled: over || (p.id !== now && entry.pets.includes(p.id)), title: `${p.name}, ${cost(p.id)} points${p.role === 'economy' ? ' (only helps to afford the bag)' : ''}${over ? ' (not enough points left)' : ''}` };
             }),
         }))}
         onPick={(id) => onPets(now ? entry.pets.map((p) => (p === now ? id : p)) : [...entry.pets, id])}
@@ -187,16 +187,16 @@ function LinkSlots({ data, limits, entry, onLinks }: { data: GameData; limits: L
   const me = data.heroes.get(entry.hero)!;
   const tiles = data.config!.heroes.skill_link_stars.map((stars, i): SlotTile => {
     const key = `link${i}`;
-    if (i >= count) return { key, label: `Link slot ${i + 1}: opens at ${stars}★`, empty: true, glyph: 'link', dim: true, locked: true, disabled: true, badge: `${stars}★` };
+    if (i >= count) return { key, label: `Link slot ${i + 1}: opens at ${stars}★`, empty: true, glyph: 'link', dim: true, locked: true, disabled: true, stars };
     const l = entry.links[i];
     const link = l ? linkInfo(data, l) : undefined;
-    return link?.hero ? { key, label: `Link slot ${i + 1}: ${link.name}, from ${link.hero.name} (${link.stars}★)`, src: skillPic(link.hero, l!), glyph: 'link', badge: `${link.stars}★` } : { key, label: `Link slot ${i + 1}: empty`, empty: true, glyph: 'link', disabled: i > entry.links.length };
+    return link?.hero ? { key, label: `Link slot ${i + 1}: ${link.name}, from ${link.hero.name} (${link.stars}★)`, src: skillPic(link.hero, l!), glyph: 'link', stars: link.stars } : { key, label: `Link slot ${i + 1}: empty`, empty: true, glyph: 'link', disabled: i > entry.links.length };
   });
   const i = open ? Number(open.slice(4)) : -1;
   const now = entry.links[i] ?? null;
   const options = [...data.heroes.values()]
     .filter((h) => h.class === me.class && h.id !== me.id)
-    .flatMap((h) => h.skill_links.map((l) => ({ value: l.skill, label: `${data.skills.get(l.skill)?.name ?? l.skill} (${h.name})`, src: skillPic(h, l.skill), badge: `${l.stars}★`, locked: !skills.includes(l.skill), disabled: l.skill !== now && entry.links.includes(l.skill), title: `${data.skills.get(l.skill)?.name ?? l.skill}, from ${h.name}${skills.includes(l.skill) ? '' : `: needs ${l.stars}★, ${h.name} has ${limits.hero(h.id)}★ here`}` })));
+    .flatMap((h) => h.skill_links.map((l) => ({ value: l.skill, label: `${data.skills.get(l.skill)?.name ?? l.skill} (${h.name})`, src: skillPic(h, l.skill), stars: l.stars, locked: !skills.includes(l.skill), disabled: l.skill !== now && entry.links.includes(l.skill), title: `${data.skills.get(l.skill)?.name ?? l.skill}, from ${h.name}${skills.includes(l.skill) ? '' : `: needs ${l.stars}★, ${h.name} has ${limits.hero(h.id)}★ here`}` })));
   const text = now ? linkInfo(data, now).hero?.skills.find((s) => s.id === now)?.text : undefined;
   return (
     <SlotHost className="link-host" tiles={<SlotTiles label="Link slots" tiles={tiles} open={open} onOpen={setOpen} />} open={!!open} title="Skill link" onClose={() => setOpen(null)}>
@@ -291,7 +291,7 @@ function SkinSlots({ data, limits, entry, onSkins }: { data: GameData; limits: L
   const color = (id: string) => rarityColor(data.skins.get(id)?.rarity ?? 'legendary');
   const tiles = Array.from({ length: SKIN_SLOTS }, (_, i): SlotTile => {
     const s = own[i] ? data.skins.get(own[i]!) : undefined;
-    return s ? { key: `skin${i}`, label: `Skin ${i + 1}: ${s.name} ${limits.skin(s.id)}★${working.has(s.id) ? '' : ", this bag doesn't meet its quest"}`, src: assetUrl(s.icon), color: color(s.id), dim: !working.has(s.id), badge: `${limits.skin(s.id)}★` } : { key: `skin${i}`, label: `Skin ${i + 1}: empty`, empty: true, glyph: 'skin', disabled: i > own.length };
+    return s ? { key: `skin${i}`, label: `Skin ${i + 1}: ${s.name} ${limits.skin(s.id)}★${working.has(s.id) ? '' : ", this bag doesn't meet its quest"}`, src: assetUrl(s.icon), color: color(s.id), dim: !working.has(s.id), stars: limits.skin(s.id) } : { key: `skin${i}`, label: `Skin ${i + 1}: empty`, empty: true, glyph: 'skin', disabled: i > own.length };
   });
   const now = open ? (own[Number(open.slice(4))] ?? null) : null;
   const s = now ? data.skins.get(now) : undefined;
@@ -301,7 +301,7 @@ function SkinSlots({ data, limits, entry, onSkins }: { data: GameData; limits: L
         className="skin-pics"
         label="Skins"
         value={now}
-        options={skinChoices(data, entry.hero).map((k) => ({ value: k.id, label: k.name, src: assetUrl(k.icon), color: color(k.id), badge: `${limits.skin(k.id)}★`, disabled: k.id !== now && own.includes(k.id), title: `${k.skill!.name} (${k.name})${k.shop_coins ? ', only helps to afford the bag' : k.status === 'shop' ? ', does nothing here' : k.status === 'needs_values' ? ', not simulated' : ''}` }))}
+        options={skinChoices(data, entry.hero).map((k) => ({ value: k.id, label: k.name, src: assetUrl(k.icon), color: color(k.id), stars: limits.skin(k.id), disabled: k.id !== now && own.includes(k.id), title: `${k.skill!.name} (${k.name})${k.shop_coins ? ', only helps to afford the bag' : k.status === 'shop' ? ', does nothing here' : k.status === 'needs_values' ? ', not simulated' : ''}` }))}
         onPick={(id) => onSkins(now ? own.map((x) => (x === now ? id : x)) : [...own, id])}
         onNone={now ? () => onSkins(own.filter((x) => x !== now)) : undefined}
         noneLabel="No skin"

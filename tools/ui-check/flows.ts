@@ -535,7 +535,7 @@ async function tryOpponent(page: Page, screen: Screen, take: Take) {
       // One that puts items in the bag, for the Pet spawns switch under it on the Build page.
       await page.locator(`${POPOUT} .gear-pic[title^="Venomous Spider"]:not([disabled])`).first().click();
       await page.getByRole('radiogroup', { name: 'Pet stars' }).getByRole('radio', { name: '3★' }).click();
-      if ((await tiles.locator('.slot-badge').first().textContent()) !== '3★') extra.push({ rule: 'page-error', what: 'opponent pet stars', detail: 'picking 3★ changed nothing' });
+      if ((await tiles.locator('.pic-stars').first().textContent()) !== '★3') extra.push({ rule: 'page-error', what: 'opponent pet stars', detail: 'picking 3★ changed nothing' });
     }
     await take(`battle-opponent-${what.toLowerCase().replace(/ slots?$/, '').replace(/\W+/g, '-')}`, { extra: extra.splice(0) });
     await page.keyboard.press('Escape');
@@ -703,7 +703,9 @@ export async function checksAndShare(page: Page, screen: Screen, take: Take) {
       await pop.waitFor({ state: 'hidden' });
     }
     await page.mouse.move(2, 2);
-    await take('two-heroes-blessings');
+    // As much room beside the tiles as over them: once a button's own padding took the width their numbers need (2027-01-02).
+    const [over, beside] = await page.locator('.setup-hero .blessing-line').first().evaluate((el) => [getComputedStyle(el).paddingTop, getComputedStyle(el).paddingLeft].map(parseFloat) as [number, number]);
+    await take('two-heroes-blessings', { extra: beside > over + 1 ? [{ rule: 'uneven', what: 'the blessing tiles', detail: `${beside}px beside them, ${over}px over them` }] : [] });
   }
   if (phone) await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -1182,11 +1184,11 @@ export async function buildLadder(page: Page, screen: Screen, take: Take) {
   const { answer, cards } = await openLadder(page);
   await page.getByText('Calculating…').waitFor();
   // The owner, 2026-12-31: "I need the +4 to be visible on the page along with the same for all other builds".
-  const levels = await page.locator('.ladder-card .gear-level').evaluateAll((els) => els.filter((e) => e.getClientRects().length && /^\+\d$/.test(e.textContent!)).length);
+  const levels = await page.locator('.ladder-card .pic-plus').evaluateAll((els) => els.filter((e) => e.getClientRects().length && /^\+\d$/.test(e.textContent!)).length);
   // The owner, 2027-01-01: "Skill link, pet, and skin stars are all missing", "You also hide some of the blessings when theres too many".
   const hidden = await page.locator('.ladder-card').evaluateAll((els) => {
     const seen = (e: Element | null) => !!e?.getClientRects().length;
-    const starless = els.flatMap((c) => [...c.querySelectorAll('.ladder-pics .best-row:not(:first-child) .slot-tile')]).filter((t) => !seen(t.querySelector('.slot-badge')) || !/^\d★$/.test(t.querySelector('.slot-badge')!.textContent!)).length;
+    const starless = els.flatMap((c) => [...c.querySelectorAll('.ladder-pics .best-row:not(:first-child) .slot-tile')]).filter((t) => !seen(t.querySelector('.pic-stars')) || !/^★\d$/.test(t.querySelector('.pic-stars')!.textContent!)).length;
     const cut = els.flatMap((c) => [...c.querySelectorAll('.best-blessings')]).filter((b) => b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1).length;
     return { starless, cut };
   });
@@ -1317,6 +1319,17 @@ export async function gearList(page: Page, screen: Screen, take: Take) {
   await page.waitForSelector('.bag .item-cell', { state: 'attached' });
   if (screen.phone) await page.locator('nav.steps button', { hasText: 'Gear' }).click();
   await take('build-gear-list', { locked: screen.locked, extra: screen.locked ? await fillsWindow(page) : [] });
+  // Opening a list leaves the box where it is: it scrolled away from under the pointer, and the list closed by itself (2027-01-02).
+  const list = page.locator('.build-gear');
+  if (screen.locked && (await list.evaluate((el) => (el.scrollTop = 20))) && (await list.evaluate((el) => el.scrollTop)) === 20) {
+    const at = (await page.locator('.setup-gear .ps-button').first().boundingBox())!;
+    await page.mouse.click(at.x + 30, at.y + 8);
+    await page.getByRole('option', { name: 'Meteor Hammer' }).first().waitFor();
+    const after = await list.evaluate((el) => el.scrollTop);
+    await take('build-gear-list-open', { extra: after === 20 ? [] : [{ rule: 'jumps', what: 'the Gear box when its list opens', detail: `scrolled from 20 to ${after}px` }] });
+    await page.keyboard.press('Escape');
+    await list.evaluate((el) => (el.scrollTop = 0));
+  }
   // An artifact that's owned says what it gives (Discord suggestion, 2027-01-02: the words left the box on a phone).
   const gear = page.locator('.setup-gear');
   for (const weapon of ['Meteor Hammer', 'Deathrattle', 'Staff of Vitality']) {
@@ -1450,8 +1463,8 @@ export async function tryOuts(page: Page, screen: Screen, take: Take) {
   await page.getByRole('button', { name: 'Edit the opponent on the Build page' }).click();
   await take('opponent-build');
   await goTo(page, 'Profile');
-  await page.locator('.profile-page .max-foe').waitFor();
-  await page.locator('.profile-page .max-foe').click();
+  // Max everything is on in this check, so a saved build picked as the opponent is at max stars already (a player's report, 2027-01-02).
+  await page.locator('.profile-page .max-foe.on', { hasText: 'Everything is max' }).waitFor();
   await take('opponent-profile-max');
   await goTo(page, 'Arena', 'Build');
   await page.getByRole('button', { name: 'Back to my build' }).first().click();

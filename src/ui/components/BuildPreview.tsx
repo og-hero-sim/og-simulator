@@ -22,7 +22,7 @@ export function BuildPreview({ loadout }: { loadout: Loadout }) {
   const pets = profile.pets.filter((p) => p.active !== false).flatMap((p) => (data.pets.has(p.id) ? [petTile(data.pets.get(p.id)!, p.stars)] : []));
   const skins = profile.equipped_skins.flatMap((id) => (data.skins.has(id) ? [skinTile(data.skins.get(id)!, profile.skins.find((s) => s.id === id)?.stars ?? 0)] : []));
   const links = [...new Set(buildHeroIds(loadout).flatMap((id) => own(id)?.links ?? []))].map((l) => linkTile(data, l));
-  const named = (x: { name: string; icon?: string | null } | undefined, stars: number | undefined): Shown[] => (x?.icon ? [{ key: x.name, label: `${x.name}${stars === undefined ? '' : ` ${stars}★`}`, src: assetUrl(x.icon), badge: stars === undefined ? undefined : `${stars}★`, text: x.name }] : []);
+  const named = (x: { name: string; icon?: string | null } | undefined, stars: number | undefined): Shown[] => (x?.icon ? [{ key: x.name, label: `${x.name}${stars === undefined ? '' : ` ${stars}★`}`, src: assetUrl(x.icon), stars, text: x.name }] : []);
   const art = g.weapon ? data.gear.get(g.weapon.id)?.artifact : undefined;
   const artStars = art ? artifactStarsOf(profile, g.weapon!.id) : null;
   const artifact = named(art, artStars === null ? undefined : artifactStars(data.config!, artStars)).map((t) => (artStars === null ? { ...t, label: `${t.label}: not owned, it does nothing`, dim: true } : t));

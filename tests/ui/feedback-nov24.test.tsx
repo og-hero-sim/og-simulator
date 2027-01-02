@@ -23,7 +23,7 @@ import { DEFAULT_SETTINGS, setSettings } from '../../src/ui/settings';
 afterEach(cleanup);
 beforeEach(() => {
   localStorage.clear();
-  setSettings({ ...DEFAULT_SETTINGS });
+  setSettings({ ...DEFAULT_SETTINGS, numberKeys: true });
 });
 const start = async (account = 'version: 8\nheroes: [{ id: erwen, stars: 9 }]\n') => {
   const store = browserStore(localStorage);
