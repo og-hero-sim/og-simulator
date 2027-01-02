@@ -140,10 +140,6 @@ button.hero-name, button.hero-name:hover { padding: 0; background: none; border:
 .ps-button .ps-name { min-width: 5em; }
 /* The tag shows in the list; in the closed button the name gets the room. */
 .ps-button .ps-tag { display: none; }
-/* Hero picker: the stars right beside the name ("Meow Mage 4★"), the caret pushed to the end. */
-.hero-select .ps-button .ps-name { flex: 0 1 auto; min-width: 0; }
-.hero-select .ps-button .ps-tag { display: inline; background: none; padding: 0; margin-left: -3px; font-size: inherit; color: var(--warn); font-weight: 600; }
-.hero-select .ps-button .ps-caret { margin-left: auto; }
 /* Optimize: Advanced settings stay inside the panel. */
 .optimize details .form-grid { grid-template-columns: 140px minmax(0, 1fr) !important; }
 .optimize details .form-grid > *, .optimize details .opt-grid > * { min-width: 0; }

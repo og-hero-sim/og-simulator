@@ -22,6 +22,7 @@ import { Sidebar, versionText } from '../../src/ui/components/Sidebar';
 import { plainText } from '../../src/ui/keywordIcons';
 import { browserStore, lastBuild } from '../../src/ui/saves';
 import { MIN_ITEMS } from '../../src/ui/settings';
+import { pickHero } from '../hero-slot';
 
 const data = loadGameDataFromDir(join(ROOT, 'data')).data;
 const hadMedia = window.matchMedia;
@@ -73,7 +74,7 @@ describe('the game mode of a saved build', () => {
     fireEvent.click(ask.getByRole('button', { name: 'Save' }));
     await waitFor(async () => expect(gameModeOf(await store.readBuild('bows'))).toBe('double_up'));
     // Changed and saved again: still for Double Up.
-    fireEvent.change(screen.getByLabelText('Hero for this build'), { target: { value: '' } });
+    pickHero('Hero for this build', null);
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Save "bows"?' })).getByRole('button', { name: 'Save' }));
     await waitFor(async () => expect(await store.readBuild('bows')).not.toMatch(/hero: erwen/));

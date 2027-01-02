@@ -66,6 +66,9 @@ export const classIcon = (cls: string): string => assetUrl(`07_UI/Icon/Job/T_UI_
 /** A hero's picture, or the class's icon for one without a picture. */
 export const heroPic = (h: { icon?: string | undefined; class: string }): string => (h.icon ? assetUrl(h.icon) : classIcon(h.class));
 
+/** A hero skill's own picture, as on the hero's page in the game; the hero's for one without (Discord suggestion, 2027-01-02: links showed the hero). */
+export const skillPic = (h: { icon?: string | undefined; class: string; skills: readonly { id: string; icon?: string | undefined }[] }, skill: string): string => assetUrl(h.skills.find((s) => s.id === skill)?.icon) || heroPic(h);
+
 /** A status / stat icon from the fan kit's battle icons (T_UI_Icon_Status_<name>.png). */
 export const statusIcon = (name: string): string => assetUrl(`07_UI/Icon/TMPSpriteAssetMisc/T_UI_Icon_Status_${name}.png`);
 

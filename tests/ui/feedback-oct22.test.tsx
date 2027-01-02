@@ -27,6 +27,7 @@ import { heldCellPoint } from '../../src/ui/drag';
 import { browserStore, lastBuild } from '../../src/ui/saves';
 import { DEFAULT_SETTINGS, setSettings } from '../../src/ui/settings';
 import { landing } from '../../src/ui/state/bagEdit';
+import { pickHero } from '../hero-slot';
 
 afterEach(cleanup);
 beforeEach(() => {
@@ -176,7 +177,7 @@ heroes: [{ id: erwen, stars: 9 }, { id: ${other.id}, stars: 9 }]
     fireEvent.change(screen.getByLabelText('Bag size'), { target: { value: 'x32' } });
     const shape = () => [...document.querySelectorAll('.bag .cell')].map((c) => (c.classList.contains('off') ? 0 : 1)).join('');
     const before = shape();
-    fireEvent.change(screen.getByLabelText('Hero for this build'), { target: { value: other.id } });
+    pickHero('Hero for this build', other.name);
     await waitFor(() => expect((screen.getByLabelText('Bag size') as HTMLSelectElement).value).toBe('x32'));
     expect(shape()).not.toBe(before); // the other class's x32 is shaped differently
   }, 30000);

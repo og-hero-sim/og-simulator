@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 /** Two heroes in the Hero box (no "Double up" box since 2026-12-14) and the item filter for two classes. */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HeroEditor } from '../../src/ui/components/HeroEditor';
 import { petPoints } from '../../src/ui/components/PetsEditor';
 import { EMPTY_FILTER, browserEntries, filterEntries } from '../../src/ui/state/browser';
 import { bagSizesFor } from '../../src/ui/state/bagSizes';
 import { makeData, makeProfile } from '../helpers';
+import { heroIn, pickHero } from '../hero-slot';
 
 afterEach(cleanup);
 
@@ -22,10 +23,8 @@ describe('Double up in the Hero box', () => {
     rerender(<HeroEditor data={data} profile={profile} heroId="alpha" onHero={vi.fn()} update={vi.fn()} partnerId={null} onPartner={onPartner} />);
     expect(screen.queryByLabelText('Double up (2 heroes)')).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();
-    const second = screen.getByLabelText('Second hero') as HTMLSelectElement;
-    expect([...second.options].map((o) => o.value)).toEqual(['', 'beta', 'gamma']);
-    expect(second.options[0]!.textContent).toBe('— pick a second hero —');
-    fireEvent.change(second, { target: { value: 'gamma' } });
+    expect(heroIn('Second hero')).toBe('Pick a second hero');
+    pickHero('Second hero', data.heroes.get('gamma')!.name);
     expect(onPartner).toHaveBeenCalledWith('gamma');
   });
 
@@ -34,9 +33,7 @@ describe('Double up in the Hero box', () => {
     render(<HeroEditor data={data} profile={profile} heroId="alpha" onHero={vi.fn()} update={vi.fn()} partnerId="gamma" onPartner={onPartner} partnerOptional />);
     expect(document.body.textContent).not.toMatch(/Supply/);
     expect(screen.getAllByText('Blessings')).toHaveLength(2);
-    const second = screen.getByLabelText('Second hero') as HTMLSelectElement;
-    expect(second.options[0]!.textContent).toBe('— none (optional) —');
-    fireEvent.change(second, { target: { value: '' } });
+    pickHero('Second hero', null);
     expect(onPartner).toHaveBeenCalledWith(null);
   });
 

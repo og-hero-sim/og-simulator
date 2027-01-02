@@ -4,7 +4,7 @@ import { PicGrid, SlotHost } from './SlotPopout';
 import type { GameData, Hero } from '../../engine/loader';
 import type { Profile } from '../../engine/model';
 import { PicSelect } from './PicSelect';
-import { assetUrl, classIcon } from '../assets';
+import { heroPic, skillPic } from '../assets';
 import { type SlotTile, SlotTiles, useOpenSlot } from './SlotTiles';
 import type { OwnedHero, Update } from './setupTypes';
 import { SlotNotes, StarPill } from './SlotNotes';
@@ -24,7 +24,7 @@ function SkillLinksEditor({ hero, owned, data, profile, update, needs }: { /** T
     .flatMap((h) =>
       h.skill_links
         .filter((l) => (ownedStars.get(h.id) ?? -1) >= l.stars)
-        .map((l) => ({ id: l.skill, name: data.skills.get(l.skill)?.name ?? l.skill, from: h.name, src: h.icon ? assetUrl(h.icon) : classIcon(h.class) })),
+        .map((l) => ({ id: l.skill, name: data.skills.get(l.skill)?.name ?? l.skill, from: h.name, src: skillPic(h, l.skill) })),
     );
   return (
     <>
@@ -73,13 +73,13 @@ export function LinksEditor({ data, profile, update, partnerId = null, compact =
         const open = owned ? need.filter((st) => st <= owned.stars).length : 0;
         const tiles = need.map((stars, i): SlotTile => {
           const key = `${h.id}:${i}`;
-          const owner = dualSlot ? { owner: h.icon ? assetUrl(h.icon) : classIcon(h.class) } : {};
+          const owner = dualSlot ? { owner: heroPic(h) } : {};
           const slot = dualSlot ? `${h.name}'s link slot` : `Link slot ${i + 1}`;
           if (i >= open) return { ...owner, key, label: `${slot}: opens at ${stars}★`, empty: true, glyph: 'link', dim: true, locked: true, badge: `${stars}★` };
           const l = owned?.links[i];
           const from = l ? [...data.heroes.values()].find((x) => x.skill_links.some((y) => y.skill === l)) : undefined;
           return l
-            ? { ...owner, key, label: `${slot}: ${data.skills.get(l)?.name ?? l}`, src: from?.icon ? assetUrl(from.icon) : undefined, glyph: 'link' }
+            ? { ...owner, key, label: `${slot}: ${data.skills.get(l)?.name ?? l}`, src: from && skillPic(from, l), glyph: 'link' }
             : { ...owner, key, label: `${slot}: empty`, empty: true, glyph: 'link' };
         });
         const body = owned ? (
@@ -120,14 +120,14 @@ const linkInfo = (data: GameData, skill: string) => {
   return {
     from: from?.name ?? '',
     text: from?.skills.find((s) => s.id === skill)?.text ?? '',
-    src: from && (from.icon ? assetUrl(from.icon) : classIcon(from.class)),
+    src: from && skillPic(from, skill),
     /** The stars its hero needs for it. */
     stars: from?.skill_links.find((l) => l.skill === skill)?.stars,
   };
 };
 
 /**
- * A link slot's picker: every same-class hero's link as that hero's picture; links whose hero isn't at the
+ * A link slot's picker: every same-class hero's link as the skill's own picture; links whose hero isn't at the
  * needed stars yet are greyed out under a faded lock (user, 2026-12-13: show everything).
  */
 function LinkPicker({ data, profile, update, hero, owned, slot, note, anyLink = false }: { anyLink?: boolean; data: GameData; profile: Profile; update: Update; hero: Hero; owned: OwnedHero; slot: number; note?: string }) {
@@ -143,7 +143,7 @@ function LinkPicker({ data, profile, update, hero, owned, slot, note, anyLink = 
         return {
           value: l.skill,
           label: `${name} (${h.name})`,
-          src: h.icon ? assetUrl(h.icon) : classIcon(h.class),
+          src: skillPic(h, l.skill),
           locked,
           badge: `${l.stars}★`,
           disabled: l.skill !== current && owned.links.includes(l.skill),

@@ -91,6 +91,8 @@ describe('settings persist across updates', () => {
       messagePlace: 'bottom',
       battleAnimations: true,
       animationSpeed: 0.25,
+      dotShape: 'diamond',
+      dotSize: 140,
     } as const;
     s.setSettings(mine);
     s = await fresh();

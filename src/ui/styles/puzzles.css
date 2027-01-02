@@ -301,11 +301,12 @@
 .ladder-look .arena-look-in h3:first-child { margin-top: 0; }
 .arena-look.ladder-look .best-bag { height: auto; aspect-ratio: 4 / 3; min-height: 0; }
 .ladder-look .slot-tile { flex: none; }
-.ladder-look .best-row { --slot: 32px; }
-.ladder-look .best-named { margin: 0; }
-.ladder-look .best-named small { display: block; }
-.ladder-look .best-pics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; }
-.ladder-look .best-row { margin-bottom: 14px; }
+.ladder-look .best-row { --slot: 40px; }
+.ladder-look .best-pics .slot-tile { box-sizing: border-box; }
+/* The name of the picture pointed at or tapped, on a line of its own that's always there, so nothing moves. */
+.ladder-look .best-name-line { margin: 0 0 8px 72px; min-height: 1.35em; line-height: 1.35; font-weight: 600; }
+.ladder-look .best-name-line.muted { font-weight: 400; }
+@media (max-width: 820px) { .ladder-look .best-name-line { margin-left: 0; min-height: 2.7em; } }
 /* Only what's between the name and the buttons scrolls, so both are always there. */
 .arena-look.ladder-look { display: flex; flex-direction: column; overflow: hidden; }
 .ladder-look > * { flex: none; }

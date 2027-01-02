@@ -143,16 +143,12 @@
   .build-mode-picks button:first-child { grid-row: auto; grid-column: 1 / -1; }
 }
 
-/* Both heroes picked: the box's own title already says the first one, which leaves room for their blessings. */
-@media (min-width: 1481px) {
-  .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) .setup-hero .row:first-child > .hero-slot-label:first-child:not(:has(.hero-swap)) { display: none; }
-}
 /* Two heroes on a short window: the Hero box is taller, so the Gear pictures give a little. */
 @media (min-width: 1481px) and (max-height: 819px) {
   .main.build.slim-left.gear-in > .build-setup:has([aria-label="Second hero"]) > :is(.build-gear.compact, .setup-pets) { --slot: 44px; }
   /* Both heroes picked: the lines sit closer. */
   .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) { gap: 6px; }
-  .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) .setup-hero .stack { gap: 0; margin-top: 4px !important; }
+  .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) .setup-hero .second-hero { margin-top: 6px; }
   .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) .setup-hero .blessing-line { margin-top: 4px; padding-block: 2px; }
   .main.build.slim-left.gear-in > .build-setup:has(.hero-swap) > * > .panel { padding-block: 7px; }
 }

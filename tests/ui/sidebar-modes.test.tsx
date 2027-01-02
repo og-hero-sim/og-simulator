@@ -16,6 +16,7 @@ vi.mock('../../src/ui/api', () => ({
 import { App } from '../../src/ui/App';
 import { browserStore, lastBuild } from '../../src/ui/saves';
 import { readSettingsCode } from '../../src/ui/settingsCode';
+import { heroIn, pickHero } from '../hero-slot';
 
 afterEach(cleanup);
 beforeEach(() => localStorage.clear());
@@ -101,19 +102,19 @@ describe('sidebar', () => {
     goTo('Battle', 'Endless Tower');
     const et = screen.getByRole('region', { name: 'Endless Tower' });
     expect(et.textContent).toMatch(/First hero.*Erwen/);
-    expect(et.textContent).toMatch(/pick a second hero/);
-    fireEvent.change(within(et).getByLabelText('Second hero'), { target: { value: 'fighter' } });
-    expect((within(et).getByLabelText('Second hero') as HTMLSelectElement).value).toBe('fighter');
+    expect(et.textContent).toMatch(/Pick a second hero/);
+    pickHero('Second hero', 'Fighter', within(et));
+    expect(heroIn('Second hero', within(et))).toBe('Fighter');
     expect(et.textContent).not.toMatch(/This mode plays two heroes at once/);
     // Double Up shows the same pair; its Build page has First and Second hero pickers, no Double up box.
     goTo('Battle', 'Double Up');
     const du = screen.getByRole('region', { name: 'Double Up' });
-    expect((within(du).getByLabelText('Second hero') as HTMLSelectElement).value).toBe('fighter');
+    expect(heroIn('Second hero', within(du))).toBe('Fighter');
     goTo('Build', 'Double Up');
     expect(screen.queryByLabelText('Double up (2 heroes)')).toBeNull();
     const hero = screen.getByRole('region', { name: 'Hero' });
     expect(hero.textContent).toMatch(/First hero/);
-    expect((within(hero).getByLabelText('Second hero') as HTMLSelectElement).value).toBe('fighter');
+    expect(heroIn('Second hero', within(hero))).toBe('Fighter');
   }, 30000);
 
   it('Endless Tower and Double Up always show both hero pickers, even before a second hero is picked (user, 2026-12-12)', async () => {
@@ -126,14 +127,12 @@ describe('sidebar', () => {
     for (const mode of ['Endless Tower', 'Double Up']) {
       goTo('Build', mode);
       expect(screen.queryByLabelText('Double up (2 heroes)'), mode).toBeNull();
-      expect(screen.getByRole('region', { name: 'Hero' }).querySelector('select[aria-label="Second hero"]'), mode).toBeTruthy();
+      expect(heroIn('Second hero', within(screen.getByRole('region', { name: 'Hero' }))), mode).toBe('Pick a second hero');
     }
     // Testing: no Double up box either (user, 2026-12-14); its second hero is optional.
     goTo('Build', 'Testing');
     expect(screen.queryByLabelText('Double up (2 heroes)')).toBeNull();
-    const second = screen.getByRole('region', { name: 'Hero' }).querySelector<HTMLSelectElement>('select[aria-label="Second hero"]')!;
-    expect(second.value).toBe('');
-    expect(second.options[0]!.textContent).toBe('— none (optional) —');
+    expect(heroIn('Second hero', within(screen.getByRole('region', { name: 'Hero' })))).toBe('None (optional)');
   }, 30000);
 
   it('a second hero is only offered in Endless Tower, Double Up and Testing; elsewhere a saved second hero sits out', async () => {
@@ -148,7 +147,7 @@ describe('sidebar', () => {
     expect(screen.queryByText(/as a second hero/)).toBeNull();
     for (const mode of ['Endless Tower', 'Double Up', 'Testing']) {
       goTo('Build', mode);
-      expect(screen.getByRole('region', { name: 'Hero' }).querySelector<HTMLSelectElement>('select[aria-label="Second hero"]')!.value, mode).toBe('fighter');
+      expect(heroIn('Second hero', within(screen.getByRole('region', { name: 'Hero' }))), mode).toBe('Fighter');
     }
     expect(screen.queryByLabelText('Double up (2 heroes)')).toBeNull();
     goTo('Build', 'Arena');

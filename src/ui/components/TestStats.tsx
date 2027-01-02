@@ -24,7 +24,8 @@ interface Props {
 
 export function TestStats({ data, own, tests, stats, onChange }: Props) {
   // Not HP % and ATK % (the typed-in HP and ATK have them already), nor a stat that does nothing yet.
-  const list = [...data.stats.values()].filter((s) => s.group === 'detailed' && s.in_stat_details !== false);
+  // One the game's Stat Details screen doesn't list (a staff's DMG Reduction; Discord suggestion, 2027-01-02) shows while the build has it.
+  const list = [...data.stats.values()].filter((s) => (s.group === 'detailed' && s.in_stat_details !== false) || (s.group === 'combat' && (own[s.id] || s.id in tests)));
   // The ones this build has come first; typing in one doesn't move it.
   const rows = [...list.filter((s) => own[s.id]), ...list.filter((s) => !own[s.id])];
   const revert = (id: string) => onChange(Object.fromEntries(Object.entries(tests).filter(([k]) => k !== id)));

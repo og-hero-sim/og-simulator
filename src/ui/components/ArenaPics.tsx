@@ -5,7 +5,7 @@ import { pieceOf } from '../../engine/arena/account';
 import type { GameData, Gear, Hero, Pet, Skin } from '../../engine/loader';
 import type { Rarity } from '../../engine/model/common';
 import type { Loadout } from '../../engine/loadout';
-import { assetUrl, dragonGem, heroPic } from '../assets';
+import { assetUrl, dragonGem, heroPic, skillPic } from '../assets';
 import { gearPic } from './ArenaSlots';
 import { rarityColor } from './BagGrid';
 import { BagPreview } from './BagPreview';
@@ -30,21 +30,32 @@ export interface Shown {
   dim?: boolean;
   /** Written beside the picture, where the picture alone doesn't say what it is. */
   text?: string;
-  /** Under that text, in the picture's colour: a rarity. */
-  sub?: string;
 }
 
-export function PicRow({ label, pics, children }: { label: string; pics: Shown[]; children?: ReactNode }) {
+/** `onName`: the pictures have no words beside them; pointing at one or tapping it says its name somewhere else. */
+export function PicRow({ label, pics, onName, children }: { label: string; pics: Shown[]; onName?: (name: string) => void; children?: ReactNode }) {
   if (!pics.length && !children) return null;
   return (
     <div className="best-row">
       <span className="small muted">{label}</span>
       <span className="best-pics">
         {pics.map((t) => {
-          const tile = (
-            <span key={t.key} className={`slot-tile${t.dim ? ' dim' : ''}`} title={t.label} style={t.color ? ({ ['--rc' as string]: t.color } as CSSProperties) : undefined}>
+          const inside = (
+            <>
               <img src={t.src} alt={t.label} />
               {t.badge && <span className={`slot-badge${t.level ? ' gear-level' : ''}`}>{t.badge}</span>}
+            </>
+          );
+          const look = { className: `slot-tile${t.dim ? ' dim' : ''}`, title: t.label, style: t.color ? ({ ['--rc' as string]: t.color } as CSSProperties) : undefined };
+          if (onName)
+            return (
+              <button key={t.key} type="button" {...look} onMouseEnter={() => onName(t.label)} onFocus={() => onName(t.label)} onClick={() => onName(t.label)}>
+                {inside}
+              </button>
+            );
+          const tile = (
+            <span key={t.key} {...look}>
+              {inside}
             </span>
           );
           return t.text ? (
@@ -52,7 +63,6 @@ export function PicRow({ label, pics, children }: { label: string; pics: Shown[]
               {tile}
               <span className="small">
                 {t.text}
-                {t.sub && <small style={{ color: t.color }}>{t.sub}</small>}
               </span>
             </span>
           ) : (
@@ -75,7 +85,7 @@ export const petTile = (p: Pet, stars: number): Shown => ({ key: p.id, label: `$
 export const skinTile = (s: Skin, stars: number): Shown => ({ key: s.id, label: `${s.skill?.name} (${s.name}) ${stars}★`, src: assetUrl(s.icon), color: rarityColor(s.rarity ?? 'legendary'), badge: `${stars}★` });
 export function linkTile(data: GameData, link: string): Shown {
   const { name, hero, stars } = linkInfo(data, link);
-  return { key: link, label: `${name}, linked from ${hero?.name} (${stars}★)`, src: hero && heroPic(hero), badge: `${stars}★`, text: name };
+  return { key: link, label: `${name}, linked from ${hero?.name} (${stars}★)`, src: hero && skillPic(hero, link), badge: `${stars}★`, text: name };
 }
 
 /** The blessings in one line, with the class's gem. */
@@ -93,35 +103,37 @@ export function BlessingRow({ heroClass, title, text }: { heroClass: string; tit
 
 /**
  * `levels`: the weapon's +x is always on its picture, +0 as well (the build ladder: the builds there have different ones).
- * `full`: everything by name, with rarities, the artifact, the PvP auras and what each blessing gives.
+ * `full`: also the artifact, the PvP auras and what each blessing gives. Pictures only, with one line for the name of the one pointed at or
+ * tapped (Discord suggestion, 2027-01-02: "No need for the name of the gear").
  */
 export function BuildPics({ data, limits, entry, levels, full }: { data: GameData; limits: Limits; entry: ArenaEntry; levels?: boolean; full?: boolean }) {
+  const [named, setNamed] = useState<string | null>(null);
+  const names = full ? { onName: setNamed } : {};
   const sold = soldGear(entry);
   const gear = gearIds(entry.gear).map((id, i): Shown => {
     const gone = sold.includes(i);
     const g = data.gear.get(id)!;
     const { rarity, tier } = pieceOf(limits, entry, id, i);
     const level = !!levels && i === 0 && !!entry.gear.weapon;
-    return { ...gearTile(g, { rarity, tier }, { key: `${id}${i}`, level, sold: gone }), ...(full ? { text: g.name, sub: `${cap(rarity)}${gone ? ', sold' : ''}` } : {}) };
+    return gearTile(g, { rarity, tier }, { key: `${id}${i}`, level, sold: gone });
   });
   const pets = entry.pets.map((id): Shown => {
-    const p = data.pets.get(id)!;
-    return { ...petTile(p, limits.pet(id)), ...(full ? { text: p.name } : {}) };
+    return petTile(data.pets.get(id)!, limits.pet(id));
   });
   const links = entry.links.map((l) => linkTile(data, l));
   const skins = (entry.skins ?? []).map((id): Shown => {
-    const s = data.skins.get(id)!;
-    return { ...skinTile(s, limits.skin(id)), ...(full ? { text: s.name } : {}) };
+    return skinTile(data.skins.get(id)!, limits.skin(id));
   });
   const weapon = entry.gear.weapon ? data.gear.get(entry.gear.weapon) : undefined;
   const art = weapon?.artifact && !limits.noArtifact && { name: weapon.artifact.name, icon: weapon.artifact.icon, stars: limits.artifact(weapon.id) };
   const more = [...(art ? [art] : []), ...limits.auras.flatMap((a) => (data.auras.get(a.id) ? [{ ...data.auras.get(a.id)!, stars: a.stars }] : []))];
   return (
     <>
-      <PicRow label="Gear" pics={gear} />
-      <PicRow label={skins.length ? 'Pets, skins' : 'Pets'} pics={[...pets, ...skins]} />
-      <PicRow label="Links" pics={links} />
-      {full && <PicRow label="Artifact, auras" pics={more.map((x) => ({ key: x.name, label: `${x.name} ${x.stars}★`, src: assetUrl(x.icon), badge: `${x.stars}★`, text: x.name }))} />}
+      <PicRow label="Gear" pics={gear} {...names} />
+      <PicRow label={skins.length ? 'Pets, skins' : 'Pets'} pics={[...pets, ...skins]} {...names} />
+      <PicRow label="Links" pics={links} {...names} />
+      {full && <PicRow label="Artifact, auras" pics={more.map((x) => ({ key: x.name, label: `${x.name} ${x.stars}★`, src: assetUrl(x.icon), badge: `${x.stars}★` }))} {...names} />}
+      {full && <p className={`small best-name-line${named ? '' : ' muted'}`}>{named ?? 'Point at a picture or tap it for its name.'}</p>}
       {full && !!entry.blessings?.length && (
         <div className="best-row">
           <span className="small muted">Blessings</span>
