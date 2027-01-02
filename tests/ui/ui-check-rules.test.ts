@@ -60,7 +60,7 @@ describe.skipIf(!browser)('ui-check rules (in a real browser)', () => {
     expect(await rules(pair(60))).toEqual([]);
   });
   it('slots of Pets, Skins, Skill links or Gear closer to one end of their box (Discord suggestions, 2027-01-01 and 02)', async () => {
-    const pets = (under: number) => `<div class="build-setup"><div class="setup-pets"><div class="panel" style="width:200px"><h2 style="line-height:20px;margin:0">Pets</h2><div class="slot-tiles" style="padding:20px 0 ${under}px"><div class="slot-tile" style="height:50px"></div></div></div></div></div>`;
+    const pets = (under: number) => `<div class="build-setup"><div class="setup-pets"><div class="panel" style="width:200px"><h2 style="font-size:16px;line-height:20px;margin:0">Pets</h2><div class="slot-tiles" style="padding:20px 0 ${under}px"><div class="slot-tile" style="height:50px"></div></div></div></div></div>`;
     expect(await rules(pets(8))).toEqual(['uneven']);
     expect(await rules(pets(16))).toEqual(['uneven']);
     expect(await rules(pets(20))).toEqual([]);
