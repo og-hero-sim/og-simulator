@@ -851,10 +851,10 @@ export async function animations(page: Page, screen: Screen, take: Take) {
   const before = await clock();
   await page.waitForTimeout(300);
   if ((await clock()) === before) extra.push({ rule: 'page-error', what: 'the battle animation', detail: 'does not play by itself' });
-  await take('animations-playing', { extra: extra.splice(0) });
+  // Paused before its picture: a short battle was over by the time a busy computer had taken it, and there was no Pause left (2027-01-02).
   await page.getByRole('button', { name: 'Pause' }).click();
+  await take('animations-playing', { extra: extra.splice(0) });
   const height = (await replay.boundingBox())!.height;
-  // It played on while its picture was taken: back from the end, where there is no next moment.
   await at(0.2);
   await page.getByRole('button', { name: 'Next moment' }).click();
   await take('animations-step');
