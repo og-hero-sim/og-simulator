@@ -11,7 +11,7 @@ interface Env {
   modChannelId: string | null;
   dataDir: string;
   gameDataDir: string;
-  /** Optional: the address and token that wake Claude for the ask-claude channel (deploy/set-claude-wake.sh). */
+  /** Optional: the address and token that wake Claude for the ask-claude channel and the suggestions forum (deploy/set-claude-wake.sh). */
   claudeWake: { url: string; token: string } | null;
   /** Optional: a GitHub token that can push branches and open PRs (approved monsters → data PRs). */
   githubToken: string | null;
