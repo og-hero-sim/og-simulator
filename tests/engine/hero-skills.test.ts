@@ -190,6 +190,22 @@ describe('mechanics for hero skills', () => {
     expect(fightWith(d2, ['badgift'], {}, 1).enemy.statuses.poison ?? 0).toBe(0);
   });
 
+  it('debuff reflect: Debuff Resist first, then the reflected part of what is left (owner, 2027-01-02)', () => {
+    const reflect = '{ trigger: passive, target: player, action: add_player_stat, player_stat: debuff_reflect_pct, amount: 20 }';
+    const resist = (pct: number) => `{ trigger: passive, target: player, action: add_combatant_stat, combat_stat: all_debuff_resist, amount: ${pct} }`;
+    // The enemy's bag starts the battle with 100 Freeze, 10 Burn and 10 Poison on me.
+    const hit = (pct: number) => {
+      const data = withSkill([reflect, ...(pct ? [resist(pct)] : [])]);
+      const placements = ['froster', 'burnstart', 'poisoner'].map((item, x) => ({ id: item, item, x, y: 0, rotation: 0 as const, supply: false }));
+      const r = runBattle(combatLoadout([], '', data, heroProfile()), [opponentOf(combatProfile('', data), { placements }, 'Foe')], { mode: 'arena', durationS: 0.1, log: true, seed: 2 });
+      return ['freeze', 'burn', 'poison'].map((s) => [r.player.statuses[s] ?? 0, r.enemy.statuses[s] ?? 0]);
+    };
+    expect(hit(0)).toEqual([[100, 20], [10, 2], [10, 2]]);
+    // 50% of 10 is 5, and 20% of that is 1 (reflecting first would send 20 and 2 back).
+    expect(hit(50)).toEqual([[50, 10], [5, 1], [5, 1]]);
+    expect(hit(100)).toEqual([[0, 0], [0, 0], [0, 0]]);
+  });
+
   it('steal instead of remove (I\'ll Be Having That)', () => {
     const data = withSkill(['{ trigger: passive, target: player, action: add_player_stat, player_stat: steal_on_remove_pct, amount: 100 }']);
     const r = fightWith(data, ['dodgebreaker'], { starting_statuses: [{ status: 'dodge', stacks: 20 }] }, 1);
