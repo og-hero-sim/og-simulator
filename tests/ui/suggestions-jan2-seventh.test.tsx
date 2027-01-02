@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
-/** The Discord suggestions of 2 January 2027, 11:40 UTC: the blessing slider, its empty and balanced tiles, the item box's dots, the line round the bag, the sliding sidebar. */
+/** The Discord suggestions of 2 January 2027, 11:40 UTC: the blessing slider, its empty and balanced tiles, the item box's dots, the line round the bag, the sliding sidebar, a weapon's stat as text. */
 import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadProfile } from '../../src/engine/loader';
 import { loadGameDataFromDir } from '../../src/engine/loader-node';
-import type { Profile } from '../../src/engine/model';
+import { buildLoadout } from '../../src/engine/loadout';
+import { LayoutSchema, type Profile } from '../../src/engine/model';
 import { BlessingsEditor } from '../../src/ui/components/BlessingsEditor';
+import { GearEditor } from '../../src/ui/components/GearEditor';
 import { stylesheet } from '../css';
 
 afterEach(cleanup);
@@ -21,6 +23,33 @@ function open(equipped: string, hero = 'kai', popout = true) {
   return () => now.heroes[0]!.blessings!.equipped;
 }
 const HASTE = '{ id: item_haste, rarity: mythic, value: 12 }';
+
+describe("a weapon's bonus stat", () => {
+  function gear(weapon: string) {
+    let now: Profile = loadProfile({ path: 'p', text: `basic_stats: { hp: 1M, atk: 100K, initial_block: 0 }\nheroes: [{ id: kai, stars: 9 }]\nactive_hero: kai\ngear: { weapon: ${weapon} }\n` }, data).profile!;
+    const view = () => <GearEditor data={data} profile={now} loadout={buildLoadout(data, now, LayoutSchema.parse({ placements: [] }))} update={(fn) => (fn((now = structuredClone(now))), r.rerender(view()))} />;
+    const r = render(view());
+    return () => now.gear.weapon;
+  }
+  const field = () => screen.queryByRole('textbox', { name: /bonus as shown in game/ });
+
+  it('is only shown where it is known, and typed in where it is not', () => {
+    gear('{ id: primal_flame, rarity: legendary, tier: 2, level: 1 }');
+    expect(screen.getByText(/^Crit Rate \+35%/)).toBeTruthy();
+    expect(field()).toBeNull();
+    cleanup();
+    gear('{ id: spiral_spear, rarity: rare, tier: 0, level: 1 }');
+    expect(field()).toBeTruthy();
+  });
+
+  it('one typed in earlier still counts, and a click puts the known one back', () => {
+    const now = gear('{ id: primal_flame, rarity: legendary, tier: 2, level: 1, bonus_value: 33 }');
+    expect(screen.getByText(/^Crit Rate \+33%/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Use 35' }));
+    expect(now()!.bonus_value).toBeUndefined();
+    expect(screen.getByText(/^Crit Rate \+35%/)).toBeTruthy();
+  });
+});
 
 describe('the blessing slider', () => {
   for (const popout of [true, false])

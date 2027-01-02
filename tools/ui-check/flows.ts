@@ -112,6 +112,9 @@ async function tryPopouts(page: Page, screen: Screen, take: Take) {
       // Closing waits 0.6 s. On a busy machine the mouse itself can take longer than that, so it has to fail twice.
       for (let go = 0; go < 2; go++) {
         if (go) {
+          // The mouse ended over the bag, whose item's details cover the slot: out of the way first, or it lands on them and they stay (2027-01-02).
+          await page.mouse.move(screen.width / 2, 4);
+          await page.waitForTimeout(600);
           await page.mouse.move(...from);
           await slot.click();
           await page.waitForTimeout(120);
@@ -125,7 +128,11 @@ async function tryPopouts(page: Page, screen: Screen, take: Take) {
     // One picture per kind of slot is enough to look at; a slot whose popout fails or leaves the window always gets one.
     const past = p.x < -1 || p.y < -1 || p.x + p.width > screen.width + 1 || p.y + p.height > screen.height + 1;
     if (!seen.has(group) || extra.length || past) {
-      if (extra.length) await slot.click();
+      if (extra.length) {
+        await page.mouse.move(screen.width / 2, 4);
+        await page.waitForTimeout(600);
+        await slot.click();
+      }
       await take(`build-${group.toLowerCase().replace(/ slots$/, '').replace(/\W+/g, '-')}-open${extra.length || past ? `-${i + 1}` : ''}`, { extra });
       seen.add(group);
     }

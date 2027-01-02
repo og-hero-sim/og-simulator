@@ -86,8 +86,8 @@ describe('Gear box: S weapon bonus stat', () => {
     const { GearEditor } = await import('../../src/ui/components/GearEditor');
     const p = loadProfile({ path: 'p.yaml', text: 'basic_stats: { hp: 1M, atk: 100K, initial_block: 0 }\ngear:\n  weapon: { id: everfrozen, rarity: legendary, tier: 0 }\n' }, data).profile!;
     render(<GearEditor data={data} profile={p} update={vi.fn()} loadout={buildLoadout(data, p, LayoutSchema.parse({ placements: [] }))} />);
-    const input = screen.getByLabelText(/bonus as shown in game/) as HTMLInputElement;
-    expect(input.value).not.toBe('');
+    expect(screen.getByText(/ \+25%/)).toBeTruthy();
+    expect(screen.queryByLabelText(/bonus as shown in game/)).toBeNull();
     expect(document.body.textContent).not.toMatch(/known for/);
   });
 });
