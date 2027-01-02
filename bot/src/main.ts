@@ -87,7 +87,7 @@ async function main() {
     tell: (text, ping) => bot.mod(text, [], ping),
     problem: (where, e) => bot.error(where, e),
   });
-  const waker = env.claudeWake && new Waker({ wake: wakeBy(env.claudeWake.url, env.claudeWake.token), everyS: cfg.claude_wake.every_s, problem: (e) => bot.error('waking Claude', e) });
+  const waker = github && new Waker({ wake: wakeBy(github, cfg.claude_wake.pulls), everyS: cfg.claude_wake.every_s, problem: (e) => bot.error('waking Claude', e) });
   const ask: AskClaude = new AskClaude({
     cfg: cfg.ask_claude,
     wake: waker && (() => waker.soon('ask-claude')),

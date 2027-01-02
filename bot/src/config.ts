@@ -77,7 +77,7 @@ export const ConfigSchema = z.object({
     thinking_slow: z.string().min(1),
     catch_up_hours: z.number().positive(),
   }),
-  claude_wake: z.object({ every_s: z.number().min(120) }),
+  claude_wake: z.object({ every_s: z.number().min(30), pulls: z.object({ 'ask-claude': z.number().int().positive(), suggestions: z.number().int().positive() }) }),
   videos: z.object({
     forum_name: z.string().min(1),
     wait_min: z.number().nonnegative(),
