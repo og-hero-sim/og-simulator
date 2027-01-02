@@ -281,6 +281,8 @@ The same path for every kind of damage (weapon, skill, status, effect):
    - Stacks added by "increase the enemy's Poison stacks" (Mythic Nature's Ring at Berserk, Mythic Elderwood Bow's skill) count too, without inflict bonuses: with Belladonna's Tear they set off one big Poison hit. [you, for the ring, 2026-12-29; the same is assumed for the bow]
    - The item whose hit caused it is credited with the "helped" stacks shown in brackets in the results.
 8. **Debuff reflect** (Trixie): part of a debuff given to the holder goes back to the inflicter. It's never reflected twice.
+   - The holder's own resistance comes first (step 4), then the reflected part is taken from what's left: 10 Burn against 50% Debuff Resist lands as 5, and 20% of that, 1, goes back. [you, 2027-01-02]
+   - The inflicter's own resistance doesn't lower what comes back. [UNVERIFIED]
 - Flameheart's +3 Burn (`stacks_flat`) is added after Burn Inflict: 1 × 1.5 + 3 = 4.5 per hit, as on Primal Flame's card.
 
 ### 8.2 What each status does
