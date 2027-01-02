@@ -7,6 +7,7 @@ import type { GameData } from '../loader';
 import { type OwnBuild, decodeOwnBuild } from './account';
 import { type ArenaDraws, readDraws } from './draw';
 import { eloOf } from './elo';
+import { costOf } from './realism';
 
 interface LadderBuild {
   /** The whole build with its stars, rarities and weapon level (account.ts). */
@@ -39,6 +40,10 @@ export interface LadderFile {
   waiting: number;
   /** Matchups still to fight, also ones fought again after an update of the simulator. */
   left: number;
+  /** How many of those are fought again because an update changed fights. */
+  again?: number;
+  /** About how many minutes they all take. */
+  minutes?: number;
   /** The arena puzzles drawn from the ladder, of the last days, today and (in the evening) tomorrow. */
   days?: ArenaDraws;
 }
@@ -57,8 +62,9 @@ const isText = (x: unknown): x is string => typeof x === 'string';
 export function readLadder(raw: unknown): LadderFile | null {
   const f = raw as LadderFile | null;
   if (!f || f.v !== 2 || !isText(f.updated) || !isNumber(f.fights) || !Array.isArray(f.builds) || !isNumber(f.waiting) || !isNumber(f.left)) return null;
+  const some = (x: unknown) => (isNumber(x) ? x : undefined);
   const whole = (b: LadderBuild) => !!b && isText(b.code) && isText(b.name) && (b.rating === null || isNumber(b.rating)) && Array.isArray(b.wins) && b.wins.length === f.builds.length && b.wins.every(isNumber);
-  return { ...f, builds: keepBuilds(f.builds, whole), days: readDraws(f.days) };
+  return { ...f, again: some(f.again), minutes: some(f.minutes), builds: keepBuilds(f.builds, whole), days: readDraws(f.days) };
 }
 
 function keepBuilds(builds: LadderBuild[], keep: (b: LadderBuild) => boolean): LadderBuild[] {
@@ -73,8 +79,11 @@ export interface ShownBuild extends LadderBuild, OwnBuild {
   at: number;
 }
 
-/** The builds with everything in them. One this version of the site can't read (an item it doesn't have yet) is left out. */
+/** The builds with everything in them, and their cost by today's rules (the server's can be from before an update). One this version of the site can't read (an item it doesn't have yet) is left out. */
 export function ladderBuilds(data: GameData, f: Pick<LadderFile, 'builds'>): ShownBuild[] {
   const read = new Map(f.builds.map((b) => [b.code, decodeOwnBuild(data, b.code)] as const));
-  return keepBuilds(f.builds, (b) => !!read.get(b.code)).map((b, i) => ({ ...b, ...read.get(b.code)!, place: i + 1, at: i }));
+  return keepBuilds(f.builds, (b) => !!read.get(b.code)).map((b, i) => {
+    const own = read.get(b.code)!;
+    return { ...b, ...own, place: i + 1, at: i, ...(b.cost === undefined ? {} : { cost: costOf(data, own.limits, own.entry) }) };
+  });
 }

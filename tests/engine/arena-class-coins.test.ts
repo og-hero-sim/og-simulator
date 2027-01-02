@@ -10,11 +10,12 @@ import { bag, coinsWithMimic, data, master, rules, withMimic, without } from '..
 describe('suggested coins', () => {
   coinsWithMimic([null, 0, 1, 2]); // the others: arena-class-coins-2.test.ts
 
+  const none = { weapon: null, shield: null, rings: [], gloves: [] };
   it("go by the build's own Mimic, and a build above them is still allowed", () => {
     const { ranger, wizard } = rules.class_coins;
-    expect(suggestedCoins(data, withMimic(5), { hero: 'mage', pets: ['mimic'] })).toBe(wizard.by_stars[5]);
-    expect(suggestedCoins(data, withMimic(4), { hero: 'mage', pets: ['mimic'] })).toBe(wizard.by_stars[4]);
-    expect(suggestedCoins(data, withMimic(5), { hero: 'mage', pets: [] })).toBe(wizard.without);
+    expect(suggestedCoins(data, withMimic(5), { hero: 'mage', pets: ['mimic'], gear: none, placements: [] })).toBe(wizard.by_stars[5]);
+    expect(suggestedCoins(data, withMimic(4), { hero: 'mage', pets: ['mimic'], gear: none, placements: [] })).toBe(wizard.by_stars[4]);
+    expect(suggestedCoins(data, withMimic(5), { hero: 'mage', pets: [], gear: none, placements: [] })).toBe(wizard.without);
     expect(ranger.by_stars[5]).toBeGreaterThan(ranger.by_stars[4]!);
     const value = data.items.get('dragon_knight')!.value;
     const over = bag('dragon_knight', Math.floor(wizard.by_stars[5]! / value) + 1);

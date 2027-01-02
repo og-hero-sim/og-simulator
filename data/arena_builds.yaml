@@ -106,8 +106,8 @@ builds:
     links: [spearmans_pride, sword_master]
     blessings: [rebecca_block_gain, rebecca_courage_to_protect_all, block_gain, hp, block_gain]
     skins: [rose_eternal_red_moon, rebecca_red_sun]
-    realism: 87.7
-    start: [anvil, club, wooden_shield, gladius, broom]
+    realism: 88.8
+    start: [anvil, club, wooden_shield, gladius, torch]
     wins: [0, 0, 1, 50, 99, 100, 7, 100, 100, 99, 100, 100, 100, 100, 100]
     bag:
       - divine_smite 3 3 0

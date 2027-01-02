@@ -144,7 +144,44 @@ describe('the build ladder', () => {
     // The new build goes first.
     const order = next.jobs.filter((j) => j.kind === 'pair').map((j) => j.b === codes[4]);
     expect(order).toEqual([...Array(4).fill(true), ...Array(6).fill(false)]);
-    expect(next.told).toHaveLength(1); // only about the new one
+    expect(next.told.filter((t) => t.includes('the new builds have fought'))).toHaveLength(1); // only about the new one
+  });
+
+  it('tells Discord and the site when everything is calculated again after an update, and when it\'s done (the owner, 2027-01-01)', async () => {
+    const s = setup();
+    s.add(4);
+    await s.ladder.work();
+    expect(s.told.join()).not.toContain('calculating');
+    // The update turns the order around; the bot stops in the middle and starts again.
+    let fought = 0;
+    const turned = async (job: LadderJob): Promise<LadderAnswer> => {
+      if (job.kind !== 'pair') return FACTS;
+      if (++fought > 2) return { error: 'the bot stops' };
+      return { won: codes.indexOf(job.a) < codes.indexOf(job.b) ? 1 : 3, fights: 4 };
+    };
+    const half = setup({ store: s.store, rules: 'r2', run: turned });
+    await half.ladder.publish();
+    expect(readLadder(JSON.parse(half.files[0]!.text))).toMatchObject({ left: 6, again: 6, waiting: 0 });
+    await half.ladder.work();
+    expect(half.told).toHaveLength(1);
+    expect(half.told[0]).toMatch(/calculating again, because an update changed the fights\. 6 matchups/);
+    fought = -99;
+    const rest = setup({ store: s.store, rules: 'r2', run: turned });
+    await rest.ladder.work();
+    expect(rest.told).toHaveLength(1);
+    expect(rest.told[0]).toMatch(/done calculating, all 4 builds have fought again[^]*\n1\. \*\*[^\n]*was 4\)[^]*\n4\. [^\n]*was 1\)/);
+    // The site stops saying it at the same time.
+    const last = JSON.parse(rest.files.at(-1)!.text);
+    expect(last).toMatchObject({ left: 0 });
+    expect(last).not.toHaveProperty('again');
+    await rest.ladder.work();
+    expect(rest.told).toHaveLength(1);
+    // Another update, and one that is taken back before anything is fought: nothing is left to say.
+    const third = setup({ store: s.store, rules: 'r3', run: async () => ({ error: 'the bot stops' }) });
+    await third.ladder.work();
+    const back = setup({ store: s.store, rules: 'r2' });
+    await back.ladder.work();
+    expect(back.told).toEqual([]);
   });
 
   it('gives two builds of a hero different names, and never saves a fight of a build that was taken out', async () => {

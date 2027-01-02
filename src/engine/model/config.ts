@@ -66,6 +66,8 @@ export const ConfigSchema = z
         sell_pct: nonneg,
         /** Items that don't sell for sell_pct of their value. */
         sells_for: z.record(z.string(), nonneg),
+        /** Coins for a piece of gear, whatever it is. */
+        gear_sells_for: nonneg,
         /** Items a merge doesn't use up, except in these recipes. */
         kept_in_merges: z.record(z.string(), z.object({ used_up_by: z.array(z.string()) }).strict()),
         /** Items a recipe needs that aren't in its components. */

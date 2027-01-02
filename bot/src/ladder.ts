@@ -26,6 +26,8 @@ const PUBLISHED = 'ladder:published';
 const SPEED = 'ladder:ms-per-pair';
 const ODD = 'ladder:unfit';
 const OWN_LIST = 'ladder:own-list';
+/** While everything is fought again after an update: for which rules, and each build's place before. */
+const AGAIN = 'ladder:again';
 /** Who added the builds that come with the bot. */
 const OWN = 'ladder-builds.yaml';
 
@@ -151,6 +153,7 @@ export class Ladder {
     this.working = true;
     const { runner, problem, store } = this.d;
     try {
+      await this.tellAgain();
       for (let todo = this.next(); todo; todo = this.next()) {
         const from = this.now();
         try {
@@ -171,6 +174,7 @@ export class Ladder {
           if (!(await this.blame(todo.job, times, errorText(e)))) await problem('fighting for the build ladder', e);
         }
         await this.tellResults();
+        await this.tellAgain();
       }
     } finally {
       runner.stop();
@@ -224,6 +228,38 @@ export class Ladder {
     return rows.length > 0;
   }
 
+  /**
+   * After an update that changes fights, a message when everything is fought again and one when that's done, with the new top (the
+   * owner, 2027-01-01: "I need a text at the top of the ladder saying that its calculating, also tell me in discord"). Each is said
+   * once, also when the bot starts again in between.
+   */
+  private async tellAgain(): Promise<void> {
+    const { store, rules } = this.d;
+    const was = JSON.parse(store.get(AGAIN) || 'null') as { rules: string; places: Record<string, number> } | null;
+    if (was?.rules === rules.fights) {
+      if (this.left()) return;
+      const { ranked } = this.standing();
+      store.set(AGAIN, '');
+      // The site stops saying it's calculating at the same time.
+      await this.publish();
+      const moved = (id: number, place: number) => (!was.places[id] ? 'new' : was.places[id] === place ? 'same place' : `was ${was.places[id]}`);
+      const top = ranked.slice(0, 10).map(({ row, rating }, i) => `${i + 1}. **${this.title(row)}**, Elo ${rating} (${moved(row.id, i + 1)})`);
+      for (const text of pack([`**Build ladder**: done calculating, all ${ranked.length} builds have fought again. The top ${top.length} now:`, ...top])) await this.d.tell(text);
+      return;
+    }
+    const again = this.again();
+    if (!again) {
+      // An update that was taken back: the old results count again.
+      if (was) store.set(AGAIN, '');
+      return;
+    }
+    // Another update in the middle of it: the places to compare with are still the ones from before the first.
+    const places = was?.places ?? Object.fromEntries(this.standing().ranked.map(({ row }, i) => [row.id, i + 1]));
+    store.set(AGAIN, JSON.stringify({ rules: rules.fights, places }));
+    const min = this.minutesLeft();
+    await this.d.tell(`**Build ladder**: calculating again, because ${was ? 'another' : 'an'} update changed the fights. ${again} matchup${again === 1 ? '' : 's'} to fight${min ? `, ${timeText(min)}` : ''}. The site says so at the top of the ladder, and the ranking there can still change. I'll post the new top here when it's done.`);
+  }
+
   standing(): Standing {
     const { store } = this.d;
     const { fit } = this.rows();
@@ -246,15 +282,24 @@ export class Ladder {
     return fit.reduce((n, b, i) => n + fit.slice(0, i).filter((a) => this.d.store.ladderPair(a.id, b.id)?.rules !== this.d.rules.fights).length, 0);
   }
 
+  /** Matchups with a result from before an update, still to be fought again. */
+  private again(fit = this.rows().fit): number {
+    return fit.reduce((n, b, i) => n + fit.slice(0, i).filter((a) => (this.d.store.ladderPair(a.id, b.id)?.rules ?? this.d.rules.fights) !== this.d.rules.fights).length, 0);
+  }
+
   /** What the site gets, without the time. Nothing about who added a build. */
   private results(): Omit<LadderFile, 'updated'> {
     const { ranked, waiting, left } = this.standing();
     const days = this.drawer.days();
+    const again = this.again();
+    const minutes = left ? this.minutesLeft() : null;
     return {
       v: 2,
       fights: this.d.cfg.fights,
       waiting: waiting.length,
       left,
+      ...(again ? { again } : {}),
+      ...(minutes ? { minutes } : {}),
       ...(Object.keys(days).length ? { days } : {}),
       builds: ranked.map(({ row, rating, wins }) => {
         const f = row.facts ? (JSON.parse(row.facts) as LadderFacts) : null;
@@ -370,6 +415,9 @@ export class Ladder {
     return ms ? Math.ceil((ms * this.left()) / 60_000) : null;
   }
 }
+
+/** "about 40 minutes". */
+export const timeText = (min: number) => (min < 90 ? `about ${min} minute${min === 1 ? '' : 's'}` : `about ${Math.round(min / 60)} hours`);
 
 const list = (x: readonly string[]) => (x.length > 1 ? `${x.slice(0, -1).join(', ')} and ${x.at(-1)}` : (x[0] ?? ''));
 

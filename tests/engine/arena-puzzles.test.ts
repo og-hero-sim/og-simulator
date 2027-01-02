@@ -395,7 +395,7 @@ describe('realism (owner, 2026-12-30: "no fixed coin limits. We need a realistic
     // Owner, 2026-12-30: "there's no way a 180 coin build is realistic": none of these ever came together whole.
     for (const b of data.arena_builds) {
       const r = realismOf(data, limits(b.league), fromArenaBuild(b), b.start);
-      expect(r.cost).toBe(b.bag.reduce((a, p) => a + (data.items.get(p.split(' ')[0]!)?.value ?? 0), 0) + r.sacrificed);
+      expect(r.cost).toBe(b.bag.reduce((a, p) => a + (data.items.get(p.split(' ')[0]!)?.value ?? 0), 0) + r.sacrificed - r.given - r.spare.reduce((a, s) => a + s.coins, 0));
       expect(r.realism, b.name).toBe(r.share);
       expect(r.max, b.name).toBe(Math.round(r.cost * r.share));
       if (!r.done) expect(r.realism, b.name).toBeLessThan(1);
