@@ -128,7 +128,7 @@ describe('editing the opponent on the Battle page', () => {
     expect(await store.readAccount()).toEqual(before);
   }, 45000);
 
-  it('on a phone, "Open in the Build page" shows its bag, not an empty page', async () => {
+  it('on a phone, the opponent’s Edit shows its bag, not an empty page', async () => {
     window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener: () => {}, removeEventListener: () => {} })) as never;
     await arena();
     await screen.findByRole('button', { name: /Next:/ }, { timeout: 25000 });
@@ -137,7 +137,7 @@ describe('editing the opponent on the Battle page', () => {
     goTo('Battle', 'Arena');
     fireEvent.click((await steps()).getByRole('button', { name: /Opponent/ }));
     fireEvent.change(screen.getByLabelText('Opponent build'), { target: { value: 'new' } });
-    fireEvent.click(await screen.findByRole('button', { name: 'Open in the Build page' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit the opponent on the Build page' }));
     expect((await steps()).getByRole('button', { name: /Items & bag/ }).className).toContain('active');
     screen.getByRole('radio', { name: '⚔ New opponent', checked: true });
   }, 45000);

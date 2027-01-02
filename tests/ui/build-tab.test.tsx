@@ -490,7 +490,7 @@ describe('the Build tab', () => {
     ptr(bag(), 'pointermove', 40 * 5 + 5, 40 * 3 + 5);
     ptr(bag(), 'pointerup', 40 * 5 + 5, 40 * 3 + 5);
     expect(cell().style.left).not.toBe(before);
-    expect(within(me()).getByText(/not in your build yet/)).toBeTruthy();
+    expect(within(me()).getByText('Not kept yet')).toBeTruthy();
     fireEvent.click(within(me()).getByRole('button', { name: 'Undo' }));
     expect(cell().style.left).toBe(before);
     ptr(cell(), 'pointerdown', 5, 5);

@@ -180,6 +180,19 @@ export interface BattleEvent {
   detail?: string;
 }
 
+/** An item's numbers at one moment of a recorded battle (tester, 2027-01-01: "what's the current attack speed"). */
+export interface ItemNow {
+  /** Seconds between its activations (a gear skill's fixed timer too); null = it has none, or can't move on. */
+  cooldown: number | null;
+  /** Haste on that cooldown, in %; null where haste does nothing. */
+  hastePct: number | null;
+  /** One hit that isn't a crit, before the enemy's reductions. */
+  damage: number | null;
+  /** Before the enemy's Evasion; null = it can't miss, or doesn't hit. */
+  accuracy: number | null;
+  critChancePct: number | null;
+}
+
 /** One side at one moment of a recorded battle. */
 export interface FrameSide {
   hp: number;
@@ -191,6 +204,8 @@ export interface FrameSide {
   items: readonly string[];
   /** Per item: how far its cooldown (or a gear skill's timer) has come, 0 to 1; -1 = it has none. */
   charge: number[];
+  /** Per item: its numbers; the same object as long as they stay the same. */
+  numbers: readonly ItemNow[];
   /** Combat ids of its sealed items. */
   sealed: string[];
 }

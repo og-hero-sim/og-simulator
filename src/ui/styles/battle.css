@@ -56,8 +56,9 @@ details.hero-card[open] > :not(summary) { margin-left: 8px; margin-right: 8px; }
 details.hero-card[open] { padding-bottom: 8px; }
 
 /* Battle tab. */
-.try-out { margin-top: 6px; }
-.try-out.changed { background: var(--warn-bg); border-radius: 6px; padding: 4px 6px; }
+.bag-buttons { margin-top: 4px; }
+/* In the row of buttons, so nothing below moves when an item does. */
+.try-out { gap: 6px; margin-left: auto; }
 .chapter-box { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
 .chapter-format { display: flex; flex-direction: column; gap: 4px; }
 /* One line of the in-game wave map: 4 waves, the boss last. */

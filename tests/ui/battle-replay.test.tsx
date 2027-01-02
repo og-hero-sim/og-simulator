@@ -11,10 +11,10 @@ import { LayoutSchema } from '../../src/engine/model';
 import { assetUrl, heroPose } from '../../src/ui/assets';
 import { BattlePanel } from '../../src/ui/components/BattlePanel';
 import { getSettings, reloadSettings, setSettings } from '../../src/ui/settings';
-import { beatAt, beatsOf, formsAt, frameAt, momentAt, nextMoment, runAt, stripOf, tracks } from '../../src/ui/state/replay';
+import { beatAt, beatsOf, formsAt, frameAt, momentAt, nextAct, nextMoment, runAt, stripOf, tracks } from '../../src/ui/state/replay';
 
 const data = loadGameDataFromDir(join(__dirname, '..', '..', 'data')).data;
-const SIDE: FrameSide = { hp: 100, maxHp: 100, block: 0, berserk: 0, statuses: {}, items: [], charge: [], sealed: [] };
+const SIDE: FrameSide = { hp: 100, maxHp: 100, block: 0, berserk: 0, statuses: {}, items: [], charge: [], numbers: [], sealed: [] };
 const ev = (t: number, type: BattleEvent['type'], more: Partial<BattleEvent> = {}): BattleEvent => ({ t, type, side: 'player', ...more });
 /** One frame per 0.1 s, counting the log entries so far. */
 const film = (log: BattleEvent[], end: number, over: (t: number) => Partial<BattleFrame> = () => ({})): BattleFrame[] =>
@@ -40,6 +40,13 @@ describe('one moment of a battle', () => {
     expect(frames[nextMoment(frames, frameAt(frames, 2), -1)]!.t).toBe(1);
     expect(nextMoment(frames, 0, -1)).toBe(0);
     expect(nextMoment(frames, frameAt(frames, 3), 1)).toBe(frames.length - 1);
+  });
+
+  it('knows when an item acts next, and that it may not any more', () => {
+    const frames = film(log, 5);
+    expect(nextAct({ log, frames }, 0, 'bow')).toBe(1);
+    expect(nextAct({ log, frames }, 0, 'nothing')).toBeNull();
+    expect(nextAct({ log, frames }, frames.length - 1, 'bow')).toBeNull();
   });
 
   it('adds up the damage of copies of one item, on the one who took it', () => {
@@ -150,6 +157,25 @@ describe('on the Battle page', () => {
     expect(getSettings().battleAnimations).toBe(true);
     fireEvent.click(screen.getByRole('switch', { name: 'Battle animations' }));
     expect(screen.queryByRole('group', { name: 'Battle animation' })).toBeNull();
+  });
+
+  it('an item shows its numbers with a click and hides them with another (tester, 2027-01-01)', async () => {
+    setSettings({ battleAnimations: true });
+    open();
+    run();
+    const box = within(await animation());
+    fireEvent.click(box.getByRole('button', { name: 'Pause' }));
+    fireEvent.change(box.getByRole('slider', { name: 'Time in the battle' }), { target: { value: '1' } });
+    const bow = box.getByRole('button', { name: "Hunter's Bow" });
+    fireEvent.click(bow);
+    expect(bow.getAttribute('aria-pressed')).toBe('true');
+    const card = () => box.queryByRole('group', { name: "Hunter's Bow now" });
+    expect(card()!.textContent).toMatch(/Next in[\d.]+ s.*Cooldown1\.60 s.*Haste0%.*DMG\/hit.*Accuracy/);
+    fireEvent.keyDown(bow, { key: 'Enter' });
+    expect(card()).toBeNull();
+    fireEvent.click(bow);
+    fireEvent.click(box.getByRole('button', { name: 'Close' }));
+    expect(card()).toBeNull();
   });
 
   it('can be paused, dragged, stepped and slowed down', async () => {

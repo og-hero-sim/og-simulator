@@ -3,7 +3,7 @@
  * charging and acting, the fighters between them with HP, Block and statuses, a timeline to drag, and four
  * running columns with each side's attacks and defence. What shows at a moment comes from state/replay.ts.
  */
-import { type CSSProperties, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, type ReactNode, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BagSnapshot, BattleFrame, BattleResult, Side } from '../../engine/combat/types';
 import type { GameData } from '../../engine/loader';
 import type { EnemyInput } from '../../engine/combat/enemy';
@@ -14,6 +14,7 @@ import { type Pop, type Streak, type Track, formsAt, frameAt, momentAt, nextMome
 import { Sprite, spriteOf } from './Sprite';
 import { StatusIcon, Thumb } from './Chips';
 import { type Battle, type Names, Lanes, fmt, lanesHeight } from './ReplayLanes';
+import { ReplayItem } from './ReplayItem';
 
 /** How long a number, a jump or a streak stays (seconds on the clock, whatever the speed). */
 const LIFE = 0.8;
@@ -29,6 +30,9 @@ export function BattleReplay({ result, data, heroes, enemies }: { result: Battle
   const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(!calm);
+  /** The item whose numbers show over its fighter (tester, 2027-01-01). */
+  const [open, setOpen] = useState<string | null>(null);
+  const pick = (id: string) => setOpen((was) => (was === id ? null : id));
   const box = useRef<HTMLDivElement>(null);
   const clock = useRef(0);
   const go = (t: number) => {
@@ -107,9 +111,9 @@ export function BattleReplay({ result, data, heroes, enemies }: { result: Battle
   const side = (s: Side, bag: BagSnapshot | undefined) => (
     <div className={`rp-side ${s}`} data-side={s}>
       {bag ? (
-        <Bag bag={bag} frame={frame} side={s} cell={cell} data={data} names={names} forms={forms} acted={now.acted} age={age} />
+        <Bag bag={bag} frame={frame} side={s} cell={cell} data={data} names={names} forms={forms} acted={now.acted} age={age} open={open} onPick={pick} />
       ) : (
-        <Weapons frame={frame} side={s} names={names} acted={now.acted} age={age} />
+        <Weapons frame={frame} side={s} names={names} acted={now.acted} age={age} open={open} onPick={pick} />
       )}
       <div className="rp-over">
         {now.itemPops
@@ -136,6 +140,7 @@ export function BattleReplay({ result, data, heroes, enemies }: { result: Battle
       attacked={age(now.attacked[s])}
       hurt={age(now.hurt[s])}
       age={age}
+      card={open !== null && frame[s].items.includes(open) ? <ReplayItem battle={battle} at={at} time={time} side={s} id={open} names={names} onClose={() => setOpen(null)} /> : null}
     />
   );
 
@@ -239,7 +244,26 @@ const Cells = memo(function Cells({ bag, cell }: { bag: BagSnapshot; cell: numbe
   return bag.rows.flatMap((row, y) => [...row].map((c, x) => <div key={`${x},${y}`} className={`pv-cell${c === '1' ? '' : ' off'}`} style={{ left: x * cell, top: y * cell, width: cell, height: cell }} />));
 });
 
-function Bag({ bag, frame, side, cell, data, names, forms, acted, age }: { bag: BagSnapshot; frame: BattleFrame; side: Side; cell: number; data: GameData; names: Names; forms: Map<string, string>; acted: Map<string, number>; age: (a: number | undefined) => number }) {
+interface Picking {
+  open: string | null;
+  onPick: (id: string) => void;
+}
+/** An item that opens its numbers with a click, a tap or Enter. */
+const pickable = (id: string, names: Names, open: string | null, onPick: (id: string) => void) => ({
+  role: 'button',
+  tabIndex: 0,
+  title: names.name(id),
+  'aria-label': names.name(id),
+  'aria-pressed': open === id,
+  onClick: () => onPick(id),
+  onKeyDown: (e: KeyboardEvent) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    onPick(id);
+  },
+});
+
+function Bag({ bag, frame, side, cell, data, names, forms, acted, age, open, onPick }: Picking & { bag: BagSnapshot; frame: BattleFrame; side: Side; cell: number; data: GameData; names: Names; forms: Map<string, string>; acted: Map<string, number>; age: (a: number | undefined) => number }) {
   const s = frame[side];
   const px = (n: number) => n * cell;
   const pics = useMemo(
@@ -254,7 +278,7 @@ function Bag({ bag, frame, side, cell, data, names, forms, acted, age }: { bag: 
     [bag, forms, data],
   );
   return (
-    <div className="bag-preview rp-bag" role="img" aria-label={side === 'player' ? 'Your bag' : "The opponent's bag"} style={{ width: px(bag.width), height: px(bag.height) }}>
+    <div className="bag-preview rp-bag" role="group" aria-label={side === 'player' ? 'Your bag' : "The opponent's bag"} style={{ width: px(bag.width), height: px(bag.height) }}>
       <Cells bag={bag} cell={cell} />
       {bag.items.map((it) => {
         const i = s.items.indexOf(it.id);
@@ -269,9 +293,9 @@ function Bag({ bag, frame, side, cell, data, names, forms, acted, age }: { bag: 
         const mid = placeOf(bag, frame, side, it.id, cell)!;
         const sprite = pics.get(it.id);
         return (
-          <div key={it.id} className={`rp-item${a < 1 ? ' acting' : ''}${sealed ? ' sealed' : ''}`} data-item={it.id} title={names.name(it.id)} style={{ transform: a < 1 ? `scale(${1 + 0.22 * (1 - a) ** 2})` : undefined, transformOrigin: `${mid.left}px ${mid.top}px` }}>
-            {it.cells.map((c) => (
-              <div key={`${c.x},${c.y}`} className="rp-tile" style={{ left: px(c.x), top: px(c.y), width: cell, height: cell, '--glow': `${Math.round(75 * (1 - a))}%` } as CSSProperties} />
+          <div key={it.id} className={`rp-item${a < 1 ? ' acting' : ''}${sealed ? ' sealed' : ''}${open === it.id ? ' open' : ''}`} data-item={it.id} style={{ transform: a < 1 ? `scale(${1 + 0.22 * (1 - a) ** 2})` : undefined, transformOrigin: `${mid.left}px ${mid.top}px` }}>
+            {it.cells.map((c, k) => (
+              <div key={`${c.x},${c.y}`} className="rp-tile" {...(k ? { title: names.name(it.id), onClick: () => onPick(it.id) } : pickable(it.id, names, open, onPick))} style={{ left: px(c.x), top: px(c.y), width: cell, height: cell, '--glow': `${Math.round(75 * (1 - a))}%` } as CSSProperties} />
             ))}
             {sprite ? <Sprite s={sprite} cells={it.cells} px={px} size={cell} z={2} /> : null}
             {it.cells.map((c) => {
@@ -291,7 +315,7 @@ function Bag({ bag, frame, side, cell, data, names, forms, acted, age }: { bag: 
 }
 
 /** A monster has no bag to show: its weapons and tools as tiles. */
-function Weapons({ frame, side, names, acted, age }: { frame: BattleFrame; side: Side; names: Names; acted: Map<string, number>; age: (a: number | undefined) => number }) {
+function Weapons({ frame, side, names, acted, age, open, onPick }: Picking & { frame: BattleFrame; side: Side; names: Names; acted: Map<string, number>; age: (a: number | undefined) => number }) {
   const s = frame[side];
   return (
     <div className="rp-weapons" style={{ width: TILE * Math.min(TILES, Math.max(1, s.items.length)) }}>
@@ -299,7 +323,7 @@ function Weapons({ frame, side, names, acted, age }: { frame: BattleFrame; side:
         const a = age(acted.get(id));
         const sealed = s.sealed.includes(id);
         return (
-          <div key={id} className={`rp-weapon${a < 1 ? ' acting' : ''}`} data-item={id} title={names.name(id)} style={{ width: TILE, height: TILE, transform: a < 1 ? `scale(${1 + 0.22 * (1 - a) ** 2})` : undefined }}>
+          <div key={id} className={`rp-weapon${a < 1 ? ' acting' : ''}${open === id ? ' open' : ''}`} data-item={id} {...pickable(id, names, open, onPick)} style={{ width: TILE, height: TILE, transform: a < 1 ? `scale(${1 + 0.22 * (1 - a) ** 2})` : undefined }}>
             <Thumb src={names.pic(id) ?? statusIcon('Attack')} size={36} />
             {s.charge[i]! >= 0 && <span className="rp-dark" style={{ left: 0, top: 0, width: '100%', height: `${100 * (1 - s.charge[i]!)}%` }} />}
             {sealed && (
@@ -332,7 +356,7 @@ function enemyPics(data: GameData, enemy: EnemyInput): Pics[] {
   return [{ idle: src, attack: src, dead: src, small: true }];
 }
 
-function Fighter({ side, name, pics, frame, data, names, pops, attacked, hurt, age }: { side: Side; name: string; pics: Pics[]; frame: BattleFrame; data: GameData; names: Names; pops: Pop[]; attacked: number; hurt: number; age: (a: number) => number }) {
+function Fighter({ side, name, pics, frame, data, names, pops, attacked, hurt, age, card }: { card: ReactNode; side: Side; name: string; pics: Pics[]; frame: BattleFrame; data: GameData; names: Names; pops: Pop[]; attacked: number; hurt: number; age: (a: number) => number }) {
   const s = frame[side];
   const endless = s.maxHp >= 1e18;
   const pct = (n: number) => `${Math.max(0, Math.min(100, (100 * n) / Math.max(1, s.maxHp)))}%`;
@@ -365,6 +389,7 @@ function Fighter({ side, name, pics, frame, data, names, pops, attacked, hurt, a
             </span>
           ))}
         </div>
+        {card}
       </div>
       <div className="rp-bar block" title={`Block ${fmt(s.block)}`}>
         <span style={{ width: pct(s.block) }} />

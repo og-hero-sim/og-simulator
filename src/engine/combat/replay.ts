@@ -1,6 +1,6 @@
 /** What the replay shows: where each bag's items sit, and a side as it is at one tick. */
 import type { Loadout } from '../loadout';
-import type { BagSnapshot, CombatItem, Combatant, FrameSide, Side } from './types';
+import type { BagSnapshot, CombatItem, Combatant, FrameSide, ItemNow, Side } from './types';
 
 /** Where each item of a bag sits (combat ids: the enemy's carry its fight prefix). */
 export function snapshotBag(lo: Loadout, side: Side, fight: number, prefix: string): BagSnapshot {
@@ -25,16 +25,25 @@ function chargeOf(it: CombatItem): number {
 /** A Sealed item is disabled through this tick. */
 export const isSealed = (it: CombatItem, tick: number): boolean => it.sealedUntil >= tick && it.sealedUntil > 0;
 
-/** `before`: the item ids of this side's frame before, used again while they're the same. */
-export function frameSide(c: Combatant, tick: number, before: readonly string[] | undefined): FrameSide {
+const same = (a: ItemNow, b: ItemNow) => (Object.keys(a) as (keyof ItemNow)[]).every((k) => a[k] === b[k]);
+
+/** `before`: this side's frame before, whose item ids and numbers are used again while they're the same. */
+export function frameSide(c: Combatant, tick: number, before: FrameSide | undefined, now: (it: CombatItem) => ItemNow): FrameSide {
+  const items = before && before.items.length === c.items.length && c.items.every((it, i) => it.id === before.items[i]) ? before.items : c.items.map((it) => it.id);
+  const numbers = c.items.map((it, i) => {
+    const n = now(it);
+    const was = items === before?.items ? before.numbers[i]! : undefined;
+    return was && same(was, n) ? was : n;
+  });
   return {
     hp: c.hp,
     maxHp: c.maxHp,
     block: c.block,
     berserk: c.berserkEnabled ? c.berserkStacks : 0,
     statuses: Object.fromEntries([...c.statuses].filter(([, v]) => v.stacks > 0).map(([k, v]) => [k, v.stacks])),
-    items: before && before.length === c.items.length && c.items.every((it, i) => it.id === before[i]) ? before : c.items.map((it) => it.id),
+    items,
     charge: c.items.map(chargeOf),
+    numbers: before && numbers.every((n, i) => n === before.numbers[i]) && numbers.length === before.numbers.length ? before.numbers : numbers,
     sealed: c.items.filter((it) => isSealed(it, tick)).map((it) => it.id),
   };
 }

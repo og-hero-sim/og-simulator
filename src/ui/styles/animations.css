@@ -32,6 +32,19 @@
 .rp-fighter.enemy .rp-body > img { transform: scaleX(-1); }
 .rp-body > img.stunned { filter: grayscale(0.8) brightness(0.8); }
 .rp-fighter.dead img.small { filter: grayscale(1) brightness(0.45); }
+/* An item's numbers, over its fighter's picture: the bags and the HP bars stay in view (tester, 2027-01-01). */
+:is(.rp-item > .rp-tile, .rp-weapon) { cursor: pointer; }
+:is(.rp-tile, .rp-weapon):focus { outline: none; }
+.rp-item:is(.open, :has(:focus-visible)) .rp-tile, .rp-weapon:is(.open, :focus-visible) { box-shadow: inset 0 0 0 2px var(--accent); }
+.rp-card { position: absolute; inset: 0; z-index: 7; display: flex; flex-direction: column; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 8px; background: var(--panel-2); font-size: calc(12.5px * var(--fs, 1)); }
+.rp-card-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rp-card-head b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-card-head .thumb { flex: none; }
+.rp-card-head button { flex: none; padding: 0 4px; }
+.rp-card dl { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; margin: 0; }
+.rp-card dl > div { display: flex; justify-content: space-between; gap: 8px; line-height: 1.2; white-space: nowrap; }
+.rp-card dt { color: var(--muted); }
+.rp-card dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .rp-stun { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); padding: 3px; border-radius: 8px; background: rgba(0, 0, 0, 0.72); }
 .rp-stun .thumb { display: block; }
 .rp-berserk { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); padding: 0 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.72); color: #ff8f8f; font-weight: 700; font-size: calc(12px * var(--fs, 1)); white-space: nowrap; }
@@ -102,6 +115,7 @@
   .rp-fighters { width: 100%; }
   .replay { scroll-margin-top: 70px; }
   .rp-body { height: 120px; }
+  .rp-card { padding: 3px 6px; font-size: calc(11px * var(--fs, 1)); }
   /* Three numbers fit over the picture: a fourth would lie on the name. */
   .rp-pop { font-size: calc(15px * var(--fs, 1)); }
   .rp-pop.crit { font-size: calc(18px * var(--fs, 1)); }

@@ -18,6 +18,8 @@ interface Props {
   onProfile: () => void;
   /** Ask to start the guided tour. */
   onTour: () => void;
+  /** Go through the settings with examples first (Discord suggestion, 2027-01-01). */
+  onSettings: () => void;
   onClose: () => void;
 }
 
@@ -29,7 +31,7 @@ const PARTS: { icon: Parameters<typeof navIcon>[0]; name: string; text: string }
 ];
 
 /** What the simulator is, before anything else (Discord suggestion, 2026-12-30). The name in the sidebar brings it back. */
-export function LandingPage({ heroes, empty, onProfile, onTour, onClose }: Props) {
+export function LandingPage({ heroes, empty, onProfile, onTour, onSettings, onClose }: Props) {
   return (
     <section className="landing" aria-label="What this is">
       <div className="landing-in">
@@ -45,6 +47,7 @@ export function LandingPage({ heroes, empty, onProfile, onTour, onClose }: Props
             Open the simulator
           </button>
           <button onClick={onTour}>Take the tour</button>
+          <button onClick={onSettings}>Choose my settings</button>
           {empty && <button onClick={onProfile}>Add my heroes</button>}
         </div>
         <ul className="landing-parts">

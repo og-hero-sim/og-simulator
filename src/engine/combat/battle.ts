@@ -37,6 +37,7 @@ import {
   type BattleEvent,
   type BattleFrame,
   type FrameSide,
+  type ItemNow,
   type BattleResult,
   type CombatItem,
   type Combatant,
@@ -186,7 +187,7 @@ class Battle implements EffectApi {
   private readonly logOn: boolean;
   private readonly log: BattleEvent[] = [];
   private readonly frames: BattleFrame[] | null;
-  private frameItems: Partial<Record<Side, readonly string[]>> = {};
+  private frameBefore: Partial<Record<Side, FrameSide>> = {};
   private readonly warnings = new Set<string>();
   private readonly reports: Record<string, ItemReport> = {};
   /** What each item and status did, by kind of modifier, with every chance roll (the battle breakdown). */
@@ -1220,6 +1221,24 @@ class Battle implements EffectApi {
    * damage → Vamp / Burn / Spike → item triggers (SPEC §5.2, §7.3).
    * `rolled` = the "x% chance to Attack" effects this attack's earlier hits rolled already (shared by its hits).
    */
+  /** One hit's damage now, before what the one who's hit takes off it. `crit` and `lucky` are factors: 1 = neither. */
+  private hitDamage(it: CombatItem, isSkill: boolean, crit: number, lucky: number): number {
+    const att = this.sides[it.side];
+    const def = this.sides[other(it.side)];
+    const dmg = (isSkill ? it.skill : it)!.damage!;
+    const typePct =
+      dmg.typePct + this.bonus(it, isSkill ? 'skill_damage_pct' : 'damage_pct') + (this.stunned(def) ? this.stat(att, 'dmg_vs_stunned') : 0) + this.weaponWeakness(def);
+    const allPct = this.stat(att, 'all_dmg_increase') + this.berserk(att).dmgPct;
+    // Courage to Protect All: extra damage from current Block.
+    const fromBlock =
+      (att.block * (this.stat(att, 'weapon_dmg_from_block_pct') + this.bonus(it, 'block_dmg_pct'))) / 100 / (this.pvp ? this.cfg.pvp.block_dmg_pct_divisor : 1) + (this.atkOf(att) * this.bonus(it, 'atk_dmg_pct')) / 100;
+    return (
+      (((dmg.base + (dmg.pctOfFoeMaxHp ? (def.maxHp * dmg.pctOfFoeMaxHp) / 100 : 0)) * (1 + att.atkPct / 100) + (this.atkOf(att) * this.bonus(it, 'atk_ratio_pct')) / 100) * this.modifier(typePct, allPct) * crit * lucky +
+        fromBlock) *
+      (1 + this.finalPct(att, def) / 100)
+    );
+  }
+
   private resolveHit(it: CombatItem, kind: 'weapon' | 'skill', depth: number, sure = false, sureCrit = false, rolled = new Set<string>()) {
     const isSkill = kind === 'skill';
     const src = isSkill ? it.skill : it;
@@ -1273,18 +1292,9 @@ class Battle implements EffectApi {
     );
     const crit = sureCrit || (it.autoCritWhen !== undefined && this.conditionHolds(it, it.autoCritWhen)) || this.rolled(critChance, it.side, it.id, it.name, 'attack', 'crit');
     const critDmg = it.critDamagePct + this.bonus(it, 'crit_damage_pct');
-    const typePct =
-      src.damage.typePct + this.bonus(it, isSkill ? 'skill_damage_pct' : 'damage_pct') + (this.stunned(def) ? this.stat(att, 'dmg_vs_stunned') : 0) + this.weaponWeakness(def);
-    const allPct = this.stat(att, 'all_dmg_increase') + this.berserk(att).dmgPct;
     // Hawk Eye: a chance for a weapon crit to deal more.
     const lucky = crit && this.stat(att, 'weapon_crit_proc_chance') > 0 && this.rolled(this.stat(att, 'weapon_crit_proc_chance'), it.side, it.id, it.name, 'attack', 'crit');
-    // Courage to Protect All: extra damage from current Block.
-    const fromBlock =
-      (att.block * (this.stat(att, 'weapon_dmg_from_block_pct') + this.bonus(it, 'block_dmg_pct'))) / 100 / (this.pvp ? this.cfg.pvp.block_dmg_pct_divisor : 1) + (this.atkOf(att) * this.bonus(it, 'atk_dmg_pct')) / 100;
-    const amount =
-      (((src.damage.base + (src.damage.pctOfFoeMaxHp ? (def.maxHp * src.damage.pctOfFoeMaxHp) / 100 : 0)) * (1 + att.atkPct / 100) + (this.atkOf(att) * this.bonus(it, 'atk_ratio_pct')) / 100) * this.modifier(typePct, allPct) * (crit ? 1 + critDmg / 100 : 1) * (lucky ? 1 + this.stat(att, 'weapon_crit_proc_dmg') / 100 : 1) +
-        fromBlock) *
-      (1 + this.finalPct(att, def) / 100);
+    const amount = this.hitDamage(it, isSkill, crit ? 1 + critDmg / 100 : 1, lucky ? 1 + this.stat(att, 'weapon_crit_proc_dmg') / 100 : 1);
     rep.hits++;
     if (crit) rep.crits++;
     this.endUntilHit(it);
@@ -2721,9 +2731,29 @@ class Battle implements EffectApi {
   }
 
   private frameSide(c: Combatant): FrameSide {
-    const side = frameSide(c, this.tick, this.frameItems[c.side]);
-    this.frameItems[c.side] = side.items;
+    const side = frameSide(c, this.tick, this.frameBefore[c.side], (it) => this.itemNow(it));
+    this.frameBefore[c.side] = side;
     return side;
+  }
+
+  /** An item's numbers at this moment, for the replay: its attack's, or its gear skill's when it has no attack. */
+  private itemNow(it: CombatItem): ItemNow {
+    const own = this.sides[it.side];
+    const isSkill = !it.damage && !!it.skill?.damage;
+    const src = isSkill ? it.skill! : it;
+    const hits = !!src.damage;
+    const timed = it.baseCooldown !== null && !it.schedule;
+    const cooldown = timed ? this.cooldownOf(it) : it.skill?.intervalTicks ? it.skill.intervalTicks * this.tickS : Infinity;
+    return {
+      cooldown: Number.isFinite(cooldown) ? cooldown : null,
+      hastePct: timed ? this.hasteOf(it) : null,
+      damage: hits ? this.hitDamage(it, isSkill, 1, 1) : null,
+      accuracy:
+        hits && !src.alwaysHit && src.accuracy !== null
+          ? src.accuracy + this.bonus(it, 'accuracy_pct') + statusPct(own, this.defs, 'accuracy_bonus') + this.berserk(own).accuracyPct + (this.stat(own, 'accuracy_bonus') - (own.stats.accuracy_bonus ?? 0))
+          : null,
+      critChancePct: hits ? Math.max(0, Math.min(this.cfg.combat.crit_rate_cap_pct ?? Infinity, src.critChancePct + this.bonus(it, 'crit_chance_pct') - this.stat(own, 'crit_rate_reduction'))) : null,
+    };
   }
 
   private report(c: Combatant): CombatantReport {

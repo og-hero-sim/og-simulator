@@ -164,6 +164,19 @@ export function momentAt(result: Pick<BattleResult, 'log'> & { frames: readonly 
   return out;
 }
 
+/** When an item acts next after frame `at` of its fight (seconds on the clock), by its own cooldown or set off by another; null = not again. */
+export function nextAct(result: Pick<BattleResult, 'log'> & { frames: readonly BattleFrame[] }, at: number, id: string): number | null {
+  const { log, frames } = result;
+  const frame = frames[at]!;
+  for (let i = frame.events; i < log.length; i++) {
+    const e = log[i]!;
+    if (e.source !== id || (e.type !== 'attack' && e.type !== 'activation')) continue;
+    // In a later fight (Boss Rush): not in this one any more.
+    return frames.some((f) => f.fight > frame.fight && f.events <= i && f.events > 0) ? null : e.t;
+  }
+  return null;
+}
+
 /** One thing in a running column. */
 export interface Note {
   key: string;

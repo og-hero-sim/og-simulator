@@ -226,7 +226,6 @@ button.chip-switch { color: var(--text); font-family: inherit; }
   .fit-page.with-stats .side-info > .side-summary-cards { border-top: none; margin-top: 0 !important; padding-top: 0; }
   /* The bag takes the size that shows it whole (BagGrid `fit`). */
   .fit-page.with-stats .side-bag .bag-wrap { padding: 0; }
-  .fit-page.with-stats div.try-out:not(.changed) { display: none; }
   .fit-page.with-stats .foe-groups { flex-wrap: wrap; gap: 8px 14px; }
   .fit-page.with-stats .foe-setup { gap: 6px; --slot: 44px; }
   .fit-page.with-stats .foe-side .stat-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -143,6 +143,18 @@ export function measure({ locked }: MeasureOptions): Problem[] {
   if (doc.scrollWidth > W + 1) add('page-scroll', 'page sideways', `${doc.scrollWidth}px wide in a ${W}px window`);
   if (locked && doc.scrollHeight > H + 1) add('page-scroll', 'page up and down', `${doc.scrollHeight}px tall in a ${H}px window`);
 
+  // --- Pets, Skins and Skill links: as much room over the slots (from the title's words) as under them (Discord suggestion, 2027-01-01)
+  for (const panel of document.querySelectorAll('.build-setup > :is(.setup-pets, .setup-skins, .setup-links) > .panel')) {
+    const slots = [...panel.querySelectorAll('.slot-tiles .slot-tile')].filter(visible).map((e) => e.getBoundingClientRect());
+    const title = panel.querySelector('h2');
+    if (!slots.length || !title || !visible(panel) || panel.querySelector('.slot-popout, [aria-expanded=true]:not(.chevron)')) continue;
+    const words = document.createRange();
+    words.selectNodeContents(title);
+    const above = Math.min(...slots.map((s) => s.top)) - words.getBoundingClientRect().bottom;
+    const below = panel.getBoundingClientRect().bottom - Math.max(...slots.map((s) => s.bottom));
+    if (Math.abs(above - below) > 4) add('uneven', `slots in ${title.firstChild?.textContent?.trim()}`, `${px(above)} above them, ${px(below)} below`);
+  }
+
   // --- off screen, cut off
   for (const el of document.querySelectorAll(`.panel, [role=dialog], .menu, h2, img, ${CONTROLS}`)) {
     if (!visible(el) || el.classList.contains('sr-only') || parentTold(el)) continue;

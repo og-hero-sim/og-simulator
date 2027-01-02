@@ -11,8 +11,8 @@ const ITEM_CLICK_LABEL: Record<ItemClick, string> = { place: 'Into the bag', hol
 /** The Text size sliders' names (user, 2026-12-12). */
 const FONT_LABEL: Record<keyof FontScale, string> = { app: 'Everything', sidebar: 'Sidebar', item: 'Item details', battle: 'Battle page' };
 
-/** Settings: items turning smoothly (and how fast), and what a held item turns around. */
-export function SettingsDialog({ settings, onClose }: { settings: Settings; onClose: () => void }) {
+/** Every setting in one window; `onTour` shows the main ones one at a time, with examples. */
+export function SettingsDialog({ settings, onTour, onClose }: { settings: Settings; onTour: () => void; onClose: () => void }) {
   const NAMES: Record<string, string> = {
     cursor: 'around the cursor',
     center: 'around its centre',
@@ -82,6 +82,9 @@ export function SettingsDialog({ settings, onClose }: { settings: Settings; onCl
   const warnColor = (key: 'warn' | 'error', label: string) => <ColorField label={label} value={warns[key]} onChange={(v) => setSettings({ warnColors: { ...warns, [key]: v } })} />;
   return (
     <Dialog title="Settings" onCancel={onClose} actions={[]} className="settings-dialog" cancelLabel="Close">
+      <button className="small settings-tour-go" onClick={onTour}>
+        Show me the choices one by one
+      </button>
       <div className="settings-grid">
         <section className="settings-card" aria-label="Look">
           <h3>Look</h3>

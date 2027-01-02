@@ -61,6 +61,8 @@ export interface Props {
   layoutAsBuild: (name: string) => Promise<EnemyBuild>;
   /** Edit the opponent's bag, hero, gear and pets in the Build tab. */
   onEditEnemy: () => void;
+  /** Opens my build on the Build page. */
+  onEditMine: () => void;
   /** Open one of my builds (null = the temp build) to fight with. */
   onOpenBuild: (name: string | null) => void;
   /** Keep the bag changes made here in the open build. */
@@ -250,26 +252,28 @@ export function BattleTab(p: Props) {
           {p.onCarriedCounter && counters.map((c) => <CarriedCounterTile key={c.status} data={data} status={c.status} from={c.name} value={layout.carried_counters?.[c.status] ?? 0} onChange={(v) => p.onCarriedCounter!(c.status, v)} />)}
         </div>
       </div>
-      <div className="row small" style={{ marginTop: 4 }}>
-        <button className={browsing ? 'primary small' : 'small'} aria-pressed={browsing} onClick={() => setBrowsing((v) => !v)} title="Add items to this bag here (a try-out, like moving them)">
+      <div className="row small bag-buttons">
+        <button className="small" onClick={p.onEditMine} title="Open this build on the Build page">
           Edit
         </button>
-        {browsing && <span className="muted">Click an item to add it, or drag it into the bag. Closes when you run a battle.</span>}
+        <button className={browsing ? 'primary small' : 'small'} aria-pressed={browsing} onClick={() => setBrowsing((v) => !v)} title="Click an item to try it in this bag, or drag it in. Your build stays as it is until you keep it">
+          Add items
+        </button>
+        <TryOutBar
+          changed={myChanged}
+          what="your build"
+          onKeep={() => {
+            p.onKeep(mine);
+            setMyEdit(null);
+          }}
+          onUndo={() => setMyEdit(null)}
+        />
       </div>
       {browsing && (
         <div className="battle-browser">
           <ItemBrowser data={data} heroClass={buildClasses(myLoadout).join('+') || null} supplyIds={supplyIds} onPick={(e) => addToMine(e.id)} onEdit={() => {}} />
         </div>
       )}
-      <TryOutBar
-        changed={myChanged}
-        what="your build"
-        onKeep={() => {
-          p.onKeep(mine);
-          setMyEdit(null);
-        }}
-        onUndo={() => setMyEdit(null)}
-      />
       {kind === 'raid' && shopItems.length > 0 && (
         <div className="issue warning small">
           A raid bag has no shop items in game (only gear and starting equipment); this one has {shopItems.length}: {shopItems.slice(0, 5).map((e) => e.def.name).join(', ')}
@@ -360,32 +364,29 @@ export function BattleTab(p: Props) {
         <BagGrid loadout={foeLoadout} fit={statsPanel} issues={[]} selected={null} hovered={null} maskEdit={false} readOnly onSelect={() => {}} onHover={() => {}} onToggleMask={() => {}} onDrop={() => {}} onKey={() => {}} />
       )}
       {inline && (
-        <div className="row small" style={{ marginTop: 4 }}>
-          <button className={foeBrowsing ? 'primary small' : 'small'} aria-pressed={foeBrowsing} aria-label="Edit the opponent's items" onClick={() => setFoeBrowsing((v) => !v)} title="Add items to this bag here (a try-out, like moving them)">
+        <div className="row small bag-buttons">
+          <button className="small" aria-label="Edit the opponent on the Build page" onClick={p.onEditEnemy} title="Open it on the Build page: its storage, bag size and enhanced slots, and saving it as a build">
             Edit
           </button>
-          <button className="small" onClick={p.onEditEnemy} title="Its storage, bag size and enhanced slots, and saving it as a build">
-            Open in the Build page
+          <button className={foeBrowsing ? 'primary small' : 'small'} aria-pressed={foeBrowsing} aria-label="Add items to the opponent's bag" onClick={() => setFoeBrowsing((v) => !v)} title="Click an item to try it in this bag, or drag it in">
+            Add items
           </button>
           <MaxFoeButton data={data} profile={foe.profile} onChange={(fp) => editFoe((b) => editProfile({ ...b, profile: fp }, () => {}))} />
-          {foeBrowsing && <span className="muted">Click an item to add it, or drag it into the bag.</span>}
+          <TryOutBar
+            changed={foeChanged}
+            what={`${inline.name}'s build here`}
+            onKeep={() => {
+              onChange({ ...b, enemy: { ...inline, build: foe } });
+              setFoeEdit(null);
+            }}
+            onUndo={() => setFoeEdit(null)}
+          />
         </div>
       )}
       {inline && foeBrowsing && (
         <div className="battle-browser">
           <ItemBrowser data={data} heroClass={buildClasses(foeLoadout).join('+') || null} supplyIds={foeSupplyIds} onPick={(e) => addToFoe(e.id)} onEdit={() => {}} />
         </div>
-      )}
-      {inline && (
-        <TryOutBar
-          changed={foeChanged}
-          what={`${inline.name}'s build here`}
-          onKeep={() => {
-            onChange({ ...b, enemy: { ...inline, build: foe } });
-            setFoeEdit(null);
-          }}
-          onUndo={() => setFoeEdit(null)}
-        />
       )}
       </div>
       <div className="side-info">

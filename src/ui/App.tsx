@@ -16,6 +16,7 @@ import { LoadNotes, MessageToast } from './app/MessageBoxes';
 import { PhoneBar, StepNav } from './app/PhoneSteps';
 import { ScreenshotWindow } from './app/ScreenshotWindow';
 import { SettingsDialog } from './app/SettingsDialog';
+import { SettingsTour } from './app/SettingsTour';
 import { SetupBoxes } from './app/SetupBoxes';
 import { shownBuild } from './app/shownBuild';
 import { STEPS } from './app/steps';
@@ -80,6 +81,7 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
   // Compact view of the Gear, Pets and Skins boxes (tester's idea, user 2026-12-13).
   const [gearView, , gearToggle] = useBoxView('gear');
   const [showSettings, setShowSettings] = useState(false);
+  const [settingsTour, setSettingsTour] = useState(false);
   /** Opening a build from the Battle tab while the open one has unsaved changes: asks first. */
   const [askOpen, setAskOpen] = useState<{ name: string | null } | null>(null);
   const arrangement = useArrangement({ settings, shown: wideBuild && !mobile && tab === 'bag', gearView });
@@ -125,6 +127,14 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     setRunRequest((n) => n + 1);
     if (mobile) goStep('fight');
     else setTab('battle');
+  };
+  /** The Battle tab's Edit buttons: that side's build on the Build page (tester, 2027-01-01). */
+  const editOnBuildPage = (who: 'me' | 'enemy') => {
+    setSide(who);
+    setSelected(null);
+    // Phones show one step at a time: just switching the tab left an empty page.
+    if (mobile) goStep('items');
+    else setTab('bag');
   };
 
   // ---------------------------------------------------------------- render
@@ -196,23 +206,26 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
     },
     onSettings: fromMenu(() => setShowSettings(true)),
   };
+  const heroPics = [...data.heroes.values()].filter((h) => h.icon).map((h) => ({ name: h.name, icon: assetUrl(h.icon) }));
   return (
     <StoreContext.Provider value={store}>
     <DragLayer />
     {showGuide && tab === 'bag' && !askTour && (
       <LandingPage
-        heroes={[...data.heroes.values()].filter((h) => h.icon).map((h) => ({ name: h.name, icon: assetUrl(h.icon) }))}
+        heroes={heroPics}
         empty={(account?.heroes.length ?? 0) === 0}
         onProfile={() => {
           closeLanding();
           openProfile();
         }}
         onTour={() => setAskTour(true)}
+        onSettings={() => setSettingsTour(true)}
         onClose={closeLanding}
       />
     )}
     <div className={`app${settings.animateRotation ? ' anim-rot' : ''}${tab === 'bag' && !mobile ? ' locked' : ''}`} style={{ ['--rot-ms' as string]: `${settings.rotationMs}ms` }}>
-      {showSettings && <SettingsDialog settings={settings} onClose={() => setShowSettings(false)} />}
+      {showSettings && <SettingsDialog settings={settings} onTour={() => (setShowSettings(false), setSettingsTour(true))} onClose={() => setShowSettings(false)} />}
+      {settingsTour && <SettingsTour settings={settings} heroes={heroPics.map((h) => h.icon)} phone={mobile} onClose={() => setSettingsTour(false)} />}
       <ColorEditor />
       {mobile && <PhoneBar nav={nav} />}
       <MessageToast messages={messages} place={settings.messagePlace} />
@@ -323,13 +336,8 @@ export function App({ store: givenStore }: { store?: SaveStore } = {}) {
           onChange={(b) => editLayout((l) => ({ ...l, battle: b }), false)}
           myBuild={myBuild}
           layoutAsBuild={layoutAsBuild}
-          onEditEnemy={() => {
-            setSide('enemy');
-            setSelected(null);
-            // Phones show one step at a time: just switching the tab left an empty page.
-            if (mobile) goStep('items');
-            else setTab('bag');
-          }}
+          onEditEnemy={() => editOnBuildPage('enemy')}
+          onEditMine={() => editOnBuildPage('me')}
           onOpenBuild={(name) => {
             if ((name ?? '') === layoutName) return;
             if (unsaved) setAskOpen({ name });
