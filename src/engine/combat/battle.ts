@@ -750,8 +750,8 @@ class Battle implements EffectApi {
 
   /**
    * Berserk (SPEC §7.6) on a clock: the fight's (Stage, Boss Rush) or the whole battle's (Gauntlet).
-   * Stack 1 arrives at 10.00 s (Arena: 15 s, the mode's berserk_start_seconds), or as soon as an enemy enters after that; then +1 on every whole
-   * interval of the clock (10.0, 11.0, 12.0 … s), not counted from when the enemy entered.
+   * Stack 1 arrives 20.00 s into the fight, when the game's clock shows 10 (Arena: 15 s, the mode's berserk_start_seconds), or as soon as an enemy
+   * enters after that; then +1 on every whole interval of the clock (20.0, 21.0, 22.0 … s), not counted from when the enemy entered.
    */
   private updateBerserk(c: Combatant) {
     if (!c.berserkEnabled) return;
@@ -1304,7 +1304,7 @@ class Battle implements EffectApi {
       (isSkill ? it.skill!.critChancePct : it.critChancePct) + this.bonus(it, 'crit_chance_pct') - this.stat(att, 'crit_rate_reduction'),
     );
     const crit = sureCrit || (it.autoCritWhen !== undefined && this.conditionHolds(it, it.autoCritWhen)) || this.rolled(critChance, it.side, it.id, it.name, 'attack', 'crit');
-    const critDmg = it.critDamagePct + this.bonus(it, 'crit_damage_pct');
+    const critDmg = it.critDamagePct + this.bonus(it, 'crit_damage_pct') + this.combatStat(def, 'crit_vulnerability');
     // Hawk Eye: a chance for a weapon crit to deal more.
     const lucky = crit && this.stat(att, 'weapon_crit_proc_chance') > 0 && this.rolled(this.stat(att, 'weapon_crit_proc_chance'), it.side, it.id, it.name, 'attack', 'crit');
     const bonuses = this.hitModifier(it, isSkill);
@@ -1426,7 +1426,6 @@ class Battle implements EffectApi {
       reduction += this.combatStat(to, `${opts.status}_dmg_reduction`);
       vuln += this.combatStat(to, `${opts.status}_vulnerability`);
     }
-    if (opts.crit) vuln += this.combatStat(to, 'crit_vulnerability');
     let amt = opts.settled ? amount : amount * this.shareLeft(opts.bonuses ?? 1, opts.bonuses === undefined ? 1 : 1 + this.finalPct(from, to) / 100, reduction, vuln, opts.extraReductionPct ?? 0);
     if ((weaponish && to.immunities.has('weapon_attack')) || (opts.status && to.immunities.has(opts.status))) amt = Math.min(amt, 1);
     for (const [id] of [...to.statuses]) {
@@ -1620,7 +1619,7 @@ class Battle implements EffectApi {
     const crit =
       !!canCrit &&
       this.rolled(Math.min(this.cfg.combat.crit_rate_cap_pct ?? Infinity, this.stat(from, 'crit_rate') + canCrit.bonusPct - this.stat(from, 'crit_rate_reduction')), owner.side, owner.id, owner.name, 'effect_damage', 'crit');
-    const critMult = crit ? 1 + (from.stats.crit_dmg ?? this.cfg.combat.default_crit_damage_pct) / 100 : 1;
+    const critMult = crit ? 1 + ((from.stats.crit_dmg ?? this.cfg.combat.default_crit_damage_pct) + this.combatStat(target, 'crit_vulnerability')) / 100 : 1;
     if (crit) this.reports[owner.id]!.crits++;
     const bonuses = flat ? undefined : this.modifier(type === 'weapon' ? this.weaponWeakness(target) : 0, allPct);
     this.damage(from, target, amount * (bonuses === undefined ? 1 : bonuses * (1 + this.finalPct(from, target) / 100)) * critMult, type, owner, { crit, bonuses });
@@ -1872,6 +1871,7 @@ class Battle implements EffectApi {
     const critDmg =
       (dealer.stats.crit_dmg ?? this.cfg.combat.default_crit_damage_pct) +
       (def.crit_damage_pct ?? 0) +
+      this.combatStat(victim, 'crit_vulnerability') +
       this.stat(dealer, `${status}_crit_dmg`) +
       (Math.min(this.cfg.combat.status_crit_dmg_per_rate_cap_pct ?? Infinity, this.cfg.combat.status_crit_dmg_per_rate_from === 'bonus' ? statusRate : rawChance) *
         this.stat(dealer, `${status}_crit_dmg_per_crit_rate`)) /

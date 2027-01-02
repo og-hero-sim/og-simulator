@@ -45,6 +45,9 @@ These were read from your recordings. They're readings, not facts: **your newest
 | "On Weapon Hit: x% chance to Attack" rolls once per attack, not for each of its hits | `chance_to_attack_rolls` | Measured on Friendly Dog, one raid: 12 dog hits on 46 Shadow Hunter hits (once per attack gives about 14, every hit about 26, never 12 or fewer in 338 simulated raids); a chapter fight fits too (4 extra attacks in about 9). The other dogs, Beast Hunter and the harpoons are assumed to work the same | raid and chapter recordings, 2026-12-28 | two dog attacks set off by one Shadow Hunter attack, or about half as many dog hits as Shadow Hunter hits |
 | What a cooldown refund gives past a full cooldown counts for the next one | `refund_carries_over` | Measured on Dagger, four raids: 19, 20, 20 and 20 hits on 56, 58, 58 and 60 Shadow Hunter hits, exactly what the simulator gives (17 to 18 when it's lost) | the same | a Dagger with fewer hits than that |
 | "Increase DMG taken from Weapon by 100%" adds to your DMG % | `attack_vulnerability_mode` | Measured, one fight (three damage numbers) | the same | a normal hit that fits 2x on top |
+| In chapters Berserk starts 20s into the fight, when the clock shows 10 | `berserk.start_seconds` | Measured, two fights (a Boss Rush of chapter 165 and a fight of chapter 119) | the chapter recordings, read 2027-01-02 | a skull over an enemy before the clock shows 10 |
+| Critical Hit Vulnerability adds to Crit DMG instead of multiplying the crit | the engine | Measured, one fight: four weapons' crits were all 5.11x their normal hit (1 + 1.11 + 3). Multiplied it would need a Crit DMG of 28%, below the 100% everyone starts with | chapter recording, read 2027-01-02 | a crit that fits 4x on top |
+| A monster's hits follow the same DMG Reduction rule: it comes off its Berserk bonus | `dmg_reduction_mode` | Measured, one fight: 19 hit sizes of three attacks over 7 Berserk stacks against 37% | the same | a Berserk hit that fits bonus × (1 − reduction) |
 | A "Lose HP" you can't pay in full takes nothing, and what it buys doesn't happen (Berserk Potion's Haste, Infernal Shield's Block) | `self_hp_loss_short` | Measured, one fight: at 5% HP two of three Berserk Potions (20% each) and every later one took no HP, and Infernal Shield's "every 5s" (5%) gave Block once in 24s. The potions' Haste isn't on the screen, but the Wish count over the fight (26, 51, 79, 100, 121) only fits without it (28, 53, 85, 103, 119; with it 28, 63, 101, 135, 164) | a player's chapter 119 recording, 2027-01-02 | HP that drops to almost 0 by a "Lose HP", or Block from Infernal Shield at 5% HP or less |
 
 Assumed along with them: Drizzle works like Heavy Rain, two hats that hit at once repeat one after the other, and Thunder Dragon's extra attack counts as a spell activation for the hats.
@@ -72,7 +75,7 @@ Assumed along with them: Drizzle works like Heavy Rain, two hats that hit at onc
 - **Cooldown**: the item's base cooldown, with Item Haste and haste from passive effects.
 - **Accuracy**: the item's accuracy + Accuracy Bonus.
 - **Crit chance**: the item's crit + Crit Rate.
-- **Crit damage**: Crit DMG (default 100%, so a crit deals 200%) + the item's own crit damage.
+- **Crit damage**: Crit DMG (default 100%, so a crit deals 200%) + the item's own crit damage + the target's Critical Hit Vulnerability. With 111% Crit DMG against 300% Vulnerability a crit is 5.11x a normal hit. [measured in one chapter recording]
 - **Passive "+x% to items" effects** from bag items are part of these numbers before the fight starts. Hero-skill and pet passives are added when the battle starts.
 
 ### 1.3 Things placed at the start
@@ -236,7 +239,6 @@ The same path for every kind of damage (weapon, skill, status, effect):
    - DMG Reduction (weapon, skill and status damage)
    - Attack DMG Reduction (weapon and skill). Attack DMG Vulnerability isn't here: it adds to the attacker's DMG % bonuses (§6). [config: `attack_vulnerability_mode`]
    - <status> DMG Reduction / Vulnerability (status damage)
-   - Crit Vulnerability on crits
    - Vulnerability statuses
    - DMG Taken Increase (Phoenix 4★)
    - Vulnerabilities multiply the attacker's bonuses, so without DMG Reduction they work as before. How the two meet isn't measured.
@@ -338,12 +340,12 @@ The same path for every kind of damage (weapon, skill, status, effect):
 
 These numbers are your observations; they aren't on the wiki.
 
-- Starts at **10s** on the fight's clock, and at **15s in the Arena**. [you] [config: `berserk.start_seconds`, `modes.arena.berserk_start_seconds`]
+- Starts at **20s** on the fight's clock, and at **15s in the Arena**. The clock on screen counts down from 30, so in a chapter it shows 10 then. [measured in two chapter recordings, 2027-01-01: the "Berserk!" banner at 9.96 and no stack at 10.06] [config: `berserk.start_seconds`, `modes.arena.berserk_start_seconds`]
 - **Stack 1**: +25% DMG, +25% haste.
 - **Each stack after that, every whole second**: +5% DMG, +5% haste, +5% accuracy.
-- **In chapters only enemies berserk.** [you] Both sides berserk in PvP. A chapter fight against a player starts at 10s like other chapter fights (not confirmed in game).
+- **In chapters only enemies berserk.** [you] Both sides berserk in PvP. A chapter fight against a player starts when the clock shows 10 like other chapter fights (not confirmed in game).
 - Enemies with **Short Time Limit** never berserk. Typed-in enemies have a **Berserk** checkbox (on by default).
-- **Gauntlet**: Berserk runs on the whole battle's clock. An enemy entering after 10s gets stack 1 at once, then +1 every whole second. [you]
+- **Gauntlet**: Berserk runs on the whole battle's clock. It starts 10s into the battle there (config `modes.gauntlet.berserk_start_seconds`; no recording yet, and with a 60s clock showing 10 it would be 50s in). An enemy entering after that gets stack 1 at once, then +1 every whole second. [you]
 - `on_berserk` fires once per fight, when the first fighter enters it.
 
 ---
@@ -501,7 +503,8 @@ Each of these is a guess you can change in `data/config.yaml`:
 - **Your own "Lose HP"** doesn't happen when there isn't enough HP for it (measured in one recording, 2027-01-02).
 - **Waterdrop Cushion**: a part-percent missing uses that part of a stack (`refill_rounding: exact`; measured, 2027-01-01).
 - **Bleed**: your own "Lose HP" becomes Bleed too.
-- **Berserk in a chapter fight against a player**: 10s, like other chapter fights.
+- **Berserk in a chapter fight against a player**: when the clock shows 10, like other chapter fights.
+- **Berserk in the Gauntlet**: 10s into the 60s battle. A recording would show whether it really waits until the clock shows 10.
 - **Hits based on your max HP** (the raid boss) ignore your DMG Reduction (`max_hp_hits_ignore_reduction: true`). From two raid recordings.
 - **Tag blessings** (`tag_bonuses_in_stat_details: false`). These are blessings that boost items with a tag, e.g. "[Sword] DMG +x%" or "[Fire] Magic DMG +x%", as opposed to plain stat blessings like "All DMG +x%". My guess is they **don't** show on the Stat Details screen, so the simulator adds them to each matching item. If they do show there, set this to `true`, so they aren't counted twice.
 
@@ -604,7 +607,7 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `pvp.hp_block_multiplier` | `20` |
 | `pvp.block_dmg_pct_divisor` | `20` |
 | `pvp.timeout_checks` | `[hp_pct,block_ratio]` |
-| `berserk.start_seconds` | `10` |
+| `berserk.start_seconds` | `20` |
 | `berserk.interval_seconds` | `1` |
 | `berserk.first_stack.dmg_pct` | `25` |
 | `berserk.first_stack.haste_pct` | `25` |
@@ -619,6 +622,7 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `modes.gauntlet.total_seconds` | `60` |
 | `modes.gauntlet.fights` | `4` |
 | `modes.gauntlet.boss_fights` | `[4]` |
+| `modes.gauntlet.berserk_start_seconds` | `10` |
 | `modes.boss_rush.fight_seconds` | `30` |
 | `modes.boss_rush.fights` | `1` |
 | `modes.boss_rush.boss_fights` | `[1]` |

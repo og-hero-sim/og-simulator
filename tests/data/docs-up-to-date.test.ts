@@ -25,6 +25,7 @@ const config = parse(read('data/config.yaml'));
 
 /** Rules and controls that are gone. Add a line when one is dropped or renamed. */
 const RETIRED: { what: string; pattern: RegExp }[] = [
+  { what: 'chapter Berserk starts when the clock shows 10, 20 s in (2027-01-01)', pattern: /berserk from 10 ?s|Starts at \*\*10s\*\* on the fight/i },
   { what: 'a click on a ladder build opens it in full (2027-01-01)', pattern: /clicking one shows what it wins against each of the others/i },
   { what: "a Sealed weapon's skill stops charging (2027-01-01)", pattern: /seal_stops_gear_skills|skill keeps charging/i },
   { what: 'Crit Rate has no cap (2026-10-22, 2026-12-14)', pattern: /cap(s|ped) at \*{0,2}100%|up to \+200%/i },
