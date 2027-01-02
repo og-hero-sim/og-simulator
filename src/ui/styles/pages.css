@@ -260,8 +260,9 @@ button.chip-switch { color: var(--text); font-family: inherit; }
   .profile-page.fit-page .hero-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
   .profile-page.fit-page .hero-tile { flex-direction: row; justify-content: flex-start; padding: 2px 6px 2px 3px; gap: 8px; }
   .profile-page.fit-page .hero-tile .hero-portrait { width: var(--portrait); flex: none; border-radius: 8px; }
-  .profile-page.fit-page .hero-caption { flex-wrap: wrap; justify-content: flex-start; gap: 0 4px; font-size: calc(12px * var(--fs, 1)); line-height: 1.2; text-align: left; }
-  .profile-page.fit-page .hero-name { white-space: normal; }
+  .profile-page.fit-page .hero-caption { align-items: flex-start; gap: 2px; font-size: calc(12px * var(--fs, 1)); line-height: 1.2; text-align: left; }
+  .profile-page.fit-page .hero-name { white-space: normal; text-align: left; line-height: 1.1; }
+  .profile-page.fit-page .hero-caption select { padding-block: 1px; }
   .profile-page.fit-page .owned-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 16px; margin-top: 0; }
   .profile-page.fit-page .skins-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .profile-page.fit-page .aura-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }

@@ -92,6 +92,7 @@ export function useItemBox({ mobile, docked, setSelected }: { mobile: boolean; d
   }, [shownPick]);
   /** The list row of an item just put in: its details go, and stay away until the pointer moves to another row. */
   const hushRow = (itemId: string) => {
+    if (docked) return;
     clearTimeout(peekTimer.current);
     quietRow.current = `item:${itemId}`;
     if (peek === quietRow.current) setPeekNow(null);

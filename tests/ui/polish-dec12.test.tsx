@@ -114,7 +114,7 @@ describe('Profile: hero cards and pictures (user, 2026-12-12)', () => {
     const { container } = render(<ProfileEditor data={data} profile={profile} issues={[]} loadoutIssues={[]} onChange={onChange} />);
     const tiles = [...container.querySelectorAll<HTMLElement>('[data-tour="profile.heroes"] .hero-tile')];
     const byClass = ['warrior', 'ranger', 'wizard'].flatMap((c) => [...data.heroes.values()].filter((h) => h.class === c).map((h) => `Open ${h.name}`));
-    expect(tiles.map((t) => t.querySelector('.hero-open')!.getAttribute('aria-label'))).toEqual(byClass);
+    expect(tiles.map((t) => t.querySelector('button')!.getAttribute('aria-label'))).toEqual(byClass);
     const raven = screen.getByRole('button', { name: 'Open Raven' });
     const card = raven.closest('.hero-tile')!;
     expect(card.querySelector('.hero-name')!.textContent).toBe('Raven');

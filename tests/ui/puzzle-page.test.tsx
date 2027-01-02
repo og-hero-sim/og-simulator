@@ -201,6 +201,10 @@ it("the breakdown adds up to all my damage, however the fights were split, and s
   const rows = workRows(data, lo, all.work);
   expect(rows.reduce((a, r) => a + r.share, 0)).toBeCloseTo(1, 5);
   expect(rows.reduce((a, r) => a + r.damage, 0) / all.damage.mean).toBeCloseTo(1, 1);
+  // A pet's skill goes by its name, not by its id.
+  const wolf = buildLoadout(data, { ...DAMAGE.profile, pets: [{ id: 'white_wolf_captain', stars: 3, active: true }] }, DAMAGE.layout);
+  const shout = { ...Object.values(all.work)[0]!, damage: 50 };
+  expect(workRows(data, wolf, { 'pet:white_wolf_captain': shout }).find((r) => r.damage === 50)!.name).toMatch(/^White Wolf Captain: /);
   // Golden Pig needs a Tool under its dots.
   const pig = buildLoadout(data, DAMAGE.profile, { ...DAMAGE.layout, bag: undefined, placements: [{ id: 'pig', item: 'golden_pig', x: 2, y: 2, rotation: 0, supply: false }] });
   expect(workRows(data, pig, runMonteCarlo(pig, enemy, 2, opts).work).find((r) => r.id === 'pig')).toMatchObject({ idle: true, damage: 0 });

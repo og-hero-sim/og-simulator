@@ -387,13 +387,15 @@ function HeroStars({ hero, owned, max, update }: { hero: Hero; owned: OwnedHero 
 /** A hero card: portrait, name and stars. The stars are picked right on it, like a pet's (Discord suggestion, 2027-01-02); the rest of the card opens the hero's popup. */
 function HeroTile({ hero, owned, max, update, onOpen }: { hero: Hero; owned: OwnedHero | undefined; max: number; update: (fn: (p: Profile) => void) => void; onOpen: () => void }) {
   return (
-    <div className={`hero-tile${owned ? '' : ' not-owned'}`}>
-      <button type="button" className="hero-open" onClick={onOpen} aria-label={`Open ${hero.name}`} title={owned ? `${hero.name}, ${owned.stars}★` : `${hero.name} (not owned)`} />
+    <div className={`hero-tile${owned ? '' : ' not-owned'}`} title={owned ? `${hero.name}, ${owned.stars}★` : `${hero.name} (not owned)`} onClick={(e) => !(e.target as Element).closest('select') && onOpen()}>
       <span className={`hero-portrait${hero.icon ? '' : ' placeholder'}`} style={{ borderColor: rarityColor(hero.rarity) }}>
         <Pic icon={hero.icon} src={hero.icon ? undefined : classIcon(hero.class)} size={72} alt="" />
       </span>
       <span className="hero-caption">
-        <span className="hero-name">{hero.name}</span>
+        {/* The button is for the keyboard; a click anywhere on the card does the same. */}
+        <button type="button" className="hero-name" aria-label={`Open ${hero.name}`}>
+          {hero.name}
+        </button>
         <HeroStars hero={hero} owned={owned} max={max} update={update} />
       </span>
     </div>

@@ -319,10 +319,14 @@ export async function arranged(page: Page, screen: Screen, take: Take) {
   await page.waitForTimeout(400);
   await take('arranged-details', { locked: true });
   // Put in from the list: the box shows it at once (Discord suggestion, 2027-01-02).
-  await page.locator('.build-items .list-row, .build-items .shop-tile').first().click();
+  await page.locator('.bag .item-cell').first().click();
+  await page.keyboard.press('Delete');
+  const put = page.locator('.build-items .list-row, .build-items .shop-tile').first();
+  await put.click();
   await page.waitForTimeout(300);
   if (!(await page.locator('.item-panel .item-drawer').count())) throw new Error('an item put in does not show its details');
   await take('arranged-put-in', { locked: true });
+  await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z');
   await page.locator('.setup-pets .slot-tile').first().click();
   await page.waitForTimeout(300);
@@ -417,7 +421,7 @@ async function goTo(page: Page, mode: string, label?: string) {
 
 /** A hero's popup on the Profile page, with all 5 blessings filled in, so every row can be read. */
 async function heroPopup(page: Page, take: Take) {
-  await page.locator('.hero-open').first().click({ position: { x: 12, y: 12 } });
+  await page.locator('.hero-tile .hero-portrait').first().click();
   const popup = page.locator('.hero-popup');
   await popup.waitFor();
   await take('profile-hero-not-owned');

@@ -4,6 +4,7 @@
  * items that do nothing where they are.
  */
 import type { AverageWork } from '../../engine/combat/montecarlo';
+import { heroSkillSources, petSkillSources, skinSkillSources } from '../../engine/combat/skillSources';
 import { buildSynergyReport } from '../../engine/effects/synergy';
 import type { GameData } from '../../engine/loader';
 import type { Loadout, PlacedEntry } from '../../engine/loadout';
@@ -73,11 +74,13 @@ export function workRows(data: GameData, loadout: Loadout, work: Readonly<Record
     const idle = !damage && !did.length && !w?.uses && all.every((x) => activity(loadout, x.instanceId, synergy) === 0);
     return { id: e.instanceId, name: e.def.name, itemId: e.def.id, damage, share: damage / total, did, idle, count: all.length };
   });
+  // What fights without lying in the bag: the skills of the hero, the skins and the pets.
+  const skills = new Map([...heroSkillSources(loadout), ...skinSkillSources(loadout), ...petSkillSources(loadout)].map((x) => [x.id, x.name]));
   for (const [key, w] of Object.entries(work)) {
     const st = key.startsWith('status:') ? data.statuses.get(key.slice(7)) : undefined;
     if (w.damage < 1 || loadout.entries.has(key)) continue;
-    // Not in the bag: a status, or an item a pet brought.
-    rows.push({ id: key, name: st?.name ?? key.replace(/^status:/, '').replace(/^./, (c) => c.toUpperCase()), icon: st?.icon ? assetUrl(st.icon) : undefined, damage: w.damage, share: w.damage / total, did: [], idle: false, count: 1 });
+    // Not in the bag: a status, a skill, or an item a pet brought.
+    rows.push({ id: key, name: st?.name ?? skills.get(key) ?? key.replace(/^status:/, '').replace(/^./, (c) => c.toUpperCase()), icon: st?.icon ? assetUrl(st.icon) : undefined, damage: w.damage, share: w.damage / total, did: [], idle: false, count: 1 });
   }
   return rows.sort((a, b) => Number(a.idle) - Number(b.idle) || b.damage - a.damage || b.did.length - a.did.length || a.name.localeCompare(b.name));
 }

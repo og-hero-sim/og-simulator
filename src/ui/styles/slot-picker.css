@@ -137,6 +137,7 @@
 .panel.item-panel.compare .item-dock { min-height: 0; }
 /* More than two to compare: which two are shown, over them so nothing is covered. */
 .compare-steps { flex: none; justify-content: center; gap: 12px; padding: 4px 8px; border-bottom: 1px solid var(--border); }
+.compare-steps .icon-button { width: 44px; height: 28px; padding: 0; font-size: calc(18px * var(--fs, 1)); line-height: 1; }
 .panel.item-panel.compare .idr-head { padding-top: 6px; }
 .item-dock.compare .recipe-makes .recipe-line { flex-wrap: wrap; }
 .item-dock.compare .recipe-makes .recipe-product { flex: 0 1 auto; max-width: 100%; }
