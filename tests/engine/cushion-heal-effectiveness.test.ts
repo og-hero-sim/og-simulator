@@ -32,6 +32,12 @@ describe('Waterdrop Cushion and heal effectiveness', () => {
     expect(r.player.statuses.waterdrop_cushion).toBe(90);
   });
 
+  it('a part-percent missing uses that part of a stack (arena recording, 2027-01-01: the stacks fell by exactly the HP lost)', () => {
+    const r = fight(0, 'healing_power_enhance: 60'); // 1.6% per stack: 10% lost is 6.25 stacks, twice
+    expect(r.player.hp).toBe(r.player.maxHp);
+    expect(r.player.statuses.waterdrop_cushion).toBeCloseTo(87.5, 6);
+  });
+
   it('Healing Power boosts it: +100% heals 2% per stack', () => {
     const r = fight(0, 'healing_power_enhance: 100');
     expect(r.player.hp).toBe(r.player.maxHp);

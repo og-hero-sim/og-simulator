@@ -136,7 +136,7 @@ describe('buff / debuff totals', () => {
 
 describe('screenshot values (2026-10-17)', () => {
   it('flat ATK damage bonuses and corrected numbers', () => {
-    expect(real.items.get('fusion_magic_deep_impact')!.effects[0]).toMatchObject({ stacks: 15 });
+    expect(real.items.get('fusion_magic_deep_impact')!.effects[0]).toMatchObject({ stacks: 10 }); // 15 on the card with Primal Flame's +50% Burn Inflict (2027-01-01)
     expect(real.items.get('blood_frenzy')!.effects[1]).toMatchObject({ stat: 'atk_dmg_pct', amount: 50 });
     expect(real.items.get('staff_of_the_sage')!.stats.cooldown).toBe(2.3);
     expect(real.items.get('midwinter_brush')!.effects[1]).toMatchObject({ target: 'enemy', status: 'freeze' });

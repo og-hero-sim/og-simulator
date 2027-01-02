@@ -501,7 +501,7 @@ The wiki's *Stats and Effects* page is the main source for status rules. Where i
 | **Poison** | Every 2 s, take damage. | **1/10 ATK** of the inflicter | Wiki says 0.01x — a typo. |
 | **Freeze** | Items activate 1% slower: a final cooldown multiplier (§7.3). No cap. Items only, not gear weapon skills. | — | |
 | **Stun** | The holder's item cooldowns don't progress for the duration. | — | Non-stacking, has a duration. |
-| **Seal** | A specific weapon or item is disabled for the duration. | — | Targets one item, not the whole combatant. A Sealed weapon's skill still goes off (`seal_stops_gear_skills`). |
+| **Seal** | A specific weapon or item is disabled for the duration. | — | Targets one item, not the whole combatant. A Sealed weapon's skill doesn't charge until the Seal ends; one already under way still goes off (`seal_gear_skill`). |
 | **Heal Amount Reduction** | Reduces healing from items, Vamp, and Regen by the listed %. | — | Healing-increase bonuses counter it additively: `heal × (1 + heal_bonus% − reduction%)`, floor 0. |
 
 - Damage from Spike, Burn, and Poison is status damage: it gets that status's DMG Increase stat and can crit using the status-specific crit bonuses (§7.3).
@@ -512,7 +512,7 @@ The wiki's *Stats and Effects* page is the main source for status rules. Where i
 
 | Kind | Examples | Effect |
 |---|---|---|
-| Resistance | All Debuff Resist; Burn / Poison / Freeze Resistance | Reduces stacks of that debuff received by the listed %. All Debuff Resist covers Burn, Poison, and Freeze. |
+| Resistance | All Debuff Resist; Burn / Poison / Freeze Resistance | Comes off the attacker's Inflict Increase: `stacks × (1 + inflict% − resist%)`, floor 0 (measured, 2027-01-01). All Debuff Resist covers Burn, Poison, and Freeze. |
 | Stun Resistance | | Reduces the chance to be stunned. Below 0 (Guard's Gloves) it's added to the Stun Rate, and both raise a stun's own chance: chance × (1 + Stun Rate + what's below 0) (a player's in-game cards, 2026-12-30). |
 | Immunity | Burn / Poison / Freeze / Stun Immunity | That status can't be applied. |
 | Damage-to-1 | Weapon Attack Immunity, Spike Immunity | That damage type is reduced to exactly 1 per hit. |
@@ -567,8 +567,8 @@ The exact order is `battle_start_priority` in `data/config.yaml`; ties go in bag
 ### 7.3 Damage, accuracy, and speed
 
 - **Damage types:** weapon damage (with subcategories), skill damage, and status damage. Keep the type and subtype on every damage event so effects can filter on them.
-- **Damage reduction:** a flat percentage that multiplies incoming damage, e.g. 20% → ×0.8. **Multiple sources add together** (10% + 15% = 25% → ×0.75). **Damage taken can't drop below 25%**, so total reduction is capped at 75%. Type-specific reductions (Attack, Burn, Poison, Spike DMG Reduction) add to the general DMG Reduction for that type.
-- **Vulnerability** adds to damage taken: `damage taken × (1 − reduction% + vulnerability%)`, with the 25% floor. Except **Attack DMG Vulnerability** ("Increase DMG taken from Weapon by 100%"), which adds to the attacker's DMG % bonuses instead (one chapter recording, 2026-12-27) [UNVERIFIED: `combat.attack_vulnerability_mode`].
+- **Damage reduction** comes off the attacker's DMG % bonuses (three arena recordings, 2027-01-01) [config: `combat.dmg_reduction_mode`]: `blow × (Final DMG × (1 + bonuses% − reduction%) − reductions of this one hit)`, where the blow is base × crit. **Multiple sources add together** (10% + 15% = 25%). "On Attacked: reduce DMG taken by 40%" (Mithril Shield) is a share of the blow itself, and **damage taken can't drop below 25%** of the blow. Type-specific reductions (Attack, Burn, Poison, Spike DMG Reduction) add to the general DMG Reduction for that type.
+- **Vulnerability** raises the attacker's side of that: `bonuses × (1 + vulnerability%)`, so an enemy without DMG Reduction takes `damage × (1 + vulnerability%)`. How it meets DMG Reduction isn't measured. Except **Attack DMG Vulnerability** ("Increase DMG taken from Weapon by 100%"), which adds to the attacker's DMG % bonuses instead (one chapter recording, 2026-12-27) [UNVERIFIED: `combat.attack_vulnerability_mode`].
 - **Accuracy:** each weapon has a hidden raw accuracy, which can go above 100%:
   `raw = weapon accuracy + attacker's Accuracy Bonus + attacker's Focus stacks − defender's Evasion (incl. Dodge stacks)`
   `hit chance = clamp(raw, 25%, 100%)`

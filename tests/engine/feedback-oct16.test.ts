@@ -17,12 +17,12 @@ describe('Waterdrop Cushion', () => {
     expect(r.player.statuses.waterdrop_cushion).toBe(90);
   });
 
-  it('uses a whole stack for a part-percent, and runs out', () => {
+  it('uses part of a stack for a part-percent, and runs out', () => {
     const lo = combatLoadout([], '', real, 'pets: [{ id: seiren, stars: 0, active: true }]\n');
     const r = runBattle(lo, ENEMY({ hp: '100B', attacks: hit('305K'), ...calm }), { durationS: 4.05 });
-    // 30.5% per hit → 31 stacks each: 100 → 69 → 38 → 7 → the 4th hit only gets 7%.
+    // 30.5% per hit: 100 → 69.5 → 39 → 8.5 → the 4th hit only gets 8.5%.
     expect(r.player.statuses.waterdrop_cushion ?? 0).toBe(0);
-    expect(r.player.hp).toBeCloseTo(1_000_000 - 305_000 + 70_000);
+    expect(r.player.hp).toBeCloseTo(1_000_000 - 305_000 + 85_000);
   });
 });
 

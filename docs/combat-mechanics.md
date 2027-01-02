@@ -17,7 +17,8 @@ These were read from your recordings. They're readings, not facts: **your newest
 | Rule | Where it's set | How sure | From | What would disprove it |
 |---|---|---|---|---|
 | Divine Smite, Mythic: 9 Divine Protection from its skill and 3 for every 1.0x Block gained, Block at the start of battle included; one stack for every instance of damage from any source, no cap | its entry in `data/gear.yaml` | The wiki's text; you say it sounds right | you, 2026-12-30 | another count of Divine Protection at the start or after 8 s |
-| A Sealed weapon's skill keeps charging and still goes off | `seal_stops_gear_skills` | You said so about Primal Flame; the other weapons are assumed alike, and you'd assume its other lines stop | you, 2026-12-31 | a recording of a Sealed weapon whose skill comes late or not at all |
+| A Sealed weapon's skill stops charging while the Seal lasts, and then goes on from where it was | `seal_gear_skill` | The charge bar under the fighters stands still during every chain in four arena recordings, for Elderwood Bow and Primal Flame (never Sealed: full after exactly 8.0s; Sealed twice for 0.6s: 9.2s). Other weapons are assumed alike. It corrects "it keeps charging" of 2026-12-31 | measured, 2027-01-01 | a recording of another weapon whose bar moves while it's chained |
+| A skill that is under way when the Seal comes still goes off; but if its own hit is answered by a Seal (Mithril Shield), only the hit counts and its "On Skill Hit" lines don't run | none | You said a Sealed Primal Flame can still use its ability; Elderwood Bow's two answered skill hits gave no Poison Explosion. That Primal Flame's Burn stops the same way is assumed | you, 2026-12-31; measured twice, 2027-01-01 | a recording of a Primal Flame skill that Mithril Shield answers |
 | Venomous Spider 5★ doubles the Poison of the hatched spiders, not of the hatching | `spawn_inflict_multiplier` in `data/pets.yaml` | On the cards: sacks 7.5 and 15, spiders 6 and 30, all with +50% Poison Inflict | cards, 2027-01-01 | a fight where a sack's hatching lands doubled |
 | Instant Freeze stuns for 0.5s | its entry in `data/items.yaml` | On the card | card, 2026-12-27 | a card with another number |
 | Heavy Rain can't set itself off through other spells | `spell_chain_returns` | On the card | card, 2026-12-27 | a card without that line |
@@ -35,6 +36,10 @@ These were read from your recordings. They're readings, not facts: **your newest
 | Meow Missiles that wait in line (hats, two staffs at once) come 0.2s apart | `hit_spacing_s` | Measured, one fight, a rough average (0.1 to 0.3s) | the chapter fight | another gap in a new recording |
 | Blizzard's Seal and Freeze come with its hit, not when it's set off; a hit that Mithril Shield answers does neither | its entry in `data/items.yaml` (`on_hit`; the card says "On Activation") | Measured, one fight: 6 of 6 clean hits did both, and 8 answered hits, 3 misses and about 8s of Invincible did neither | arena recording, 2027-01-01 | a Blizzard that misses or is answered by Mithril Shield and still seals or adds Freeze |
 | Blizzard lands 0.4s after it's set off | `cast_s` | Measured, one fight, 4 times (0.37 to 0.44s, from Witch's Mirror's Block to the hit) | the same | another gap in a new recording |
+| DMG Reduction comes off the attacker's DMG % bonuses (type, All DMG, Berserk) instead of multiplying the finished blow; Final DMG multiplies what's left | `dmg_reduction_mode` | Measured, six fights (also against 25%, 28% and 31%): more than 25 different damage numbers of weapon hits and Poison fit within 0.3%, with and without Berserk, against 25% to 57%. Burn, Spike and monsters are assumed to work the same | arena recordings, 2027-01-01 | a hit that grows by exactly 65% at 9 stacks of Berserk against an enemy with DMG Reduction |
+| Mithril Shield's 40% and the 25% floor are shares of the blow before DMG % bonuses and Final DMG; two shields that answer take off 80% | the same | Measured, three fights (two shields at once: one hit). The attacker's ATK and Final DMG in PvP were worked out, not seen | the same | an ATK or Final DMG in PvP in the attacker's stats that doesn't fit: the Rose needs 9.65M ATK and +19% |
+| Debuff Resist comes off the inflict bonuses | the engine | Measured, three fights: 5 Poison with +50% was 6 against 30%, 13 eggs out of 13, and 5 or 6 against 40%; Ignite's 10 Burn with +50% was 8 against 70%, every time | the same | 5 Poison with +50% that lands as 5 against 30% |
+| Spider eggs hatch one by one, at a random moment 0.3 to 2.3s into the fight | `at_s_max` in `data/items.yaml` | Measured, two fights (26 eggs, 0.38 to 2.2s). Hefty Egg Sack and Poison Bug Egg have the same words and are assumed alike | the same | an egg that hatches after 2.3s |
 | Friendly Dog lands 0.4s after it starts, on its own cooldown and when a hit sets it off; the cooldown keeps running | `cast_s` | Measured, one fight (all 4 hits) | chapter recording, 2026-12-28 | a dog hit at another time than 0.4s after the hit that set it off |
 | "On Weapon Hit" counts each hit of a multi-hit attack | the engine | Measured on Dagger's refund and Gloves of Plague, five raids | raid recordings, read 2026-12-28 | a Dagger or gloves next to Shadow Hunter with clearly fewer activations than that |
 | "On Weapon Hit: x% chance to Attack" rolls once per attack, not for each of its hits | `chance_to_attack_rolls` | Measured on Friendly Dog, one raid: 12 dog hits on 46 Shadow Hunter hits (once per attack gives about 14, every hit about 26, never 12 or fewer in 338 simulated raids); a chapter fight fits too (4 extra attacks in about 9). The other dogs, Beast Hunter and the harpoons are assumed to work the same | raid and chapter recordings, 2026-12-28 | two dog attacks set off by one Shadow Hunter attack, or about half as many dog hits as Shadow Hunter hits |
@@ -142,7 +147,8 @@ All start-of-battle and passive actions run in priority order, lower first [conf
   - Stunned while already stunned: the stun refreshes to whichever duration is longer. [you]
 - **Seal** disables one item: no cooldown progress, no effects, no attacks.
   - It can land on gear too, the weapon and rings included. [you, 2026-12-31]
-  - A Sealed weapon doesn't attack, but its skill keeps charging and still goes off, with its own lines (Primal Flame's "On Skill Hit: Activates Burn 9 times"). Its other lines stop. [you, 2026-12-31, about Primal Flame; the other weapons are assumed alike] [config: `seal_stops_gear_skills`]
+  - A Sealed weapon doesn't attack and its skill doesn't charge; once the Seal ends, the charge goes on from where it was. [measured, 2027-01-01] [config: `seal_gear_skill: pauses`]
+  - A skill that was already under way still goes off, with its own lines (Primal Flame's "On Skill Hit: Activates Burn 9 times"). [you, 2026-12-31] If Mithril Shield answers the skill's own hit, only the hit counts. [measured, 2027-01-01, Elderwood Bow]
   - A Seal that lands with a hit comes before that weapon's own On Hit effects, whatever seals it: the hit deals its damage and the rest doesn't happen. Other items that watch the hit (Ice Gloves) still work. [your recording and a tester, 2027-01-01] The tester says the mummies' Seal (hit without a Critical Hit) works the same. Mummies aren't in the simulator yet; when they are, their Seal has to be a `before_attacked` effect.
   - **Blizzard against Mithril Shield**: Blizzard seals its 3 items and inflicts its 10 Freeze when it hits, 0.4s after it was set off. Each Mithril Shield that isn't Sealed first rolls its 50% to seal that Blizzard for 0.6s. If it comes up, the hit deals its (reduced) damage and does nothing else: no Seal, no Freeze. A miss and a hit on an Invincible enemy do neither either. A Blizzard already on its way when it gets Sealed still lands, for damage only. [your recording, 2027-01-01; before that the simulator sealed the 3 items first, also on a miss]
 - **Activation:**
@@ -197,7 +203,7 @@ This order applies to weapon hits and gear skill hits. Gear skill hits count as 
 4. **Crit roll**: item crit chance + crit gained in battle − the attacker's Crit Rate Reduction (Phoenix). **Crit Rate has no cap** [you]: at 100% or more every hit crits once, and what scales with Crit Rate keeps growing.
 5. **Damage** =
    - base × (1 + Total ATK % gained in battle)
-   - × (1 + type% + All DMG% + Berserk DMG%) [config: `all_dmg_mode: additive`, measured in raid recordings]
+   - × (1 + type% + All DMG% + Berserk DMG% − the defender's DMG Reduction) [config: `all_dmg_mode: additive`, measured in raid recordings; `dmg_reduction_mode: additive`, measured in arena recordings, see §7]
    - × (1 + Crit DMG%) if it crit
    - × (1 + Hawk Eye bonus) if Hawk Eye procced
    - \+ extra damage from current Block (Rebecca)
@@ -224,14 +230,17 @@ This order applies to weapon hits and gear skill hits. Gear skill hits count as 
 The same path for every kind of damage (weapon, skill, status, effect):
 
 1. **Invincible**: no damage.
-2. **Reductions and vulnerabilities**, all added together:
+2. **Reductions and vulnerabilities.** DMG Reduction comes off the attacker's DMG % bonuses instead of multiplying the finished blow. [config: `dmg_reduction_mode: additive`, measured in six arena recordings]
+   - Damage = blow without bonuses × (Final DMG × (1 + DMG % bonuses − DMG Reduction) − what Mithril Shield and the like take off this hit).
+   - Example: +45% DMG against 57% DMG Reduction is 0.88x, not 1.45 × 0.43 = 0.62x. The more DMG % the attacker has (Berserk too), the less your DMG Reduction is worth.
    - DMG Reduction (weapon, skill and status damage)
    - Attack DMG Reduction (weapon and skill). Attack DMG Vulnerability isn't here: it adds to the attacker's DMG % bonuses (§6). [config: `attack_vulnerability_mode`]
    - <status> DMG Reduction / Vulnerability (status damage)
    - Crit Vulnerability on crits
    - Vulnerability statuses
    - DMG Taken Increase (Phoenix 4★)
-   - Damage taken can't drop below **25%** of the damage dealt.
+   - Vulnerabilities multiply the attacker's bonuses, so without DMG Reduction they work as before. How the two meet isn't measured.
+   - Damage taken can't drop below **25%** of the blow without bonuses.
    - "Effect" damage (fixed damage, e.g. Red Dragon, Fire Fox) skips the reductions. Red Dragon's is also `flat`: All DMG and Final DMG to Bosses don't raise it (measured in a chapter recording). Fire Fox and Raccoon still get those bonuses; not measured.
 3. **Immunities**: an immunity to weapon attacks or to a status sets that damage to 1. "Damage to 1" statuses use up a stack.
 4. **Block** absorbs first.
@@ -242,7 +251,7 @@ The same path for every kind of damage (weapon, skill, status, effect):
    - The damage totals in the results count only what was actually taken off: no overkill.
 6. **Waterdrop Cushion** refills the HP just lost: each stack heals 1% of max HP, up to full. [you]
    - It only works while you're below full HP. Damage Block soaks up never reaches it, unless something ignores Block (Rose).
-   - A part-percent missing uses a whole stack: missing 2.3% uses 3. [config: `refill_rounding: ceil`]
+   - A part-percent missing uses that part of a stack: missing 2.3% uses 2.3. [measured, 2027-01-01] [config: `refill_rounding: exact`]
    - It is a heal: heal effectiveness (1 + Healing Power − Heal Amount Reduction) scales each stack. At -60% a stack heals 0.4%; at -100% or worse it heals nothing and keeps its stacks. [you, 2026-12-14]
    - It doesn't fire `on_heal`. [reading]
    - It can't save you from a killing blow, so one hit bigger than your whole HP (and Block) still kills. [you]
@@ -262,7 +271,7 @@ The same path for every kind of damage (weapon, skill, status, effect):
    - "items inflict x% more" effects
    - pet multipliers ("Summoned Spiders inflict ×2 Poison": the hatched spiders, not the hatching itself. [you, in game 2027-01-01])
    - Effects marked "ignore inflict bonus" skip all of this. Gloves of Plague isn't one of them: with Primal Flame's Burn Inflict +50% it inflicts 3 Burn, not 2. [you, in game 2026-12-25]
-4. **Resistance**: × (1 − (<status> Resistance + All Debuff Resist)). This applies only to statuses that have a resistance stat: Burn, Poison, Freeze.
+4. **Resistance**: <status> Resistance + All Debuff Resist come off the inflict bonuses: stacks × (1 + inflict% − resist%) × the pet multiplier. Only for statuses with a resistance stat: Burn, Poison, Freeze. [measured in three arena recordings]
 5. **Fractional stacks**: 1.5 per hit gives 2, 1, 2, 1…, rounding up first. [you] Each item keeps its own remainder.
 6. **Timed or permanent**: timed stacks expire on their own; permanent ones stay until removed. Snowball Fight makes timed Burn and Freeze last longer.
 7. `on_status_applied` fires for the inflicting item's side with the number of stacks.
@@ -490,7 +499,7 @@ Each of these is a guess you can change in `data/config.yaml`:
 - **Who acts first inside a tick**: your side (`side_order: player_first`). With immediate deaths this decides close fights.
 - **The 50% chance** of Spike and Vamp per weapon hit comes from the wiki (`data/statuses.yaml`), not from you.
 - **Your own "Lose HP"** doesn't happen when there isn't enough HP for it (measured in one recording, 2027-01-02).
-- **Waterdrop Cushion**: a part-percent missing uses a whole stack (`refill_rounding: ceil`).
+- **Waterdrop Cushion**: a part-percent missing uses that part of a stack (`refill_rounding: exact`; measured, 2027-01-01).
 - **Bleed**: your own "Lose HP" becomes Bleed too.
 - **Berserk in a chapter fight against a player**: 10s, like other chapter fights.
 - **Hits based on your max HP** (the raid boss) ignore your DMG Reduction (`max_hp_hits_ignore_reduction: true`). From two raid recordings.
@@ -564,6 +573,7 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `combat.damage_taken_floor_pct` | `25` |
 | `combat.max_hp_hits_ignore_reduction` | `true` |
 | `combat.all_dmg_mode` | `additive` |
+| `combat.dmg_reduction_mode` | `additive` |
 | `combat.attack_vulnerability_mode` | `additive` |
 | `combat.spell_chain_returns` | `false` |
 | `combat.refund_carries_over` | `true` |
@@ -581,9 +591,9 @@ Every rule setting in `data/config.yaml` with its value. A test fails when this 
 | `combat.stun_resistance_mode` | `multiply` |
 | `combat.stun_reapply` | `longest` |
 | `combat.stun_pauses_gear_skills` | `false` |
-| `combat.seal_stops_gear_skills` | `false` |
+| `combat.seal_gear_skill` | `pauses` |
 | `combat.hp_below_waits_for_unseal` | `true` |
-| `combat.refill_rounding` | `ceil` |
+| `combat.refill_rounding` | `exact` |
 | `combat.heal_clears_delayed` | `full_amount` |
 | `combat.removal_unit` | `stacks` |
 | `combat.invincible_counts_as_full_hp` | `true` |

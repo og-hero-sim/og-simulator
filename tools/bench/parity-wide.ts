@@ -231,8 +231,8 @@ const PARTS: Record<string, () => void> = {
       'nothing queued': timing({ hit_queue_seconds: 0, recast_seconds: 0, spell_chain_seconds: 0, min_cooldown_seconds: 0.1 }),
       'damage added up': combat({ all_dmg_mode: 'separate', attack_vulnerability_mode: 'final', max_hp_hits_ignore_reduction: false, crit_rate_cap_pct: 100, status_crit_rate_cap_pct: 80, status_crit_dmg_per_rate_from: 'bonus' }),
       'end of tick': combat({ death_timing: 'end_of_tick', mutual_kill_winner: 'player', spell_chain_returns: true, chance_to_attack_rolls: 'per_hit', refund_carries_over: false }),
-      'no chain': combat({ recast: { ...c.combat.recast, chain: false, status_reading_once_per_tick: false }, stun_resistance_mode: 'subtract', stun_reapply: 'add', stun_pauses_gear_skills: true, seal_stops_gear_skills: true }),
-      'whole statuses': combat({ removal_unit: 'statuses', refill_rounding: 'exact', heal_clears_delayed: 'healed', hp_below_waits_for_unseal: false, invincible_counts_as_full_hp: false, skill_hits_are_weapon_hits: false, skill_damage_gets_attack_dmg: false }),
+      'no chain': combat({ recast: { ...c.combat.recast, chain: false, status_reading_once_per_tick: false }, stun_resistance_mode: 'subtract', stun_reapply: 'add', stun_pauses_gear_skills: true, seal_gear_skill: 'stops', dmg_reduction_mode: 'final' }),
+      'whole statuses': combat({ removal_unit: 'statuses', refill_rounding: 'ceil', heal_clears_delayed: 'healed', hp_below_waits_for_unseal: false, invincible_counts_as_full_hp: false, skill_hits_are_weapon_hits: false, skill_damage_gets_attack_dmg: false }),
       'a short chain': combat({ max_chain_depth: 6 }),
       'new fight, new clock': { ...c, multi_fight: { carry_cooldowns: false, berserk_per_fight: true }, berserk: { ...c.berserk, sides: { chapter: 'both', pvp: 'enemy' } } },
     };
