@@ -323,6 +323,20 @@ describe('Arena puzzle', () => {
     expect(shown.title).toMatch(/^\d+% achievable: this build costs \d+ coins, and a good player gets about \d+ coins' worth of it\. .*about \d+ rerolls.*only means it takes more tries to get: the score stays the same\.$/);
   }, 40000);
 
+  it('a piece of gear out of the bag raises what the build can cost by 1, in the puzzle too (player suggestion, 2027-01-01: "because player can sell that gear")', async () => {
+    const { target } = P;
+    const most = async (gone: number) => {
+      const out = new Set(target.entry.placements.filter((q) => data.gear.has(q.item)).slice(0, gone));
+      saveArena(SEED, { check: arenaCheck(P), now: { ...target.entry, placements: target.entry.placements.filter((q) => !out.has(q)) } });
+      open(SEED);
+      const shown = await waitFor(() => /~(\d+)$/.exec(document.querySelector('.real-button')!.textContent!.replace(document.querySelector('.real-share')!.textContent!, ''))![1], { timeout: 5000 });
+      cleanup();
+      return Number(shown);
+    };
+    const all = await most(0);
+    expect([await most(1), await most(2)]).toEqual([all + 1, all + 2]);
+  }, 20000);
+
   it('says what breaks the league\'s rules instead of a score', () => {
     const items = P.target.entry.placements;
     saveArena(SEED, { check: arenaCheck(P), now: { ...P.target.entry, placements: [items[0]!, { ...items[1]!, x: items[0]!.x, y: items[0]!.y }] } });
