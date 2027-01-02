@@ -43,6 +43,13 @@ export interface ArtifactInfo {
   abilities: { stars: number; text: string }[];
 }
 
+/** A stat a piece adds, its value right behind its name (Discord suggestion, 2027-01-02). */
+const Gives = ({ label, amount }: { label: string; amount: number | null }) => (
+  <span>
+    {label} <b>{amount === null ? '-' : `+${amount}%`}</b>
+  </span>
+);
+
 /** The weapon's artifact: name and stars, its main stat, and each Special Ability line with the stars it needs. */
 function ArtifactSection({ a }: { a: ArtifactInfo }) {
   const owned = a.stars !== null;
@@ -55,9 +62,8 @@ function ArtifactSection({ a }: { a: ArtifactInfo }) {
           {owned ? `${a.stars}★` : '- not owned'}
         </span>
       </h3>
-      <div className={`idr-row${owned ? '' : ' idr-art-locked'}`}>
-        <span className="idr-label">{a.mainStat}</span>
-        <span className="idr-val">{owned ? `+${a.mainPct}%` : '-'}</span>
+      <div className={`idr-gives${owned ? '' : ' idr-art-locked'}`}>
+        <Gives label={a.mainStat} amount={owned ? a.mainPct : null} />
       </div>
       <ul className="idr-effects">
         {a.abilities.map((x, i) => (
@@ -91,6 +97,8 @@ interface Props {
   onPin?: () => void;
   /** A weapon's artifact (user, 2026-12-12): its stars, main stat and the 0★ / 4★ Special Ability lines. */
   artifact?: ArtifactInfo;
+  /** What this equipped piece adds to my stats, e.g. a weapon's bonus stat (Discord suggestion, 2027-01-02). */
+  gives?: { stat: string; label: string; amount: number }[];
   /** The item database, for the Recipes section (what it's made from and what it makes). */
   items?: ReadonlyMap<string, Item>;
 }
@@ -350,7 +358,7 @@ const Chip = ({ children, muted, id, onFlash }: { children: ReactNode; muted?: b
     <span className={`idr-chip${muted ? ' muted' : ''}`}>{children}</span>
   );
 
-export function ItemDrawer({ s, syn, start, names, image, worth, look, note, onClose, docked = false, pinned = false, onPin, items, onFlash, artifact }: Props) {
+export function ItemDrawer({ s, syn, start, names, image, worth, look, note, onClose, docked = false, pinned = false, onPin, items, onFlash, artifact, gives = [] }: Props) {
   const d = s.damage;
   const stats: Stat[] = [];
   if (d)
@@ -439,6 +447,13 @@ export function ItemDrawer({ s, syn, start, names, image, worth, look, note, onC
       {worth && <Worth w={worth} />}
 
       {stats.length > 0 && <StatLine stats={stats} />}
+      {gives.length > 0 && (
+        <div className="idr-gives" aria-label="Adds to your stats">
+          {gives.map((g) => (
+            <Gives key={g.stat} {...g} />
+          ))}
+        </div>
+      )}
 
       {syn && (syn.gives.length > 0 || syn.textOnly) && (
         <section className="idr-section" aria-label="What it does">

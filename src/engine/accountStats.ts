@@ -11,7 +11,7 @@
  * HP / ATK / Block are always typed in (user, 2026-12-12: the "Calculate" mode from Combat Training is gone).
  * Old saves with stat_mode: calculated still load and use their typed-in basic_stats.
  */
-import type { GameData } from './loader';
+import type { GameData, Gear } from './loader';
 import { type Profile, RARITIES, type Rarity } from './model';
 import { parseAbbrev } from './numbers';
 import { artifactMainStat, artifactStars, artifactStarsOf } from './artifacts';
@@ -71,6 +71,17 @@ export function weaponBonusValue(cfg: NonNullable<GameData['config']>, ref: { ra
   void sRank;
   const known = cfg.gear.bonus_stat_known[`${ref.rarity}+${ref.tier ?? 0}`];
   return known !== undefined ? { amount: known, from: 'known' } : null;
+}
+
+/** What an equipped piece adds to my stats by itself: its stat lines up to its rarity and a weapon's bonus stat (left out while it has to be typed in), one entry per stat. */
+export function gearStats(cfg: NonNullable<GameData['config']>, gear: Gear, ref: NonNullable<Profile['gear']['weapon']>): { stat: string; label: string; amount: number }[] {
+  const all = gear.stat_lines.filter((l) => rank(l.rarity) <= rank(ref.rarity)).map((l) => ({ stat: l.stat, label: l.text ?? l.stat, amount: l.amount }));
+  const v = gear.bonus && weaponBonusValue(cfg, ref, !!gear.s_rank);
+  if (gear.bonus && v) all.push({ stat: gear.bonus.stat, label: gear.bonus.text ?? gear.bonus.stat, amount: v.amount });
+  return [...new Set(all.map((x) => x.stat))].map((stat) => {
+    const same = all.filter((x) => x.stat === stat);
+    return { stat, label: same[0]!.label.replace(/\s*\+.*$/, ''), amount: same.reduce((a, x) => a + x.amount, 0) };
+  });
 }
 
 /**

@@ -3,7 +3,8 @@
 import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readDataDir } from '../../src/engine/loader-node';
+import { gearStats } from '../../src/engine/accountStats';
+import { loadGameDataFromDir, readDataDir } from '../../src/engine/loader-node';
 
 const ROOT = join(__dirname, '..', '..');
 vi.mock('../../src/ui/api', () => ({
@@ -21,10 +22,10 @@ beforeEach(() => {
   localStorage.clear();
   setSettings({ ...DEFAULT_SETTINGS });
 });
-const start = async (stars: number | null) => {
+const start = async (stars: number | null, weapon = 'rarity: common, tier: 0') => {
   const store = browserStore(localStorage);
   await store.writeAccount(`version: 11\nheroes: [{ id: erwen, stars: 9 }]\n${stars === null ? '' : `artifacts: [{ id: spiral_spear, stars: ${stars} }]\n`}`);
-  await store.writeBuild('b', 'version: 8\nhero: erwen\ngear: { weapon: { id: spiral_spear, rarity: common, tier: 0, level: 1 } }\nplacements: [{ id: "spiral_spear#1", item: spiral_spear, x: 0, y: 0 }]\n');
+  await store.writeBuild('b', `version: 8\nhero: erwen\ngear: { weapon: { id: spiral_spear, ${weapon}, level: 1 } }\nplacements: [{ id: "spiral_spear#1", item: spiral_spear, x: 0, y: 0 }]\n`);
   lastBuild.set('b');
   render(<App store={store} />);
   await screen.findByLabelText('Hero for this build', {}, { timeout: 25000 });
@@ -65,4 +66,23 @@ describe('the artifact in the Item box', () => {
     expect(art.querySelector('.lock-pic')).not.toBeNull();
     expect([...art.querySelectorAll('li')].every((l) => l.className.includes('idr-art-locked'))).toBe(true);
   }, 45000);
+
+  it("the weapon's own stat is there too, its value right behind its name (Discord suggestion, 2027-01-02)", async () => {
+    await start(2, 'rarity: mythic, tier: 1');
+    show();
+    const gives = screen.getByRole('region', { name: 'Item' }).querySelector('.item-drawer > .idr-gives')!;
+    expect(gives.textContent).toBe('ATK +25%Spike DMG +35%All DMG +55%');
+  }, 45000);
+});
+
+describe('what a piece adds to my stats', () => {
+  const data = loadGameDataFromDir(join(ROOT, 'data')).data;
+  const of = (id: string, rarity: 'common' | 'epic' | 'mythic', tier = 0) => gearStats(data.config!, data.gear.get(id)!, { id, rarity, tier, level: 1 }).map((g) => `${g.label} +${g.amount}%`);
+  it("has a weapon's bonus stat at its rarity and tier, and nothing while that has to be typed in", () => {
+    expect(of('staff_of_vitality', 'mythic')).toContain('All DMG Reduction +50%');
+    expect(of('staff_of_vitality', 'common')).toEqual([]);
+  });
+  it('adds up the lines of one stat, as the stats do', () => {
+    expect(of('natures_ring', 'mythic')).toEqual(['ATK +25%']);
+  });
 });

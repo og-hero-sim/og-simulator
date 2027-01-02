@@ -1,5 +1,6 @@
 /** An item's numbers for the Item box: a bag item with its neighbours, a stored item or a list row on its own. */
 import { type ComponentProps, useMemo } from 'react';
+import { gearStats } from '../../engine/accountStats';
 import { artifactMainStat, artifactStars, artifactStarsOf } from '../../engine/artifacts';
 import { buildSynergyReport } from '../../engine/effects/synergy';
 import type { GameData } from '../../engine/loader';
@@ -35,6 +36,14 @@ export function useItemDetails(data: GameData | null, { editingEnemy, playerLoad
     const stars = own === null ? null : artifactStars(cfg, own);
     return { name: art.name, icon: art.icon, stars, maxStars: cfg.gear.artifact.max_stars, mainStat: art.main_stat.text, mainPct: artifactMainStat(cfg, art, stars ?? 0).amount, abilities: art.ability_text };
   };
+  /** What an equipped piece adds to my stats at its rarity and tier. */
+  const givesOf = (lo: Loadout, key: string) => {
+    const e = lo.entries.get(key);
+    const gear = e?.kind === 'gear' ? lo.data.gear.get(e.def.id) : undefined;
+    const g = lo.profile.gear;
+    const ref = gear && [g.weapon, g.shield, ...g.rings, ...g.gloves].find((r) => r?.id === gear.id && r.rarity === e!.gearRarity);
+    return gear && ref ? gearStats(lo.data.config!, gear, ref) : undefined;
+  };
   /** What the Item box shows for a key: a bag item with its neighbours, a stored item or a list row on its own. */
   const detailsOf = (key: string | null): ComponentProps<typeof ItemDrawer> | null => {
     if (!key || !loadout) return null;
@@ -53,6 +62,7 @@ export function useItemDetails(data: GameData | null, { editingEnemy, playerLoad
         worth: itemWorth(a.loadout, 'preview'),
         look: itemLook(a.loadout, 'preview'),
         artifact: artifactOf(a.loadout, 'preview'),
+        gives: givesOf(a.loadout, 'preview'),
         items: loadout.data.items,
         note: stored ? 'In the storage: its numbers on its own, without neighbours in the bag.' : 'Not in the bag: its numbers on its own.',
       };
@@ -68,6 +78,7 @@ export function useItemDetails(data: GameData | null, { editingEnemy, playerLoad
       worth: itemWorth(loadout, key),
       look: itemLook(loadout, key),
       artifact: artifactOf(loadout, key),
+      gives: givesOf(loadout, key),
       items: loadout.data.items,
     };
   };
