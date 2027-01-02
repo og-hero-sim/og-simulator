@@ -1098,6 +1098,11 @@ export async function buildLadder(page: Page, screen: Screen, take: Take) {
   await page.getByLabel('Coins: at most').fill('150');
   await page.getByLabel('Mythic pieces: at most').fill('2');
   await take('ladder-filters', { locked });
+  // The owner, 2027-01-02: everything a build beats.
+  await page.locator('.ladder-loses .ps-button').click();
+  await take('ladder-loses-list', { locked });
+  await page.locator('.ladder-loses').getByRole('option').nth(2).click();
+  await take('ladder-loses', { locked });
   await page.keyboard.press('Escape');
   await tools.locator('.ps-button').click();
   await take('ladder-sort', { locked });

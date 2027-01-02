@@ -243,6 +243,11 @@
 .ladder-mine > .toggle { margin: 0; justify-self: start; }
 .ladder-copies { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .ladder-tools .slot-popout .ladder-gear { grid-template-columns: repeat(auto-fill, 40px); width: min(520px, 80vw); }
+.ladder-filters { display: grid; gap: 10px; }
+.ladder-loses { display: flex; align-items: center; gap: 10px; }
+.ladder-loses > .small { flex: none; }
+/* As high with a hero's picture as without, so picking one moves nothing. */
+.ladder-loses .ps-button { min-height: 32px; }
 .ladder-ranges { display: grid; grid-template-columns: repeat(2, auto); gap: 6px 22px; }
 .ladder-range { display: grid; grid-template-columns: 1fr 62px 62px; align-items: center; gap: 6px; }
 .ladder-range input { width: 100%; min-width: 0; }
