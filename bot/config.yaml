@@ -121,15 +121,19 @@ ask_claude:
   # Starts every note; tools/ask-claude finds the notes by it.
   mark: "💭"
   thinking: Thinking… I'll reply here when I have the answer.
-  # Said when CLAUDE_WAKE_URL isn't set, so Claude only comes by every two hours.
-  thinking_slow: Thinking… I'll reply here within about two hours.
+  # Said when GITHUB_TOKEN isn't set, so Claude only comes by every hour.
+  thinking_slow: Thinking… I'll reply here within about an hour.
   # After a restart, messages up to this old without an answer get their note.
   catch_up_hours: 24
 
-# Waking Claude for #ask-claude and for new posts and replies in the suggestions forum (owner, 2027-01-02). It can be woken 30
-# times an hour at most, both places together, so a bit over two minutes. One visit covers everything that's waiting.
+# Waking Claude for #ask-claude and for new posts and replies in the suggestions forum (owner, 2027-01-02): a one-line
+# note on that place's pull request. Those two stay open and change no files. At most one round of notes in this many seconds;
+# one visit covers everything that's waiting.
 claude_wake:
-  every_s: 130
+  every_s: 60
+  pulls:
+    ask-claude: 103
+    suggestions: 102
 
 # Video submissions (owner, 2026-12-28): the bot makes the videos of each new forum post smaller, sends them with the
 # pictures as one ZIP to #mod-channel (pinging SUGGESTIONS_REVIEWER_IDS), and reacts to the post. No Claude tokens.

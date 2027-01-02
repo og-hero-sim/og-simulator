@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../src/config';
 import { Bot } from '../src/discord';
+import { GitHub } from '../src/github';
 import { Store } from '../src/store';
 import { creditLine } from '../src/suggested-by';
 import { Waker, wakeBy, type WakePlace } from '../src/wake';
@@ -29,14 +30,14 @@ describe('waking Claude', () => {
     expect(wake).toHaveBeenCalledTimes(2);
   });
 
-  it('stays under the 30 an hour that are allowed', async () => {
+  it('wakes at most once in the set time', async () => {
     const wake = vi.fn(async () => {});
     const waker = new Waker({ wake, everyS, problem: async () => {} });
     for (let s = 0; s < 3600; s += 10) {
       waker.soon(s % 20 ? 'suggestions' : 'ask-claude');
       await vi.advanceTimersByTimeAsync(10_000);
     }
-    expect(wake.mock.calls.length).toBeLessThanOrEqual(30);
+    expect(wake.mock.calls.length).toBeLessThanOrEqual(3600 / everyS + 1);
   });
 
   it('says so when it fails, and tries again for the next message', async () => {
@@ -50,14 +51,15 @@ describe('waking Claude', () => {
     expect(problems).toEqual(['no', 'no']);
   });
 
-  it("sends the place, never the players' words", async () => {
+  it("leaves a review note on each place's own pull request, never the players' words", async () => {
     const calls: [string, RequestInit][] = [];
-    const wake = wakeBy('https://api.anthropic.com/x/fire', 'sk-ant-test', (async (u: string, i: RequestInit) => { calls.push([u, i]); return new Response('{}', { status: calls.length > 1 ? 429 : 200 }); }) as typeof fetch);
+    const github = new GitHub({ token: 't', repo: 'a/b', base: 'main', fetch: (async (u: string, i: RequestInit) => { calls.push([u, i]); return new Response('{}', { status: calls.length > 2 ? 403 : 200 }); }) as typeof fetch });
+    const { pulls } = cfg.claude_wake;
+    const wake = wakeBy(github, pulls);
     await wake(['ask-claude', 'suggestions']);
-    expect(calls[0]![0]).toBe('https://api.anthropic.com/x/fire');
-    expect(calls[0]![1].headers).toMatchObject({ Authorization: 'Bearer sk-ant-test' });
-    expect(calls[0]![1].body).toBe(JSON.stringify({ text: 'There is something new in: ask-claude, suggestions.' }));
-    await expect(wake(['suggestions'])).rejects.toThrow('429');
+    expect(pulls['ask-claude']).not.toBe(pulls.suggestions);
+    expect(calls.map(([u, i]) => [u, i.method, JSON.parse(i.body as string)])).toEqual((['ask-claude', 'suggestions'] as const).map((p) => [`https://api.github.com/repos/a/b/pulls/${pulls[p]}/reviews`, 'POST', { event: 'COMMENT', body: `Something new in: ${p}. Check Discord.` }]));
+    await expect(wake(['suggestions'])).rejects.toThrow('403');
   });
 });
 
