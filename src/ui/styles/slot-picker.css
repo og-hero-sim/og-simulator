@@ -57,6 +57,13 @@
 
 /* Blessings popout (user, 2026-12-13): the 5 slots on the left, the picked slot's blessing, rarity and value on the right. */
 .blessing-line { display: block; width: 100%; margin-top: 6px; padding: 4px 8px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
+/* One row of five: the picture over its value, or beside it where the box is wide. Very big text goes to a second row instead of being cut. */
+.blessing-line:has(.blessing-chips) { padding: 3px; overflow: visible; container-type: inline-size; }
+.blessing-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(3.3em, 1fr)); gap: 3px; font-size: calc(10.5px * var(--fs, 1)); }
+.blessing-chip { min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px 0 1px; border: 1px solid var(--rc); border-radius: 4px; background: var(--input-bg); font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; }
+@container (min-width: 290px) { .blessing-chip { flex-direction: row; gap: 4px; } }
+.blessing-chip.empty { border: 1px dashed var(--border-strong); color: var(--muted); }
+.blessing-chip img { flex: none; width: 15px; height: 15px; object-fit: contain; image-rendering: pixelated; }
 .blessing-line:hover, .blessing-line.open { border-color: var(--accent); }
 /* Not on phones: there the popout is a sheet at the bottom, and this put its first slots and its ✕ above the screen. */
 @media (min-width: 821px) { .blessing-host .slot-popout { top: -40px; } }

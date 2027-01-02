@@ -4,10 +4,10 @@
  */
 import { type CSSProperties, useMemo, useState } from 'react';
 import { type ArenaEntry, type Limits, SKIN_SLOTS, blessingChoices, blessingOf, blessingText, gearIds, linkChoices, linkInfo, mythicPieces, sideOf, skinChoices, loadoutOf } from '../../engine/arena/league';
-import type { GameData, Gear, Hero } from '../../engine/loader';
+import type { GameData, Gear } from '../../engine/loader';
 import { activeSkins } from '../../engine/combat/skillSources';
 import { CLASSES } from '../../engine/model';
-import { assetUrl, classIcon, dragonGem, petCostIcon } from '../assets';
+import { assetUrl, dragonGem, heroPic, petCostIcon } from '../assets';
 import { skinSkillText } from '../state/skinText';
 import { imageUrl } from '../staticData';
 import { TrashIcon } from './BuildPicker';
@@ -19,7 +19,6 @@ import { Chips, PicGrid, PicGroups, SlotHost } from './SlotPopout';
 import { type SlotTile, SlotTiles, useOpenSlot } from './SlotTiles';
 import { cap } from '../words';
 
-export const heroPic = (h: Hero) => (h.icon ? assetUrl(h.icon) : classIcon(h.class));
 export const gearPic = (g: Gear | undefined) => (g?.icon ? imageUrl(g.icon) : undefined);
 
 interface ArenaEdits {

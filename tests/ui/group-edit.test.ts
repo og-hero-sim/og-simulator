@@ -218,8 +218,9 @@ describe('turning one item round the centre of its cells', () => {
         seen.push(`${p.x},${p.y}`);
       }
       expect(p).toMatchObject({ x: 3, y: 1, rotation: 0 });
-      // Never more than a cell from where it started on the way round.
-      for (const s of seen) for (const [v, o] of s.split(',').map(Number).map((v, i) => [v, i === 0 ? 3 : 1])) expect(Math.abs(v! - o!)).toBeLessThanOrEqual(1);
+      // Like the hand of a clock: its upper cell stays put, and the other one goes left, up, right and back down
+      // (Discord suggestion, 2027-01-02: it swung forth and back between two spots).
+      expect(seen).toEqual(['2,1', '3,0', '3,1', '3,1']);
     } finally {
       setSettings({ ...DEFAULT_SETTINGS });
     }

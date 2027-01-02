@@ -4,6 +4,7 @@
  * REACH cells outside the bag), what dropping it does, and the arrow / space / Delete keys.
  */
 import { pointerCell } from './pointerCell';
+import { storageBox } from './storageBox';
 import { type Cell, type Footprint, type Layout, type Rotation, findFirstFit, findNearestFit, footprintOf, isUsable, occupantsAt, orient, placeFootprint } from '../../engine/bag';
 import { isSpawnItem, solidLayout } from '../../engine/combat/spawns';
 import type { Gear, Item } from '../../engine/loader';
@@ -12,7 +13,7 @@ import { rarityColor } from '../components/BagGrid';
 import { spriteOf } from '../components/Sprite';
 import { type DragItem, type DragLook, anchorShift } from '../drag';
 import { getSettings } from '../settings';
-import { type KeyAction, type UiLayout, addPlacement, toStorage, fromStorage, moveBy, reachShift, removePlacement, removeStored, rotateCw, updatePlacement, updateStored } from './layoutOps';
+import { type KeyAction, type Stored, type UiLayout, addPlacement, toStorage, fromStorage, moveBy, reachShift, removePlacement, removeStored, rotateCw, updatePlacement, updateStored } from './layoutOps';
 
 export interface Landing {
   x: number;
@@ -134,50 +135,77 @@ export function dropInBin(layout: UiLayout, d: DragItem, loadout?: Pick<Loadout,
   return d.kind === 'placed' ? removePlacement(layout, d.id) : removeStored(layout, d.id);
 }
 
+const sizeOf = (cells: Cell[]) => ({ w: Math.max(...cells.map((c) => c.x)) + 1, h: Math.max(...cells.map((c) => c.y)) + 1 });
+
 /**
- * A placed item turned a quarter clockwise, keeping the corner (or the centre, or the cell under the cursor) of its cells that the settings
- * say (square items and the rest each have their own; default the top-left corner), within reach of the bag.
+ * How far the top-left corner of w × h cells standing at `rotation` moves when they turn a quarter clockwise round
+ * their centre, in whole cells. An even × odd shape has its centre on the edge between two cells: it turns round the
+ * cell beside it (the upper one as the shape stands at 0°), always the same one, so it goes round like the hand of a
+ * clock and is back after four turns (Discord suggestion, 2027-01-02: it used to swing forth and back).
  */
-export function turnInBag(loadout: Loadout, p: { id: string; item: string; x: number; y: number; rotation: 0 | 90 | 180 | 270 }): { x: number; y: number; rotation: 0 | 90 | 180 | 270 } {
+function centreTurn(rotation: Rotation, w: number, h: number): { dx: number; dy: number } {
+  // From the centre to the middle of that cell, turned along with the shape.
+  const upright = rotation % 180 === 0 ? { w, h } : { w: h, h: w };
+  let from = (upright.w + upright.h) % 2 === 0 ? { x: 0, y: 0 } : upright.h % 2 === 0 ? { x: 0, y: -0.5 } : { x: -0.5, y: 0 };
+  const quarter = (v: { x: number; y: number }) => ({ x: -v.y, y: v.x });
+  for (let k = 0; k < rotation / 90; k++) from = quarter(from);
+  const to = quarter(from);
+  return { dx: (w - h) / 2 + from.x - to.x, dy: (h - w) / 2 + from.y - to.y };
+}
+
+/**
+ * How far an item's corner moves when it turns from `now` to `then`, keeping what the settings say: a corner, the
+ * centre, or the cell you click (square items and the rest each have their own). `clicked` finds the index of the
+ * cell under the pointer (-1: it isn't on the item, e.g. space with the pointer elsewhere; then it's the centre).
+ */
+function turnShift(rotation: Rotation, now: Cell[], then: Cell[], clicked: () => number): { dx: number; dy: number } {
+  const a = sizeOf(now);
+  const b = sizeOf(then);
+  const s = getSettings();
+  const pivot = a.w === a.h ? s.placedSquarePivot : s.placedOtherPivot;
+  const i = pivot === 'cursor' ? clicked() : -1;
+  if (i >= 0) return { dx: now[i]!.x - then[i]!.x, dy: now[i]!.y - then[i]!.y };
+  return pivot === 'cursor' || pivot === 'center' ? centreTurn(rotation, a.w, a.h) : anchorShift(pivot, a.w, a.h, b.w, b.h);
+}
+
+/** A placed item turned a quarter clockwise, keeping what the settings say (default the top-left corner), within reach of the bag. */
+export function turnInBag(loadout: Loadout, p: { id: string; item: string; x: number; y: number; rotation: Rotation }): { x: number; y: number; rotation: Rotation } {
   const rotation = rotateCw(p.rotation);
   const def = defFor(loadout, { kind: 'placed', id: p.id, item: p.item });
   const now = turnedCells(def, p.rotation);
   const then = turnedCells(def, rotation);
   if (!now || !then) return { x: p.x, y: p.y, rotation };
-  const size = (cs: Cell[]) => ({ w: Math.max(...cs.map((c) => c.x)) + 1, h: Math.max(...cs.map((c) => c.y)) + 1 });
-  const a = size(now);
-  const b = size(then);
-  const s = getSettings();
-  const pivot = a.w === a.h ? s.placedSquarePivot : s.placedOtherPivot;
-  // Around the cursor: the item's cell under the pointer stays where it is (falls back to the centre when the
-  // pointer isn't on one of its cells, e.g. space with the pointer elsewhere).
-  const at = pivot === 'cursor' ? pointerCell() : null;
-  const i = at ? now.findIndex((c) => c.x + p.x === at.x && c.y + p.y === at.y) : -1;
-  if (at && i >= 0) {
-    const x = at.x - then[i]!.x;
-    const y = at.y - then[i]!.y;
-    const r = reachShift(then.map((c) => ({ x: c.x + x, y: c.y + y })), loadout.bag);
-    return { x: x + r.dx, y: y + r.dy, rotation };
-  }
-  const shift = anchorShift(pivot === 'cursor' ? 'center' : pivot, a.w, a.h, b.w, b.h);
-  // Half cells (the centre of an even × odd item) round down from 0° and 180°, and up from 90° and 270°: rounding
-  // down every turn crept the item a cell up and left each time round (tester report, 2026-10-20: Celestial
-  // Shield, Wyrd Branch …). This way each pair of turns cancels out and four bring it back where it was.
-  const round = p.rotation % 180 === 0 ? Math.floor : Math.ceil;
-  const x = p.x + round(shift.dx);
-  const y = p.y + round(shift.dy);
-  const r = reachShift(then.map((c) => ({ x: c.x + x, y: c.y + y })), loadout.bag);
-  return { x: x + r.dx, y: y + r.dy, rotation };
+  const at = pointerCell();
+  const { dx, dy } = turnShift(p.rotation, now, then, () => (at ? now.findIndex((c) => c.x + p.x === at.x && c.y + p.y === at.y) : -1));
+  const r = reachShift(then.map((c) => ({ x: c.x + p.x + dx, y: c.y + p.y + dy })), loadout.bag);
+  return { x: p.x + dx + r.dx, y: p.y + dy + r.dy, rotation };
+}
+
+/** The same for an item in the storage box of this bag (Discord suggestion, 2027-01-02). */
+function turnInStorage(loadout: Loadout, s: Stored, scope: string): Pick<Stored, 'x' | 'y' | 'rotation'> {
+  const rotation = rotateCw(s.rotation);
+  const def = defFor(loadout, { kind: 'stored', id: s.id, item: s.item });
+  const now = turnedCells(def, s.rotation);
+  const then = turnedCells(def, rotation);
+  const box = storageBox(scope);
+  if (!now || !then || !box) return { x: s.x, y: s.y, rotation };
+  // Where it's drawn: the box keeps an item inside it.
+  const { w, h } = sizeOf(now);
+  const left = Math.max(0, Math.min(box.w - w, s.x * box.w));
+  const top = Math.max(0, Math.min(box.h - h, s.y * box.h));
+  const at = box.pointer && { x: Math.floor(box.pointer.x - left), y: Math.floor(box.pointer.y - top) };
+  const { dx, dy } = turnShift(s.rotation, now, then, () => (at ? now.findIndex((c) => c.x === at.x && c.y === at.y) : -1));
+  return { x: s.x + dx / box.w, y: s.y + dy / box.h, rotation };
 }
 
 /**
  * A key on the selected item: arrows move it (no further than REACH cells out), space turns it, Delete removes it,
- * Escape lets go. Items in the storage box only turn or go. Returns null when nothing changes.
+ * Escape lets go. Items in the storage box (`scope`: this bag's) only turn or go. Returns null when nothing changes.
  */
-export function keyOnSelected(layout: UiLayout, loadout: Loadout, selected: string, action: KeyAction): { layout?: UiLayout; selected: string | null } | null {
+export function keyOnSelected(layout: UiLayout, loadout: Loadout, selected: string, action: KeyAction, scope = 'build'): { layout?: UiLayout; selected: string | null } | null {
   const stored = layout.storage?.find((x) => x.id === selected);
   if (stored) {
-    if (action === 'rotate') return { layout: updateStored(layout, selected, { rotation: rotateCw(stored.rotation) }), selected };
+    if (action === 'rotate') return { layout: updateStored(layout, selected, turnInStorage(loadout, stored, scope)), selected };
     if (action === 'remove') return { layout: removeItem(layout, loadout, selected), selected: null };
     if (action === 'cancel') return { selected: null };
     return null;
@@ -221,8 +249,7 @@ type Placed = UiLayout['placements'][number];
 
 /**
  * The placed items `ids` moved as one piece: turned a quarter clockwise `turns` times round the middle of the
- * box around all their cells (half cells round toward the top-left corner one turn and back the next, so four
- * turns bring it home), then shifted by (dx, dy). Items keep their places relative to each other, dots included.
+ * box around all their cells (centreTurn, so four turns bring it home), then shifted by (dx, dy). Items keep their places relative to each other, dots included.
  * It's valid when every cell is on a usable bag cell and on no item outside the group. Items in the storage box
  * aren't part of it. Null when no selected item is in the bag.
  */
@@ -242,8 +269,9 @@ function moveGroup(layout: UiLayout, loadout: Loadout, ids: readonly string[], t
     const w = maxX - minX + 1;
     const h = maxY - minY + 1;
     // The turned box (h wide, w tall) keeps the old box's middle.
-    const nx = minX + Math.trunc((w - h) / 2);
-    const ny = minY + Math.trunc((h - w) / 2);
+    const c = centreTurn(group[0]!.rotation, w, h);
+    const nx = minX + c.dx;
+    const ny = minY + c.dy;
     group = group.map((p, i) => {
       // A quarter clockwise (y down): the box's left column becomes its top row.
       const turned = all[i]!.map((c) => ({ x: nx + (maxY - c.y), y: ny + (c.x - minX) }));

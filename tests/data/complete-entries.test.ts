@@ -40,6 +40,11 @@ describe('every entry in data/ is whole', () => {
     });
     expect(wrong).toEqual([]);
   });
+  it('each blessing has a picture that is there; only the ones about a hero\'s own skill use the hero\'s', () => {
+    const all = [...d.blessings.values()];
+    expect(all.filter((b) => b.icon && !existsSync(join(DATA, 'images', b.icon))).map((b) => b.id)).toEqual([]);
+    expect(all.filter((b) => !b.icon && !b.hero).map((b) => b.id)).toEqual([]);
+  });
   it('each item and gear piece has its cells and its words', () => {
     const things = [...d.items.values(), ...d.gear.values()];
     expect(things.filter((t) => !t.shape?.length).map((t) => t.id)).toEqual([]);

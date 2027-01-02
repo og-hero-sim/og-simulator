@@ -112,7 +112,7 @@ describe('first visit', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Add blessing' }));
     fireEvent.click(within(card).getByRole('button', { name: 'Close' }));
     goTo('Build');
-    expect(screen.getAllByRole('button', { name: 'Blessings' })[0]!.textContent).toMatch(/1 \/ \d/);
+    expect(screen.getAllByRole('button', { name: 'Blessings' })[0]!.textContent).toMatch(/^25%\+/);
     expect(screen.queryByLabelText('Unsaved changes')).toBeNull(); // an account change isn't a build change
   }, 30000);
 });

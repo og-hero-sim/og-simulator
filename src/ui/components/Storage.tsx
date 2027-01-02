@@ -2,12 +2,13 @@
  * Beside the bag: a storage box to set items aside while rearranging (anywhere, not on a grid; they don't
  * fight or count). Under the bag: a bin to drop items in to remove them.
  */
-import { type KeyboardEvent, useLayoutEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, useLayoutEffect, useRef, useState } from 'react';
 import type { Cell } from '../../engine/bag';
 import type { Loadout } from '../../engine/loadout';
 import { type DragItem, type DragLook, beginDrag, byFinger, dragJustEnded, playDrop, useDraggedId, useDropTarget } from '../drag';
 import { defFor, looseColor, turnedCells } from '../state/bagEdit';
 import { type KeyAction, type Stored, keyAction } from '../state/layoutOps';
+import { setStorageBox, setStoragePointer } from '../state/storageBox';
 import { useSettings } from '../settings';
 import { SIZE, useCellSize, rarityPaint } from './BagGrid';
 import { type SpriteInfo, spriteOf, spriteScale } from './Sprite';
@@ -82,6 +83,15 @@ export function Storage({ items, width, height, selected, scope = 'build', look,
   const settings = useSettings();
   const held = useDraggedId(scope);
   const pressed = useRef<string | null>(null);
+  // Turning a stored item needs the box's size and where the pointer is in it.
+  useLayoutEffect(() => {
+    setStorageBox(scope, { w: width / S, h: height / S });
+    return () => setStorageBox(scope, null);
+  }, [scope, width, height, S]);
+  const follow = (e: PointerEvent) => {
+    const r = ref.current!.getBoundingClientRect();
+    setStoragePointer(scope, { x: (e.clientX - r.left) / S, y: (e.clientY - r.top) / S });
+  };
   useDropTarget(ref, {
     accepts: (d) => d.kind === 'item' || d.scope === scope,
     over: () => setOver(true),
@@ -111,7 +121,7 @@ export function Storage({ items, width, height, selected, scope = 'build', look,
     onKey(action);
   };
   return (
-    <div ref={ref} className={`storage${over ? ' over' : ''}`} role="region" aria-label="Storage" tabIndex={-1} onKeyDown={onKeyDown} style={{ width, height, marginTop: offsetTop }}>
+    <div ref={ref} className={`storage${over ? ' over' : ''}`} role="region" aria-label="Storage" tabIndex={-1} onKeyDown={onKeyDown} onPointerMove={follow} onPointerDownCapture={follow} onPointerLeave={() => setStoragePointer(scope, null)} style={{ width, height, marginTop: offsetTop }}>
       {items.length === 0 && <div className="storage-hint small muted" title="Items here don't fight or count">Storage</div>}
       {items.filter((it) => it.id !== held).map((it) => {
         const minX = Math.min(...it.cells.map((c) => c.x));

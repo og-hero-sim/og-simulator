@@ -18,13 +18,13 @@ describe('tour of the settings', () => {
   it('goes through the choices; a click sets each at once', () => {
     const onClose = vi.fn();
     render(<Shown onClose={onClose} />);
-    expect(screen.getByText('1 / 8')).toBeTruthy();
+    expect(screen.getByText('1 / 9')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Back' })).toHaveProperty('disabled', true);
-    for (const name of ['Light', 'Large', 'On the cursor', 'Only on click', 'Ring', 'Smoothly', 'Slide into place', 'Play the fight']) {
+    for (const name of ['Light', 'Large', 'On the cursor', 'Only on click', 'Ring', 'Smoothly', 'Its centre', 'Slide into place', 'Play the fight']) {
       pick(name);
       if (name !== 'Play the fight') next();
     }
-    expect(getSettings()).toMatchObject({ lightTheme: true, itemClick: 'hold', itemDetails: 'click', itemLook: 'ring', gearLook: 'ring', animateRotation: true, animatePlacing: true, battleAnimations: true });
+    expect(getSettings()).toMatchObject({ lightTheme: true, itemClick: 'hold', itemDetails: 'click', itemLook: 'ring', gearLook: 'ring', animateRotation: true, placedSquarePivot: 'center', placedOtherPivot: 'center', animatePlacing: true, battleAnimations: true });
     expect(getSettings().fontScale.app).toBe(115);
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(onClose).toHaveBeenCalled();
@@ -32,7 +32,7 @@ describe('tour of the settings', () => {
 
   it('marks what is set now, and skips the mouse choices on a phone', () => {
     render(<Shown phone />);
-    expect(screen.getByText('1 / 6')).toBeTruthy();
+    expect(screen.getByText('1 / 7')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Dark' }).getAttribute('aria-checked')).toBe('true');
     next();
     next();

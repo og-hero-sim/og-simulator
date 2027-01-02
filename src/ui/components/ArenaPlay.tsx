@@ -19,7 +19,7 @@ import { opponentOf } from '../../engine/placement/score';
 import { freshSeed } from '../../engine/rng';
 import { aggregateStats } from '../../engine/stats';
 import { validateLoadout } from '../../engine/validate';
-import { assetUrl, copyIcon, navIcon } from '../assets';
+import { assetUrl, copyIcon, navIcon, heroPic } from '../assets';
 import { RemoveOverlay, useDragOff } from './DragOff';
 import { type DragItem, useDragLook } from '../drag';
 import { dropInBag, firstSpot, keyOnSelected, landing, lookOf, removeItem } from '../state/bagEdit';
@@ -35,7 +35,7 @@ import { enginePool } from '../workers/pool';
 import { AchievableButton } from './AchievableBox';
 import { Bag, BuildPics, winTone, twoRows } from './ArenaPics';
 import { CheckButton } from './CheckButton';
-import { ArenaSlots, heroPic } from './ArenaSlots';
+import { ArenaSlots } from './ArenaSlots';
 import { BASE_SIZE, BIG_SIZE, BagGrid, MARGIN, rarityColor, setCellSize, useCellSize } from './BagGrid';
 import { BattlePicker } from './BattlePicker';
 import { BagPreview } from './BagPreview';
@@ -264,7 +264,7 @@ export function ArenaPlay({ boxes, data, puzzle, shown, onSeed, say }: { boxes: 
   };
   const onKey = (action: KeyAction) => {
     if (!selected) return;
-    const r = keyOnSelected(layout, loadout, selected, action);
+    const r = keyOnSelected(layout, loadout, selected, action, 'arena');
     if (!r) return;
     setSelected(r.selected);
     // Gear taken out of the bag stays equipped: "Place all gear" brings it back.

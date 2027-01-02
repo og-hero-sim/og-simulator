@@ -63,6 +63,9 @@ export function assetUrl(rel: string | undefined): string {
 /** The class emblem: a stand-in for a hero with no portrait yet. */
 export const classIcon = (cls: string): string => assetUrl(`07_UI/Icon/Job/T_UI_Icon_Job_${cls[0]!.toUpperCase()}${cls.slice(1)}.png`);
 
+/** A hero's picture, or the class's icon for one without a picture. */
+export const heroPic = (h: { icon?: string | undefined; class: string }): string => (h.icon ? assetUrl(h.icon) : classIcon(h.class));
+
 /** A status / stat icon from the fan kit's battle icons (T_UI_Icon_Status_<name>.png). */
 export const statusIcon = (name: string): string => assetUrl(`07_UI/Icon/TMPSpriteAssetMisc/T_UI_Icon_Status_${name}.png`);
 
