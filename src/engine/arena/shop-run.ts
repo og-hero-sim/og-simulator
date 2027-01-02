@@ -36,6 +36,17 @@ interface ShopTrip {
   extraSalePct?: number;
 }
 
+/** How the trips get one of the build's items. */
+export interface RouteStep {
+  id: string;
+  /** 0 to 1: how often it's there in the end. */
+  got: number;
+  /** In which shop it's there, on average over the trips that get it: 1 is the first one, 0 is before it (starting equipment, a pet's own shop). */
+  shop: number;
+  /** 0 to 1: how often it's merged from parts instead of bought whole, over the trips that get it. */
+  made: number;
+}
+
 export interface ShopTripResult {
   /** 0 to 1: how much of the build's value is there when the coins run out, on average. */
   share: number;
@@ -46,6 +57,8 @@ export interface ShopTripResult {
   earned: number;
   /** The share of its value each trip ended with, luckiest first. */
   shares: number[];
+  /** One for each of the build's items, in their order. */
+  route: RouteStep[];
 }
 
 /** An item to get: itself, or all of its parts. */
@@ -53,6 +66,8 @@ interface Need {
   id: string;
   value: number;
   have: boolean;
+  /** It came together from its parts. */
+  made?: boolean;
   parts: Need[];
   /** Tools the merge needs but doesn't use up. */
   tools: string[];
@@ -159,6 +174,7 @@ export function shopTrip(data: GameData, trip: ShopTrip): ShopTripResult {
   const total = trip.items.reduce((a, id) => a + Math.max(1, value(id)), 0) + (given?.cost ?? 0);
   const shares: number[] = [];
   const sum = { share: 0, done: 0, rerolls: 0, earned: 0 };
+  const route = trip.items.map((id) => ({ id, got: 0, shop: 0, made: 0 }));
 
   for (let run = 0; run < runs; run++) {
     const wanted = trip.items.map(need);
@@ -211,7 +227,7 @@ export function shopTrip(data: GameData, trip: ShopTrip): ShopTripResult {
       if (n.have || !n.parts.length) return;
       for (const p of n.parts) settle(p);
       if (n.parts.every((p) => p.have) && n.tools.every(hasTool)) {
-        n.have = true;
+        n.have = n.made = true;
         waiting++;
       }
     };
@@ -222,11 +238,12 @@ export function shopTrip(data: GameData, trip: ShopTrip): ShopTripResult {
         else release(p);
       }
     };
-    const take = (id: string): boolean => {
+    const take = (id: string, made = false): boolean => {
       const to = place(id);
       if (!to) return false;
       release(to.need);
       to.need.have = true;
+      to.need.made = made;
       settle(to.root);
       return true;
     };
@@ -234,13 +251,23 @@ export function shopTrip(data: GameData, trip: ShopTrip): ShopTripResult {
       left = toCover() ? 1 : 0;
       for (const w of wanted) if (!w.have) left++;
     };
+    /** Writes down what is there since the last look, as got in this shop. */
+    const seen = new Set<Need>();
+    const note = (shop: number) =>
+      wanted.forEach((w, i) => {
+        if (!w.have || seen.has(w)) return;
+        seen.add(w);
+        route[i]!.got++;
+        route[i]!.shop += shop;
+        if (w.made) route[i]!.made++;
+      });
     const profit = () => {
       for (;;) {
         const r = paying.find((x) => x.used.every(([c, n]) => (stock.get(c) ?? 0) >= n) && x.tools.every(hasTool));
         if (!r) return;
         for (const [c, n] of r.used) stock.set(c, stock.get(c)! - n);
         waiting++;
-        if (!take(r.id)) keep(r.id);
+        if (!take(r.id, true)) keep(r.id);
       }
     };
     /** Coins the best merge pays that this item would finish. */
@@ -306,6 +333,7 @@ export function shopTrip(data: GameData, trip: ShopTrip): ShopTripResult {
       count();
     }
 
+    note(0);
     let rerolls = 0;
     for (;;) {
       const more = shops.extra[run]![rerolls]!;
@@ -332,6 +360,7 @@ export function shopTrip(data: GameData, trip: ShopTrip): ShopTripResult {
           count();
         }
       }
+      note(rerolls + 1);
       if (!left) break;
       if (ready && back < 1 && waiting + ripe() >= cfg.merge_coins.save_up) {
         usePet();
@@ -357,6 +386,7 @@ export function shopTrip(data: GameData, trip: ShopTrip): ShopTripResult {
       coins -= price;
       rerolls++;
     }
+    note(rerolls + 1);
     const all = wanted.reduce((a, w) => a + Math.min(Math.max(1, w.value), got(w)), 0) + (given ? given.cost - toCover() : 0);
     shares.push(all / Math.max(1, total));
     sum.share += all / Math.max(1, total);
@@ -364,5 +394,5 @@ export function shopTrip(data: GameData, trip: ShopTrip): ShopTripResult {
     sum.rerolls += rerolls;
     sum.earned += earned;
   }
-  return { share: sum.share / runs, done: sum.done / runs, rerolls: sum.rerolls / runs, earned: sum.earned / runs, shares: shares.sort((a, b) => b - a) };
+  return { share: sum.share / runs, done: sum.done / runs, rerolls: sum.rerolls / runs, earned: sum.earned / runs, shares: shares.sort((a, b) => b - a), route: route.map((x) => ({ id: x.id, got: x.got / runs, shop: x.got ? x.shop / x.got : 0, made: x.got ? x.made / x.got : 0 })) };
 }

@@ -118,6 +118,41 @@
 }
 .real-button.good { color: var(--ok); }
 .real-button.bad { color: var(--error); }
+/* The box behind it: how a good player gets the build (Discord suggestion, 2027-01-02). */
+.dialog.achievable { width: min(620px, 100%); --tone: var(--warn); --slot: 42px; }
+.achievable h3 { margin: 14px 0 6px; }
+.achievable p { margin: 8px 0 0; }
+.achieve-top { display: flex; align-items: center; gap: 14px; }
+.achieve-top.good { --tone: var(--ok); }
+.achieve-top.bad { --tone: var(--error); }
+.achieve-top > div { flex: 1; min-width: 0; }
+.achieve-share { color: var(--tone); font-size: calc(38px * var(--fs, 1)); line-height: 1; font-variant-numeric: tabular-nums; }
+.achieve-coins img, .route-when img { width: 16px; height: 16px; object-fit: contain; image-rendering: pixelated; vertical-align: -3px; }
+.achieve-bar { height: 10px; margin-top: 6px; border-radius: 5px; background: var(--panel-2); overflow: hidden; }
+.achieve-bar > span { display: block; height: 100%; border-radius: 5px; background: var(--tone); }
+.achieve-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 12px; }
+.route { list-style: none; margin: 0; padding: 0; }
+.route > li { position: relative; display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; gap: 10px; padding: 5px 0 5px 20px; }
+/* One line down the stops, a dot at each. */
+.route > li::before { content: ''; position: absolute; left: 5px; top: 0; bottom: 0; width: 2px; background: var(--border-strong); }
+.route > li:first-child::before { top: 50%; }
+.route > li:last-child::before { bottom: 50%; }
+.route > li::after { content: ''; position: absolute; left: 0; top: calc(50% - 6px); width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+.route > li.lucky::after { background: var(--panel); border: 2px solid var(--error); box-sizing: border-box; }
+.route-when { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.route-pics { display: inline-flex; flex-wrap: wrap; gap: 5px; }
+.route-merges { display: flex; flex-wrap: wrap; gap: 8px 10px; }
+.route-merge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 7px; border: 1px solid var(--border); border-radius: 8px; --slot: 34px; }
+.achieve-runs { display: flex; align-items: flex-end; gap: 1px; height: 56px; }
+.achieve-runs > span { flex: 1; min-width: 0; background: var(--warn); border-radius: 1px 1px 0 0; }
+.achieve-runs > .good { background: var(--ok); }
+.achieve-runs > .bad { background: var(--error); }
+@media (max-width: 820px) {
+  .achieve-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .route > li { grid-template-columns: 92px minmax(0, 1fr); }
+  .route-merges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .route-merge { justify-content: center; gap: 4px; padding: 5px 3px; --slot: 30px; }
+}
 .arena-brought { gap: 10px; }
 .arena-brought img { width: 22px; height: 22px; }
 .arena-problem { flex: 1 1 160px; min-width: 0; min-height: 32px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }

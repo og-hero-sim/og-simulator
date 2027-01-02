@@ -8,7 +8,7 @@ import { shownRating } from '../../engine/arena/groups';
 import { encodeArena } from '../../engine/arena/code';
 import { type ArenaEntry, arenaRules, gearIds, isSameBuild, leagueList, keepSetup, linkChoices, loadoutOf, mythicPieces, profileOf, type Side, sideOf } from '../../engine/arena/league';
 import { type ArenaFight, type ArenaPuzzle, type ArenaRival, arenaCheck, arenaDailySeed, arenaFight, LOOK_FIGHTS, arenaSeedParts, isDecided, rivalSeed, scoreOf } from '../../engine/arena/puzzle';
-import { type Realism, playIssues, realismOf, realismText, suggestedCoins } from '../../engine/arena/realism';
+import { type Realism, playIssues, realismOf, suggestedCoins } from '../../engine/arena/realism';
 import { enhancerOf, toggleEnhancedCell } from '../../engine/enhanced';
 import { buildSynergyReport } from '../../engine/effects/synergy';
 import type { GameData } from '../../engine/loader';
@@ -19,7 +19,7 @@ import { opponentOf } from '../../engine/placement/score';
 import { freshSeed } from '../../engine/rng';
 import { aggregateStats } from '../../engine/stats';
 import { validateLoadout } from '../../engine/validate';
-import { assetUrl, coinIcon, copyIcon, navIcon } from '../assets';
+import { assetUrl, copyIcon, navIcon } from '../assets';
 import { RemoveOverlay, useDragOff } from './DragOff';
 import { type DragItem, useDragLook } from '../drag';
 import { dropInBag, firstSpot, keyOnSelected, landing, lookOf, removeItem } from '../state/bagEdit';
@@ -32,6 +32,7 @@ import { today } from '../state/puzzles';
 import { itemLook, itemWorth } from '../state/worth';
 import { useMedia } from '../useMedia';
 import { enginePool } from '../workers/pool';
+import { AchievableButton } from './AchievableBox';
 import { Bag, BuildPics, winTone, twoRows } from './ArenaPics';
 import { CheckButton } from './CheckButton';
 import { ArenaSlots, heroPic } from './ArenaSlots';
@@ -482,10 +483,7 @@ export function ArenaPlay({ data, puzzle, shown, onSeed, say }: { data: GameData
           }}
         />
         <div className="arena-line">
-          <button className={`real-button${realism ? ` ${winTone(realism.realism)}` : ''}`} disabled={!realism} title={realism ? realismText(data, realism) : 'What the items cost, about the most to aim for with this class and Mimic, and how much of it a good player gets'} onClick={() => realism && say(realismText(data, realism))}>
-            <img src={coinIcon()} alt="Coins" /> {realism ? <><span className={realism.cost > realism.suggested ? 'over' : ''}>{realism.cost}</span> / ~{realism.suggested}</> : legal ? '…' : `- / ~${suggestedCoins(data, limits, entry)}`}
-            {realism && <span className="real-share">{pct(realism.realism)}<span className="real-word"> achievable</span></span>}
-          </button>
+          <AchievableButton data={data} r={realism} suggested={legal ? null : suggestedCoins(data, limits, entry)} />
           <span className="arena-brought">
             {brought.map((b) => (
               <span key={b.id} title={`${b.name} ${b.stars}★: the same for everyone in ${limits.name}`}>

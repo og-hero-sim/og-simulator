@@ -1,7 +1,7 @@
 /** Pure edits on a layout (UI state). Every placement in the UI has an id. */
 import { stringify } from 'yaml';
 import type { Rotation } from '../../engine/bag';
-import type { LayoutData, Profile } from '../../engine/model';
+import type { EnemyBuild, LayoutData, Profile } from '../../engine/model';
 import { parseAbbrev } from '../../engine/numbers';
 import { type KeyLike, actionOf } from '../keybinds';
 
@@ -19,6 +19,12 @@ export function withIds(layout: LayoutData): UiLayout {
   const storage = layout.storage?.map((p) => (p.id ? (p as Stored) : { ...p, id: newInstanceId(used, p.item) }));
   const { storage: _s, ...rest } = layout;
   return { ...rest, placements, ...(storage?.length ? { storage } : {}) };
+}
+
+/** The build with its typed-in opponent's own build changed; the same one when it has none. */
+export function withEnemyBuild(l: UiLayout, fn: (b: EnemyBuild) => EnemyBuild): UiLayout {
+  const en = l.battle?.enemy;
+  return en && typeof en === 'object' && en.build ? { ...l, battle: { ...l.battle!, enemy: { ...en, build: fn(en.build) } } } : l;
 }
 
 const allIds = (l: UiLayout) => new Set([...l.placements, ...(l.storage ?? [])].map((x) => x.id));

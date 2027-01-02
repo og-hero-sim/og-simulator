@@ -239,6 +239,18 @@ export function measure({ locked }: MeasureOptions): Problem[] {
     add('covered', name(el), `under ${name(top)}`);
   }
 
+  // --- a dialog with parts of the page lying on it: it was put in a box that stays under them (2027-01-02, the bag on the box about a build's cost)
+  for (const d of document.querySelectorAll('[role=dialog][aria-modal=true]')) {
+    if (!visible(d)) continue;
+    const r = d.getBoundingClientRect();
+    for (let i = 1; i < 100; i++) {
+      const top = document.elementFromPoint(r.left + (r.width * (i % 10 || 0.5)) / 10, r.top + (r.height * (Math.floor(i / 10) + 0.5)) / 10);
+      if (!top || d.contains(top) || top.contains(d) || top.closest('[role=dialog], .dialog-backdrop, .message-toast, .tooltip, .ps-pop, .menu, .tour-card')) continue; // a second dialog opened from this one is fine
+      add('covered', name(d), `${name(top)} lies on it`);
+      break;
+    }
+  }
+
   // --- words lying over a button beside them (Discord suggestion, 2026-12-31: a blessing's range under its Max button)
   for (const b of document.querySelectorAll('.panel button, [role=dialog] button')) {
     const row = b.parentElement!;

@@ -26,6 +26,7 @@ vi.mock('../../src/ui/api', () => ({
 import { App } from '../../src/ui/App';
 import { PetsEditor } from '../../src/ui/components/PetsEditor';
 import { browserStore, lastBuild } from '../../src/ui/saves';
+import { goTo } from './nav';
 import { DEFAULT_SETTINGS, getSettings, setSettings } from '../../src/ui/settings';
 
 const data = loadGameDataFromDir(join(ROOT, 'data')).data;
@@ -152,6 +153,31 @@ describe('hiding pet spawns', () => {
     fireEvent.click(screen.getByLabelText('Pet spawns'));
     await waitFor(() => expect(sacks()).toBeGreaterThan(0));
     expect(getSettings().hideSpawns).toBe(false);
+  }, 30000);
+
+  it("the opponent's bag has the switch too, and its spawns can be moved (Discord suggestion, 2027-01-02)", async () => {
+    const store = browserStore(localStorage);
+    await store.writeAccount('version: 4\nheroes: [{ id: erwen, stars: 9 }]\npets: [{ id: venomous_spider, stars: 0 }]\n');
+    await store.writeBuild('Foe', 'version: 6\nhero: erwen\npets: [{ id: venomous_spider, active: true }]\nplacements: [{ item: rock, x: 0, y: 0, rotation: 0 }]\n');
+    await store.writeBuild('b', 'version: 6\nhero: erwen\nplacements: []\n');
+    lastBuild.set('b');
+    render(<App store={store} />);
+    await screen.findByLabelText('Hero for this build', {}, { timeout: 10000 });
+    const sacks = () => document.querySelectorAll('.bag-panel .bag .item-cell[title^="Venomous Spider Egg Sack"]').length;
+    expect(screen.queryByLabelText('Pet spawns')).toBeNull();
+    goTo('Battle', 'Arena');
+    fireEvent.change(await screen.findByLabelText('Opponent build'), { target: { value: 'b:Foe' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit the opponent on the Build page' }));
+    await screen.findByLabelText('Pet spawns');
+    await waitFor(() => expect(sacks()).toBeGreaterThan(0));
+    fireEvent.click(screen.getByLabelText('Pet spawns'));
+    await waitFor(() => expect(sacks()).toBe(0));
+    expect(document.querySelectorAll('.bag-panel .bag .item-cell[title^="Rock"]').length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByLabelText('Pet spawns'));
+    await waitFor(() => expect(sacks()).toBeGreaterThan(0));
+    // Mine has none of it.
+    fireEvent.click(screen.getByRole('radio', { name: 'My build' }));
+    await waitFor(() => expect(sacks()).toBe(0));
   }, 30000);
 
   it('no switch when no pet or skin on the build puts items in the bag', async () => {

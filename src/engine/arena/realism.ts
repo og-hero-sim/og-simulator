@@ -240,7 +240,7 @@ export function realismOf(data: GameData, limits: Limits, e: ArenaEntry, start?:
       if (share > most) [best, most] = [s, share];
     }
   }
-  const trip = items.length ? go(best) : { share: 1, done: 1, rerolls: 0, earned: 0, shares: [1] };
+  const trip = items.length ? go(best) : { share: 1, done: 1, rerolls: 0, earned: 0, shares: [1], route: [] };
   const max = items.length ? Math.round(price.cost * trip.share) : shop.start_coins + coins;
   const out: Realism = { ...trip, ...price, max, suggested: suggestedCoins(data, limits, e), earns: earnsText(data, limits, e), chance: trip.shares.filter((s) => s >= arenaRules(data).close_enough_pct / 100 - 1e-9).length / trip.shares.length, realism: trip.share, start: [...best], coins: shop.start_coins + coins };
   if (mine.size > 5000) mine.clear();

@@ -40,7 +40,7 @@ export function Dialog({ title, children, actions, onCancel, className, cancelLa
   const cancel = useRef(onCancel);
   cancel.current = onCancel;
   useEffect(() => {
-    box.current?.querySelector<HTMLElement>('input:not([type=checkbox]), button.primary, button.danger, button')?.focus();
+    box.current?.querySelector<HTMLElement>('input:not([type=checkbox]), button.primary, button.danger, button')?.focus({ preventScroll: true }); // a tall one opens at its top, not at its button
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && cancel.current();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

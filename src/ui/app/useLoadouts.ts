@@ -9,14 +9,14 @@ import { withTestStats } from '../../engine/combat/setup';
 import { buildSynergyReport } from '../../engine/effects/synergy';
 import { applySetup } from '../../engine/layoutSetup';
 import { type GameData, loadProfile } from '../../engine/loader';
-import { buildLoadout, buildValue } from '../../engine/loadout';
+import { type Loadout, buildLoadout, buildValue } from '../../engine/loadout';
 import type { LayoutData, Profile } from '../../engine/model';
 import { availableSupplies, validateLoadout } from '../../engine/validate';
 import { rarityColor } from '../components/BagGrid';
 import { spriteOf } from '../components/Sprite';
 import type { StatTotals } from '../components/TestStats';
 import type { Settings } from '../settings';
-import { type UiLayout, withIds } from '../state/layoutOps';
+import { type UiLayout, withEnemyBuild, withIds } from '../state/layoutOps';
 import { maxedProfile } from '../state/maxAll';
 import type { Navigation } from './useNavigation';
 import type { Saves } from './useSaves';
@@ -65,16 +65,22 @@ export function useLoadouts({ data, saves: { account, layout, setLayout }, setti
     () => (editingEnemy ? (data && bagProfile ? buildLoadout(data, bagProfile, bagLayout) : null) : playerLoadout && noPets ? withoutPets(playerLoadout) : playerLoadout),
     [editingEnemy, data, bagProfile, bagLayout, playerLoadout, noPets],
   );
-  // Pet and skin spawns are real items in my bag while the pet / skin is on, so they can be moved (user, 2026-11-06).
-  // Not an edit of mine: no undo step, and the build isn't marked unsaved.
+  // Pet and skin spawns are real items in the bag while the pet / skin is on, so they can be moved (user, 2026-11-06): in mine, and
+  // in the opponent's while it's the one shown (Discord suggestion, 2027-01-02). Not an edit: no undo step, and the build isn't marked unsaved.
   useEffect(() => {
-    if (!playerLoadout) return;
-    // Hidden (user, 2026-12-14): out of the bag; the battle puts them in the first free spots.
-    const next = settings.hideSpawns ? withoutSpawnPlacements(playerLoadout.data, playerLoadout.layoutData) : syncSpawnPlacements(playerLoadout);
-    if (next) setLayout((l) => (l === layout ? withIds({ ...l, placements: next.placements, storage: next.storage }) : l));
-  }, [playerLoadout, settings.hideSpawns]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Whether any pet or skin on this build puts items in the bag (the Pet spawns switch only shows then).
-  const hasSpawns = useMemo(() => (playerLoadout ? wantedSpawns(noPets ? withoutPets(playerLoadout) : playerLoadout).size > 0 : false), [playerLoadout, noPets]);
+    /** What changes in a bag; null: nothing. Hidden (user, 2026-12-14): out of the bag; the battle puts them in the first free spots. */
+    const tidy = (l: Loadout) => (settings.hideSpawns ? withoutSpawnPlacements(l.data, l.layoutData) : syncSpawnPlacements(l));
+    const mine = playerLoadout && tidy(playerLoadout);
+    const foe = editingEnemy && loadout ? tidy(loadout) : null;
+    if (!mine && !foe) return;
+    setLayout((l) => {
+      if (l !== layout) return l;
+      const next = mine ? withIds({ ...l, placements: mine.placements, storage: mine.storage }) : l;
+      return foe ? withEnemyBuild(next, (b) => ({ ...b, placements: foe.placements, storage: foe.storage })) : next;
+    });
+  }, [playerLoadout, editingEnemy, loadout, settings.hideSpawns]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Whether any pet or skin on the build shown puts items in the bag (the Pet spawns switch only shows then).
+  const hasSpawns = useMemo(() => (loadout ? wantedSpawns(loadout).size > 0 : false), [loadout]);
   // The chapter's wave counts on the Chapters pages only: the saved battle can still be another mode's until its Battle page opens.
   const chapter = layout.battle?.chapter;
   const roundBattle = useMemo(() => (modeSection === 'chapter' && !editingEnemy ? { mode: 'stage', seed: 1, runs: 1, chapter } : null), [modeSection, editingEnemy, chapter]);
